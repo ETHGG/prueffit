@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.25] – 2026-11-28
+
+### Neu (Nacht Lauf 2: 1 Handlungssituation, 14 Aufgaben)
+- **Handlungssituation FISI GA2** `sz-fisi-ga2f` „Steuerkanzlei Weinberg: Homeoffice per VPN und sichere E-Mail-Domain“ mit `net-0264` (Tabelle Upload-Bedarf Remote Desktop über VPN), `sec-0204` (Firewall-Freigaben IKEv2/NAT-Traversal), `net-0265` (Präfixlänge VPN-Adressnetz), `sec-0207` (gestohlener Laptop: Gerätezertifikat widerrufen), `sec-0205` (DNS-Einträge SPF/DKIM/DMARC/MX zuordnen), `sec-0206` (DMARC schrittweise einführen); Karte `fc-0408`, Lernzettel E-Mail-Sicherheit (DMARC-Einführung).
+- **Offene und Tabellenaufgaben** für FISI/KITS-Themen ohne solche Aufgaben: Tabelle `hw-0213` (Netzteilleistung mit Reserve, redundant), `net-0267` (Kapselung, Nutzdatenanteil am Frame), `wi-0382` (Währungsrechnung, Einstandspreis), `wi-0384` (Wirtschaftlichkeit und Produktivität); offen mit Bewertungsraster `hw-0214` (Server- vs. Büro-Hardware), `net-0266` (Fehlersuche nach OSI-Schichten), `wi-0383` (Bindung an ein Angebot), `pm-0224` (Feedback nach Regeln). Lernzettel Vertrieb: Bindungsfrist eines Angebots (§§ 147, 148 BGB).
+
 ## [2.22.24] – 2026-11-28
 
 ### Neu (6 Bilder mit Bildfragen)
