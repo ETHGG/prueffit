@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.32] – 2026-11-29
+
+### Neu (Nacht Lauf 2, dritter Durchgang)
+- **3 offene Aufgaben und Tabellenaufgaben (AP2)** für FISI/KITS-Themen mit den wenigsten solchen Aufgaben: Tabelle `wi-0398` (ABC-Analyse der Kunden, KITS), offen mit Bewertungsraster `pm-0233` (Präsentation für die Geschäftsführung, KITS), `sec-0214` (Wiederherstellungstest, FISI/KITS).
+- Kein Lernzettel geändert, daher keine PDFs neu.
+
 ## [2.22.31] – 2026-11-29
 
 ### Neu (Nacht Lauf 2, zweiter Durchgang)
