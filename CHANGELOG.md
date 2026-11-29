@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.28] – 2026-11-29
+
+### Geprüft (Qualitätsrunde 2: Kosten- und Leistungsrechnung, Unternehmen und Markt, Beratung/Angebot/Vertrieb)
+- **Korrigiert:** `wi-0387` (eine Mietnachzahlung fürs Vorjahr wäre periodenfremd und käme nicht in den Betriebsabrechnungsbogen – jetzt Mietanteil der laufenden Periode), `wi-0326` (UG-Rücklage: ein Viertel des Jahresüberschusses, bis das Stammkapital auf 25.000 € erhöht ist, § 5a GmbHG), `wi-0335` (Antwortoptionen zur Haftung der Kommanditistin eindeutig, § 171 HGB).
+- **Lernzettel präzisiert:** KLR (Grundkosten und kalkulatorische Kosten, Gewinnschwelle aufrunden, Gewinn bei einer Menge, langfristige Preisuntergrenze), Unternehmen (Angebots-/Nachfragemonopol und -oligopol, Haftung „nur Gesellschaftsvermögen“ mit Varianten, Entstehung der GmbH mit Eintragung, UG-Regeln), Vertrieb (Lieferbedingung „frachtfrei“, Einwand und Vorwand, neuer Abschnitt ABC-Analyse der Kunden).
+- **Beinahe-Duplikate auf neue Aspekte umgeschrieben:** `wi-0060` (neutrale Aufwendungen abgrenzen), `wi-0359` (Gewinn bei 600 Stück statt der im Bild genannten Gewinnschwelle), `wi-0337` (ab wann besteht die GmbH?), `wi-0338` (Verkäufermarkt), `wi-0232` (Angebotsoligopol).
+- **Weitere Präzisierungen:** `wi-0019`, `wi-0244`, Karten `fc-0188`, `fc-0298`, `fc-0367`.
+- 4 PDFs neu erzeugt (Lernzettel AP1, AP2 FIDPA/KITS/KDM).
+
 ## [2.22.27] – 2026-11-29
 
 ### Neu (Lauf „Bildfragen und Übungen“: 36 Bildfragen zu 36 Bildern mit bisher nur einer Frage)
