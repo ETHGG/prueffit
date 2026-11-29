@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.30] – 2026-11-29
+
+### Neu (Nacht Lauf 2: neue Inhalte)
+- **Handlungssituation KITS GA2** `sz-kits-ga2f` „Börde-IT Magdeburg: Arbeitsplatz-Abo einführen“ (jetzt 6 Situationen je Bereich für FISI und KITS) mit 6 Aufgaben: `wi-0390` (Marketingmix zuordnen), `wi-0392` (Tabelle Deckungsbeitragsrechnung), `wi-0393` (Gewinnschwelle, aufgerundet), `wi-0394` (Cross-Selling), `wi-0395` (Finanzierungsgewinn Skonto mit Kontokorrentkredit), `wi-0396` (Personalkosten mit Provision).
+- **8 offene Aufgaben und Tabellenaufgaben (AP1)** für Themen mit den wenigsten solchen Aufgaben: offen mit Bewertungsraster `re-0140` (Mängelrechte beim Handelskauf, § 377 HGB), `pm-0230` (Operator „beurteilen“), `pm-0231` (Folgen der Abnahme), `prog-0253` (barrierefreies Formular), `prog-0254` («include»/«extend» mit Pfeilrichtung), `hw-0221` (FAT32/exFAT/NTFS); Tabelle `re-0141` (Minderung nach § 441 Abs. 3 BGB), `wi-0391` (Kennzahlen Onlineshop).
+- **Lernzettel ergänzt:** Vertragsrecht (Minderungsformel mit Beispiel), Marketing (Werbekosten je Kauf, Werbekostenanteil), Modellierung (Pfeilrichtung von «include» und «extend»). Neue Karte `fc-0409` (Minderung).
+- Alle Rechnungen per Skript nachgerechnet. 6 PDFs neu erzeugt (Lernzettel AP1, AP2 FIAE/FIDPA/ITSE/KITS/KDM).
+
 ## [2.22.29] – 2026-11-29
 
 ### Geprüft (Nacht Lauf 3: Gegenprüfung der Inhalte 2.22.22–2.22.28 und Durchlauf Programmierung/Projekt)

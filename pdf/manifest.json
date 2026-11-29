@@ -3,15 +3,15 @@
     {
       "key": "ap1",
       "file": "lernzettel-ap1.pdf",
-      "bytes": 8554116,
-      "hash": "3270129b7d6aee1c2c1f2b111c52991b34efc4f42c0cc2abb09fd1ce54d4fc2e",
+      "bytes": 8558548,
+      "hash": "d33f8c7e01b8459a2434be70864e7474ecc00ec53354f5a7089150af783ab984",
       "built": "2026-11-29"
     },
     {
       "key": "ap2-fiae",
       "file": "lernzettel-ap2-fiae.pdf",
-      "bytes": 3883768,
-      "hash": "cb0c79dfea8ec92eeb1d1f76c62f0ee6085512f80133a31cbce9ead941d40be5",
+      "bytes": 3886658,
+      "hash": "d6688cea02ee5788df0044bd80ccf4381b2f2b14c1081faadca7f1d9a4d3b75d",
       "built": "2026-11-29"
     },
     {
@@ -24,8 +24,8 @@
     {
       "key": "ap2-fidpa",
       "file": "lernzettel-ap2-fidpa.pdf",
-      "bytes": 3256533,
-      "hash": "6cecb221bce2d291b87721873eb6395f59e79e3710a1ad57f32f2a7bb0c8f7b2",
+      "bytes": 3257976,
+      "hash": "d7e2749c1423d21a9ca1b08824bf134cd3eb92b6bca1091550ca3613aefabf08",
       "built": "2026-11-29"
     },
     {
@@ -38,22 +38,22 @@
     {
       "key": "ap2-itse",
       "file": "lernzettel-ap2-itse.pdf",
-      "bytes": 5630822,
-      "hash": "625292796d69116207439bc19eeb0f6c9d8dc5f4786f4ef669e7488109151f00",
-      "built": "2026-11-28"
+      "bytes": 5632283,
+      "hash": "e6155839b83b8826886f64111350c77bf9349e85e7a4efcf5748f13c821a79dc",
+      "built": "2026-11-29"
     },
     {
       "key": "ap2-kits",
       "file": "lernzettel-ap2-kits.pdf",
-      "bytes": 7584924,
-      "hash": "6b73d32ee54e33a422a2cc11c157e24c5e08f8a5e1f9cc75255aaab16cc928a0",
+      "bytes": 7587883,
+      "hash": "2ddc25ccf034020c6faee2c821da83251f92293352f93d84ade01c688b2feae4",
       "built": "2026-11-29"
     },
     {
       "key": "ap2-kdm",
       "file": "lernzettel-ap2-kdm.pdf",
-      "bytes": 3844244,
-      "hash": "d91669504afd8989c608a33248cfd17d95cf829d7fbf5d5d56704e9bbe424cd7",
+      "bytes": 3847230,
+      "hash": "de6b956ee9fbd1787e61cc7ee0528e5fdf7b4e4ecfaad5ea96824b98ece0ea59",
       "built": "2026-11-29"
     },
     {
