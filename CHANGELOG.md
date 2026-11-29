@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.26] – 2026-11-29
+
+### Geändert (tägliche Qualitätsrunde: Kalkulation, Angebotsvergleich/Nutzwertanalyse, Abschreibung, Buchführung)
+- **Korrigiert:** `wi-0268` fragte nach einem Drucker als geringwertigem Wirtschaftsgut – ein reiner Drucker ist nicht selbstständig nutzbar und deshalb kein GWG (§ 6 Abs. 2 EStG). Die Aufgabe nennt jetzt ein Tablet; die Erklärung nennt die Voraussetzung und den Sonderfall Drucker/Monitor. Gleich nachgezogen: Lernzettel Abschreibung, Karte `fc-0363`, Zuordnung `wi-0273`.
+- **Lernzettel Abschreibung:** Variante degressive Abschreibung ergänzt (bewegliche Anlagegüter, Anschaffung 01.07.2025–31.12.2027, höchstens das Dreifache des linearen Satzes und 30 %, § 7 Abs. 2 EStG), ebenso in der Formel `f-afa`.
+- **Lernzettel Angebotsvergleich/Nutzwertanalyse:** Abschnitt „Angebotsvergleich“ fehlte trotz Titel (quantitativ, qualitativ, Ausschlusskriterien); Preis-Punkte und Gegenrechnen bei knappem Abstand ergänzt.
+- **Lernzettel Kalkulation:** Differenzkalkulation genauer (vorwärts bis Selbstkosten, rückwärts bis Barverkaufspreis), Fixkosten mit Kapazitätsgrenze (sprungfix); `wi-0224` verwechselte Rückwärts- und Differenzkalkulation.
+- **Umgeschrieben:** `wi-0076` (Duplikat von `wi-0005`) rechnet jetzt mit Gewichtungsfaktoren statt Prozenten.
+- **Präzisiert:** `wi-0014` (Bilanz zeigt den Restbuchwert, nicht den Marktwert), `fc-0046` (Leasinggeber bilanziert in der Regel), Lernzettel Buchführung (Unterschrift mit Datum nach § 245 HGB, Liquidität 2. Grades als Faustregel).
+- Alle 52 Rechenaufgaben und 15 Tabellenaufgaben der vier Themen per Skript nachgerechnet – ohne Abweichung.
+
 ## [2.22.25] – 2026-11-28
 
 ### Neu (Nacht Lauf 2: 1 Handlungssituation, 14 Aufgaben)
