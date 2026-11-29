@@ -3,29 +3,29 @@
     {
       "key": "ap1",
       "file": "lernzettel-ap1.pdf",
-      "bytes": 8553007,
-      "hash": "797dd505fd15aafe12dc7f10688e535fabcd7ae14b394931beba29158177e7f7",
+      "bytes": 8554116,
+      "hash": "3270129b7d6aee1c2c1f2b111c52991b34efc4f42c0cc2abb09fd1ce54d4fc2e",
       "built": "2026-11-29"
     },
     {
       "key": "ap2-fiae",
       "file": "lernzettel-ap2-fiae.pdf",
-      "bytes": 3882737,
-      "hash": "75c53a13a80fc1bab0cd5b723e3f826302e498ea5c562a7e3aec6367cb0b2c5a",
+      "bytes": 3883768,
+      "hash": "cb0c79dfea8ec92eeb1d1f76c62f0ee6085512f80133a31cbce9ead941d40be5",
       "built": "2026-11-29"
     },
     {
       "key": "ap2-fisi",
       "file": "lernzettel-ap2-fisi.pdf",
-      "bytes": 8433968,
-      "hash": "583325a334ec361517aa80b43ab0102ddc55c1a33799e56d6c7d96c7d1513434",
+      "bytes": 8434007,
+      "hash": "820a89856e6173ce05d1df171bdf5c5872dd6d9f6993dfc9192797af8072e0d6",
       "built": "2026-11-29"
     },
     {
       "key": "ap2-fidpa",
       "file": "lernzettel-ap2-fidpa.pdf",
-      "bytes": 3256495,
-      "hash": "5e960cb130d8f0273922a3327bb6547e928de8e2fe620220ad62218b313cd72c",
+      "bytes": 3256533,
+      "hash": "6cecb221bce2d291b87721873eb6395f59e79e3710a1ad57f32f2a7bb0c8f7b2",
       "built": "2026-11-29"
     },
     {
@@ -45,15 +45,15 @@
     {
       "key": "ap2-kits",
       "file": "lernzettel-ap2-kits.pdf",
-      "bytes": 7584888,
-      "hash": "f294d87fa1ff660cbe4706a33a8e3ab06af62e618bd43524845c055d883e0167",
+      "bytes": 7584924,
+      "hash": "6b73d32ee54e33a422a2cc11c157e24c5e08f8a5e1f9cc75255aaab16cc928a0",
       "built": "2026-11-29"
     },
     {
       "key": "ap2-kdm",
       "file": "lernzettel-ap2-kdm.pdf",
-      "bytes": 3844207,
-      "hash": "9d583743e0f27a511699b676a858a8d831d0b948cda09670da0c39148c391583",
+      "bytes": 3844244,
+      "hash": "d91669504afd8989c608a33248cfd17d95cf829d7fbf5d5d56704e9bbe424cd7",
       "built": "2026-11-29"
     },
     {

@@ -48,24 +48,24 @@ Reihenfolge: zuerst Themen von FISI und KITS, dann die übrigen.
 | Zahlungsverkehr und Forderungsmanagement | `wirtschaft.zahlungsverkehr` | – |  |
 | Personalwirtschaft | `wirtschaft.personal` | – |  |
 | Projektgrundlagen | `projekt.grundlagen` | – |  |
-| Planung und Netzplan | `projekt.planung` | – |  |
+| Planung und Netzplan | `projekt.planung` | 29.11.2026 (Lauf 3, Teilprüfung: Fragen) | alle Netzplan- und Aufwandsrechnungen ok, mit den Bildern `netzplan-kritischer-pfad` und `gantt` stimmig; ohne Befund |
 | Vorgehensmodelle | `projekt.vorgehen` | – |  |
 | Risiko- und Qualitätsmanagement | `projekt.risiko` | – |  |
 | IT-Service-Management | `projekt.service` | – |  |
 | Geschäftsprozesse und EPK | `projekt.prozesse` | – |  |
-| KI, ERP und Digitalisierung | `projekt.digitalisierung` | – |  |
+| KI, ERP und Digitalisierung | `projekt.digitalisierung` | 29.11.2026 (Lauf 3, Teilprüfung: Fragen) | E-Rechnungsfristen und Art. 50 KI-Verordnung per Websuche bestätigt; `pm-0067` aktualisiert (Hochrisiko-Pflichten erst ab 02.12.2027) |
 | Präsentation und Dokumentation | `projekt.kommunikation` | – |  |
 | Rollout, Abnahme und Abrechnung | `projekt.abnahme` | – |  |
 | Einführung einer IT-Systemlösung | `projekt.einfuehrung` | – |  |
 | Prüfungsaufgaben und Operatoren | `projekt.operatoren` | – |  |
-| Zahlensysteme und Logik | `programmierung.zahlensysteme` | – |  |
+| Zahlensysteme und Logik | `programmierung.zahlensysteme` | 29.11.2026 (Lauf 3, Teilprüfung: Fragen) | alle Rechnungen ok; `prog-0044` (Duplikat) auf Addition von Dualzahlen umgeschrieben, Lernzettel ergänzt |
 | Kontrollstrukturen und Datentypen | `programmierung.grundlagen` | – |  |
-| Datenbanken und SQL | `programmierung.datenbanken` | – |  |
+| Datenbanken und SQL | `programmierung.datenbanken` | 29.11.2026 (Lauf 3, Teilprüfung: Fragen) | alle Abfrageergebnisse ok; `prog-0061` (Duplikat) auf 2. Normalform umgeschrieben; 3 präzisiert (`prog-0014`, `prog-0009`, `prog-0025`, Lernzettel Fremdschlüssel) |
 | UML und Modellierung | `programmierung.modellierung` | – |  |
-| Algorithmen und Pseudocode | `programmierung.algorithmen` | – |  |
+| Algorithmen und Pseudocode | `programmierung.algorithmen` | 29.11.2026 (Lauf 3, Teilprüfung: Fragen) | alle Schreibtischtests ok; `prog-0096` (Duplikat) umgeschrieben, `prog-0124` präzisiert (Quicksort) |
 | Softwaretest und Qualität | `programmierung.testen` | – |  |
 | Datenformate und Speicherbedarf | `programmierung.datenformate` | – |  |
-| Barrierefreie Webseiten | `programmierung.barrierefreiheit` | – |  |
+| Barrierefreie Webseiten | `programmierung.barrierefreiheit` | 29.11.2026 (Lauf 3, Teilprüfung: Fragen) | BFSG, BITV, WCAG-Werte ok; ohne Befund |
 | Skripte zur Systemverwaltung | `programmierung.skripte` | – |  |
 | Vertragsrecht | `recht.vertragsrecht` | – | Teilprüfung 28.11.2026 (Lauf 3): 38 Aufgaben gegengelesen, ohne Befund; vollständige Prüfung steht aus |
 | Datenschutz | `recht.datenschutz` | – | Teilprüfung 28.11.2026 (Lauf 3): Aufgaben bis `re-0123` gegengelesen, ohne Befund; Stand § 38 BDSG (20 Personen gilt weiter, Streichung nur angekündigt) bestätigt; vollständige Prüfung steht aus |

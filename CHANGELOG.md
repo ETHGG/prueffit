@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.29] – 2026-11-29
+
+### Geprüft (Nacht Lauf 3: Gegenprüfung der Inhalte 2.22.22–2.22.28 und Durchlauf Programmierung/Projekt)
+- **Gegenprüfung ohne Fehler:** alle 66 neuen und 20 geänderten Aufgaben, Karten und Formeln sowie 24 Lernzettel-Stellen unabhängig nachgerechnet und mit den Abbildungen abgeglichen (u. a. STP-Portrollen, Zoning/LUN-Masking, Dämpfungsbudget, Tilgungsplan, Betriebsabrechnungsbogen, Kündigungsfrist, 72-Stunden-Frist). Zwei Präzisierungen: Lernzettel Unternehmen (Entstehung der AG: § 41 Aktiengesetz neben § 11 GmbH-Gesetz), `sec-0210` (die Stufe „niedrig“ gibt es beim Schutzbedarf nicht).
+- **Beinahe-Duplikate auf neue Aspekte umgeschrieben:** `prog-0044` (Dualzahlen addieren statt derselben Umrechnung wie `prog-0001`), `prog-0096` (größte Liste für 8 Vergleiche der binären Suche), `prog-0061` (2. Normalform: Teilabhängigkeit vom zusammengesetzten Schlüssel).
+- **Präzisiert:** `prog-0124` (Quicksort: im Mittel O(n log n), im ungünstigsten Fall O(n²)), `prog-0014` (logische Auswertungsreihenfolge einer SQL-Abfrage), `prog-0009` (SELECT als DML oder eigene DQL), `prog-0025` und Lernzettel Datenbanken (Fremdschlüssel darf auch auf eine andere eindeutige Spalte verweisen), Lernzettel Zahlensysteme (Dualzahlen addieren).
+- **Aktualisiert:** `pm-0067` (Pflichten für Hochrisiko-KI wie Bewerberauswahl gelten nach dem „Digitalen Omnibus“ erst ab 2. Dezember 2027; die Transparenzpflicht für Chatbots seit 2. August 2026 bleibt).
+- Geprüft und unverändert: Fristen der E-Rechnung (2027 über 800.000 € Vorjahresumsatz, 2028 alle), Netzplan-Aufgaben, Barrierefreiheit (BFSG, WCAG).
+- 6 PDFs neu erzeugt (Lernzettel AP1, AP2 FIAE/FISI/FIDPA/KITS/KDM).
+
 ## [2.22.28] – 2026-11-29
 
 ### Geprüft (Qualitätsrunde 2: Kosten- und Leistungsrechnung, Unternehmen und Markt, Beratung/Angebot/Vertrieb)
