@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.27] – 2026-11-29
+
+### Neu (Lauf „Bildfragen und Übungen“: 36 Bildfragen zu 36 Bildern mit bisher nur einer Frage)
+- **Netzwerke:** `net-0268` (Glasfaser: Schichten zuordnen), `net-0269` (IPv6-SLAAC mit EUI-64 aus der MAC, U/L-Bit), `net-0270` (Dämpfungsbudget: maximale Faserlänge), `net-0271` (STP: Portrollen nach Leitungsausfall), `net-0272` (Tabelle UND-Rechnung mit /27), `net-0273` (Switch lernt und leitet weiter, multi), `net-0274` (Framegröße mit 802.1Q-Tag), `net-0275` (WLAN-Kanalplan: Gleichkanalstörung finden), `net-0276` (WLAN Personal/Enterprise, multi).
+- **Hardware:** `hw-0215` (FC-Zoning vs. LUN-Masking), `hw-0216` (Tabelle Linux-Rechte als Zahl), `hw-0217` (RAID 10 mit 6 Platten: Ausfälle), `hw-0218` (Speicherhierarchie zuordnen), `hw-0219` (Rack-Stromversorgung: falsch gestecktes Netzteil finden, multi), `hw-0220` (Übertragungszeit mit GiB).
+- **Sicherheit:** `sec-0208` (IPsec-Tunnelmodus: was ist sichtbar), `sec-0209` (Verfügbarkeit Reihe + Parallel kombiniert), `sec-0210` (Kumulationseffekt), `sec-0211` (Zero Trust: Gerätezustand), `sec-0212` (fehlendes Zwischenzertifikat).
+- **Recht/Projekt:** `re-0135` (72-Stunden-Frist über das Wochenende), `re-0136` (Mängelrechte ordnen), `re-0137` (Open-Source-Pflichten zuordnen), `re-0138` (Ergonomie: Fehler finden, multi), `pm-0225` (Einführungsstrategien zuordnen), `pm-0226` (Abnahme trotz bekanntem Mangel), `pm-0227` (E-Rechnung-Pflicht je Fall, multi), `pm-0228` (Scrum-Zyklus ordnen), `pm-0229` (Dokumentationsarten zuordnen), `re-0139` (Kündigung durch den Arbeitnehmer: Grundfrist zum 15.).
+- **Wirtschaft/Elektro:** `wi-0385` (Amortisation mit ungleichen Rückflüssen), `wi-0386` (Tabelle Tilgungsplan Annuität), `wi-0387` (Tabelle BAB nach Mietnachzahlung), `wi-0388` (Verzugszinsen + 40 € Pauschale), `wi-0389` (Netto-Personalbedarf), `el-0057` (Stromkosten Serverraum mit PUE).
+
+### Geändert
+- **Lernzettel Abnahme präzisiert:** Wer trotz bekanntem Mangel vorbehaltlos abnimmt, verliert dafür Nacherfüllung, Selbstvornahme, Rücktritt und Minderung (§ 640 Abs. 3 BGB) – Schadensersatz bleibt. Das Bild `abnahme-folgen` sagt verallgemeinernd „sonst gehen Ansprüche verloren“ (Eintrag im Bilder-Backlog). PDF `lernzettel-ap1` neu erzeugt.
+
 ## [2.22.26] – 2026-11-29
 
 ### Geändert (tägliche Qualitätsrunde: Kalkulation, Angebotsvergleich/Nutzwertanalyse, Abschreibung, Buchführung)
