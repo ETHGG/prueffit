@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.31] – 2026-11-29
+
+### Neu (Nacht Lauf 2, zweiter Durchgang)
+- **Handlungssituation FISI GA1** `sz-fisi-ga1g` „Tierklinik Elbaue: Praxisdatenbank, Schnittstellen und Betrieb“ (für Themen, die in FISI-GA1-Situationen bisher fehlten) mit 6 Aufgaben: `wi-0397` (Tabelle Nutzwertanalyse eigener Server/Hosting), `prog-0255` (GRANT SELECT), `prog-0256` (gültiges JSON), `prog-0257` (Schreibtischtest Alarm nach drei Messungen in Folge), `pm-0232` (Incident/Problem/Change/Service Request zuordnen), `sec-0213` (Password Spraying).
+- **Lernzettel Angriffe:** Password Spraying mit Gegenmaßnahmen.
+- 5 PDFs neu erzeugt (Lernzettel AP1, AP2 FIAE/FISI/FIDV/KITS).
+
 ## [2.22.30] – 2026-11-29
 
 ### Neu (Nacht Lauf 2: neue Inhalte)
