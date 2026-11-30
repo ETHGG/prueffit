@@ -2,6 +2,11 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.38] – 2026-11-30
+
+### Neu (Nacht Lauf 2, zweiter Durchgang)
+- **Handlungssituation FISI GA2** `sz-fisi-ga2g` „Getränkehandel Harzquell: Lagerhalle anbinden“ mit 6 Aufgaben: `net-0278` (Glasfaser statt Kupfer bei 180 m), `net-0279` (Tabelle Dämpfungsbudget), `net-0282` (OSI-Schichten zuordnen), `net-0280` (statische Route), `net-0281` (DHCP-Relay), `sec-0220` (Scanner-WLAN mit 802.1X/EAP-TLS absichern). Damit hat FISI GA2 sieben Situationen.
+
 ## [2.22.37] – 2026-11-30
 
 ### Neu (Nacht Lauf 2)
