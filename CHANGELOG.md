@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.34] – 2026-11-30
+
+### Hinzugefügt (Wochenlauf)
+- **Kennzahlen und Controlling (KITS/KDM) ausgebaut** – 8 neue Aufgaben für Kennzahlen, die bisher nur im Lernzettel standen: Umsatzrentabilität `wi-0399`, ROI nach DuPont über den Kapitalumschlag `wi-0400`, Cashflow (vereinfacht) `wi-0401`, Auslastung im Service `wi-0402`, Balanced Scorecard `wi-0403` (Auswahl) und `wi-0406` (offen mit Bewertungsraster), Produktivität gegen Wirtschaftlichkeit/Rentabilität `wi-0404`, Tabellenaufgabe Soll-Ist-Abweichungen einer Nachkalkulation `wi-0405`; 3 Karten `fc-0410`–`fc-0412`.
+- Lernzettel Controlling: Formel der Abweichung (Ist − Soll, prozentual zum Soll).
+
+### Geprüft (Quellen, Stand 30.11.2026)
+- Keine offenen GitHub-Issues.
+- Rechtsgrundlagen FIAusbV (§§ 21/22) und ITSManKflAusbV erreichbar und unverändert.
+- Jahreswerte 2027: Ø-Zusatzbeitrag der Krankenversicherung 2,9 % (BMG, festgelegt), Mindestausbildungsvergütung 764 € (BIBB) und Mindestlohn 14,60 € stimmen. Lernzettel Sozialversicherung ergänzt: geplante Erhöhung des Kinderlosenzuschlags in der Pflegeversicherung auf 0,9 % ab 2027 (Pflegereform, noch nicht verabschiedet – beim Jahreswechsel-Lauf am 3.1. nachziehen). Basiszinssatz unverändert 1,52 % bis 31.12.2026.
+
 ## [2.22.33] – 2026-11-30
 
 ### Geprüft (tägliche Qualitätsrunde)

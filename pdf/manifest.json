@@ -10,50 +10,50 @@
     {
       "key": "ap2-fiae",
       "file": "lernzettel-ap2-fiae.pdf",
-      "bytes": 3894354,
-      "hash": "7f0f4751bc32a3233b847c2d3e47dcd9878bab473290f3e6a1f89221db01f607",
+      "bytes": 3895469,
+      "hash": "373ef29c824101a7d7b9304caa92fc42643c726a543a184f2f75fe0003379b5c",
       "built": "2026-11-30"
     },
     {
       "key": "ap2-fisi",
       "file": "lernzettel-ap2-fisi.pdf",
-      "bytes": 8435495,
-      "hash": "b23d7d5c44eedd5ebc1b3f7d4ccc3134e17c68574a77754391303b680cad9737",
-      "built": "2026-11-29"
+      "bytes": 8436583,
+      "hash": "0ff6933a746590537afd630ea205526b714833e2f0198195e96c80b84af3ad83",
+      "built": "2026-11-30"
     },
     {
       "key": "ap2-fidpa",
       "file": "lernzettel-ap2-fidpa.pdf",
-      "bytes": 3257976,
-      "hash": "d7e2749c1423d21a9ca1b08824bf134cd3eb92b6bca1091550ca3613aefabf08",
-      "built": "2026-11-29"
+      "bytes": 3259091,
+      "hash": "4d5ff93d90aa93c121c718338e5ffd90cd1c4db35032d923624834a1424c7ea0",
+      "built": "2026-11-30"
     },
     {
       "key": "ap2-fidv",
       "file": "lernzettel-ap2-fidv.pdf",
-      "bytes": 6318968,
-      "hash": "a699b912f8b4f0ac586625714f191467995ed90678e4eba2d228bfbc450b7c2f",
-      "built": "2026-11-29"
+      "bytes": 6320091,
+      "hash": "e6dc2ee4bbab973f66ce21d1aad792789853e81a0e9a2beb8e2fb5a3a601c0dd",
+      "built": "2026-11-30"
     },
     {
       "key": "ap2-itse",
       "file": "lernzettel-ap2-itse.pdf",
-      "bytes": 5632283,
-      "hash": "e6155839b83b8826886f64111350c77bf9349e85e7a4efcf5748f13c821a79dc",
-      "built": "2026-11-29"
+      "bytes": 5633397,
+      "hash": "5d2ac780da1b4dc172f5b215ba64c282eab67402984738e5ff06ad83405a8519",
+      "built": "2026-11-30"
     },
     {
       "key": "ap2-kits",
       "file": "lernzettel-ap2-kits.pdf",
-      "bytes": 7603602,
-      "hash": "a55d142096d108e2eef9e18fc0624971b84fd30a9d098142361bd1f0752f7094",
+      "bytes": 7604926,
+      "hash": "c925d0a2b58a12652f858b6e406097ce02f3764d1bec19bae8a1358504c14e74",
       "built": "2026-11-30"
     },
     {
       "key": "ap2-kdm",
       "file": "lernzettel-ap2-kdm.pdf",
-      "bytes": 3859404,
-      "hash": "b10af0c580dbef8de7c61c0a4be9ecf33ab4153b9379fd36b73171339bddf8b8",
+      "bytes": 3860737,
+      "hash": "ef3fcc1de696c916b6459da503284efacb3e544d8506a944aef14c87b81f26c7",
       "built": "2026-11-30"
     },
     {

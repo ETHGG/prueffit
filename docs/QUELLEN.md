@@ -2,7 +2,7 @@
 
 PrüfFit nutzt die folgenden Quellen nur, um herauszufinden, **welche Themen in den Prüfungen vorkommen und was fachlich dazugehört**. Alle Fragen, Lernzettel, Karteikarten und Handlungssituationen sind **in eigenen Worten und mit eigenen Zahlen** geschrieben (`source: "eigene"`). Es wurden keine Fragen oder Texte übernommen, auch nicht aus MIT-lizenzierten Quellen; ein Lizenzhinweis ist deshalb nur zur Dokumentation aufgeführt.
 
-Stand der Recherche: 17.11.2026, Quellenprüfung zuletzt am 23.11.2026 (siehe unten).
+Stand der Recherche: 17.11.2026, Quellenprüfung zuletzt am 30.11.2026 (siehe unten).
 
 ## Rechtsgrundlagen (Prüfungsbereiche je Beruf)
 
@@ -189,3 +189,14 @@ Alle 66 Formeln gegengelesen, alle Beispielrechnungen per Skript nachgerechnet.
 | Rechtsformen, Kommanditistenhaftung, Versandkosten (Qualitätsrunde 2, 29.11.2026) | gesetze-im-internet.de: § 5a und § 11 GmbHG, § 171 HGB, § 448 BGB, § 1 DrittelbG (abgerufen 29.11.2026) | UG: ein Viertel des um einen Verlustvortrag geminderten Jahresüberschusses in die Rücklage, bis das Stammkapital auf 25.000 € erhöht ist; GmbH besteht vor der Eintragung als solche nicht; Kommanditist haftet bis zur Haftsumme, nicht mehr, soweit die Einlage geleistet ist; Käufer trägt die Kosten der Versendung an einen anderen Ort als den Erfüllungsort; Aufsichtsrat der GmbH bei in der Regel mehr als 500 Arbeitnehmern |
 | KI-Verordnung und E-Rechnung, Stand der Fristen (Nacht Lauf 3, 29.11.2026) | Websuche 29.11.2026: kdsb.gmbh „Pflichten der KI-Verordnung: Was seit August 2026 gilt“, pressebox.de (Art. 4 nach dem Digital Omnibus), dacuro.de; zdh.de und lfst.bayern.de zur E-Rechnung – Sekundärquellen, Amtsblatt nicht selbst abgerufen | Art. 50 (Chatbot-Hinweis) gilt seit 02.08.2026; Hochrisiko-Pflichten nach Anhang III laut Verordnung (EU) 2026/1744 erst ab 02.12.2027 (Anhang I: 02.08.2028); E-Rechnung: Versandpflicht ab 01.01.2027 über 800.000 € Vorjahresumsatz, ab 01.01.2028 alle – unverändert |
 | Werbung per E-Mail, Rügepflicht (Qualitätsrunde 30.11.2026) | gesetze-im-internet.de: § 7 UWG, § 377 HGB (abgerufen 30.11.2026); Leasing-Zurechnung und Andler-Annahmen aus Fachwissen der Prüfung, nicht neu abgerufen | E-Mail-Werbung nur mit vorheriger ausdrücklicher Einwilligung (§ 7 Abs. 2 Nr. 2), Ausnahme Bestandskunden mit vier Voraussetzungen (Abs. 3); Untersuchung und Rüge unverzüglich, sonst gilt die Ware als genehmigt, versteckte Mängel unverzüglich nach Entdeckung |
+
+## Quellenprüfung 30.11.2026 (2.22.34, Wochenlauf)
+
+| Geprüft | Quelle | Ergebnis |
+|---|---|---|
+| FIAusbV (§§ 21/22), ITSManKflAusbV | gesetze-im-internet.de | erreichbar, Prüfungsbereiche unverändert |
+| Ø-Zusatzbeitrag KV 2027 | Bundesgesundheitsministerium (Festlegung Ende Oktober 2026) | 2,9 %, wie im Lernzettel |
+| Kinderlosenzuschlag Pflegeversicherung 2027 | Kabinettsentwurf Pflegereform (Pflegeneuordnungsgesetz), Berichte Oktober 2026 | Erhöhung von 0,6 auf 0,9 % geplant, noch nicht verabschiedet – im Lernzettel als geplant vermerkt; am 3.1.2027 prüfen |
+| Mindestausbildungsvergütung 2027 | BIBB, BBiMindVergFBek 2027 | 764 € im 1. Jahr, wie im Lernzettel |
+| Basiszinssatz | Deutsche Bundesbank | 1,52 % seit 1.7.2026; nächste Änderung 1.1.2027 (Lauf am 2.1.) |
+| Prüfungstermine (`KNOWN_EXAM_DATES`) | wie 18.11.2026 | bis Frühjahr 2028 eingetragen, keine Änderung |
