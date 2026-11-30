@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.37] – 2026-11-30
+
+### Neu (Nacht Lauf 2)
+- **Handlungssituation KITS GA1** `sz-kits-ga1g` „Agrarhandel Börde eG: neue Datensicherung mit Kopie außer Haus“ mit 6 Aufgaben: `pm-0234` (Risikowert), `sec-0215` (Tabelle Speicherbedarf der Sicherungen), `hw-0223` (Dauer der Erstsicherung über die Leitung), `hw-0222` (Überbrückungszeit der USV mit Wirkungsgrad), `sec-0216` (Sicherungen gegen Ransomware schützen), `sec-0217` (clientseitige Verschlüsselung der Cloud-Kopie). Damit hat KITS GA1 sieben Situationen.
+- **Lernzettel Datensicherung:** Netzlaufwerk als Angriffsweg, Cloud-Kopie clientseitig verschlüsseln, Erstsicherung per Datenträger (Seeding).
+- **8 neue offene und Tabellenaufgaben (AP2, FISI/KITS)** für Themen mit den wenigsten solchen Aufgaben: Tabelle `net-0277` (DHCP-Pool und Erneuerungszeiten), `hw-0224` (4 TB vs. TiB), `wi-0407` (Abschreibung mit Verkauf unter Restbuchwert); offen mit Raster `sec-0218` (PDCA im ISMS), `sec-0219` (Authentizität und Nichtabstreitbarkeit), `prog-0258` (CSV-Export: Trennzeichen, Kodierung, Dezimaltrennzeichen), `pm-0235` (magisches Dreieck, KITS), `pm-0236` (Medienbruch, KITS).
+- **Lernzettel:** DHCP-Lease-Verlängerung nach 50 % und 87,5 % (Netzwerkdienste), Medienbruch (Digitalisierung).
+- PDFs mit geändertem Inhalt neu erzeugt.
+
 ## [2.22.36] – 2026-11-30
 
 ### Gegengeprüft (Nacht Lauf 3)
