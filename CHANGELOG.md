@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.35] – 2026-11-30
+
+### Geprüft und präzisiert (zweite tägliche Qualitätsrunde)
+- **Zahlungsverkehr, Personalwirtschaft, Projektgrundlagen** vollständig geprüft (Lernzettel, 60 Aufgaben, 14 Karten, 4 Formeln, 7 Situationen, 3 Bilder); 41 Rechenwerte per Skript nachgerechnet.
+- **1 Korrektur:** Karte `fc-0283` ordnete die Formel der Arbeitgeberverbände fälschlich der Variante „nur Eigenkündigungen“ zu – jetzt wie Lernzettel und Formelsammlung (Grundformel, alle Abgänge).
+- **Präzisiert:** Verzugszinssatz 9 Prozentpunkte nur für Entgeltforderungen ohne Verbraucherbeteiligung, sonst 5 (§ 288 Abs. 1, 2 BGB; Lernzettel, `fc-0265`); Zeugnissprache „hat sich bemüht“ = mangelhaft oder schlechter; Projektphasen: Vier-Phasen-Modell und die fünf Phasen nach DIN 69901 nebeneinander; Lastenheft in der Praxis, Product Backlog; Selbstkundgabe (früher Selbstoffenbarung) einheitlich (`pm-0040`, `fc-0086`).
+- **4 Beinahe-Duplikate auf neue Aspekte umgeschrieben:** `wi-0180` (Verzugszinsen gegenüber Verbrauchern), `wi-0330` (Personalüberhang), `pm-0001` (Projekt oder Tagesgeschäft?), `pm-0207` (Änderungswunsch bei festem Termin und Budget).
+- 11 PDFs mit geändertem Inhalt neu erzeugt.
+
 ## [2.22.34] – 2026-11-30
 
 ### Hinzugefügt (Wochenlauf)

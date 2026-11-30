@@ -200,3 +200,4 @@ Alle 66 Formeln gegengelesen, alle Beispielrechnungen per Skript nachgerechnet.
 | Mindestausbildungsvergütung 2027 | BIBB, BBiMindVergFBek 2027 | 764 € im 1. Jahr, wie im Lernzettel |
 | Basiszinssatz | Deutsche Bundesbank | 1,52 % seit 1.7.2026; nächste Änderung 1.1.2027 (Lauf am 2.1.) |
 | Prüfungstermine (`KNOWN_EXAM_DATES`) | wie 18.11.2026 | bis Frühjahr 2028 eingetragen, keine Änderung |
+| Verzugszinsen, Zustimmung des Betriebsrats (Qualitätsrunde 2, 30.11.2026) | gesetze-im-internet.de: § 288 BGB, § 99 BetrVG; Deutsche Bundesbank, Bekanntgabe des Basiszinssatzes zum 1.7.2026 | bestätigt: 5 bzw. 9 Prozentpunkte (9 nur Entgeltforderungen ohne Verbraucher), 40 € Pauschale; mehr als 20 Wahlberechtigte, Wochenfrist; 1,52 % |
