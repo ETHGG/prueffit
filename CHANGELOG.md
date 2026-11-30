@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.33] – 2026-11-30
+
+### Geprüft (tägliche Qualitätsrunde)
+- **Beschaffung, Finanzierung und Leasing**, **Marketing und Kundenbeziehung**, **Beschaffung und Lagerhaltung**, **Kennzahlen und Controlling** vollständig geprüft: alle Rechnungen per Skript nachgerechnet (ohne Abweichung), 5 Bilder angesehen (passen), § 7 UWG und § 377 HGB gegen den Gesetzestext bestätigt.
+- **1 Korrektur:** `wi-0171` – die Musterlösung nannte „Forderungen schneller eintreiben“ (Mahnwesen, Factoring) als Maßnahme für die Liquidität 2. Grades; das verbessert nur den 1. Grad. Jetzt: Lager abbauen, umschulden, Eigenkapital zuführen.
+- **Lernzettel präzisiert:** Finanzierung (doppelten Eintrag zum Ratendarlehen zusammengeführt, Begriff „Ratenkredit“ der Banken, Außen-/Innenfinanzierung, Lieferantenkredit, rechtliches Eigentum und Zurechnung beim Leasing, Operate-/Finanzierungsleasing, Restzahlung nur bei Übernahme, endfälliges Darlehen); Marketing (4 P abgestimmt, Variante 7 P, Normstrategien der BCG-Matrix, Konversion, Spende/Sponsoring/PR, § 7 Abs. 2 Nr. 2 UWG); Beschaffung (Grenzen der Andler-Formel, Höchstbestand und Reichweite des Mindestbestands, Umschlagshäufigkeit in Stück oder Euro, B-Güter und Richtwerte der ABC-Analyse).
+- **7 Beinahe-Duplikate umgeschrieben:** `wi-0164` (ROI statt Eigenkapitalrentabilität wie `wi-0194`), `wi-0332` (Liquidität 3. Grades statt 2. Grades wie `wi-0166`), `wi-0261` (Risiko des Rahmenvertrags statt Vorteil wie `wi-0138`), `wi-0323` (abgestimmter Marketingmix zum Bild statt Rabatt wie `wi-0117`), `wi-0314` (Höchstbestand statt Meldebestand wie `wi-0157`), `wi-0324` (Reichweite des Mindestbestands aus dem Bild), `wi-0160` (Ablauf Wareneingang statt Beschaffungsschritte wie `wi-0136`).
+- **Präzisiert:** Lernzettel Controlling (Wirtschaftlichkeit, goldene Bilanzregel, Richtwerte), `wi-0169`, `wi-0377`, `wi-0028`, `wi-0252`, `wi-0253`, `wi-0315`, Karten `fc-0075`, `fc-0076`, `fc-0255`, `fc-0256`, `fc-0369`, Formel `f-meldebestand` (Legende).
+- 5 PDFs neu (nur die mit geändertem Inhalt).
+
 ## [2.22.32] – 2026-11-29
 
 ### Neu (Nacht Lauf 2, dritter Durchgang)
