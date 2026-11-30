@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.36] – 2026-11-30
+
+### Gegengeprüft (Nacht Lauf 3)
+- **Inhalte aus 2.22.30–2.22.35 unabhängig geprüft** (31 neue und 19 geänderte Aufgaben, 2 Handlungssituationen, 13 Karten, 1 Formel, 11 Lernzettel): alle Rechnungen nachgerechnet, kein fachlicher Fehler. An Quellen bestätigt: Fluktuationsrate (Formel der Arbeitgeberverbände = Abgänge ÷ durchschnittlicher Bestand; ZVEI: ersetzte Abgänge; Schlüter: Anfangsbestand + Zugänge), fünf Phasen nach DIN 69901, durchschnittlicher Zusatzbeitrag 2027 von 2,9 %. 1 Sprachfehler behoben (`pm-0233`).
+
+### Präzisiert (Durchlauf Datenschutz, Lizenzen, Arbeitsschutz, Rechtsformen, Elektrotechnik)
+- **Lizenzen:** schwaches Copyleft jetzt mit Beispiel **LGPL** und dem Hinweis, dass die Bibliothek austauschbar bleiben muss (Lernzettel, `re-0137`, neue Karte `fc-0413`, neue Abkürzung LGPL); „lizenzfreie“ bzw. „GEMA-freie“ Musik ist nicht rechtefrei (Lernzettel, `re-0121`).
+- **Datenschutz:** besondere Kategorien nach Art. 9 DSGVO vollständig und mit dem Grundsatz „verboten, außer bei einer Ausnahme“ (Lernzettel); `re-0007`, `re-0066` klarer formuliert.
+- **Arbeitsschutz:** `re-0085` (Sicherheitsbeauftragte) klarer formuliert.
+- 98 Aufgaben und 14 Karten gegengelesen, 27 Rechen- und Tabellenaufgaben der Elektrotechnik nachgerechnet – ohne Fehler.
+- PDFs mit geändertem Inhalt neu erzeugt.
+
 ## [2.22.35] – 2026-11-30
 
 ### Geprüft und präzisiert (zweite tägliche Qualitätsrunde)

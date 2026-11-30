@@ -1077,6 +1077,12 @@
     "area": "Allgemein"
   },
   {
+    "abbr": "LGPL",
+    "full": "GNU Lesser General Public License",
+    "explanation": "Open-Source-Lizenz mit schwachem Copyleft, vor allem für Bibliotheken: Änderungen an der Bibliothek selbst müssen bei Weitergabe offengelegt werden; ein Programm, das sie nur nutzt, darf geschlossen bleiben",
+    "area": "Recht"
+  },
+  {
     "abbr": "LLC",
     "full": "Logical Link Control",
     "explanation": "Obere Teilschicht der OSI-Schicht 2 (2b)",
