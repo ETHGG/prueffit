@@ -263,6 +263,12 @@
     "area": "Recht"
   },
   {
+    "abbr": "BMC",
+    "full": "Baseboard Management Controller",
+    "explanation": "Fernwartungschip im Server mit eigenem Netzwerkanschluss (Out-of-Band-Management, z. B. iLO, iDRAC; Protokolle IPMI, Redfish)",
+    "area": "Hardware"
+  },
+  {
     "abbr": "BMF",
     "full": "Bundesministerium der Finanzen",
     "explanation": "Gibt u. a. Schreiben zur steuerlichen Auslegung heraus, z. B. zur Nutzungsdauer von Computern",

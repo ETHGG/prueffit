@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.42] – 2026-12-01
+
+### Neue Inhalte (Nacht Lauf 2)
+- **8 offene und Tabellenaufgaben** für die FISI/KITS-Themen mit den wenigsten solchen Aufgaben: Tabelle `prog-0259` (Schreibtischtest WENN-SONST-WENN, Reihenfolge der Bedingungen, FISI), `hw-0226` (Speicherbedarf Videoüberwachung, 72 h, GB/TiB), `pm-0237` (Schulungskosten bei der Einführung), `wi-0408` (Verteilungsrechnung, KITS); offen mit Bewertungsraster `hw-0227` (BMC/Fernwartung im Server), `hw-0228` (Live-Migration oder Neustart nach Hostausfall), `wi-0409` (Kaufmannsarten nach HGB, KITS), `wi-0410` (BCG-Matrix mit Normstrategien und Grenzen, KITS).
+- **Handlungssituation KITS GA2** `sz-kits-ga2g` „Harzer Cloudwerk: eigene Hosting-Plattform“ mit `wi-0411` (Tabelle statische Investitionsrechnung, Amortisation 2,45 Jahre), `wi-0412` (Gewinnschwelle 30 VMs), `wi-0413` (Fristenkongruenz), `re-0142` (Lieferverzug mit Kalendertermin, multi), `wi-0414` (Buchungssatz Eingangsrechnung Anlagegut), `pm-0238` (SLA 99,8 % = 86,4 Minuten).
+- **Lernzettel** Kaufmännisches Rechnen (Verteilungsrechnung), Hardware-Komponenten (BMC), Virtualisierung (Live-Migration und Neustart nach Hostausfall); Abkürzung **BMC**.
+- Alle Rechnungen per Skript nachgerechnet; 14 PDFs neu.
+
 ## [2.22.41] – 2026-12-01
 
 ### Gegenprüfung und Durchlauf (Nacht Lauf 3)
