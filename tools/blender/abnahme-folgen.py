@@ -25,6 +25,7 @@ for i, (k, a, b) in enumerate(rows):
     card(-1.05, z - 0.04, 1.6, 0.16, grey, [a], sizes=(0.046, 0.04))
     card(1.05, z - 0.04, 1.6, 0.16, green, [b], sizes=(0.046, 0.04))
     arrow((-0.22, -0.02, z - 0.04), (0.22, -0.02, z - 0.04), ln, r=0.008, head=0.05)
-label('Wesentliche Mängel: Abnahme verweigern. Unwesentliche: abnehmen, Mangel mit Frist ins Protokoll – sonst gehen Ansprüche verloren.', (0, -0.05, 0.22), size=0.045, material=red, align='CENTER')
+label('Wesentliche Mängel: Abnahme verweigern. Bekannte Mängel bei der Abnahme vorbehalten (ins Protokoll) –', (0, -0.05, 0.3), size=0.045, material=red, align='CENTER')
+label('sonst entfallen dafür Nacherfüllung, Rücktritt und Minderung (§ 640 Abs. 3 BGB); Schadensersatz bleibt.', (0, -0.05, 0.17), size=0.045, material=red, align='CENTER')
 camera_front((0, 0, 1.1), 4.4, tilt=1)
 lights(0.55)

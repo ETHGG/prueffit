@@ -20,22 +20,22 @@ for x, t in zip(xs, ['Verkäufer', 'Versandstation', 'Empfangsstation', 'Käufer
     cyl('p', 0.06, 0.05, (x, -0.02, 1.75), ln, rot=(1.5708, 0, 0))
     label(t, (x, -0.05, 1.86), size=0.045, material=lm, align='CENTER')
 leader((xs[0], -0.02, 1.75), (xs[3], -0.02, 1.75), ln, r=0.006)
-label('Rollgeld', ((xs[0] + xs[1]) / 2, -0.05, 1.62), size=0.036, material=lm, align='CENTER')
-label('Fracht', ((xs[1] + xs[2]) / 2, -0.05, 1.62), size=0.036, material=lm, align='CENTER')
-label('Rollgeld', ((xs[2] + xs[3]) / 2, -0.05, 1.62), size=0.036, material=lm, align='CENTER')
-rows = [('ab Werk', None), ('unfrei', xs[1]), ('frei Haus', xs[3])]
+label('Rollgeld', ((xs[0] + xs[1]) / 2, -0.05, 1.62), size=0.042, material=lm, align='CENTER')
+label('Fracht', ((xs[1] + xs[2]) / 2, -0.05, 1.62), size=0.042, material=lm, align='CENTER')
+label('Rollgeld', ((xs[2] + xs[3]) / 2, -0.05, 1.62), size=0.042, material=lm, align='CENTER')
+rows = [('ab Werk', None), ('unfrei', xs[1]), ('frachtfrei', xs[2]), ('frei Haus', xs[3])]
 for i, (n, cut) in enumerate(rows):
-    z = 1.3 - i * 0.32
+    z = 1.3 - i * 0.27
     label(n, (xs[0] - 0.2, -0.05, z - 0.02), size=0.045, material=lm, align='RIGHT')
     a = xs[0]
     if cut:
         box('v', (cut - a, 0.12, 0.18), ((a + cut) / 2, 0, z), blue, bevel=0.005)
-        label('Verkäufer', ((a + cut) / 2, -0.07, z - 0.02), size=0.036, material=wl, align='CENTER')
+        label('Verkäufer', ((a + cut) / 2, -0.07, z - 0.02), size=0.042, material=wl, align='CENTER')
         a = cut
     if a < xs[3]:
         box('k', (xs[3] - a, 0.12, 0.18), ((a + xs[3]) / 2, 0, z), orange, bevel=0.005)
-        label('Käufer', ((a + xs[3]) / 2, -0.07, z - 0.02), size=0.036, material=wl, align='CENTER')
-label('Ohne Vereinbarung (Versendungskauf): Käufer trägt die Versandkosten; der Verkäufer nur die Kosten bis zur Übergabe.', (0, -0.05, 0.3), size=0.04, material=lm, align='CENTER')
-label('Beim Angebotsvergleich Bezugskosten immer mitrechnen: ab Werk kann teurer sein als ein höherer Preis frei Haus.', (0, -0.05, 0.17), size=0.04, material=lm, align='CENTER')
-camera_front((0, 0, 1.15), 4.4, tilt=1)
+        label('Käufer', ((a + xs[3]) / 2, -0.07, z - 0.02), size=0.042, material=wl, align='CENTER')
+label('Ohne Vereinbarung (Versendungskauf): Käufer trägt die Versandkosten; der Verkäufer nur die Kosten bis zur Übergabe.', (0, -0.05, 0.24), size=0.042, material=lm, align='CENTER')
+label('Beim Angebotsvergleich Bezugskosten immer mitrechnen: ab Werk kann teurer sein als ein höherer Preis frei Haus.', (0, -0.05, 0.1), size=0.042, material=lm, align='CENTER')
+camera_front((0, 0, 1.12), 4.4, tilt=1)
 lights(0.55)

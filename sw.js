@@ -1,7 +1,7 @@
 // PrüfFit service worker: precaches all app files for offline use.
 // Bump CACHE_NAME with every release (keep in sync with package.json and js/config.js).
 
-const CACHE_NAME = 'prueffit-v2.22.39';
+const CACHE_NAME = 'prueffit-v2.22.40';
 const CACHE_PREFIX = 'prueffit-';
 
 // All paths relative to the service worker scope (works under /prueffit/ on GitHub Pages).
@@ -81,7 +81,10 @@ const ASSETS = [
   './img/notes/break-even.webp',
   './img/notes/abschreibung-linear.webp',
   './img/notes/nutzwertanalyse.webp',
+  './img/notes/eap-tls-ablauf.webp',
   './img/notes/epk.webp',
+  './img/notes/usv-topologien.webp',
+  './img/notes/sfp-transceiver.webp',
   './img/notes/gantt.webp',
   './img/notes/kanban.webp',
   './img/notes/zahlensysteme.webp',

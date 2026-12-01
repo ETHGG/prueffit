@@ -1433,6 +1433,12 @@
     "area": "Hardware"
   },
   {
+    "abbr": "PEAP",
+    "full": "Protected Extensible Authentication Protocol",
+    "explanation": "EAP-Verfahren für 802.1X/WPA-Enterprise: nur der Server weist sich mit einem Zertifikat aus, der Benutzer meldet sich im TLS-Tunnel mit Benutzername und Passwort an (meist MSCHAPv2); sicherer, aber aufwendiger ist EAP-TLS mit Client-Zertifikat",
+    "area": "IT-Sicherheit"
+  },
+  {
     "abbr": "PGP",
     "full": "Pretty Good Privacy",
     "explanation": "Verschlüsselung und Signatur von E-Mails",

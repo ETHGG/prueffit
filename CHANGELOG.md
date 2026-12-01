@@ -2,6 +2,20 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.40] – 2026-12-01
+
+### Neue 3D-Bilder (Lauf „3D-Bilder“, Blender 5.3 per MCP)
+- **`eap-tls-ablauf`** (IT-Sicherheit, Lernzettel Netzsicherheit): Ablauf von EAP-TLS mit Firmen-CA, Supplicant, Authenticator und RADIUS-Server – gegenseitige Prüfung der Zertifikate, Access-Accept mit Schlüsselmaterial, 4-Way-Handshake im WLAN (am Switch: Port-Freigabe nach EAP-Success); Abgrenzung zu PEAP/EAP-TTLS. Bildfrage `sec-0221` (FISI).
+- **`sfp-transceiver`** (Netzwerke, Lernzettel Übertragungsmedien): Switch mit SFP-Käfigen, SFP+-Modul mit Bügel und Kontakten, LC-Duplex-Stecker mit Multimode-Fasern, Hot-Swap; Geschwindigkeiten SFP bis QSFP28, SR/LR und gleicher Modultyp an beiden Enden. Bildfrage `net-0283`.
+- **`usv-topologien`** (Hardware, Lernzettel Energie und USV): Offline (VFD), Line-Interactive (VI) und Online (VFI) als Strompfad im Normalbetrieb mit typischen Umschaltzeiten. Bildfrage `hw-0225` (Zuordnung).
+- Abkürzungsverzeichnis: **PEAP** neu.
+
+### Bilder nachgebessert (Bilder-Backlog)
+- **`epk`:** Organisationseinheit „Vertrieb“ jetzt als Ellipse mit senkrechtem Strich (wie im Lernzettel und in `pm-0042`), Legende angepasst.
+- **`lieferbedingungen`:** vierter Balken „frachtfrei“ (Verkäufer zahlt bis zur Empfangsstation), kleine Schrift vergrößert; Bildbeschreibungen im Lernzettel und in `wi-0334`, `wi-0361` angepasst.
+- **`abnahme-folgen`:** Fußzeile präzisiert – bekannte Mängel bei der Abnahme vorbehalten, sonst entfallen dafür Nacherfüllung, Rücktritt und Minderung (§ 640 Abs. 3 BGB); Schadensersatz bleibt.
+- PDFs neu (Lernzettel AP1/AP2 und Abkürzungen aller Berufe).
+
 ## [2.22.39] – 2026-12-01
 
 ### Geprüft und präzisiert (tägliche Qualitätsrunde)

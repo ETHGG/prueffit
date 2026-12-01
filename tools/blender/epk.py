@@ -32,7 +32,9 @@ def line(a, b):
 event(0, 1.95, 'Bestellung\neingegangen')
 line((0, 1.81), (0, 1.66))
 func(0, 1.54, 'Bestellung prüfen')
-box('org', (0.5, 0.1, 0.2), (-1.1, 0, 1.54), org, bevel=0.09)
+o = cyl('org', 0.2, 0.08, (-1.1, 0, 1.54), org, rot=(math.radians(90), 0, 0), verts=64)
+o.scale = (1.5, 0.6, 1)
+box('orgbar', (0.016, 0.1, 0.15), (-1.32, -0.005, 1.54), con)
 label('Vertrieb', (-1.1, -0.07, 1.52), size=0.045, material=lm, align='CENTER')
 leader((-0.85, -0.01, 1.54), (-0.45, -0.01, 1.54), ln, r=0.005)
 box('inf', (0.55, 0.1, 0.2), (1.1, 0, 1.54), inf)
@@ -53,8 +55,13 @@ line((0.8, 0.32), (0.08, 0.15))
 xor(0, 0.08)
 line((0, -0.01), (0, -0.14))
 event(0, -0.28, 'Bestellung\nbearbeitet')
-for i, (m, t) in enumerate([(ev, 'Ereignis (Sechseck)'), (fn, 'Funktion'), (org, 'Organisationseinheit'), (inf, 'Informationsobjekt'), (con, 'Konnektor')]):
-    box('k', (0.12, 0.05, 0.08), (1.55, -0.02, 1.0 - i * 0.16), m)
+for i, (m, t) in enumerate([(ev, 'Ereignis (Sechseck)'), (fn, 'Funktion'), (org, 'Organisationseinheit (Ellipse)'), (inf, 'Informationsobjekt'), (con, 'Konnektor')]):
+    if m is org:
+        k = cyl('k', 0.06, 0.05, (1.55, -0.02, 1.0 - i * 0.16), m, rot=(math.radians(90), 0, 0), verts=48)
+        k.scale = (1.1, 0.7, 1)
+        box('kb', (0.01, 0.05, 0.06), (1.505, -0.03, 1.0 - i * 0.16), con)
+    else:
+        box('k', (0.12, 0.05, 0.08), (1.55, -0.02, 1.0 - i * 0.16), m)
     label(t, (1.65, -0.04, 0.98 - i * 0.16), size=0.045, material=lm)
 label('Beginnt und endet mit einem Ereignis; Ereignisse und Funktionen wechseln sich ab;', (0, -0.04, -0.62), size=0.047, material=lm, align='CENTER')
 label('erst die Funktion entscheidet (XOR), mit demselben Konnektor wird wieder zusammengeführt.', (0, -0.04, -0.74), size=0.047, material=lm, align='CENTER')
