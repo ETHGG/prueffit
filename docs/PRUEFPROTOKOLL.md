@@ -59,15 +59,15 @@ Reihenfolge: zuerst Themen von FISI und KITS, dann die übrigen.
 | Einführung einer IT-Systemlösung | `projekt.einfuehrung` | – |  |
 | Prüfungsaufgaben und Operatoren | `projekt.operatoren` | – |  |
 | Zahlensysteme und Logik | `programmierung.zahlensysteme` | 29.11.2026 (Lauf 3, Teilprüfung: Fragen) | alle Rechnungen ok; `prog-0044` (Duplikat) auf Addition von Dualzahlen umgeschrieben, Lernzettel ergänzt |
-| Kontrollstrukturen und Datentypen | `programmierung.grundlagen` | – |  |
+| Kontrollstrukturen und Datentypen | `programmierung.grundlagen` | 01.12.2026 (Lauf 3, Teilprüfung: Fragen) | Pseudocode nachvollzogen, ohne Fehler; `prog-0153`, `prog-0162` präzisiert |
 | Datenbanken und SQL | `programmierung.datenbanken` | 29.11.2026 (Lauf 3, Teilprüfung: Fragen) | alle Abfrageergebnisse ok; `prog-0061` (Duplikat) auf 2. Normalform umgeschrieben; 3 präzisiert (`prog-0014`, `prog-0009`, `prog-0025`, Lernzettel Fremdschlüssel) |
 | UML und Modellierung | `programmierung.modellierung` | – |  |
 | Algorithmen und Pseudocode | `programmierung.algorithmen` | 29.11.2026 (Lauf 3, Teilprüfung: Fragen) | alle Schreibtischtests ok; `prog-0096` (Duplikat) umgeschrieben, `prog-0124` präzisiert (Quicksort) |
-| Softwaretest und Qualität | `programmierung.testen` | – |  |
-| Datenformate und Speicherbedarf | `programmierung.datenformate` | – |  |
+| Softwaretest und Qualität | `programmierung.testen` | 01.12.2026 (Lauf 3, Teilprüfung: Fragen) | Schreibtischtests und Grenzwerte ok; `prog-0037` präzisiert |
+| Datenformate und Speicherbedarf | `programmierung.datenformate` | 01.12.2026 (Lauf 3, Teilprüfung: Fragen) | Rechnungen ok (Speicherbedarf, Audio); `prog-0189` präzisiert |
 | Barrierefreie Webseiten | `programmierung.barrierefreiheit` | 29.11.2026 (Lauf 3, Teilprüfung: Fragen) | BFSG, BITV, WCAG-Werte ok; ohne Befund |
-| Skripte zur Systemverwaltung | `programmierung.skripte` | – |  |
-| Vertragsrecht | `recht.vertragsrecht` | – | Teilprüfung 28.11.2026 (Lauf 3): 38 Aufgaben gegengelesen, ohne Befund; vollständige Prüfung steht aus |
+| Skripte zur Systemverwaltung | `programmierung.skripte` | 01.12.2026 (Lauf 3, Teilprüfung: Fragen) | cron-Einträge, Bash- und PowerShell-Beispiele ok, ohne Befund |
+| Vertragsrecht | `recht.vertragsrecht` | – | Teilprüfung 28.11.2026 (Lauf 3): 38 Aufgaben gegengelesen, ohne Befund; Teilprüfung 01.12.2026 (Lauf 3): 42 Aufgaben gegengelesen, Fristen und Zinsrechnung ok, `re-0014` präzisiert; vollständige Prüfung (Lernzettel, Karten) steht aus |
 | Datenschutz | `recht.datenschutz` | – | Teilprüfung 28.11.2026 (Lauf 3): Aufgaben bis `re-0123` gegengelesen, ohne Befund; Stand § 38 BDSG (20 Personen gilt weiter, Streichung nur angekündigt) bestätigt; vollständige Prüfung steht aus; Teilprüfung 30.11.2026 (Lauf 3): alle 31 Aufgaben, 3 Karten und der Lernzettel gegengelesen – kein Fehler; präzisiert: besondere Kategorien nach Art. 9 vollständig (Lernzettel), `re-0007`, `re-0066` klarer formuliert; Situationen nicht geprüft |
 | Ausbildung und Arbeitsrecht | `recht.arbeitsrecht` | – |  |
 | Software-Lizenzen und Urheberrecht | `recht.lizenzen` | – | Teilprüfung 28.11.2026 (Lauf 3): Aufgaben bis `re-0123` gegengelesen, 6 Rechnungen ok; vollständige Prüfung steht aus; Teilprüfung 30.11.2026 (Lauf 3): alle 29 Aufgaben (8 Rechnungen per Hand nachgerechnet), 5 Karten und der Lernzettel gegengelesen – kein Fehler; präzisiert: LGPL als Beispiel für schwaches Copyleft samt Austauschbarkeit der Bibliothek (Lernzettel, `re-0137`, neue Karte `fc-0413`, Abkürzung LGPL), „lizenzfrei“/„GEMA-frei“ heißt nicht rechtefrei (Lernzettel, `re-0121`); Situationen nicht geprüft |
@@ -81,7 +81,7 @@ Reihenfolge: zuerst Themen von FISI und KITS, dann die übrigen.
 | Markt, Konjunktur und Wirtschaftsordnung | `wiso.volkswirtschaft` | – |  |
 | Arbeitssicherheit und Umweltschutz | `wiso.umwelt` | – |  |
 | Digitale Geschäftsmodelle | `wirtschaft.geschaeftsmodelle` | – |  |
-| Entwicklungswerkzeuge und Oberflächen | `programmierung.entwicklung` | – |  |
+| Entwicklungswerkzeuge und Oberflächen | `programmierung.entwicklung` | 01.12.2026 (Lauf 3, Teilprüfung: Fragen) | ohne Befund (Grundsätze nach ISO 9241-110:2020 stimmen) |
 | Prozessanalyse und BPMN | `daten.prozessanalyse` | – |  |
 | Statistik und Datenanalyse | `daten.analyse` | – | Teilprüfung 28.11.2026 (Lauf 3): 10 Rechenaufgaben ok; vollständige Prüfung steht aus |
 | Datenqualität und Bereinigung | `daten.qualitaet` | – |  |
