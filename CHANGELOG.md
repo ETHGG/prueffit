@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.39] – 2026-12-01
+
+### Geprüft und präzisiert (tägliche Qualitätsrunde)
+- **Geprüft:** `projekt.vorgehen`, `projekt.risiko`, `projekt.service`, `projekt.prozesse` (4 Lernzettel, 91 Aufgaben, 16 Karten, 1 Formel, 7 Bilder, Situationen). 22 Rechenwerte und 5 SLA-Fristen per Skript ohne Abweichung; Scrum-Angaben gegen den Scrum Guide 2020 bestätigt. Kein fachlicher Fehler.
+- **Lernzettel ergänzt:** Vorgehensmodelle (Aufgaben der Scrum-Rollen, Definition of Done, neue Wünsche im Sprint, Pull-Prinzip, MVP, hybrides Vorgehen), Risiko (Risikowert als Erwartungswert, umgestellte Formel, Grenzen des Übertragens), Service-Management (Workaround, Ticket-Inhalt, erlaubte Ausfallzeit, Make or Buy), Geschäftsprozesse (UND nach einem Ereignis, Bedeutung der Konnektoren, eEPK, Liegezeit, Medienbruch).
+- **Präzisiert:** `pm-0113` (Kanban schreibt keine Rollen vor), `pm-0130`, `pm-0132`, `pm-0184`, `pm-0110`, `pm-0180`, Karten `fc-0232`, `fc-0376`, `fc-0122`.
+- **Beinahe-Duplikate umgeschrieben:** `pm-0047` (neuer Wunsch mitten im Sprint), `pm-0211` (Scrum Master ist kein Projektleiter), `pm-0078` (lohnt sich die Maßnahme?), `pm-0049` (Eintrittswahrscheinlichkeit aus dem Risikowert), `pm-0209` (zwei Tickets an der Prioritätsmatrix), `pm-0051` (UND-Konnektor nach einem Ereignis); `pm-0199` mit eigenen Zahlen.
+- Antwortposition in acht Auswahlfragen geändert.
+
 ## [2.22.38] – 2026-11-30
 
 ### Neu (Nacht Lauf 2, zweiter Durchgang)

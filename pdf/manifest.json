@@ -3,100 +3,100 @@
     {
       "key": "ap1",
       "file": "lernzettel-ap1.pdf",
-      "bytes": 8581096,
-      "hash": "584c7697db826eb42ab3fac9d6c5c658a95eab9521d2e76d87623aeed059e76d",
-      "built": "2026-11-30"
+      "bytes": 8615410,
+      "hash": "2ed20f2fa6449c515de66e56402c5de4e5b636f78457df6841dfca8e8d99bc26",
+      "built": "2026-12-01"
     },
     {
       "key": "ap2-fiae",
       "file": "lernzettel-ap2-fiae.pdf",
-      "bytes": 3901881,
-      "hash": "d44b5d21161a688a763ca14f008c6babc884d01885a7c342245d1aedab90f6b6",
-      "built": "2026-11-30"
+      "bytes": 3936343,
+      "hash": "485eddf59b97d5ef8b33066c56b646e877229f8c7b9be26c89d0c65fa2695196",
+      "built": "2026-12-01"
     },
     {
       "key": "ap2-fisi",
       "file": "lernzettel-ap2-fisi.pdf",
-      "bytes": 8442352,
-      "hash": "59bda1b62d236686eb9c9dbd67d467e9170e7a52b01bdf1429176dcff1484b35",
-      "built": "2026-11-30"
+      "bytes": 8449842,
+      "hash": "40be7b5f2dd731609bdede2bccd995d5f28726e8e87caf79426c4a62cf8374c0",
+      "built": "2026-12-01"
     },
     {
       "key": "ap2-fidpa",
       "file": "lernzettel-ap2-fidpa.pdf",
-      "bytes": 3266225,
-      "hash": "f4a43db47c735212cd424ae689bfcc30809faaba4e8c024d296ae9022eae06b0",
-      "built": "2026-11-30"
+      "bytes": 3300080,
+      "hash": "f07d311855892bb7b50983980a1296e37102d2c1c59948409adb11bc85f9e7ea",
+      "built": "2026-12-01"
     },
     {
       "key": "ap2-fidv",
       "file": "lernzettel-ap2-fidv.pdf",
-      "bytes": 6322406,
-      "hash": "d725a1042e9203a286fea477ac64c93bf29babe538be443f4c54df42a8990fca",
-      "built": "2026-11-30"
+      "bytes": 6329911,
+      "hash": "5c22dcde7a030a3fcca54aade814c7f0e93f59a0b6b5d9c4eeaa4b6d018017d6",
+      "built": "2026-12-01"
     },
     {
       "key": "ap2-itse",
       "file": "lernzettel-ap2-itse.pdf",
-      "bytes": 5637304,
-      "hash": "d8f0854dd8a12171e060c67110c927b6b2ca5d3608d8ef4ae47a8e6542ffc797",
-      "built": "2026-11-30"
+      "bytes": 5644636,
+      "hash": "8fc93756221fc1213b0d9413f6d35416bcb5ad4a2fd1513309386117237cec27",
+      "built": "2026-12-01"
     },
     {
       "key": "ap2-kits",
       "file": "lernzettel-ap2-kits.pdf",
-      "bytes": 7615543,
-      "hash": "265e99ad76831e5b25f67512f9c45beb580b25de27800c31795a29a7e6d11eea",
-      "built": "2026-11-30"
+      "bytes": 7630069,
+      "hash": "2a4b9b3df8354fc7091be94a58b8be35d61026e41ffe389dcfc45589624be99d",
+      "built": "2026-12-01"
     },
     {
       "key": "ap2-kdm",
       "file": "lernzettel-ap2-kdm.pdf",
-      "bytes": 3867571,
-      "hash": "e8b34694ec63e0a4c4998efa547aff7875f973e0fa3d28181446f4f55ed78452",
-      "built": "2026-11-30"
+      "bytes": 3901132,
+      "hash": "b33683e7ac598336a5ab264290f2070cc1e528dc98c95cdeb71221976d22bb82",
+      "built": "2026-12-01"
     },
     {
       "key": "abkuerzungen-fiae",
       "file": "abkuerzungen-fiae.pdf",
-      "bytes": 713366,
-      "hash": "17bf792f300430cb9922a52874154e569b65ff3df5d3e017ec1ac7d254c2950f",
-      "built": "2026-11-30"
+      "bytes": 715231,
+      "hash": "85a2762bdef05449c1554699be3a97a303e8f907e533a21fcb4f58377af6473f",
+      "built": "2026-12-01"
     },
     {
       "key": "abkuerzungen-fisi",
       "file": "abkuerzungen-fisi.pdf",
-      "bytes": 736808,
-      "hash": "b8ada28983f5d61110c84336091e0efdd5ede6060df923412daf0d706817b1e1",
-      "built": "2026-11-30"
+      "bytes": 738423,
+      "hash": "5b12d0b6ff790b2a9bdbb92c5e7c03a31f33b83f1c5b0573e09d4e0d8107cfe8",
+      "built": "2026-12-01"
     },
     {
       "key": "abkuerzungen-fidpa",
       "file": "abkuerzungen-fidpa.pdf",
-      "bytes": 719259,
-      "hash": "5ecb57422ca06088997961c0109ea4f4f267232e41ae094c1a458badfb2692ab",
-      "built": "2026-11-30"
+      "bytes": 721742,
+      "hash": "56385694d92e9f6a62fbafb8d6f7b6cf98c358106d1dba5bde55b506d6bdb5cb",
+      "built": "2026-12-01"
     },
     {
       "key": "abkuerzungen-fidv",
       "file": "abkuerzungen-fidv.pdf",
-      "bytes": 721645,
-      "hash": "fd29dbfc11fda853d8c06af175e033c493216b1038e64a08772b7991f6dd253b",
-      "built": "2026-11-30"
+      "bytes": 722301,
+      "hash": "a5629eb4f4cd505f6c2664a666dca85d0605937d7a6b57a6a77ff144745fda07",
+      "built": "2026-12-01"
     },
     {
       "key": "abkuerzungen-itse",
       "file": "abkuerzungen-itse.pdf",
-      "bytes": 733966,
-      "hash": "64df187d9d29307a1bf3482e5b54532a5c7488ec76f45b7565878a12c7f3fb3f",
-      "built": "2026-11-30"
+      "bytes": 735162,
+      "hash": "e1472a20161bd9f6afeaaa00dbf9215ec57ff56d7acdfe430fdbaa3203e60614",
+      "built": "2026-12-01"
     },
     {
       "key": "abkuerzungen-kits",
       "file": "abkuerzungen-kits.pdf",
-      "bytes": 741954,
-      "hash": "8faab6eb09fbce3e13851c4f7433f52bcb266e30e36da4e757b740d039d1baba",
-      "built": "2026-11-30"
+      "bytes": 743603,
+      "hash": "34c7ac73326a27d75cee8596f45f464c266acfaf80c307f6db7a616a7ed6ab1d",
+      "built": "2026-12-01"
     },
     {
       "key": "abkuerzungen-kdm",
