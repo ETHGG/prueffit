@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.43] – 2026-12-01
+
+### Neue Inhalte (Nacht Lauf 2, zweiter Durchgang)
+- **Handlungssituation FISI GA1** `sz-fisi-ga1h` „Stadtbibliothek Quedlinburg: Selbstverbuchung und neuer Server“ mit `hw-0229` (Tabelle Stromkosten alt/neu, Amortisation 3,57 Jahre), `prog-0260` (SQL `COUNT(*)` mit `IS NULL` und `<`, Ergebnis 2), `re-0143` (GPL: interne Änderung ohne Veröffentlichungspflicht, AGPL als Variante), `re-0144` (Ausleihdaten: Speicherbegrenzung, Einwilligung, Auskunft; multi), `sec-0222` (USB-Anschlüsse an öffentlichen Terminals, BadUSB/Keylogger). FISI GA1 hat jetzt 8 Situationen.
+- Alle Rechnungen per Skript nachgerechnet; keine PDFs neu (nur Aufgaben und Situation).
+
 ## [2.22.42] – 2026-12-01
 
 ### Neue Inhalte (Nacht Lauf 2)
