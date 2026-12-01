@@ -77,9 +77,9 @@ Reihenfolge: zuerst Themen von FISI und KITS, dann die übrigen.
 | Arbeitszeit, Mutterschutz und Arbeitsgericht | `wiso.schutzgesetze` | 27.11.2026 (Lauf 3, Teilprüfung: Fragen und Lernzettel) | Rechnungen ok (Teilurlaub, Ruhezeit, Teilzeiturlaub), ohne Befund (keine Quelle neu abgerufen) |
 | Betriebsrat, JAV und Tarifrecht | `wiso.mitbestimmung` | 27.11.2026 (Lauf 3, Teilprüfung: Fragen und Lernzettel) | ohne Befund (Wahlalter 16, JAV ohne Altersgrenze seit 2021, Wahlen 2026/2030) |
 | Sozialversicherung und Entgelt | `wiso.sozialversicherung` | 27.11.2026 (Lauf 3, Teilprüfung: Fragen, Lernzettel, Karten) | Rechnungen ok (7 Aufgaben); Sätze 2026 stimmig; Zusatzbeitrag 2027 (2,9 %) ergänzt, `wiso-0136` Erklärungen ausgeschrieben; RV/AV/PV 2027 zum Jahreswechsel nachziehen |
-| Rechtsformen und Organisation | `wiso.unternehmen` | – | Teilprüfung 30.11.2026 (Lauf 3): alle 17 Aufgaben (4 Rechnungen nachgerechnet) und 3 Karten gegengelesen – ohne Befund; Lernzettel nicht geprüft |
-| Markt, Konjunktur und Wirtschaftsordnung | `wiso.volkswirtschaft` | – |  |
-| Arbeitssicherheit und Umweltschutz | `wiso.umwelt` | – |  |
+| Rechtsformen und Organisation | `wiso.unternehmen` | 01.12.2026 (Lauf 3, Teilprüfung: Fragen) | Teilprüfung 30.11.2026 (Lauf 3): alle 17 Aufgaben (4 Rechnungen nachgerechnet) und 3 Karten gegengelesen – ohne Befund; Lernzettel nicht geprüft; Rechtsformen, Gewinnverteilung, Organisationsformen ok (GmbHG § 5a/§ 7/§ 29, § 709 BGB), ohne Befund |
+| Markt, Konjunktur und Wirtschaftsordnung | `wiso.volkswirtschaft` | 01.12.2026 (Lauf 3, Teilprüfung: Fragen) | Rechnungen ok (Reallohn, Kaufkraft), Widerruf und Beweislastumkehr aktuell, ohne Befund |
+| Arbeitssicherheit und Umweltschutz | `wiso.umwelt` | 01.12.2026 (Lauf 3, Teilprüfung: Fragen) | Sicherheitszeichen, Unfallanzeige (§ 193 SGB VII), Abfallhierarchie ok, ohne Befund |
 | Digitale Geschäftsmodelle | `wirtschaft.geschaeftsmodelle` | – |  |
 | Entwicklungswerkzeuge und Oberflächen | `programmierung.entwicklung` | 01.12.2026 (Lauf 3, Teilprüfung: Fragen) | ohne Befund (Grundsätze nach ISO 9241-110:2020 stimmen) |
 | Prozessanalyse und BPMN | `daten.prozessanalyse` | – |  |
