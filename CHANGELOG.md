@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.46] – 2026-12-02
+
+### Gegenprüfung der Nacht (Nacht Lauf 3)
+- **2.22.42–2.22.45 unabhängig geprüft:** 56 neue und 6 geänderte Aufgaben, 2 Situationen (`sz-kits-ga2g`, `sz-fisi-ga1h`), 2 Karten, Abkürzung BMC, 6 Lernzettel-Stellen. 51 Rechenwerte per Skript nachgerechnet (keine Abweichung), alle 36 Abbildungen der neuen Bildfragen angesehen und mit Frage, Lösung und Erklärung verglichen. **Kein fachlicher Fehler.**
+- Per Websuche bestätigt: Leistungszeitpunkt auf der Rechnung (Kalendermonat nach § 31 Abs. 4 UStDV, Hinweis „Leistungsdatum entspricht Rechnungsdatum“ nach Abschnitt 14.5 UStAE) – `pm-0064` stimmt; Regelfrist 72 Stunden für Videoaufnahmen (Orientierungshilfe der Datenschutzkonferenz, 2020) – `hw-0226` stimmt.
+- **5 Präzisierungen:** `el-0059` (Auslösebereich des 30-mA-RCD: bis 15 mA nicht, spätestens bei 30 mA), Lernzettel Abnahme (Beginn der regelmäßigen Verjährung nach §§ 195, 199 BGB), `prog-0262` (teilweise Abhängigkeit in der 1.-NF-Tabelle, transitive erst danach), `dat-0076` (Mittelwert bleibt 16, Median steigt auf 14,5), `hw-0226` (Quelle der 72 Stunden genannt).
+
+### Durchlauf
+- 113 ältere Aufgaben gegengelesen und alle Rechnungen nachvollzogen (`netzwerke.vlsm`, `wirtschaft.kalkulation`, `wiso.arbeitsvertrag`, `hardware.einheiten`, `sicherheit.verfuegbarkeit`): kein Fehler. 1 Präzisierung: `wi-0016` (Lieferantenkredit genauer 36,7 % statt Überschlag 36 %).
+- Kein Code geändert, kein Code-Issue.
+
 ## [2.22.45] – 2026-12-02
 
 ### Bildfragen (Lauf „Bildfragen und Übungen“)
