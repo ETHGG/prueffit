@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.45] – 2026-12-02
+
+### Bildfragen (Lauf „Bildfragen und Übungen“)
+- **36 neue Bildfragen:** je eine zu allen 31 Bildern, die bisher nur eine Frage hatten (FISI/KITS-Themen zuerst), dazu fünf Netzwerk-/Hardware-Bilder mit zwei Fragen (`routing-tabelle`, `dhcp-dora`, `backup-arten`, `raid-vergleich`, `poe-budget`). Jedes Bild angesehen; die Fragen brauchen das Bild (ablesen, zuordnen, Fehler finden, Ablauf ordnen, aus dem Bild rechnen).
+- Typen gemischt: 3 single, 5 multi, 3 number, 4 order, 11 match, 10 table; Rechnungen mit vollständigem Rechenweg.
+- IDs: sec-0223, sec-0224, net-0284–net-0287, hw-0230, hw-0231, prog-0261–prog-0269, wi-0415–wi-0417, pm-0239, wiso-0139, wiso-0140, dat-0072–dat-0076, ot-0060–ot-0063, el-0058–el-0061.
+- Bilder ohne fachlichen Befund; kein Lernzettel geändert, kein PDF neu.
+
 ## [2.22.44] – 2026-12-02
 
 ### Fachliche Prüfung (tägliche Qualitätsrunde)
