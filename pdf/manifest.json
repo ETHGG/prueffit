@@ -3,16 +3,16 @@
     {
       "key": "ap1",
       "file": "lernzettel-ap1.pdf",
-      "bytes": 8845064,
-      "hash": "6492fc7c05d4b03a37af9e7ab561aac18ed0e92124a0da9104f0dda8b2b12107",
+      "bytes": 8848811,
+      "hash": "37057db6b6bb5fe6f953de6120a0305bee4eb3b4c3f3328cc8e22f7ed596a306",
       "built": "2026-12-02"
     },
     {
       "key": "ap2-fiae",
       "file": "lernzettel-ap2-fiae.pdf",
-      "bytes": 3941021,
-      "hash": "4e4565619396f318e4ece33296444df8d7ec6a40eb6f423d92273a5f4c4479f4",
-      "built": "2026-12-01"
+      "bytes": 3943983,
+      "hash": "c3627d9413c46c200299c94399863d64ad1a2144c5573cbef4a656cb1cbba064",
+      "built": "2026-12-02"
     },
     {
       "key": "ap2-fisi",
@@ -24,9 +24,9 @@
     {
       "key": "ap2-fidpa",
       "file": "lernzettel-ap2-fidpa.pdf",
-      "bytes": 3301026,
-      "hash": "8d933bce485c0fe4aaf979557c066349267d4c0c9986b67c6db8f5e8b16ad7a5",
-      "built": "2026-12-01"
+      "bytes": 3302607,
+      "hash": "986454d52822ed5f14670afc3324ec64614ad58a9611cb4f022222398ecf2da1",
+      "built": "2026-12-02"
     },
     {
       "key": "ap2-fidv",
@@ -38,23 +38,23 @@
     {
       "key": "ap2-itse",
       "file": "lernzettel-ap2-itse.pdf",
-      "bytes": 5778364,
-      "hash": "aa7d9d92ea5ecc565ebdb16903694b625e5aab39241ac854b898c3aaacadb3f2",
-      "built": "2026-12-01"
+      "bytes": 5779755,
+      "hash": "01d76c46a27d88d39bf0e0da9735e96c4161f4152e4a2ad0e39c688d937f2437",
+      "built": "2026-12-02"
     },
     {
       "key": "ap2-kits",
       "file": "lernzettel-ap2-kits.pdf",
-      "bytes": 7776010,
-      "hash": "b8036ebd348fe0de20ee553c7aa828447e6dba959e26f9b8f8b94b254067b428",
+      "bytes": 7777393,
+      "hash": "d353c33714e378ff82e14c5986f1cfe629498694dea364cafdbbb009098a72fa",
       "built": "2026-12-02"
     },
     {
       "key": "ap2-kdm",
       "file": "lernzettel-ap2-kdm.pdf",
-      "bytes": 3912658,
-      "hash": "a8120efa8dd9ffee5f1de748da0c819bacbc821e3bdaadcd8736e442c2960c57",
-      "built": "2026-12-01"
+      "bytes": 3915586,
+      "hash": "12bd612a62749f301ee334de3b447cccb2a7f748a22d5eba2931af4d7db8c8ac",
+      "built": "2026-12-02"
     },
     {
       "key": "abkuerzungen-fiae",

@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.47] – 2026-12-02
+
+### Neue Inhalte (Nacht Lauf 2)
+- **(b) 8 offene und Tabellenaufgaben** für FISI/KITS-Themen mit den wenigsten solchen Aufgaben (WiSo und `recht.arbeitsrecht` ausgenommen, dort keine offenen Aufgaben in der Simulation): Tabelle `pm-0240` (E-Rechnung: Prozesskosten 28.200 € Ersparnis), `pm-0241` (Velocity 22, 6 Sprints), `pm-0243` (Risikowerte, Testmigration lohnt sich um 1.200 €), `hw-0232` (Treibhausgase je Nutzungsjahr 90/65 kg), `prog-0271` (Äquivalenzklassen und Grenzwerte Port 1–48); offen mit Bewertungsraster `pm-0242` (Kern-, Unterstützungs-, Managementprozesse), `prog-0270` (Alternativtexte für drei Bildarten), `sec-0225` (Zertifikatsprüfung im Browser, FISI/KITS).
+- **(a) Handlungssituation KITS GA1** `sz-kits-ga1h` „Winzergenossenschaft Saale-Unstrut: Warenwirtschaft aus der Cloud und Gäste-WLAN“ mit `wi-0418` (Tabelle Angebotsvergleich SaaS/Kauflizenz über 3 Jahre, Vorteil 944 €), `re-0146` (SaaS als Mietvertrag), `re-0145` (Auftragsverarbeitung, multi), `net-0288` (Gäste-WLAN /25), `net-0289` (Gäste-WLAN im eigenen VLAN), `pm-0244` (Reihenfolge der Datenübernahme). KITS GA1 hat jetzt 8 Situationen.
+- Lernzettel: Vorgehensmodelle (Velocity), Nachhaltigkeit (Treibhausgase je Nutzungsjahr), Vertragsrecht (Mietvertrag, SaaS als Mischvertrag). 6 PDFs neu.
+
 ## [2.22.46] – 2026-12-02
 
 ### Gegenprüfung der Nacht (Nacht Lauf 3)
