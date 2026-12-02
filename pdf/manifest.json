@@ -3,8 +3,8 @@
     {
       "key": "ap1",
       "file": "lernzettel-ap1.pdf",
-      "bytes": 8848811,
-      "hash": "37057db6b6bb5fe6f953de6120a0305bee4eb3b4c3f3328cc8e22f7ed596a306",
+      "bytes": 8857034,
+      "hash": "d870ba24e705a2887a5d94119cd9a91b7d8945f505c8f1236533e9a268f21586",
       "built": "2026-12-02"
     },
     {
@@ -17,9 +17,9 @@
     {
       "key": "ap2-fisi",
       "file": "lernzettel-ap2-fisi.pdf",
-      "bytes": 8660776,
-      "hash": "dc85dc71f49d1f086f8a1f54c2f04c18cac8a17a4b284c43a48031ff7e51eafd",
-      "built": "2026-12-01"
+      "bytes": 8668972,
+      "hash": "8f426ccf12cbbdaf1f207f667f1a6cd9243099eff7160905d7cfe8ddd8bf719d",
+      "built": "2026-12-02"
     },
     {
       "key": "ap2-fidpa",
@@ -31,22 +31,22 @@
     {
       "key": "ap2-fidv",
       "file": "lernzettel-ap2-fidv.pdf",
-      "bytes": 6539778,
-      "hash": "2e20cfd5dbc1531d0eb71f1281c42af6238421eb9d3a9f7b3f4b9e742e2bf053",
-      "built": "2026-12-01"
+      "bytes": 6547890,
+      "hash": "4df2000083dd38fd3d7e9153ec00b42db2f85951e52709fdee81a2f5a57bf745",
+      "built": "2026-12-02"
     },
     {
       "key": "ap2-itse",
       "file": "lernzettel-ap2-itse.pdf",
-      "bytes": 5779755,
-      "hash": "01d76c46a27d88d39bf0e0da9735e96c4161f4152e4a2ad0e39c688d937f2437",
+      "bytes": 5782023,
+      "hash": "3f9f17e7dad27313141a3874f5cbc19935826a45c20b8500239c6505e0a63700",
       "built": "2026-12-02"
     },
     {
       "key": "ap2-kits",
       "file": "lernzettel-ap2-kits.pdf",
-      "bytes": 7777393,
-      "hash": "d353c33714e378ff82e14c5986f1cfe629498694dea364cafdbbb009098a72fa",
+      "bytes": 7779710,
+      "hash": "b5c5ae971339e57dd7d5abbffc0264241ed6a57742b9660cfd9dd7cccba1fb93",
       "built": "2026-12-02"
     },
     {
@@ -59,50 +59,50 @@
     {
       "key": "abkuerzungen-fiae",
       "file": "abkuerzungen-fiae.pdf",
-      "bytes": 721544,
-      "hash": "d69d8a8849b1e6b7d482b574a4d53d354157ea6a01b7ab0e64c0ee90a485d94e",
+      "bytes": 725023,
+      "hash": "9c36703affe4246e19a6c304318e1a0ab35cdfeddf9e47d8c9ced1ec3d19be75",
       "built": "2026-12-02"
     },
     {
       "key": "abkuerzungen-fisi",
       "file": "abkuerzungen-fisi.pdf",
-      "bytes": 746143,
-      "hash": "171913c94967c7cb3742ea9d01cbf101cec783e1ea4b735f7266b42bf29f5fb1",
+      "bytes": 750052,
+      "hash": "deaf93fac7d381e51c6c1f43a6a92e9468e7ad9dc4fcd1993743ca032473cf50",
       "built": "2026-12-02"
     },
     {
       "key": "abkuerzungen-fidpa",
       "file": "abkuerzungen-fidpa.pdf",
-      "bytes": 726026,
-      "hash": "0497d16aec90e90e033afbce43177e1e13cb334a61b43538a424d690171aebec",
+      "bytes": 731118,
+      "hash": "03f3e8549559e2c1f92202eeabf37a374b3e67173879c4cfa5e59040dec0b649",
       "built": "2026-12-02"
     },
     {
       "key": "abkuerzungen-fidv",
       "file": "abkuerzungen-fidv.pdf",
-      "bytes": 728278,
-      "hash": "f48cf1ef672d8499a2192d9f2715a33368b98eb630ae5cc1bcf6912a4d2ba76f",
+      "bytes": 731632,
+      "hash": "0684b756c1b3748c4f5d75ab89430913ac501efe1785bf960665c54bbbe136de",
       "built": "2026-12-02"
     },
     {
       "key": "abkuerzungen-itse",
       "file": "abkuerzungen-itse.pdf",
-      "bytes": 743476,
-      "hash": "74372a49c4ac0c3f97b702f2f4431fcb745db299e8c1eacab01f4b6e92745800",
+      "bytes": 747440,
+      "hash": "99d8b5326cdf24361d32013fb4da3c711f4f3f29937900c8f71acf40e2be69af",
       "built": "2026-12-02"
     },
     {
       "key": "abkuerzungen-kits",
       "file": "abkuerzungen-kits.pdf",
-      "bytes": 748238,
-      "hash": "8d0375cc99663b90f00a1f46d390516041e0d91e2ef3f33b6afc169747cda08b",
+      "bytes": 752337,
+      "hash": "a72b9ce1c938418442b216fa69c87f5a59f27dfe676a6723f188fd562f54ecd0",
       "built": "2026-12-02"
     },
     {
       "key": "abkuerzungen-kdm",
       "file": "abkuerzungen-kdm.pdf",
-      "bytes": 735293,
-      "hash": "273a2490aa0f7bef404e4f66ed86e6ead9b94b3310ca67291c00471456474450",
+      "bytes": 741275,
+      "hash": "eccdb62911439ce7b097ad5bfae7f1863903c9f9865689521fc35af9ba135605",
       "built": "2026-12-02"
     },
     {

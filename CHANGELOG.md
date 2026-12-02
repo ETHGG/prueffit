@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.48] – 2026-12-02
+
+### Neue Inhalte (Nacht Lauf 2, zweiter Durchgang)
+- **(a) Handlungssituation FISI GA2** `sz-fisi-ga2h` „Kreisvolkshochschule Harz: Netz für Schulungsräume, Verwaltung und Telefonie“ mit `net-0290` (Tabelle VLSM aus 10.20.0.0/23: /24, /26, /27, /28, 144 Adressen frei), `net-0291` (PoE-Budget, 82 W frei), `net-0292` (Sprach-VLAN getaggt, Daten-VLAN ungetaggt), `net-0293` (Bandbreite 18 Gespräche G.711: 1,57 Mbit/s je Richtung), `sec-0226` (Firewall-Regeln Schulungsnetz, multi), `sec-0227` (Schutz am Switchport zuordnen). FISI GA2 hat jetzt 8 Situationen.
+- Lernzettel: VLAN (Sprach-VLAN), Netzsicherheit (neuer Abschnitt „Schutz am Switchport“: DHCP-Snooping, Port Security, BPDU Guard, 802.1X). Abkürzungen BPDU und LLDP (Alias LLDP-MED). 12 PDFs neu.
+
 ## [2.22.47] – 2026-12-02
 
 ### Neue Inhalte (Nacht Lauf 2)

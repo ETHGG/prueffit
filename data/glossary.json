@@ -281,6 +281,12 @@
     "area": "Wirtschaft"
   },
   {
+    "abbr": "BPDU",
+    "full": "Bridge Protocol Data Unit",
+    "explanation": "Steuerpaket des Spanning Tree Protocol, mit dem Switches die Root Bridge wählen und Schleifen erkennen; BPDU Guard sperrt einen Endgeräte-Port, an dem solche Pakete ankommen",
+    "area": "Netzwerke"
+  },
+  {
     "abbr": "BPMN",
     "full": "Business Process Model and Notation",
     "explanation": "Grafische Notation für Geschäftsprozesse",
@@ -1093,6 +1099,13 @@
     "full": "Logical Link Control",
     "explanation": "Obere Teilschicht der OSI-Schicht 2 (2b)",
     "area": "Netzwerke"
+  },
+  {
+    "abbr": "LLDP",
+    "full": "Link Layer Discovery Protocol",
+    "explanation": "Herstellerneutrales Protokoll (IEEE 802.1AB), mit dem Netzgeräte ihre Nachbarn erkennen; die Erweiterung LLDP-MED teilt z. B. IP-Telefonen ihr Sprach-VLAN mit",
+    "area": "Netzwerke",
+    "aliases": ["LLDP-MED"]
   },
   {
     "abbr": "LSDOU",
