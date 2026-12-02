@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.44] – 2026-12-02
+
+### Fachliche Prüfung (tägliche Qualitätsrunde)
+- Geprüft: `projekt.kommunikation`, `projekt.abnahme`, `projekt.einfuehrung`, `projekt.operatoren` (Lernzettel, 78 Aufgaben, 17 Karten, 3 Situationen, 4 Bilder).
+- **Korrigiert:** `pm-0193` – nach der Abnahme darf der Kunde wegen eines Mangels einen angemessenen Teil der Vergütung zurückhalten, in der Regel das Doppelte der Kosten der Mängelbeseitigung (§ 641 Abs. 3 BGB), nicht „nur in Höhe der Mängelbeseitigung“.
+- **Präzisiert:** Lernzettel Abnahme (Paragrafen zu jeder Folge, Verjährung 2 Jahre bei Arbeiten an Sachen/5 Jahre bei Bauwerken/regelmäßige Frist bei unkörperlichen Werken, Abnahme durch Fristablauf nach § 640 Abs. 2 BGB), Karte `fc-0141`; `pm-0064` (Leistungszeitpunkt auf der Rechnung), `pm-0065` (Variante zur Reihenfolge), `pm-0061`/`pm-0195` (Stichtag: kein mitlaufendes Altsystem, zurück nur über den Fallback-Plan); Dokumentationsarten einheitlich benannt (`pm-0192`, Lernzettel); Zeitregel „90 Minuten für 100 Punkte“ gilt nicht für Wirtschafts- und Sozialkunde (Lernzettel Operatoren, `fc-0282`).
+- PDFs neu: `lernzettel-ap1`, `lernzettel-ap2-kits`, Abkürzungsverzeichnisse (Fundstellen).
+
 ## [2.22.43] – 2026-12-01
 
 ### Neue Inhalte (Nacht Lauf 2, zweiter Durchgang)
