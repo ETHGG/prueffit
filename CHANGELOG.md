@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.53] – 2026-12-03
+
+### Inhalte (Nacht Lauf 2, zweiter Durchgang (a))
+- Neue Handlungssituation FISI GA1 `sz-fisi-ga1i` „Umweltlabor Bitterfeld: Messdaten speichern und sichern“ mit 6 Aufgaben: `hw-0240` (Tabelle RAID 6 vs. RAID 10 mit 8 × 8 TB: 48 TB ≈ 43,66 TiB, 75 %, 32 TB), `re-0149` (Tabelle Windows-Server-Lizenzen pro Kern: 12 Kerne → 16 je Lizenzierung, 5 VMs → 48 Kernlizenzen/24 Pakete), `hw-0241` (Stromkosten 998,64 €), `sec-0240` (Vollsicherung 30 TB bei 250 MB/s = 33,33 h), `prog-0273` (crontab Mo–Fr 22:30), `sec-0241` (Sicherungen vor Erpressungstrojanern schützen, multi). Alle Rechnungen per Skript nachgerechnet.
+- Dritter Durchgang (b): Tabellen `sec-0242` (Brute-Force-Aufwand: 62⁸ ≈ 218,34 Billionen, 6,07 h bzw. im Mittel 3,03 h bei 10¹⁰ Versuchen/s, 12 Zeichen ≈ 10.230 Jahre; AP1) und `prog-0274` (Base64: 6 MB → 8 MB, +33,33 %, 7,5 MB bei 10-MB-Grenze, 10 Byte → 16 Zeichen; AP1). Lernzettel Datenformate um Base64, Lernzettel Angriffe um den Suchraum beim Durchprobieren ergänzt; Abkürzungsverzeichnis: Base64. 14 PDFs neu (Lernzettel AP1/AP2 und Abkürzungsverzeichnisse).
+
 ## [2.22.52] – 2026-12-03
 
 ### Inhalte (Nacht Lauf 2: neue Inhalte, (b) + (a))

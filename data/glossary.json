@@ -173,6 +173,12 @@
     "area": "Wirtschaft"
   },
   {
+    "abbr": "Base64",
+    "full": "Kodierung mit einem Vorrat von 64 Zeichen",
+    "explanation": "Wandelt Binärdaten in druckbaren Text (je 3 Byte → 4 Zeichen), z. B. für E-Mail-Anhänge oder Bilder in JSON; macht die Daten ein Drittel größer und ist keine Verschlüsselung",
+    "area": "Programmierung"
+  },
+  {
     "abbr": "BBiG",
     "full": "Berufsbildungsgesetz",
     "explanation": "Regelt die Berufsausbildung",
