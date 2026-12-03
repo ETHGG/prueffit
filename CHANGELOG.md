@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.50] – 2026-12-03
+
+### Inhalte (Lauf „Bildfragen und Übungen“)
+- 45 neue Bildfragen zu 37 Bildern (Netzwerke, Sicherheit, Hardware, KITS-Wirtschaft, Service, Skripte): `net-0294`–`net-0306`, `net-0310`–`net-0320`, `sec-0228`–`sec-0238`, `hw-0233`–`hw-0239`, `wi-0419`, `pm-0245`, `prog-0272`. Typen gemischt (ablesen, zuordnen, ordnen, aus dem Bild rechnen): 12 table, 10 match, 4 order, 1 number, 5 single und 13 multi mit `optionNotes`; Rechnungen nachgerechnet.
+- Lernzettel DNS: PTR-Eintrag steht genau genommen in der Rückwärtszone des Adressbereichs (meist beim Provider). Lernzettel E-Mail-Sicherheit: DMARC-Richtlinie ist eine Bitte an den Empfänger; DMARC besteht mit SPF **oder** DKIM samt Alignment.
+- Bilder-Backlog: `ip-bereiche` (APIPA-Bereich), `dns-records` (PTR als Rückwärtszone kennzeichnen).
+
 ## [2.22.49] – 2026-12-03
 
 ### Fachliche Prüfung (tägliche Qualitätsrunde)
