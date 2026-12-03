@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.49] – 2026-12-03
+
+### Fachliche Prüfung (tägliche Qualitätsrunde)
+- Geprüft: `programmierung.modellierung`, `recht.vertragsrecht`, `recht.datenschutz`, `recht.arbeitsrecht` (4 Lernzettel, 119 Aufgaben, 26 Karten, 14 Situationen, 6 Bilder/Skizzen). Kein fachlicher Fehler; Basiszinssatz (1,52 %), § 38 BDSG (20 Personen gilt weiter) und § 3 ArbZG (8 bzw. 10 Stunden gelten weiter) an Quellen bestätigt.
+- Lernzettel Modellierung präzisiert: Sichtbarkeit `~`, Akteure auch fremde Systeme, Balken für parallele Abläufe, Sequenzdiagramm (waagerechte Nachrichten, Zeit von oben nach unten); Karte `fc-0387` ebenso; `prog-0100`: MVC ist genau genommen ein Architekturmuster.
+- Lernzettel Vertragsrecht ergänzt: neuer Abschnitt „Geschäftsfähigkeit“ (bisher nur in Aufgaben und Karte), Verpflichtungs- und Erfüllungsgeschäft, Widerspruch/Einspruch im Mahnverfahren, 9 Prozentpunkte nur bei Entgeltforderungen ohne Verbraucher. `re-0019`: Vollstreckungsbescheid ist schon vorläufig vollstreckbar. Karten `fc-0054`, `fc-0209` präzisiert; die doppelten Karten `fc-0216` (jetzt: Folgen der Abnahme) und `fc-0248` (jetzt: Lieferung trotz verpasstem Fixtermin) umgeschrieben.
+- Lernzettel Datenschutz ergänzt: sexuelle Orientierung (Art. 9), Beschwerderecht, Anforderungen an die Einwilligung, Datenschutz-Folgenabschätzung; Stand § 38 BDSG auf Dezember 2026 (`re-0021`).
+- Karte `fc-0034`: Kündigung in der Probezeit nur schriftlich. 7 PDFs neu.
+
 ## [2.22.48] – 2026-12-02
 
 ### Neue Inhalte (Nacht Lauf 2, zweiter Durchgang)
