@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.52] – 2026-12-03
+
+### Inhalte (Nacht Lauf 2: neue Inhalte, (b) + (a))
+- (b) 8 offene Aufgaben und Tabellenaufgaben für FISI/KITS-Themen mit den wenigsten solchen (WiSo und `recht.arbeitsrecht` ausgenommen): Tabellen `wi-0420` (GuV-Abschluss, Gewinn 36.000 €, EK-Rentabilität 24 %, KITS/KDM), `wi-0422` (Personalbedarf mit Ausfallzeiten, netto 3 Vollzeitkräfte, KITS/KDM), `wi-0423` (UG-Rücklage nach § 5a GmbHG, AP1), `pm-0246` (Schlussrechnung mit Abschlag und doppeltem Einbehalt nach § 641 Abs. 3 BGB, AP1), `sec-0239` (Schlüsselanzahl symmetrisch 190/asymmetrisch 40, AP1); offen `wi-0421` (SEPA-Basis- vs. Firmenlastschrift, KITS/KDM), `re-0147` (Gefährdungsbeurteilung Bildschirmarbeit, STOP, AP1), `net-0321` (Zeitsynchronisation in der Domäne, NTP, FISI/KITS).
+- (a) Neue Handlungssituation KITS GA2 `sz-kits-ga2h` „Bürotechnik Zeitz: Druckerflotte für eine Wohnungsgenossenschaft“ mit 6 Aufgaben: `wi-0424` (Tabelle Handelskalkulation bis Barverkaufspreis 1.401,95 €), `re-0148` (Mängelrüge § 377 HGB), `wi-0426` (Überweisung mit Skonto 29.738,10 €), `wi-0425` (Gewinnschwelle 120.000 Seiten), `wi-0427` (Marketing-Mix), `pm-0247` (Reaktionszeit in der Servicezeit). Damit haben alle FISI/KITS-Bereiche 8 Situationen.
+- Lernzettel Kryptografie: Schlüsselanzahl asymmetrisch 2·n ergänzt.
+- Alle Rechnungen per Skript nachgerechnet. 5 PDFs neu (AP1, AP2 FIAE, FISI, FIDV, KITS).
+
 ## [2.22.51] – 2026-12-03
 
 ### Inhalte (Nacht Lauf 3: Gegenprüfung und Durchlauf)
