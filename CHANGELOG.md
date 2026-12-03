@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.51] – 2026-12-03
+
+### Inhalte (Nacht Lauf 3: Gegenprüfung und Durchlauf)
+- Gegenprüfung der Nacht (2.22.47–2.22.50): 65 neue und 3 geänderte Aufgaben, 2 Handlungssituationen (`sz-kits-ga1h`, `sz-fisi-ga2h`), 6 Karten, 2 Abkürzungen und die Lernzettel-Ergänzungen unabhängig nachgerechnet und geprüft. Basiszinssatz 1,52 % ab 1.7.2026 (Bundesbank) und § 38 BDSG (20-Personen-Regel gilt weiter) an Quellen bestätigt.
+- Korrektur `net-0291`: PoE-Klasse 2 liefert am Gerät 6,49 W (nicht 3,84 W – das ist Klasse 1); Ergebnis der Aufgabe unverändert.
+- Präzisiert: `pm-0244` (Buchungsbelege wie Rechnungen 8 Jahre, Handelsbücher und Jahresabschlüsse 10 Jahre – wie im Lernzettel), `net-0318` (STP-Priorität nur in Schritten von 4096 einstellbar).
+- Lernzettel Übertragungsmedien: PoE-Klassen 1–4 mit Leistung am Switchport und am Gerät ergänzt (Grundlage für `net-0291`).
+- Durchlauf: Stichprobe von 50 älteren Aufgaben (IPv6, Übertragungsmedien, Routing, Virtualisierung, Komponenten, Einheiten, Energie/USV, VLAN/WLAN, Kryptografie) nachgerechnet – kein Fehler.
+- 5 PDFs neu (AP1, AP2 FISI, FIDV, ITSE, KITS).
+
 ## [2.22.50] – 2026-12-03
 
 ### Inhalte (Lauf „Bildfragen und Übungen“)
