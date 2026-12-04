@@ -2,13 +2,18 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.56] – 2026-12-04
+
+### Korrigiert (Zweite tägliche Qualitätsrunde, Nachbesserung)
+- `net-0001` und `net-0013` wieder im Wortlaut vor 2.22.55: Die Browsertests (`e2e/optionNotes.spec.js`, `e2e/types.spec.js`) verwenden genau diese beiden Aufgaben, die Umschreibung in 2.22.55 hat sie rot gemacht. Die neuen Aspekte stehen jetzt in den jeweiligen Doppelgängern: `net-0131` (Broadcastadresse des /27-Netzes im Bild statt noch einmal „30 Hosts“) und `net-0146` (Protokolle statt Geräte zuordnen, jetzt mit dem Bild `osi-modell`).
+
 ## [2.22.55] – 2026-12-04
 
 ### Inhalte (Zweite tägliche Qualitätsrunde)
 - Geprüft: `netzwerke.osi`, `netzwerke.subnetting`, `netzwerke.ipv6` (3 Lernzettel, 105 Aufgaben, 13 Karten, 3 Formeln, 12 Situationen, 11 Bilder mit 30 Bildfragen; 37 Rechnungen per Skript). Kein fachlicher Fehler.
 - Präzisiert: Dateneinheit auf Schicht 4 (Segment bei TCP, Datagramm bei UDP; Lernzettel wie Karte `fc-0227`), zufällige MAC-Adressen ohne Herstellerkennung (Lernzettel, `net-0047`), doppelte IP-Adresse (ARP-Eintrag wechselt bei allen Geräten im Subnetz; Lernzettel, `net-0080`), Router bei IPv6 (Hop Limit, keine Header-Prüfsumme; `net-0299`), Transfernetz mit zwei Routern (`net-0124`: Zeile eindeutig, Variante /31 nach RFC 3021 genannt), /127 zwischen Routern als Ausnahme von /64 (Lernzettel IPv6).
 - Lernzettel ergänzt: 100.64.0.0/10 (Adressen der Provider für Carrier-Grade-NAT, weder privat nach RFC 1918 noch öffentlich), Link-Local-Adressen werden aus 169.254.1.0 bis 169.254.254.255 gewählt.
-- 6 Beinahe-Duplikate auf neue Aspekte umgeschrieben: `net-0171` (Schichten des TCP/IP-Modells, bisher ohne Aufgabe), `net-0013` (Protokolle statt Geräte zuordnen), `net-0001` (gültige Hostadresse in einem /27 erkennen), `net-0005` (Eigenschaften privater Adressen, NAT ersetzt keine Firewall), `net-0007` (liegt ein /64 im zugeteilten /56?), `net-0036` (Flags M und O im Router Advertisement, bisher ohne Aufgabe).
+- 6 Beinahe-Duplikate auf neue Aspekte umgeschrieben: `net-0171` (Schichten des TCP/IP-Modells, bisher ohne Aufgabe), `net-0013` (Protokolle statt Geräte zuordnen – in 2.22.56 zurückgenommen, siehe dort), `net-0001` (gültige Hostadresse in einem /27 erkennen – in 2.22.56 zurückgenommen), `net-0005` (Eigenschaften privater Adressen, NAT ersetzt keine Firewall), `net-0007` (liegt ein /64 im zugeteilten /56?), `net-0036` (Flags M und O im Router Advertisement, bisher ohne Aufgabe).
 
 ## [2.22.54] – 2026-12-04
 
