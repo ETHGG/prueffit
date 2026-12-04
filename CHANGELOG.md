@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.59] – 2026-12-04
+
+### Inhalte (Nacht Lauf 2, zweiter Durchgang: Handlungssituation)
+- Handlungssituation FISI GA2 `sz-fisi-ga2i` „Zweckverband Wasser Unstrut: Kläranlage und Pumpwerke anbinden“ mit `net-0322` (Tabelle Dämpfungsbudget: 1,47 + 1,00 + 0,30 = 2,77 dB, Budget 11 dB, Rest nach 3 dB Reserve 5,23 dB), `net-0323` (Sammelroute 10.40.16.0/22 über 10.40.255.2), `net-0324` (längstes Präfix: 10.40.18.0/24 über den LTE-Router), `net-0325` (DHCP-Relay auf R2), `sec-0246` (Fernwartung der SPS: Segmentierung, VPN mit MFA).
+- Lernzettel Routing: Routenzusammenfassung (Sammelroute) mit Beispiel; Karte `fc-0415`.
+
 ## [2.22.58] – 2026-12-04
 
 ### Inhalte (Nacht Lauf 2: neue Inhalte)
