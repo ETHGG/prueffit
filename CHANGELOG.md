@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.58] – 2026-12-04
+
+### Inhalte (Nacht Lauf 2: neue Inhalte)
+- (b) 9 offene/Tabellenaufgaben für FISI/KITS-Themen mit den wenigsten solchen (WiSo und `recht.arbeitsrecht` ausgenommen): Tabellen `wi-0428` (Fluktuation 7 ÷ 50 = 14 %, Kosten 182.000 €, Ziel 8 % → 4 Abgänge, Ersparnis 78.000 €), `wi-0429` (Verzugszinsen B2B 10,52 %, 50 Tage → 184,10 € + 40 € Pauschale = 12.824,10 €), `sec-0243` (99,9 % in der Servicezeit: 3.000 h, 180 Min. erlaubt, 205 Min. gezählt, 99,89 %, 25 Min. zu viel), `sec-0245` (Risiko 30.000 → 2.000 € je Jahr, Maßnahme 13.000 €, Nettonutzen 15.000 €), `hw-0242` (A/B-Stromversorgung: 2.200 W, 1.100 W je Seite, Ausfall 80 % der USV, 550 W Reserve); offen mit Bewertungsraster `sec-0244` (STARTTLS vs. S/MIME, Schlüssel), `hw-0243` (zentrale Protokollierung), `pm-0248` (Operator „vergleichen“: NAS/Cloud).
+- (a) Handlungssituation KITS GA1 `sz-kits-ga1i` „Ingenieurbüro Ilsetal: CAD-Arbeitsplätze kaufen oder leasen“ mit `wi-0430` (Tabelle Bezugskalkulation: A 2.127,88 €, B 2.175,50 €, Ersparnis 571,44 €), `wi-0431` (Tabelle Kauf 25.534,56 € vs. Leasing 28.440 €, Mehrkosten 2.905,44 € = 11,38 %), `hw-0244` (Stromkosten 1.892,35 €), `hw-0245` (zertifizierte Grafiktreiber, ECC), `re-0150` (Floating-Lizenzen), `pm-0249` (Rollout-Reihenfolge).
+- Lernzettel Lizenzen: Netzwerklizenz (Floating, Concurrent) in der Tabelle der Lizenzmodelle; Karte `fc-0414`.
+
 ## [2.22.57] – 2026-12-04
 
 ### Inhalte (Nacht Lauf 3: Gegenprüfung und Durchlauf)
