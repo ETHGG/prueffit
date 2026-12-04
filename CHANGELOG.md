@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.57] – 2026-12-04
+
+### Inhalte (Nacht Lauf 3: Gegenprüfung und Durchlauf)
+- Gegenprüfung 2.22.52–2.22.56 (25 neue und 17 geänderte Aufgaben, 2 Situationen, 3 Karten, Abkürzung Base64, 10 Lernzettel): alle Rechnungen nachgerechnet, Bilder `osi-modell` und `subnetting-baum` mit `net-0146` und `net-0131` verglichen – kein fachlicher Fehler. An Quellen bestätigt: Telearbeitsplätze (§ 1 Abs. 4 ArbStättV, Gesetzestext), Windows Server je VM (mind. 8 Kernlizenzen je VM, nur mit Abonnement/Software Assurance), RA-Flags M/O und /127 nach RFC 6164.
+- `pm-0246`: Folgen der Abnahme ohne Vorbehalt wie im Lernzettel vollständig (Nacherfüllung, Selbstvornahme, Rücktritt, Minderung; Schadensersatz bleibt).
+- Durchlauf: `sicherheit.kryptografie` (29 Aufgaben) gegengelesen, 23 Rechenaufgaben aus `hardware.energie` nachgerechnet – kein Fehler; `sec-0176` (Optionserklärung: Der Hashwert wird signiert, nicht „verschlüsselt“) präzisiert.
+
 ## [2.22.56] – 2026-12-04
 
 ### Korrigiert (Zweite tägliche Qualitätsrunde, Nachbesserung)
