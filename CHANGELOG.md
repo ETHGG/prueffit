@@ -2,6 +2,11 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.60] – 2026-12-04
+
+### Inhalte (Nacht Lauf 2, dritter Durchgang: offene und Tabellenaufgaben)
+- 8 neue Aufgaben für FISI/KITS-Themen mit den wenigsten offenen/Tabellenaufgaben: Tabellen `wi-0432` (OHG-Gewinnverteilung 5 % + Köpfe: 46.000/44.000 €; AP1), `wi-0433` (Bilanzkennzahlen: EK-Quote 48 %, Umsatzrentabilität 4 %, EKR 15 %, Liquidität 2. Grades 115 %), `pm-0250` (Medienbruch: 17.280 → 6.720 €, Ersparnis 10.560 €, Amortisation 10,2 Monate; AP1), `prog-0275` (#2E8BC0 → 46/139/192, 24 Bit, 16.777.216 Farben; AP1); offen mit Bewertungsraster `pm-0251` (Abnahme nach Fristsetzung § 640 Abs. 2 BGB, Folgen; AP1), `prog-0276` (Barrieren: nur Farbe, nur Drag & Drop; AP1), `prog-0277` (PowerShell: Konten aus CSV anlegen), `re-0151` (Videoüberwachung im Lager).
+
 ## [2.22.59] – 2026-12-04
 
 ### Inhalte (Nacht Lauf 2, zweiter Durchgang: Handlungssituation)
