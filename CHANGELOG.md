@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.54] – 2026-12-04
+
+### Inhalte (Tägliche Qualitätsrunde)
+- Geprüft: `recht.lizenzen`, `recht.arbeitsschutz`, `wirtschaft.geschaeftsmodelle`, `daten.prozessanalyse` (Lernzettel, 98 Aufgaben, 23 Karten, 2 Formeln, 16 Situationen, 6 Bilder mit 10 Bildfragen; alle Rechnungen per Skript).
+- 1 Korrektur: `wi-0091` (Erklärung zur Option: das V in MVP steht für „viable“, nicht für „valuable“).
+- Präzisiert: Windows-Server-Lizenzen (Variante je virtueller Maschine mit Abo/Software Assurance, Zugriffslizenzen für interne Benutzer oder Geräte statt „immer“; Lernzettel, `re-0124`, `fc-0403`), Schreibtischgröße mindestens 160 × 80 cm, bei wenig Arbeitsmitteln 120 cm breit (Lernzettel, `fc-0295`), Telearbeitsplatz (welche Teile der Arbeitsstättenverordnung gelten) und mobiles Arbeiten, Design Thinking (Variante mit fünf Phasen; Lernzettel, `wi-0093`), Flussgrad/Prozesseffizienz (Formel in der Aufgabe genannt; Lernzettel, `dat-0032`, `fc-0193`), BPMN (leere Raute, zusammenführendes paralleles Gateway).
+- Lernzettel ergänzt: Urheberrecht (Schutz ohne Anmeldung, 70 Jahre, einfache/ausschließliche Nutzungsrechte, Programme von Angestellten), direkter/indirekter Netzwerkeffekt und Henne-Ei-Problem, inklusives Gateway; STOP-Rangfolge als echte Liste.
+
 ## [2.22.53] – 2026-12-03
 
 ### Inhalte (Nacht Lauf 2, zweiter Durchgang (a))

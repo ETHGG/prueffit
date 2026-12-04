@@ -1,6 +1,6 @@
 {
   "name": "prueffit",
-  "version": "2.22.53",
+  "version": "2.22.54",
   "description": "PrüfFit – AP1/AP2-Lerntrainer für IT-Azubis als offline-fähige PWA",
   "private": true,
   "type": "module",
