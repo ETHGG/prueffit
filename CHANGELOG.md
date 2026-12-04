@@ -2,6 +2,11 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.61] – 2026-12-04
+
+### Inhalte (Nacht Lauf 2, vierter Durchgang: Handlungssituation)
+- Handlungssituation KITS GA2 `sz-kits-ga2i` „Mansfelder Systemhaus: Wartungsvertrag und Remote-Support auswerten“ mit `wi-0434` (Tabelle Deckungsbeitrag: variable Kosten 682 €, DB 768 €/Monat, 9.216 €/Jahr, Ergebnis 4.416 €), `wi-0436` (was den DB erhöht, multi), `pm-0252` (Tabelle SLA-Erfüllung 111 von 120 = 92,5 %, Gutschrift 217,50 €), `wi-0435` (Tabelle Gewinnschwelle 200 Arbeitsplätze, Ergebnis 1.320 €, Preisuntergrenze langfristig 29,92 €).
+
 ## [2.22.60] – 2026-12-04
 
 ### Inhalte (Nacht Lauf 2, dritter Durchgang: offene und Tabellenaufgaben)
