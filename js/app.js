@@ -139,6 +139,8 @@ function openDialog({ title, text, okLabel = 'OK', cancelLabel = 'Abbrechen', al
   const alt = dialog.querySelector('#confirm-alt');
   alt.textContent = altLabel ?? '';
   alt.hidden = !altLabel;
+  // Three actions: one row on wide screens, stacked with the main action on top on narrow ones (issue #29).
+  dialog.classList.toggle('dialog-choice', Boolean(altLabel));
   dialog.querySelector('#confirm-cancel').textContent = cancelLabel;
   dialog.returnValue = '';
   return new Promise((resolve) => {

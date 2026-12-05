@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.23.3] – 2026-12-05
+
+### Behoben
+- **Link-Vorschau zeigte „null“** (Issue #28): Passte der Beruf der Sicherung zu dem des Geräts, stand zwischen Liste und Hinweistext das Wort „null“ (`replaceChildren` wandelte den fehlenden Berufshinweis in Text um). Die Vorschau fügt ihre Teile jetzt mit `append` ein, das fehlende Teile überspringt.
+- **„Zusammenführen“ brach auf dem iPhone im Wort um** (Issue #29): In der Link-Vorschau stehen die Schaltflächen unter 480 px Breite untereinander in voller Breite (Zusammenführen, Ersetzen, Abbrechen). Der Bestätigungsdialog des Datei-Imports zeigt bei drei Aktionen am Desktop alle in einer Zeile (Dialog etwas breiter) und auf schmalen Bildschirmen untereinander in voller Breite mit „Zusammenführen“ oben. Schaltflächen in Dialogen brechen nicht mehr im Wort um.
+
+### Tests
+- Browsertests: keine „null“ in der Vorschau (gleicher Beruf, mit und ohne Fortschritt), Höhe der Schaltflächen ≤ 48 px, Reihenfolge und volle Breite auf schmalen Bildschirmen, eine Zeile am Desktop.
+
 ## [2.23.2] – 2026-12-05
 
 ### Inhalte (Nacht 3: Gegenprüfung und Durchlauf)

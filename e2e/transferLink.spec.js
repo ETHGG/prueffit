@@ -110,3 +110,50 @@ test('device with progress: the link can be joined with it or replace it (since 
   expect(Object.keys(stored.answers)).toEqual(['net-0001']);
   expect(problems).toEqual([]);
 });
+
+const fisiState = {
+  schemaVersion: 6,
+  answers: { 'net-0001': { attempts: 2, correct: 1, lastAt: '2026-11-20T10:00:00Z', lastCorrect: true } },
+  cards: {},
+  settings: { job: 'fisi', jobConfirmed: true, theme: 'auto', dailyGoal: 20 },
+};
+
+test('same job: the preview shows no stray "null", with and without progress here (issue #28)', async ({ page }) => {
+  const problems = watchProblems(page);
+  await gotoApp(page);
+  const link = await makeLink(page, fisiState);
+  await page.goto(link);
+  await expect(page.locator('#transfer-summary')).toBeVisible();
+  await expect(page.locator('#transfer-job-notice')).toHaveCount(0);
+  expect(await page.locator('#transfer-box').textContent()).not.toContain('null');
+
+  await openQuizWith(page, ['net-0010']);
+  await answerCurrent(page);
+  await page.goto(link);
+  await expect(page.locator('#transfer-merge-info')).toBeVisible();
+  expect(await page.locator('#transfer-box').textContent()).not.toContain('null');
+  expect(problems).toEqual([]);
+});
+
+test('"Zusammenführen" is the main action and never breaks inside the word (issue #29)', async ({ page }) => {
+  const problems = watchProblems(page);
+  await openQuizWith(page, ['net-0010']);
+  await answerCurrent(page);
+  const link = await makeLink(page, kitsState);
+  await page.goto(link);
+  const merge = page.locator('#transfer-merge');
+  await expect(merge).toBeVisible();
+  for (const id of ['#transfer-merge', '#transfer-confirm']) {
+    const box = await page.locator(id).boundingBox();
+    expect(box.height).toBeLessThanOrEqual(48);
+  }
+  // Main action first; on narrow screens all three buttons stack in full width.
+  const ids = await page.locator('#transfer-box .button-row > button').evaluateAll((els) => els.map((el) => el.id || el.textContent));
+  expect(ids[0]).toBe('transfer-merge');
+  if ((page.viewportSize()?.width ?? 1280) < 480) {
+    const widths = await page.locator('#transfer-box .button-row > button').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+    const row = await page.locator('#transfer-box .button-row').evaluate((el) => Math.round(el.getBoundingClientRect().width));
+    for (const w of widths) expect(Math.abs(w - row)).toBeLessThanOrEqual(1);
+  }
+  expect(problems).toEqual([]);
+});

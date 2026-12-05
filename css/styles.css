@@ -536,6 +536,16 @@ details.review[open] summary { margin-bottom: .5rem; }
 }
 .dialog::backdrop { background: rgb(0 0 0 / 45%); }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: flex-end; margin-top: 1rem; }
+.dialog-choice { width: min(92vw, 540px); }
+.dialog-choice .dialog-actions { flex-wrap: nowrap; }
+.dialog-actions .button, .button-row.stack-narrow > .button { white-space: nowrap; }
+/* Narrow screens: long labels ("Zusammenführen") stack in full width instead of breaking inside the word (issue #29). */
+@media (max-width: 479px) {
+  .button-row.stack-narrow { flex-direction: column; }
+  .button-row.stack-narrow > .button { flex: 0 0 auto; width: 100%; }
+  .dialog-choice .dialog-actions { flex-direction: column-reverse; }
+  .dialog-choice .dialog-actions > .button { width: 100%; }
+}
 
 @media (min-width: 640px) {
   .kpis { grid-template-columns: repeat(4, 1fr); }

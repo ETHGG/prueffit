@@ -102,7 +102,7 @@ const dateTimeFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', t
 export function render(root, ctx) {
   let active = true;
   const leave = () => location.replace('#/start'); // replaces the history entry: the data leaves the history
-  const box = h('section', { class: 'card', 'aria-live': 'polite' }, h('p', { text: 'Übertragung wird geprüft …' }));
+  const box = h('section', { class: 'card', id: 'transfer-box', 'aria-live': 'polite' }, h('p', { text: 'Übertragung wird geprüft …' }));
   append(root, h('h1', { text: 'Fortschritt übernehmen' }), box);
 
   const code = codeFromHash(location.hash);
@@ -133,7 +133,9 @@ export function render(root, ctx) {
       leave();
     };
     const notice = jobLockNotice(ctx.progress, res.state);
-    box.replaceChildren(
+    // replaceChildren() would turn the optional (null) children into the text "null" (issue #28).
+    box.replaceChildren();
+    append(box,
       h('h2', { text: 'Das wird übertragen' }),
       h('ul', { class: 'plain-list', id: 'transfer-summary' },
         s.exportedAt ? h('li', { text: `Stand: ${dateTimeFormat.format(new Date(s.exportedAt))} Uhr` }) : null,
@@ -147,7 +149,7 @@ export function render(root, ctx) {
         ? h('p', { class: 'small', id: 'transfer-merge-info' },
           `Auf diesem Gerät gibt es schon Fortschritt. ${mergeSummaryText(merged.stats)} „Ersetzen“ verwirft stattdessen den Stand dieses Geräts. Er wird in beiden Fällen vorher im Browser gesichert.`)
         : h('p', { class: 'small' }, 'Auf diesem Gerät gibt es noch keinen Fortschritt.'),
-      h('div', { class: 'button-row' },
+      h('div', { class: 'button-row stack-narrow' },
         here ? h('button', { type: 'button', class: 'button', id: 'transfer-merge', onClick: () => take(true) }, 'Zusammenführen') : null,
         h('button', {
           type: 'button', class: here ? 'button danger' : 'button', id: 'transfer-confirm', onClick: () => take(false),

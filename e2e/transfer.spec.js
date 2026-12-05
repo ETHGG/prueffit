@@ -156,6 +156,22 @@ test('import joins the file with the progress of this device (since 2.23)', asyn
   await expect(page.locator('#confirm-text')).toContainText('Zusammenführen bringt 1 Fragen-Statistik und 1 Karteikarte neu');
   const actions = page.locator('#confirm-dialog .dialog-actions');
   expect(await actions.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true); // three buttons fit (iPhone SE)
+  // Issue #29: no word break, main action first on narrow screens, all three in one row on wide ones.
+  for (const name of ['Zusammenführen', 'Ersetzen', 'Abbrechen']) {
+    const box = await page.locator('#confirm-dialog').getByRole('button', { name, exact: true }).boundingBox();
+    expect(box.height).toBeLessThanOrEqual(48);
+  }
+  const boxes = await actions.locator('button:not([hidden])').evaluateAll((els) => els.map((el) => {
+    const r = el.getBoundingClientRect();
+    return { text: el.textContent, top: Math.round(r.top), width: Math.round(r.width) };
+  }));
+  const rowWidth = await actions.evaluate((el) => Math.round(el.getBoundingClientRect().width));
+  if ((page.viewportSize()?.width ?? 1280) < 480) {
+    expect(boxes.sort((a, b) => a.top - b.top).map((b) => b.text)).toEqual(['Zusammenführen', 'Ersetzen', 'Abbrechen']);
+    for (const b of boxes) expect(Math.abs(b.width - rowWidth)).toBeLessThanOrEqual(1);
+  } else {
+    expect(new Set(boxes.map((b) => b.top)).size).toBe(1);
+  }
   await page.getByRole('button', { name: 'Zusammenführen', exact: true }).click();
   await expect(page.locator('.toast', { hasText: 'zusammengeführt' })).toBeVisible();
 
