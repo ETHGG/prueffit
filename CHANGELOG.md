@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.23.2] – 2026-12-05
+
+### Inhalte (Nacht 3: Gegenprüfung und Durchlauf)
+- **Gegengeprüft:** alle 64 seit dem Vorabend geänderten Einträge (37 neue Aufgaben, 3 Handlungssituationen, 2 Karten, 6 Lernzettel-Ergänzungen, 16 überarbeitete Aufgaben) – jede Rechnung nachgerechnet, Rechtsangaben geprüft (§ 640 Abs. 2, § 288, § 709 Abs. 3 BGB, § 5a GmbHG; 72 Stunden bei Videoaufnahmen laut Orientierungshilfe der Datenschutzkonferenz bestätigt). Kein Fehler in den Lösungen.
+- **Korrigiert:** `sec-0243` – die erreichte Verfügbarkeit (99,89 %) wurde auch mit 99,90 % als richtig gewertet, obwohl gerade dieser Wert die verfehlte Vereinbarung verdeckt; Toleranz von 0,01 auf 0,005 verkleinert.
+- **Präzisiert:** `pm-0249` (Festplatten sicher löschen: ein vollständiger Durchgang genügt laut BSI bei heutigen Festplatten, SSDs per Secure Erase – statt „mehrfach überschreiben“), `pm-0251` (Verjährung der Mängelansprüche: 2 Jahre bei Arbeiten an einer Sache, 5 Jahre bei einem Bauwerk, wozu fest verlegte Verkabelung zählen kann), `hw-0243` (Syslog klassisch UDP 514, TCP 514 nur verbreitete Praxis, mit TLS TCP 6514).
+- **Beinahe-Duplikat umgeschrieben** (Bitte der Qualitätsrunde): `net-0184` fragte wie die Bildfrage `net-0230` nach SSH und Port 22 – jetzt Dateiübertragung über SSH (SFTP gegenüber FTP, TFTP und FTPS).
+- **Lernzettel ergänzt**, damit die neuen Aufgaben dort nachlesbar sind: Datenschutz (neuer Abschnitt „Videoüberwachung im Betrieb“), Netzwerksicherheit (Fernwartung von Steuerungen: Segmentierung, VPN mit MFA, Modbus TCP ohne Anmeldung und Verschlüsselung, Variante OPC UA), Unternehmen (Gewinnverteilung der OHG: Gesellschaftsvertrag, sonst § 709 Abs. 3 BGB; alte 4-%-Regel gilt seit 2024 nicht mehr).
+- **Durchlauf:** Stichprobe von 30 älteren Rechen- und Tabellenaufgaben nachgerechnet – ohne Befund. Neue Funktion „Zusammenführen“ (2.23.0) am Desktop, iPhone SE und iPhone 13 dunkel durchgeklickt: Ergebnis des Zusammenführens richtig, Konsole fehlerfrei; zwei Befunde zur Oberfläche als Issues #28 (Vorschau zeigt „null“) und #29 (Schaltfläche bricht im Wort um).
+- 13 von 22 PDFs neu erzeugt (Lernzettel Datenschutz, Netzwerksicherheit, Unternehmen).
+
 ## [2.23.1] – 2026-12-05
 
 ### Inhalte (zweite tägliche Qualitätsrunde)
