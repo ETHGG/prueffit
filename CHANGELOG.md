@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.22.62] – 2026-12-05
+
+### Inhalte (tägliche Qualitätsrunde: Übertragungsmedien, Protokolle und Dienste, VLAN/WLAN, Routing)
+- Korrigiert: `net-0271` – die Erklärung zur falschen Option nannte einen Weg von SW3 über SW2 mit Kosten 8; nach dem Ausfall der Leitung SW1–SW2 gibt es diesen Weg nicht (Lösung unverändert).
+- Präzisiert: `net-0311` (CNAME steht allein unter seinem Namen, außer RRSIG/NSEC in signierten Zonen), `net-0183` (MAC-Adresse änderbar, zufällige Adresse je WLAN), `net-0053`/`net-0210` (Enhanced Open/OWE gehört nicht zu WPA3; klassisches offenes WLAN ist unverschlüsselt), `net-0066` (LACP: IEEE 802.1AX, früher 802.3ad), `net-0320` (gleiche Geschwindigkeit im Bündel ist Gerätepraxis), `net-0029` und Karte `fc-0057` (169.254.x.x: nicht bei gezogenem Kabel am Client – dort „Medium getrennt“), `net-0169` (ARP-Cache in der Musterlösung), Bildbeschreibungen `net-0216`, `net-0223`.
+- Umgeschrieben: `net-0064` (war dieselbe Rechnung wie `net-0096`): jetzt zwei Leitungen mit je 98 % → 99,96 %.
+- Lernzettel „Übertragungsmedien und Topologien“: Steckverbindung typisch ca. 0,3 dB, für die Planung ca. 0,5 dB; eigener Abschnitt „Glasfaser spleißen“. 5 PDFs neu erzeugt.
+
 ## [2.22.61] – 2026-12-04
 
 ### Inhalte (Nacht Lauf 2, vierter Durchgang: Handlungssituation)
