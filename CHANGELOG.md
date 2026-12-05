@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.23.1] – 2026-12-05
+
+### Inhalte (zweite tägliche Qualitätsrunde)
+- **Geprüft:** `netzwerke.verzeichnisdienst`, `netzwerke.vlsm`, `hardware.einheiten` – Lernzettel, alle 83 Aufgaben mit Erklärungen, 14 Karten, 5 Formeln, die Aufgaben der 11 Handlungssituationen und 8 Abbildungen. Kein fachlicher Fehler in Lösungen; alle Rechnungen per Skript nachgerechnet.
+- **Korrigiert:** `hw-0224` – beim „Verlust in Prozent“ wird jetzt auch 9,0 % gewertet (Ergebnis mit dem gerundeten Zwischenwert 3,64 TiB); bisher galt nur 9,1 %.
+- **Beinahe-Duplikate umgeschrieben:** `net-0092` (Kerberos prüft die Abweichung zwischen Client und Domänencontroller, nicht die zur echten Uhrzeit), `net-0242` (weiterer Dienst: neues Service-Ticket mit dem vorhandenen Ticket-Granting-Ticket, kein zweites Kennwort), `hw-0084` (Umrechnung GiB → GB statt erneut 2 TB).
+- **Antwortposition:** In `net-0107`, `net-0111`, `net-0113`, `net-0114`, `net-0115` stand die richtige Antwort fast immer an erster Stelle (Optionen, die mit einer Zahl beginnen, werden nicht gemischt) – jetzt sortiert und verteilt.
+- **Lernzettel präzisiert:** Verzeichnisdienst (abweichende Kennwortregeln für einzelne Gruppen über fein abgestimmte Kennwortrichtlinien statt GPO an der OU; Kerberos-Zeitvergleich Client ↔ Domänencontroller), VLSM (NAT allgemein, PAT als häufigste Form, statisches NAT als Variante), Einheiten (Richtung der Umrechnung dezimal ↔ binär mit Beispiel).
+- 5 von 22 PDFs neu erzeugt.
+
 ## [2.23.0] – 2026-12-05
 
 ### Neu (Code-Lauf „Umbauten und Verbesserungen“)
