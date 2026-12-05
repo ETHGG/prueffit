@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.23.4] – 2026-12-05
+
+### Inhalte (Nacht Lauf 2: offene Aufgaben und Tabellenaufgaben)
+- **9 neue Aufgaben** für die FISI/KITS-Themen mit den wenigsten offenen Aufgaben und Tabellenaufgaben in der AP2:
+  - FISI: Tabelle `sec-0247` (Generationenprinzip: Speicherbedarf 64,6 TB, Wiederherstellung aus 5 Sicherungssätzen in 3,19 h), Tabelle `prog-0278` (Schreibtischtest binäre Suche, auch FIAE/FIDPA), offen `prog-0279` (XML wohlgeformt/gültig, Prüfung mit XSD, JSON für REST; auch KITS), offen `net-0326` (MAC- und IP-Adressen beim Weg über einen Router, ARP, TTL und Prüfsumme).
+  - KITS: Tabelle `wi-0437` (Kündigungsquote 15 %, Bindungsrate 85 %, Vertragsdauer 6,67 Jahre, Kundenwert 10.000 €), offen `pm-0253` (Stakeholderanalyse bei der elektronischen Akte, Personalrat), Tabelle `pm-0254` (Zeitpuffer aus erwarteten Verzügen 7 → 4 Arbeitstage), Tabelle `hw-0246` (PUE 1,6 → 1,3, Ersparnis 8.830,08 € im Jahr; auch FISI), Tabelle `net-0327` (drei Subnetze /26, /27, /28 aus einem /24, 144 Adressen frei; auch FISI).
+- **Lernzettel ergänzt:** Vertrieb (Kundenbindung in Zahlen: Kündigungsquote, Bindungsrate, Vertragsdauer, Kundenwert), Projektgrundlagen (Stakeholderanalyse in drei Schritten).
+
 ## [2.23.3] – 2026-12-05
 
 ### Behoben
