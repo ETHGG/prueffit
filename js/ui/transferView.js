@@ -5,9 +5,9 @@ import { h, append, formatNumber } from './dom.js';
 import {
   encodeTransferCode, decodeTransferCode, transferLink, transferQr, transferSummary, jobLockNotice, codeFromHash,
 } from '../transferLink.js';
-import { exportFileName } from '../transfer.js';
+import { exportFileName, mergeProgress, mergeProject, mergeSummaryText } from '../transfer.js';
 import { qrSvgPath } from '../qr.js';
-import { PROJECT_KEY } from '../projectGuide.js';
+import { PROJECT_KEY, parseProjectState } from '../projectGuide.js';
 import { progressExport, markBackedUp } from './backup.js';
 import { shareJson, shareLink, copyText } from './files.js';
 
@@ -116,7 +116,22 @@ export function render(root, ctx) {
       return;
     }
     const s = transferSummary(res.state, res.exportedAt);
-    const here = Object.keys(ctx.progress.answers).length + Object.keys(ctx.progress.cards).length;
+    const here = Object.keys(ctx.progress.answers).length + Object.keys(ctx.progress.cards).length + ctx.progress.exams.length;
+    // Since 2.23: a device that already has progress can join both instead of replacing its own.
+    const merged = here ? mergeProgress(ctx.progress, res.state) : null;
+    const take = (merge) => {
+      ctx.replaceProgress(merge ? merged.state : res.state);
+      if (res.project) {
+        try {
+          const project = merge ? mergeProject(parseProjectState(ctx.localStore?.getItem(PROJECT_KEY)), res.project) : res.project;
+          ctx.localStore?.setItem(PROJECT_KEY, JSON.stringify(project));
+        } catch {
+          // storage full or blocked: the progress itself is imported anyway
+        }
+      }
+      ctx.toast(merge ? 'Fortschritt zusammengeführt.' : 'Fortschritt übernommen.');
+      leave();
+    };
     const notice = jobLockNotice(ctx.progress, res.state);
     box.replaceChildren(
       h('h2', { text: 'Das wird übertragen' }),
@@ -128,25 +143,15 @@ export function render(root, ctx) {
         s.job ? h('li', { text: `Beruf: ${s.job}` }) : null,
         res.project ? h('li', { text: 'Projekt-Checklisten und Notenrechner' }) : null),
       notice ? h('p', { class: 'transfer-notice small', id: 'transfer-job-notice', text: notice }) : null,
-      h('p', { class: 'small' }, here
-        ? 'Der Fortschritt auf diesem Gerät wird ersetzt. Er wird vorher im Browser gesichert.'
-        : 'Auf diesem Gerät gibt es noch keinen Fortschritt.'),
+      here
+        ? h('p', { class: 'small', id: 'transfer-merge-info' },
+          `Auf diesem Gerät gibt es schon Fortschritt. ${mergeSummaryText(merged.stats)} „Ersetzen“ verwirft stattdessen den Stand dieses Geräts. Er wird in beiden Fällen vorher im Browser gesichert.`)
+        : h('p', { class: 'small' }, 'Auf diesem Gerät gibt es noch keinen Fortschritt.'),
       h('div', { class: 'button-row' },
+        here ? h('button', { type: 'button', class: 'button', id: 'transfer-merge', onClick: () => take(true) }, 'Zusammenführen') : null,
         h('button', {
-          type: 'button', class: 'button', id: 'transfer-confirm',
-          onClick: () => {
-            ctx.replaceProgress(res.state);
-            if (res.project) {
-              try {
-                ctx.localStore?.setItem(PROJECT_KEY, JSON.stringify(res.project));
-              } catch {
-                // storage full or blocked: the progress itself is imported anyway
-              }
-            }
-            ctx.toast('Fortschritt übernommen.');
-            leave();
-          },
-        }, 'Übernehmen'),
+          type: 'button', class: here ? 'button danger' : 'button', id: 'transfer-confirm', onClick: () => take(false),
+        }, here ? 'Ersetzen' : 'Übernehmen'),
         h('button', { type: 'button', class: 'button secondary', onClick: leave }, 'Abbrechen')));
   });
   return () => { active = false; };

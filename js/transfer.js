@@ -3,9 +3,10 @@
 // migration/normalisation (progress) or validation (questions) as built-in data.
 
 import { SCHEMA_VERSION, STORAGE_KEY } from './config.js';
-import { loadState } from './storage.js';
+import { loadState, normalizeState } from './storage.js';
 import { validateQuestion, validateFlashcard } from './questions.js';
-import { todayInBerlin } from './leitner.js';
+import { todayInBerlin, addDays, BOX_INTERVALS } from './leitner.js';
+import { pruneDaily } from './stats.js';
 import { parseProjectState } from './projectGuide.js';
 
 export const EXPORT_FORMAT = 'prueffit-export';
@@ -78,6 +79,114 @@ export function parseProgressImport(text) {
   const { state, status } = loadState(backend);
   if (status === 'corrupt' || status === 'migration-failed') return fail('Der Fortschritt konnte nicht übernommen werden.');
   return { ok: true, state, project, errors: [] };
+}
+
+// ---------------------------------------------------------------- merge (since 2.23)
+
+/** Day of the last review of a card: its due day minus the interval of its box (CLAUDE.md 6.1). */
+const lastReviewDay = (card) => addDays(card.nextDue, -BOX_INTERVALS[card.box]);
+
+/** True if the incoming answer entry is the newer one (later `lastAt`; same time: more attempts). */
+function isNewerAnswer(incoming, local) {
+  const a = incoming.lastAt ?? '';
+  const b = local.lastAt ?? '';
+  if (a !== b) return a > b;
+  return incoming.attempts > local.attempts;
+}
+
+/** Streak of the joined days: at least the stored streak that ends on the last day, or the run in `daily`. */
+function mergeStreak(local, incoming, daily) {
+  const days = [local.lastDay, incoming.lastDay].filter(Boolean).sort();
+  const lastDay = days.at(-1) ?? null;
+  if (!lastDay) return { current: 0, lastDay: null };
+  const stored = Math.max(...[local, incoming].filter((s) => s.lastDay === lastDay).map((s) => s.current));
+  let run = 0;
+  for (let day = lastDay; daily[day] > 0; day = addDays(day, -1)) run += 1;
+  return { current: Math.max(stored, run, 1), lastDay };
+}
+
+/**
+ * Joins the progress of this device (`local`) with an imported one (`incoming`) instead of replacing it.
+ * Both devices usually share a history, so nothing is added up (that would count the shared part twice):
+ * per question and per card the newer entry wins, exams are joined without duplicates, per day the
+ * higher count is kept. Settings stay those of this device; only missing ones (job, exam target) are filled.
+ * Pure function; both inputs go through the regular normalisation first.
+ * @returns {{ state: object, stats: { answersAdded: number, answersUpdated: number, cardsAdded: number, cardsUpdated: number, examsAdded: number } }}
+ */
+export function mergeProgress(local, incoming, today = todayInBerlin()) {
+  const a = normalizeState(local);
+  const b = normalizeState(incoming);
+  const stats = { answersAdded: 0, answersUpdated: 0, cardsAdded: 0, cardsUpdated: 0, examsAdded: 0 };
+
+  const answers = { ...a.answers };
+  for (const [id, entry] of Object.entries(b.answers)) {
+    if (!(id in answers)) stats.answersAdded += 1;
+    else if (isNewerAnswer(entry, answers[id])) stats.answersUpdated += 1;
+    else continue;
+    answers[id] = entry;
+  }
+
+  const cards = { ...a.cards };
+  for (const [id, entry] of Object.entries(b.cards)) {
+    if (!(id in cards)) stats.cardsAdded += 1;
+    else if (lastReviewDay(entry) > lastReviewDay(cards[id])) stats.cardsUpdated += 1;
+    else continue;
+    cards[id] = entry;
+  }
+
+  const seen = new Set(a.exams.map((e) => JSON.stringify(e)));
+  const added = b.exams.filter((e) => !seen.has(JSON.stringify(e)));
+  stats.examsAdded = added.length;
+  const exams = [...a.exams, ...added]
+    .map((exam, index) => ({ exam, index }))
+    .sort((x, y) => String(x.exam.date ?? '').localeCompare(String(y.exam.date ?? '')) || x.index - y.index)
+    .map(({ exam }) => exam);
+
+  const daily = { ...a.daily };
+  for (const [day, count] of Object.entries(b.daily)) daily[day] = Math.max(daily[day] ?? 0, count);
+  const lastActive = [a.streak.lastDay, b.streak.lastDay, today].filter(Boolean).sort().at(-1);
+  const keptDaily = pruneDaily(daily, lastActive);
+
+  const weeks = new Map([...(b.readinessHistory ?? []), ...(a.readinessHistory ?? [])].map((e) => [e.week, e]));
+
+  const settings = { ...a.settings };
+  if (!a.settings.jobConfirmed && b.settings.job) {
+    settings.job = b.settings.job;
+    settings.jobConfirmed = b.settings.jobConfirmed;
+  }
+  settings.onboarded = a.settings.onboarded || b.settings.onboarded;
+  settings.examTarget = a.settings.examTarget ?? b.settings.examTarget;
+
+  const state = normalizeState({
+    answers, cards, exams, daily: keptDaily,
+    streak: mergeStreak(a.streak, b.streak, keptDaily),
+    readinessHistory: [...weeks.values()],
+    settings,
+  });
+  return { state, stats };
+}
+
+/** Joins the project data (checklists, grade calculator, Fachgespräch ratings); values of this device win. */
+export function mergeProject(local, incoming) {
+  const a = parseProjectState(JSON.stringify(local ?? null));
+  const b = parseProjectState(JSON.stringify(incoming ?? null));
+  const out = { checked: { ...b.checked, ...a.checked }, points: { ...b.points, ...a.points } };
+  const ratings = { ...b.ratings, ...a.ratings };
+  return Object.keys(ratings).length ? { ...out, ratings } : out;
+}
+
+/** Sentence for the preview and the toast: what a merge brings to this device. */
+export function mergeSummaryText(stats) {
+  const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+  const parts = [];
+  const answers = stats.answersAdded + stats.answersUpdated;
+  const cards = stats.cardsAdded + stats.cardsUpdated;
+  if (answers) parts.push(n(answers, 'Fragen-Statistik', 'Fragen-Statistiken'));
+  if (cards) parts.push(n(cards, 'Karteikarte', 'Karteikarten'));
+  if (stats.examsAdded) parts.push(n(stats.examsAdded, 'Prüfung', 'Prüfungen'));
+  if (!parts.length) return 'Dieses Gerät ist schon auf dem neueren Stand – beim Zusammenführen kommt nichts Neues dazu.';
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} und ${parts.at(-1)}` : parts[0];
+  return `Zusammenführen bringt ${list} neu oder mit neuerem Stand auf dieses Gerät; alles andere bleibt, wie es hier ist.`;
 }
 
 // ---------------------------------------------------------------- custom questions

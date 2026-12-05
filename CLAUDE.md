@@ -173,7 +173,7 @@ prueffit/
 │   ├── transferLink.js       # Übertragung per Link/QR-Code: Lernstand komprimiert im URL-Hash, Vorschau, Berufssperre (seit 2.15)
 │   ├── qr.js                 # eigener QR-Encoder (Byte-Modus, Stufe L/M, Version 1–40, seit 2.15)
 │   ├── finalGrade.js         # Gesamtnote, Bestehensregeln, mündliche Ergänzungsprüfung (seit 2.3, UI ab 2.4)
-│   ├── transfer.js           # Import/Export von Fortschritt und eigenen Fragen (JSON-Datei)
+│   ├── transfer.js           # Import/Export von Fortschritt und eigenen Fragen (JSON-Datei), Lernstand zweier Geräte zusammenführen (`mergeProgress`, seit 2.23)
 │   ├── notices.js            # einmalige Hinweise, Schlüssel `prueffit.notices` (seit 2.9.5)
 │   └── ui/
 │       ├── dom.js            # DOM-Helfer (nur textContent, kein innerHTML)
@@ -300,6 +300,7 @@ Schema-Historie: 1 → 2 (v0.2.1) ergänzt `settings.job` (`alle`, `fisi`, `fiae
 Erzeugte Rechenaufgaben (seit 2.13, IDs `gen-<art>-<seed>`) werden nie unter `answers` gespeichert, sie zählen nur in `daily`/`streak`.
 Karteikarten aus dem Abkürzungsverzeichnis haben die IDs `ab-<abkürzung>` und liegen ebenfalls unter `cards`.
 Übertragung (seit 2.15): Link `#/uebertragen/<code>`, `code` = `z` + base64url(deflate-raw(Export-JSON)) bzw. `j` + base64url(JSON) ohne Kompression; Export wie die Sicherungsdatei, Import über `parseProgressImport` (Migration), Backup `prueffit.backup.import`, Berufssperre `applyJobLock`.
+Zusammenführen (seit 2.23, `mergeProgress`/`mergeProject` in `js/transfer.js`, bei Datei- und Link-Import, nur wenn das Gerät schon Fortschritt hat): je Frage gewinnt der Eintrag mit späterem `lastAt` (gleich: mehr Versuche), je Karte die spätere letzte Wiederholung (`nextDue` − Intervall des Fachs); nichts wird addiert (gemeinsame Vorgeschichte); `exams` ohne Doppelte nach Datum, `daily` je Tag der höhere Wert, Lernserie aus den vereinigten Tagen (nie kürzer als gespeichert), `readinessHistory` je Woche (Gerät gewinnt); Einstellungen bleiben die des Geräts, fehlender Beruf/Prüfungstermin kommt aus der Sicherung; Projektdaten vereinigt, Gerät gewinnt.
 Weitere Schlüssel: `prueffit.exam` (laufende Prüfung), `prueffit.project` (`checked`: abgehakte Punkte der Projekt-Checklisten seit 2.3, `points`: Eingaben des Gesamtnoten-Rechners seit 2.4, `ratings`: Selbsteinschätzung im Fachgespräch-Training `{ <frage-id>: 'yes'|'partly'|'no' }` seit 2.14, nur wenn vorhanden; defekte Daten → leer; seit 2.5.1 als Feld `project` neben `data` in der Fortschritts-Sicherung), `prueffit.custom` (importierte eigene Fragen/Karten), `sessionStorage` `prueffit.quizSession` (laufende Quiz-Runde).
 
 ---
@@ -421,7 +422,7 @@ Die App muss **ohne `npm install`** im Browser laufen. `node_modules/` ist in `.
 | `examPrint.test.js` | Simulation zum Ausdrucken: Seed/URL, gleiche Ziehung wie die App, Situation vorn, Tabellenaufgabe, Lösungen aller Fragetypen, gemischte Optionen mit gleichen Buchstaben (seit 2.22), Notenschlüssel-Mindestpunkte |
 | `generator.test.js` | Rechentraining: jede Art liefert gültige Aufgaben, eigene Lösung wird richtig bewertet, Wiederherstellung aus der ID, Runden, Filter nach Beruf, Formeln 4–20 mA/Spannungsfall/Querschnitt/Verzugszinsen (seit 2.22) |
 | `quiz.test.js` | Quiz-Ablauf (Zustandsmaschine), ungültige Eingaben, Mischen, Sitzung speichern/wiederherstellen, Tastatur (`quizShortcut`) |
-| `transfer.test.js` | Export/Import des Fortschritts (Migration, defekte/neuere Dateien), eigene Fragen (Formate, ungültige Einträge, ID-Konflikte, Größe) |
+| `transfer.test.js` | Export/Import des Fortschritts (Migration, defekte/neuere Dateien), eigene Fragen (Formate, ungültige Einträge, ID-Konflikte, Größe), Zusammenführen (neuerer Stand je Frage/Karte, keine Summen, Prüfungen ohne Doppelte, Lernserie, Einstellungen, idempotent, defekte Daten; seit 2.23) |
 | `notices.test.js` | einmalige Hinweise, defekte Daten |
 | `pwa.test.js` | Service-Worker-Cacheliste vollständig, Versionen gleich, relative Pfade |
 | `pdfs.test.js` | Dateinamen (auch Formelsammlung je Beruf), Reihenfolge der Lernzettel, Dateigrößen-Anzeige, Abbildungen im PDF ≤ 1200 px breit und PDFs zusammen ≤ 90 MB (seit 2.22.11) (Aktualität der PDFs prüft `data.test.js`); Prüfsumme je PDF (seit 2.22.16): geänderter Lernzettel/Abkürzung/Formel/Abbildung trifft nur die betroffenen PDFs, Fragen und Karten keines, Bauplan (unverändert, geändert, fehlt, neu, altes Manifest), „Stand“-Zeile |
@@ -468,6 +469,7 @@ Die App muss **ohne `npm install`** im Browser laufen. `node_modules/` ist in `.
 | **2.20** | Lernkalender (Aktivität pro Tag) in der Statistik | erledigt |
 | **2.21** | Mehr zu RAID: Lernzettel (Parität, Write Penalty, Rebuild, Hardware/Software-RAID, RAID 50/60), Bild, Aufgaben, Karten, Rechentraining | erledigt |
 | **2.22** | Quiz „Nur Fragen mit Bild“ und „Fragen zu diesem Bild üben“, Antwortoptionen gemischt (Quiz, Simulation, Druck), Tippfläche der Abkürzungen 44 px, Rechentraining 4–20 mA, Spannungsfall, Verzugszinsen | erledigt |
+| **2.23** | Lernstand zweier Geräte zusammenführen (Import per Datei, Link oder QR-Code: „Zusammenführen“ statt nur „Ersetzen“) | erledigt |
 
 Der Status wird von Claude nach jeder Phase hier **und** in `docs/STATUS.md` aktualisiert.
 

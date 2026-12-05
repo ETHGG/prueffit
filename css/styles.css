@@ -216,6 +216,7 @@ h1[tabindex="-1"]:focus, h3[tabindex="-1"]:focus, .view:focus { outline: none; }
 .button:disabled { opacity: .5; cursor: not-allowed; }
 .button.secondary { background: transparent; color: var(--primary); border-color: var(--primary); }
 .button.danger { background: var(--bad); color: #fff; }
+.button[hidden] { display: none; }
 .button.block { width: 100%; }
 .button-row { display: flex; gap: .75rem; flex-wrap: wrap; }
 .button-row > .button, .button-row > .file-button { flex: 1 1 140px; }
@@ -534,7 +535,7 @@ details.review[open] summary { margin-bottom: .5rem; }
   background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgb(0 0 0 / 35%);
 }
 .dialog::backdrop { background: rgb(0 0 0 / 45%); }
-.dialog-actions { display: flex; gap: .75rem; justify-content: flex-end; margin-top: 1rem; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: flex-end; margin-top: 1rem; }
 
 @media (min-width: 640px) {
   .kpis { grid-template-columns: repeat(4, 1fr); }

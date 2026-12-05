@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.23.0] – 2026-12-05
+
+### Neu (Code-Lauf „Umbauten und Verbesserungen“)
+- **Lernstand zweier Geräte zusammenführen:** Beim Import einer Sicherung (Einstellungen → „Fortschritt importieren“) und beim Öffnen eines Übertragungs-Links oder QR-Codes lässt sich der Stand jetzt mit dem des Geräts zusammenführen, statt ihn zu ersetzen – z. B. wenn am PC und auf dem iPhone gelernt wurde. Angeboten wird das nur, wenn das Gerät schon Fortschritt hat; „Ersetzen“ bleibt möglich, der alte Stand wird in beiden Fällen vorher im Browser gesichert (`prueffit.backup.import`).
+- Regeln (`mergeProgress` in `js/transfer.js`, reine Funktion): je Frage und je Karteikarte gewinnt der neuere Stand (Frage: späteres `lastAt`, bei Gleichstand mehr Versuche; Karte: spätere letzte Wiederholung = Fälligkeit minus Intervall des Fachs). Es wird nichts addiert, weil beide Geräte meist eine gemeinsame Vorgeschichte haben und die sonst doppelt zählen würde. Prüfungen werden ohne Doppelte vereinigt, je Tag zählt der höhere Wert, die Lernserie wird aus den vereinigten Tagen neu bestimmt (nie kürzer als gespeichert), der Verlauf der Prüfungsreife wird je Woche vereinigt. Einstellungen (Design, Tagesziel, Beruf, Prüfungstermin) bleiben die des Geräts; fehlt dort Beruf oder Termin, kommen sie aus der Sicherung. Projekt-Checklisten, Notenrechner und Selbsteinschätzungen werden vereinigt (`mergeProject`), Werte des Geräts gewinnen.
+- Die Vorschau nennt vorher, was dazukommt („Zusammenführen bringt 12 Fragen-Statistiken und 3 Karteikarten neu oder mit neuerem Stand …“, `mergeSummaryText`) bzw. dass nichts Neues dazukommt.
+- Dialog mit zwei Aktionen (`ctx.choose`): „Zusammenführen“ als Hauptknopf, „Ersetzen“ rot; die Knöpfe umbrechen auf schmalen Handys (iPhone SE geprüft, hell und dunkel).
+
+### Tests
+- `transfer.test.js`: 13 neue Tests (neuerer Stand je Frage/Karte, keine Summen, Prüfungen ohne Doppelte, Tageswerte, Lernserie, Einstellungen, Verlauf, Eingaben unverändert, idempotent, defekte Daten, Projektdaten, Vorschautext).
+- Browsertests: Zusammenführen per Datei (mit Projektdaten, Sicherung, drei Knöpfe ohne Überlaufen) und per Link (zusammenführen, erneut öffnen = nichts Neues, ersetzen); der bisherige Import-Test wählt jetzt „Ersetzen“.
+
 ## [2.22.62] – 2026-12-05
 
 ### Inhalte (tägliche Qualitätsrunde: Übertragungsmedien, Protokolle und Dienste, VLAN/WLAN, Routing)

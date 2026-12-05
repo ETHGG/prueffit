@@ -4,11 +4,11 @@ import { h, append } from './dom.js';
 import { jobById, AP1_TITLE, AP2_PARTS } from '../curriculum.js';
 import { updateSettings } from '../storage.js';
 import {
-  parseProgressImport, buildCustomExport, parseCustomImport, mergeCustom, exportFileName,
+  parseProgressImport, buildCustomExport, parseCustomImport, mergeCustom, exportFileName, mergeProgress, mergeProject, mergeSummaryText,
 } from '../transfer.js';
 import { downloadJson, readTextFile } from './files.js';
 import { exportProgressNow } from './backup.js';
-import { PROJECT_KEY } from '../projectGuide.js';
+import { PROJECT_KEY, parseProjectState } from '../projectGuide.js';
 import { transferPanel } from './transferView.js';
 import { wishUrl } from '../questions.js';
 import { examTargetFields, formatExamDay } from './welcome.js';
@@ -59,21 +59,40 @@ export function render(root, ctx) {
       ctx.toast(res.errors[0], { type: 'error', duration: 6000 });
       return;
     }
-    const ok = await ctx.confirm({
-      title: 'Fortschritt importieren?',
-      text: `Der aktuelle Fortschritt wird ersetzt (vorher gesichert). Die Datei enthält ${Object.keys(res.state.answers).length} Fragen-Statistiken, ${Object.keys(res.state.cards).length} Karteikarten und ${res.state.exams.length} Prüfungen.`,
-      okLabel: 'Importieren',
-    });
-    if (!ok) return;
+    const content = `Die Datei enthält ${Object.keys(res.state.answers).length} Fragen-Statistiken, ${Object.keys(res.state.cards).length} Karteikarten und ${res.state.exams.length} Prüfungen.`;
+    const hasProgress = Object.keys(ctx.progress.answers).length + Object.keys(ctx.progress.cards).length + ctx.progress.exams.length > 0;
+    let merge = false;
+    if (hasProgress) {
+      // Since 2.23: two devices can be joined instead of one replacing the other.
+      const merged = mergeProgress(ctx.progress, res.state);
+      const choice = await ctx.choose({
+        title: 'Fortschritt importieren?',
+        text: `${content} ${mergeSummaryText(merged.stats)} „Ersetzen“ verwirft den Stand dieses Geräts. Er wird in beiden Fällen vorher im Browser gesichert.`,
+        okLabel: 'Zusammenführen',
+        altLabel: 'Ersetzen',
+      });
+      if (!choice) return;
+      merge = choice === 'ok';
+      if (merge) res.state = merged.state;
+    } else {
+      const ok = await ctx.confirm({
+        title: 'Fortschritt importieren?',
+        text: `${content} Auf diesem Gerät gibt es noch keinen Fortschritt.`,
+        okLabel: 'Importieren',
+      });
+      if (!ok) return;
+    }
     ctx.replaceProgress(res.state);
     if (res.project) {
       try {
-        ctx.localStore?.setItem(PROJECT_KEY, JSON.stringify(res.project));
+        const project = merge ? mergeProject(parseProjectState(ctx.localStore?.getItem(PROJECT_KEY)), res.project) : res.project;
+        ctx.localStore?.setItem(PROJECT_KEY, JSON.stringify(project));
       } catch {
         // storage full or blocked: the progress itself is imported anyway
       }
     }
-    ctx.toast(res.project ? 'Fortschritt mit Projekt-Checklisten und Notenrechner importiert.' : 'Fortschritt importiert.');
+    const what = res.project ? 'Fortschritt mit Projekt-Checklisten und Notenrechner' : 'Fortschritt';
+    ctx.toast(`${what} ${merge ? 'zusammengeführt' : 'importiert'}.`);
     rerender();
   };
 

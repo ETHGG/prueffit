@@ -126,19 +126,30 @@ function toast(message, { type = 'info', action = null, duration = 3500 } = {}) 
   if (duration > 0) setTimeout(() => el.remove(), duration);
 }
 
-function confirmDialog({ title, text, okLabel = 'OK', cancelLabel = 'Abbrechen' }) {
+/** Shared dialog: resolves with 'ok', 'alt' (only if `altLabel` is given) or '' (cancelled, Escape). */
+function openDialog({ title, text, okLabel = 'OK', cancelLabel = 'Abbrechen', altLabel = null }) {
   const dialog = document.getElementById('confirm-dialog');
-  if (typeof dialog?.showModal !== 'function') return Promise.resolve(false);
+  if (typeof dialog?.showModal !== 'function') return Promise.resolve('');
   dialog.querySelector('#confirm-title').textContent = title;
   dialog.querySelector('#confirm-text').textContent = text;
-  dialog.querySelector('#confirm-ok').textContent = okLabel;
+  const ok = dialog.querySelector('#confirm-ok');
+  ok.textContent = okLabel;
+  // With a second choice the safe one is the main button and the replacing one is marked as risky.
+  ok.classList.toggle('danger', !altLabel);
+  const alt = dialog.querySelector('#confirm-alt');
+  alt.textContent = altLabel ?? '';
+  alt.hidden = !altLabel;
   dialog.querySelector('#confirm-cancel').textContent = cancelLabel;
   dialog.returnValue = '';
   return new Promise((resolve) => {
-    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
+    dialog.addEventListener('close', () => resolve(['ok', 'alt'].includes(dialog.returnValue) ? dialog.returnValue : ''), { once: true });
     dialog.showModal();
   });
 }
+
+const confirmDialog = (options) => openDialog({ ...options, altLabel: null }).then((value) => value === 'ok');
+/** Dialog with two actions (since 2.23): 'ok', 'alt' or '' if cancelled. */
+const chooseDialog = (options) => openDialog(options);
 
 // ---- Theme (auto = follow the system, CLAUDE.md 7) ----
 
@@ -210,6 +221,7 @@ const ctx = {
   applyTheme,
   toast,
   confirm: confirmDialog,
+  choose: chooseDialog,
 };
 
 // ---- Router ----

@@ -1,5 +1,5 @@
 import { test, expect } from 'playwright/test';
-import { watchProblems, gotoApp } from './helpers.js';
+import { watchProblems, gotoApp, openQuizWith, answerCurrent } from './helpers.js';
 
 // Transfer via link / QR code (since 2.15): no server involved, the data travels in the URL hash.
 
@@ -82,5 +82,31 @@ test('device with a confirmed job keeps it and shows a notice; broken links are 
   await expect(page.locator('#transfer-error')).toBeVisible();
   await page.getByRole('button', { name: 'Zur Startseite' }).click();
   await expect(page).toHaveURL(/#\/start$/);
+  expect(problems).toEqual([]);
+});
+
+test('device with progress: the link can be joined with it or replace it (since 2.23)', async ({ page }) => {
+  const problems = watchProblems(page);
+  await openQuizWith(page, ['net-0010']);
+  await answerCurrent(page);
+  const link = await makeLink(page, kitsState);
+  await page.goto(link);
+  await expect(page.locator('#transfer-merge-info')).toContainText('Zusammenführen bringt 1 Fragen-Statistik und 1 Karteikarte neu');
+  await expect(page.getByRole('button', { name: 'Ersetzen' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Zusammenführen' }).click();
+  await expect(page).toHaveURL(/#\/start$/);
+  let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('prueffit.v1')));
+  expect(Object.keys(stored.answers).sort()).toEqual(['net-0001', 'net-0010']);
+  expect(stored.cards['fc-0001'].box).toBe(3);
+  expect(stored.settings.job).toBe('fisi');
+
+  // Opening the same link again brings nothing new; replacing drops the own progress.
+  await page.goto(link);
+  await expect(page.locator('#transfer-merge-info')).toContainText('kommt nichts Neues dazu');
+  await page.getByRole('button', { name: 'Ersetzen' }).click();
+  await expect(page).toHaveURL(/#\/start$/);
+  stored = await page.evaluate(() => JSON.parse(localStorage.getItem('prueffit.v1')));
+  expect(Object.keys(stored.answers)).toEqual(['net-0001']);
   expect(problems).toEqual([]);
 });

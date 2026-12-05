@@ -1,6 +1,6 @@
 # Projektstatus PrüfFit
 
-**Aktuelle Version:** 2.22.62 (05.12.2026)
+**Aktuelle Version:** 2.23.0 (05.12.2026)
 **Roadmap:** Alle Phasen 0.1 bis 2.0 sind erledigt. 2.0 (Inhalte für alle IT-Berufe, berufsspezifische App) wurde in 6 Phasen am 17.11.2026 von 19:11 bis 20:35 umgesetzt.
 
 ## Weiter bei:
@@ -37,7 +37,7 @@ Regeln für alle Nachtläufe:
 3. Wochenplan als Kalenderdatei (.ics) für den iPhone-Kalender – erledigt (2.18.0)
 4. Skizzen in Lernzetteln (SVG: Netzwerkplan, OSI, ER, Ablauf) – erledigt (2.19.0: SVG-Skizzen `skizze-*`, 6 Skizzen für Themen ohne Bild; Netzwerkplan/OSI/ER/Abläufe gibt es seit 2.16 als Bilder; weitere Skizzen mit `tools/sketches/build.py`)
 5. Lernkalender (Aktivität pro Tag als Raster in der Statistik) – erledigt (2.20.0)
-6. danach: selbst gewählte Verbesserungen / Durchlauf der ganzen App
+6. danach: selbst gewählte Verbesserungen / Durchlauf der ganzen App – 05.12.2026: Lernstand zweier Geräte zusammenführen (2.23.0)
 
 ### Bilder-Backlog (Lauf „3D-Bilder“, braucht den Mac mit laufendem Blender)
 
@@ -313,7 +313,7 @@ Alle Läufe holen vor dem Push mit `git pull --rebase` den neuesten Stand.
 - Keine bekannten Fehler.
 - Läuft die Prüfungszeit ab, während die App geschlossen ist, wird das Ergebnis erst beim Öffnen der Ansicht „Prüfung“ abgegeben und gespeichert.
 - Eigene Fragen müssen ein vorhandenes Thema aus `data/topics.json` verwenden; eigene Themen sind noch nicht möglich.
-- Ein importierter Fortschritt ersetzt den aktuellen vollständig (vorher gesichert); Zusammenführen zweier Geräte ist nicht vorgesehen.
+- Seit 2.23 lässt sich ein importierter Fortschritt mit dem des Geräts zusammenführen (je Frage/Karte der neuere Stand) oder ihn ersetzen (beides vorher gesichert). Versuche werden dabei nicht addiert: Wurde dieselbe Frage seit der letzten Übertragung auf beiden Geräten geübt, zählt nur der neuere Stand.
 - Die Inhalte hat noch keine Fachperson geprüft („Fehler melden“ nutzen). Rechtliche Angaben (z. B. Fristen, Beitragssätze) entsprechen dem Stand 2026 und müssen bei Gesetzesänderungen angepasst werden.
 - Die Simulation besteht aus automatisch bewertbaren Fragen. Offene Aufgaben der echten Prüfung (Erläutern, Zeichnen, Code schreiben) lassen sich nur im Quiz als Freitext mit Selbstbewertung üben.
 - Seit 2.0 gibt es keine Nutzung ohne Beruf mehr. Die Logik-Module kennen „ohne Beruf“ (`alle`) nur noch als Rückfall für Tests und alte Daten.

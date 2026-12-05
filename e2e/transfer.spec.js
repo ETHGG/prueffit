@@ -22,7 +22,9 @@ test('export and re-import progress (with backup and theme)', async ({ page }, i
     schemaVersion: 1, answers: { 'net-0001': { attempts: 7, correct: 7 } }, settings: { theme: 'dark', dailyGoal: 30 } } };
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'alt.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
   await expect(page.locator('#confirm-text')).toContainText('1 Fragen-Statistiken');
-  await page.getByRole('button', { name: 'Importieren', exact: true }).click();
+  // This device has progress: the dialog offers to join both (since 2.23); here the old behaviour, replacing.
+  await expect(page.getByRole('button', { name: 'Zusammenführen', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Ersetzen', exact: true }).click();
   await expect(page.locator('.toast').first()).toContainText('Fortschritt importiert');
   const stored = await page.evaluate(() => ({
     now: JSON.parse(localStorage.getItem('prueffit.v1')),
@@ -132,5 +134,48 @@ test('the backup contains project checklists and grade calculator and restores t
   await page.goto('./#/projekt');
   await expect(page.locator('input[data-item="a-echt"]')).toBeChecked();
   await expect(page.locator('#final-ap1')).toHaveValue('72');
+  expect(problems).toEqual([]);
+});
+
+test('import joins the file with the progress of this device (since 2.23)', async ({ page }) => {
+  const problems = watchProblems(page);
+  await openQuizWith(page, ['net-0010']);
+  await answerCurrent(page);
+  await page.goto('./#/einstellungen');
+
+  const other = { format: 'prueffit-export', version: 1, kind: 'fortschritt', data: {
+    schemaVersion: 6,
+    answers: {
+      'net-0001': { attempts: 3, correct: 2, lastAt: '2026-11-20T10:00:00.000Z', lastCorrect: true },
+      'net-0010': { attempts: 9, correct: 0, lastAt: '2020-01-01T10:00:00.000Z', lastCorrect: false },
+    },
+    cards: { 'fc-0001': { box: 3, nextDue: '2026-11-30' } },
+    settings: { job: 'kits', jobConfirmed: true, theme: 'dark', dailyGoal: 77 },
+  }, project: { checked: { 'a-echt': true }, points: {} } };
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'pc.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) });
+  await expect(page.locator('#confirm-text')).toContainText('Zusammenführen bringt 1 Fragen-Statistik und 1 Karteikarte neu');
+  const actions = page.locator('#confirm-dialog .dialog-actions');
+  expect(await actions.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true); // three buttons fit (iPhone SE)
+  await page.getByRole('button', { name: 'Zusammenführen', exact: true }).click();
+  await expect(page.locator('.toast', { hasText: 'zusammengeführt' })).toBeVisible();
+
+  const stored = await page.evaluate(() => ({
+    now: JSON.parse(localStorage.getItem('prueffit.v1')),
+    backup: JSON.parse(localStorage.getItem('prueffit.backup.import')),
+    project: JSON.parse(localStorage.getItem('prueffit.project')),
+  }));
+  expect(stored.now.answers['net-0001'].attempts).toBe(3); // new from the file
+  expect(stored.now.answers['net-0010'].attempts).toBe(1); // newer on this device, kept
+  expect(stored.now.cards['fc-0001']).toEqual({ box: 3, nextDue: '2026-11-30' });
+  expect(stored.now.settings).toMatchObject({ job: 'fisi', jobConfirmed: true, theme: 'auto' }); // settings of this device stay
+  expect(stored.now.settings.dailyGoal).not.toBe(77);
+  expect(Object.keys(stored.backup.answers)).toEqual(['net-0010']);
+  expect(stored.project.checked).toEqual({ 'a-echt': true });
+
+  // The plain dialog is back to two buttons afterwards.
+  await page.getByRole('button', { name: 'Fortschritt zurücksetzen' }).click();
+  await expect(page.locator('#confirm-alt')).toBeHidden();
+  await expect(page.locator('#confirm-ok')).toHaveClass(/danger/);
+  await page.locator('#confirm-cancel').click();
   expect(problems).toEqual([]);
 });
