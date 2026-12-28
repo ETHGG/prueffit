@@ -602,8 +602,8 @@ mark { background: var(--mark-bg, #ffe58f); color: inherit; border-radius: 3px; 
 .note h2 { font-size: 1.15rem; margin: 1.25rem 0 .4rem; }
 .note h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
 .note ul, .note ol { padding-left: 1.3rem; margin: .4rem 0; }
-.note li { margin: .2rem 0; }
-.note code { background: var(--surface-2); border-radius: 4px; padding: 0 .3em; font-size: .9em; }
+.note li { margin: .2rem 0; hyphens: auto; hyphenate-limit-chars: 14 5 4; } /* only words that would be cut without a hyphen */
+.note code { background: var(--surface-2); border-radius: 4px; padding: 0 .3em; hyphens: manual; font-size: .9em; }
 .note pre { background: var(--surface-2); border-radius: 8px; padding: .75rem; overflow-x: auto; font-size: .85rem; }
 .note pre code { background: none; padding: 0; }
 /* Pictures in notes (2.16): rendered illustrations with a baked-in light background. */
