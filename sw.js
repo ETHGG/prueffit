@@ -319,12 +319,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache first, network as fallback (new files are added to the cache).
+  // Cache first, network as fallback (new files are added to the cache;
+  // partial answers to range requests, status 206, cannot be cached).
   event.respondWith(
     caches.match(request, { cacheName: CACHE_NAME, ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((response) => {
-        if (response.ok && response.type === 'basic') {
+        if (response.status === 200 && response.type === 'basic') {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }

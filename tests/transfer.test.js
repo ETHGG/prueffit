@@ -72,6 +72,11 @@ describe('progress import', () => {
       expect(res.state).toBeNull();
     }
   });
+  it('rejects extremely nested data instead of throwing', () => {
+    const deep = `${'['.repeat(200000)}${']'.repeat(200000)}`;
+    expect(parseProgressImport(`{"schemaVersion":6,"exams":[{"x":${deep}}]}`).ok).toBe(false);
+  });
+
   it('rejects data from a newer app version it cannot understand safely', () => {
     const res = parseProgressImport(JSON.stringify({ ...createDefaultState(), schemaVersion: SCHEMA_VERSION + 5 }));
     expect(res.ok).toBe(false);
@@ -246,6 +251,19 @@ describe('mergeProgress: two devices become one (since 2.23)', () => {
     const { state } = mergeProgress(local, base({ streak: { current: 2, lastDay: '2026-11-01' } }), today);
     expect(state.streak).toEqual({ current: 120, lastDay: '2026-12-05' });
     expect(mergeProgress(base(), base(), today).state.streak).toEqual({ current: 0, lastDay: null });
+  });
+
+  it('days after today (wrong clock on the other device) cost neither the daily counts nor the streak', () => {
+    const local = base({ daily: { '2026-12-04': 5, '2026-12-05': 7 }, streak: { current: 40, lastDay: '2026-12-05' } });
+    const incoming = base({ daily: { '2031-01-01': 3 }, streak: { current: 1, lastDay: '2031-01-01' } });
+    const { state } = mergeProgress(local, incoming, today);
+    expect(state.daily).toEqual(local.daily);
+    expect(state.streak).toEqual(local.streak);
+  });
+
+  it('ids that are also names of object methods are ordinary ids', () => {
+    const incoming = base({ answers: { constructor: answer(1, 1, '2026-12-01T10:00:00.000Z') }, cards: { constructor: { box: 1, nextDue: '2026-12-01' } } });
+    expect(mergeProgress(base(), incoming, today).stats).toMatchObject({ answersAdded: 1, cardsAdded: 1 });
   });
 
   it('keeps the settings of this device and fills only what is missing', () => {

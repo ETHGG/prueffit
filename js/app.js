@@ -1,6 +1,6 @@
 // Entry point: loads data and progress, hash routing, toasts/dialogs, service worker.
 
-import { APP_VERSION } from './config.js';
+import { APP_VERSION, STORAGE_KEY } from './config.js';
 import { loadState, saveState, resetProgress } from './storage.js';
 import { dailyProgress } from './stats.js';
 import { todayInBerlin } from './leitner.js';
@@ -39,14 +39,16 @@ const DEFAULT_ROUTE = 'start';
 
 /** localStorage, or null if it is not usable (e.g. blocked in private mode). */
 function getStorageBackend() {
+  let s = null;
   try {
-    const s = window.localStorage;
+    s = window.localStorage;
     const probe = 'prueffit.probe';
     s.setItem(probe, '1');
     s.removeItem(probe);
     return s;
   } catch {
-    return null;
+    // Full storage: the saved progress is still readable, only writing fails (reported on save).
+    try { return s?.length ? s : null; } catch { return null; }
   }
 }
 
@@ -66,6 +68,34 @@ const storage = getStorageBackend();
 const sessionStore = getSessionBackend();
 const loaded = loadState(storage);
 let progress = loaded.state;
+
+/** Stored progress as text, or null. */
+function readStored() {
+  try { return storage?.getItem(STORAGE_KEY) ?? null; } catch { return null; }
+}
+let lastStored = readStored();
+
+/** Takes over progress saved by another tab; otherwise the next save here would overwrite it. */
+function syncProgress() {
+  const raw = readStored();
+  if (!raw || raw === lastStored) return;
+  const { state, status } = loadState(storage);
+  if (status === 'ok' || status === 'migrated') progress = state;
+  lastStored = readStored();
+}
+
+function saveProgress() {
+  if (storage && !saveState(storage, progress)) {
+    toast('Fortschritt konnte nicht gespeichert werden (Speicher voll?).', { type: 'error' });
+  }
+  lastStored = readStored();
+}
+
+/** Stops before data is replaced without the promised backup. The message of the error is shown by the settings. */
+function backupFailed() {
+  toast('Der bisherige Stand konnte nicht gesichert werden (Speicher voll?).', { type: 'error', duration: 6000 });
+  throw new Error('Abgebrochen – es wurde nichts geändert.');
+}
 let baseCatalog = { topics: [], questions: [], flashcards: [], errors: [] };
 let fullCatalog = baseCatalog;
 // Job-scoped catalog (2.0): every view only sees the content of the chosen apprenticeship.
@@ -179,15 +209,14 @@ const ctx = {
   localStore: storage,
   /** Replace progress with fn(progress) and persist it. */
   updateProgress(fn) {
+    syncProgress();
     const today = todayInBerlin();
     const before = dailyProgress(progress.daily, today, progress.settings.dailyGoal).reached;
     progress = fn(progress);
     if (!before && dailyProgress(progress.daily, today, progress.settings.dailyGoal).reached && (progress.daily[today] ?? 0) > 0) {
       toast(`Tagesziel erreicht: ${progress.settings.dailyGoal} Aufgaben heute. Stark!`);
     }
-    if (storage && !saveState(storage, progress)) {
-      toast('Fortschritt konnte nicht gespeichert werden (Speicher voll?).', { type: 'error' });
-    }
+    saveProgress();
   },
   get custom() { return custom; },
   customContext,
@@ -204,20 +233,22 @@ const ctx = {
   },
   /** Replaces the whole progress (import); the old data is backed up first. */
   replaceProgress(next) {
+    const raw = readStored();
     try {
-      const raw = storage?.getItem('prueffit.v1');
       if (raw) storage.setItem('prueffit.backup.import', raw);
     } catch {
-      // backup is best effort
+      backupFailed();
     }
     // The apprenticeship is fixed (2.0): an imported backup never changes it.
     progress = applyJobLock(progress, next);
-    if (storage) saveState(storage, progress);
+    saveProgress();
     applyTheme(progress.settings.theme);
   },
   resetProgress() {
-    progress = resetProgress(storage);
-    if (!storage) progress = loadState(null).state;
+    const { settings } = progress;
+    progress = resetProgress(storage) ?? backupFailed();
+    if (!storage) progress = { ...progress, settings }; // nothing stored: keep the settings in memory
+    lastStored = readStored();
   },
   navigate(route) { location.hash = `#/${route}`; },
   applyTheme,
@@ -229,8 +260,10 @@ const ctx = {
 // ---- Router ----
 
 function currentRoute() {
-  const name = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
-  return ROUTES[name] ? name : DEFAULT_ROUTE;
+  const [path] = location.hash.replace(/^#\/?/, '').split('?');
+  try { decodeURIComponent(path); } catch { return DEFAULT_ROUTE; } // broken link, e.g. "#/lernzettel/%"
+  const [name] = path.split('/');
+  return Object.hasOwn(ROUTES, name) ? name : DEFAULT_ROUTE;
 }
 
 function render() {
@@ -288,6 +321,18 @@ window.addEventListener('hashchange', () => {
   if (!ready) return;
   render();
   focusView();
+});
+
+// Another tab saved something: keep this tab's copy up to date.
+window.addEventListener('storage', (e) => {
+  syncProgress();
+  if (ready && e.key === CUSTOM_KEY) loadCustom();
+});
+
+// The skip link must not change the hash: the router would open the start page.
+document.querySelector('.skip-link').addEventListener('click', (e) => {
+  e.preventDefault();
+  viewEl.focus();
 });
 
 // ---- Service worker ----

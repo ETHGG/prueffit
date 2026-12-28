@@ -473,3 +473,44 @@ describe('recordPractice (Rechentraining, since 2.13)', () => {
     expect(s.answers).toEqual({});
   });
 });
+
+describe('robustness of stored data', () => {
+  it('drops days that do not exist (date arithmetic would throw on every start)', () => {
+    const s = normalizeState({
+      streak: { current: 3, lastDay: '2026-99-99' },
+      cards: { a: { box: 1, nextDue: '2026-02-31' }, b: { box: 1, nextDue: '2026-02-28' } },
+      daily: { '2026-13-01': 4, '2026-12-01': 5 },
+      settings: { examTarget: { exam: 'AP1', day: '2027-02-30' } },
+    });
+    expect(s.streak).toEqual({ current: 3, lastDay: null });
+    expect(Object.keys(s.cards)).toEqual(['b']);
+    expect(s.daily).toEqual({ '2026-12-01': 5 });
+    expect(s.settings.examTarget).toBeNull();
+  });
+
+  it('keeps exam records but removes a date or parts that cannot be displayed', () => {
+    const ok = { date: '2026-12-01T09:00:00.000Z', exam: 'AP2', points: 60, max: 100, grade: 4, parts: [{ id: 'ga1', title: 'x', percent: 60, grade: 4 }] };
+    const { exams } = normalizeState({ exams: [ok, { ...ok, date: 'kaputt' }, { ...ok, parts: [null] }, { ...ok, parts: 'x' }] });
+    const { date, parts, ...rest } = ok;
+    expect(exams).toEqual([ok, { ...rest, parts }, { ...rest, date }, { ...rest, date }]);
+  });
+
+  it('backs up data of a newer schema once before it can be overwritten', () => {
+    const newer = JSON.stringify({ schemaVersion: SCHEMA_VERSION + 1, answers: {}, future: { a: 1 } });
+    const key = `prueffit.backup.${SCHEMA_VERSION + 1}`;
+    const store = memoryStorage({ [STORAGE_KEY]: newer });
+    saveState(store, loadState(store).state);
+    expect(store.getItem(key)).toBe(newer);
+    loadState(store); // next start: the reduced data must not replace the backup
+    expect(store.getItem(key)).toBe(newer);
+  });
+
+  it('resetProgress changes nothing if the backup does not fit', () => {
+    const raw = JSON.stringify({ ...createDefaultState(), answers: { a: { attempts: 1, correct: 1, lastAt: null } } });
+    const store = memoryStorage({ [STORAGE_KEY]: raw });
+    const set = store.setItem;
+    store.setItem = (k, v) => { if (k.startsWith('prueffit.backup.')) throw new Error('QuotaExceededError'); set(k, v); };
+    expect(resetProgress(store)).toBeNull();
+    expect(store.getItem(STORAGE_KEY)).toBe(raw);
+  });
+});
