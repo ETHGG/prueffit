@@ -303,5 +303,18 @@ export function render(root, ctx) {
   drawResult();
   drawSummary();
   drawPractice();
+
+  // Changed in another tab: show that state, otherwise the next save here would overwrite it.
+  const onStorage = (e) => {
+    if (e.key !== PROJECT_KEY && e.key !== null) return;
+    window.removeEventListener('storage', onStorage);
+    const y = window.scrollY;
+    root.replaceChildren();
+    stop = render(root, ctx);
+    window.scrollTo(0, y);
+  };
+  let stop = () => window.removeEventListener('storage', onStorage);
+  window.addEventListener('storage', onStorage);
+  return () => stop();
 }
 

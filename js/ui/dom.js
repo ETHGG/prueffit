@@ -108,14 +108,16 @@ export function trafficDot(light) {
 }
 
 /**
- * The first tap swaps the content; the second tap of a double tap must not open a link that
- * only now appears under the finger ("Lernzettel: …", "Fehler melden" leave the quiz).
+ * The first tap swaps the content; the second tap of a double tap must not trigger what only now
+ * appears under the finger: a link that leaves the quiz, "Nächste Frage" or "Gewusst". Buttons are
+ * only blocked for taps, so quick mouse and keyboard users (detail 0) are not slowed down.
  */
 export function ignoreSecondTap(e) {
   const off = () => document.removeEventListener('click', stop, true);
   const stop = (next) => {
     off();
-    if (!next.target.closest?.('a') || Math.hypot(next.clientX - e.clientX, next.clientY - e.clientY) > 25) return;
+    const tap = next.detail > 0 && next.pointerType !== 'mouse';
+    if (!next.target.closest?.(tap ? 'a, button' : 'a') || Math.hypot(next.clientX - e.clientX, next.clientY - e.clientY) > 25) return;
     next.preventDefault();
     next.stopPropagation();
   };

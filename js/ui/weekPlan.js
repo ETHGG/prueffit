@@ -54,7 +54,7 @@ export function weekPlanCard(ctx) {
   if (plan.status !== 'ok') return null;
   const first = plan.weeks[0];
   const summaryMeta = first.kind === 'topics'
-    ? `Diese Woche: ${first.topics.slice(0, 2).map((t) => t.name).join(', ')}${first.topics.length > 2 ? ` und ${first.topics.length - 2} weitere` : ''}`
+    ? `Diese Woche: ${first.topics.slice(0, 2).map((t) => t.name).join(', ')}${first.topics.length > 2 ? ` und ${first.topics.length - 2} ${first.topics.length === 3 ? 'weiteres' : 'weitere'}` : ''}`
     : first.kind === 'final' ? 'Diese Woche: Wiederholung und Simulation' : 'Diese Woche: gemischt wiederholen';
   return fold('home', 'week-plan', {
     class: 'card week-plan',
