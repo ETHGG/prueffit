@@ -264,6 +264,8 @@ function drawSetup(root, ctx, draw) {
   const visible = () => sections.filter((sec) => setup.exam === ALL_EXAMS || !sec.exam || sec.exam === setup.exam);
   const keysOf = (list) => list.flatMap((sec) => sec.topics.map((t) => sectionKey(sec.id, t)));
 
+  /** Number in the badge; screen readers also hear the unit. */
+  const showCount = (el, n) => el.replaceChildren(String(n), h('span', { class: 'visually-hidden', text: n === 1 ? ' Frage' : ' Fragen' }));
   const refresh = () => {
     // Counts per section topic respect the exam, difficulty and mode filters.
     const base = matchingQuestions(questions, ctx.progress.answers,
@@ -277,7 +279,7 @@ function drawSetup(root, ctx, draw) {
         }
       }
     }
-    for (const [key, el] of countEls) el.textContent = String(perKey.get(key) ?? 0);
+    for (const [key, el] of countEls) showCount(el, perKey.get(key) ?? 0);
     for (const sec of sections) {
       const keys = keysOf([sec]);
       const chosen = keys.filter((k) => setup.keys.has(k));
@@ -301,7 +303,7 @@ function drawSetup(root, ctx, draw) {
     moreSummaryEl.textContent = `${topicTotalEl.textContent} · ${diffText}`;
     // Since 2.22: how many questions with a picture the other filters leave (topics included).
     const imageCount = matchingQuestions(questions, ctx.progress.answers, { ...criteria(), hasImage: true }).length;
-    imageCountEl.textContent = String(imageCount);
+    showCount(imageCountEl, imageCount);
 
     // Empty selections are handled here, the quiz needs at least one topic and difficulty.
     if (shownChosen === 0 || setup.difficulties.length === 0) {
@@ -323,7 +325,7 @@ function drawSetup(root, ctx, draw) {
 
   // Since 2.22: practise questions with a picture on purpose (combinable with all other filters).
   // Since 2.22.19 (issue #24) visible right under the question modes instead of folded away.
-  const imageCountEl = h('span', {});
+  const imageCountEl = h('span', { class: 'count-badge' });
   const imageToggle = h('div', { class: 'check-list quiz-images' },
     h('label', { class: 'check' },
       h('input', {
@@ -331,7 +333,7 @@ function drawSetup(root, ctx, draw) {
         onChange: (e) => { setup.onlyImages = e.target.checked; refresh(); },
       }),
       h('span', { class: 'grow', text: 'Nur Fragen mit Bild' }),
-      h('span', { class: 'count-badge' }, imageCountEl, h('span', { class: 'visually-hidden', text: ' Fragen' }))));
+      imageCountEl));
   const mistakeCount = mistakeIds(filterQuestions(questions, { types: SUPPORTED_QUIZ_TYPES }), ctx.progress.answers).length;
   const openCount = filterQuestions(questions, { types: ['text'], job: setup.job }).length;
   const dueCount = dueRetryIds(filterQuestions(questions, { types: SUPPORTED_QUIZ_TYPES }), ctx.progress.answers, todayInBerlin()).length;
@@ -389,10 +391,10 @@ function drawSetup(root, ctx, draw) {
           },
         });
         topicCheckboxes.set(key, box);
-        const count = h('span', {});
+        const count = h('span', { class: 'count-badge' });
         countEls.set(key, count);
         return h('label', { class: 'check' }, box, h('span', { class: 'grow', text: topicById.get(topic)?.name ?? topic }),
-          h('span', { class: 'count-badge' }, count, h('span', { class: 'visually-hidden', text: ' Fragen' })));
+          count);
       })));
   };
   const job = jobById(setup.job);

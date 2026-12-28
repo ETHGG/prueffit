@@ -307,3 +307,71 @@ test('an exam open in two tabs is counted once and stays in step', async ({ page
   await expect(other.getByRole('button', { name: 'AP1 starten' })).toBeVisible();
   expect(await exams()).toBe(1);
 });
+
+test.describe('double tap on a touch screen', () => {
+  test.use({ hasTouch: true });
+
+  const middle = async (locator) => {
+    await locator.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const box = await locator.boundingBox();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+
+  test('"Antwort prüfen" does not skip the feedback', async ({ page }) => {
+    await openQuizWith(page, ['net-0001', 'net-0002']);
+    await page.locator('.option').first().click();
+    // The next button appears exactly under the finger, independent of the length of the explanation.
+    await page.addStyleTag({ content: 'form button[type="submit"], #next-button { position: fixed; left: 40px; top: 300px; width: 240px; min-width: 0; max-width: 240px; height: 50px; z-index: 9; }' });
+    const [x, y] = await middle(page.getByRole('button', { name: 'Antwort prüfen' }));
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+    await expect(page.locator('.feedback')).toBeVisible();
+    await expect(h1(page)).toHaveText('Frage 1 von 2');
+    // A later tap works as usual.
+    await page.waitForTimeout(450);
+    await page.touchscreen.tap(x, y);
+    await expect(h1(page)).toHaveText('Frage 2 von 2');
+  });
+
+  test('"Umdrehen" does not rate the card unseen', async ({ page }) => {
+    await gotoApp(page, './#/karten');
+    await page.getByRole('button', { name: /^Lernen starten/ }).click();
+    await page.addStyleTag({ content: '.flashcard ~ .button, .flashcard ~ div .button:last-child { position: fixed; left: 40px; top: 300px; width: 240px; min-width: 0; max-width: 240px; height: 50px; z-index: 9; }' });
+    const [x, y] = await middle(page.getByRole('button', { name: 'Umdrehen' }));
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+    await expect(page.locator('#card-back')).toBeVisible();
+    await expect(h1(page)).toHaveText(/^Karte 1 von/);
+    expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('prueffit.v1')).cards ?? {}).length)).toBe(0);
+  });
+});
+
+test('project checklist open in two tabs: no tick of the other tab is lost', async ({ page, context }) => {
+  await gotoApp(page, './#/projekt');
+  const other = await context.newPage();
+  await gotoApp(other, './#/projekt');
+  const tick = (p, n) => p.locator('[data-item]').nth(n).evaluate((el) => el.click());
+  await tick(page, 0);
+  await expect(other.locator('[data-item]').nth(0)).toBeChecked();
+  await tick(other, 1);
+  await expect(page.locator('[data-item]').nth(1)).toBeChecked();
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('prueffit.project')).checked).length)).toBe(2);
+});
+
+test('singular: "1 weiteres" topic in the week plan, "1 Frage" for a topic in the quiz setup', async ({ page }) => {
+  await seedProgress(page, {});
+  const day = await today(page);
+  // The number of topics in the first week depends on the date; look for a plan with three.
+  let text = '';
+  for (let weeks = 6; weeks <= 30 && !/ und 1 /.test(text); weeks += 3) {
+    const target = new Date(Date.parse(`${day}T12:00:00Z`) + weeks * 7 * 864e5).toISOString().slice(0, 10);
+    await seedProgress(page, { settings: { job: 'fisi', jobConfirmed: true, examTarget: { exam: 'AP2', day: target } } });
+    text = await page.locator('.week-plan .fold-meta').textContent();
+  }
+  expect(text).toMatch(/ und 1 weiteres$/);
+
+  await gotoApp(page, './#/quiz?offen=1');
+  const badges = await page.locator('.count-badge').allTextContents();
+  expect(badges.filter((t) => /^1 /.test(t)).length).toBeGreaterThan(0);
+  expect(badges.filter((t) => t === '1 Fragen')).toEqual([]);
+});
