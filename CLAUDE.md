@@ -354,7 +354,7 @@ Prozent wird **kaufmännisch auf ganze Zahlen gerundet**, bevor die Note bestimm
 - Die schriftlichen Prüfungen der IT-Berufe sind bundeseinheitlich (gilt auch für Sachsen-Anhalt). Bekannte Termine stehen in `KNOWN_EXAM_DATES` (`js/schedule.js`) und werden jährlich nachgepflegt.
 - Danach wird geschätzt: AP1 letzter Mittwoch im Februar/September, AP2 letzter Mittwoch im April/November (Kennzeichnung „geschätzt“).
 - Wochenplan (seit 2.12, `weeklyPlan` in `js/schedule.js`): Tage von heute bis zum Tag vor der Prüfung in Kalenderwochen (Mo–So) teilen; Themen nach Punktepotenzial der Prüfungsreife (Summe über die Bereiche der Prüfung, ungeübte × 1,5) gleichmäßig auf alle Wochen außer der letzten, höchstens 4 je volle Woche (anteilig in kürzeren); leere Wochen = gemischte Wiederholung; letzte Woche = Wiederholung der 3 wichtigsten Themen + Simulationen. Ohne Termin kein Plan.
-- Kalenderdatei (seit 2.18, `weeklyPlanIcs`): je Woche des Wochenplans ein ganztägiger Termin (DTEND exklusiv), dazu der Prüfungstag mit Erinnerung am Vortag 9 Uhr (`TRIGGER:-PT15H`); UID `prueffit-<prüfung>-<tag>-woche-<start>@prueffit` bzw. `…-pruefung@prueffit`; CRLF, Zeilen ≤ 75 Byte (UTF-8).
+- Kalenderdatei (seit 2.18, `weeklyPlanIcs`): je Woche des Wochenplans ein ganztägiger Termin (DTEND exklusiv), dazu der Prüfungstag mit Erinnerung am Vortag 9 Uhr (`TRIGGER:-PT15H`); UID `prueffit-<prüfung>-<tag>-woche-<montag>@prueffit` bzw. `…-pruefung@prueffit`; CRLF, Zeilen ≤ 75 Byte (UTF-8).
 - Lernplan: offene Fragen (nie richtig beantwortet) / (Tage bis zur Prüfung − 1), aufgerundet.
 
 ### 6.5 Speicher-Migration

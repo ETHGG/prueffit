@@ -24,7 +24,8 @@ export function fold(key, id, { summary, open = false, class: className = 'card'
     'data-fold': id,
     open: remember && state.has(id) ? state.get(id) : open,
   },
-  h('summary', {}, h('span', { class: 'fold-summary' }, summary), h('span', { class: 'fold-chevron', 'aria-hidden': 'true' })),
+  // Remembered on the click already: `toggle` fires later and a redraw in between would close it again.
+  h('summary', { onClick: () => { if (remember) state.set(id, !details.open); } }, h('span', { class: 'fold-summary' }, summary), h('span', { class: 'fold-chevron', 'aria-hidden': 'true' })),
   h('div', { class: 'fold-body' }, children));
   if (remember) details.addEventListener('toggle', () => state.set(id, details.open));
   return details;

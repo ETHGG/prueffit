@@ -254,7 +254,7 @@ function weekDescription(w, plan, today) {
 
 /**
  * The weekly plan (weeklyPlan) as iCalendar file: one all-day event per week and one for the exam
- * day (with a reminder the day before at 9:00). Stable UIDs, so importing a newer export can update
+ * day (with a reminder the day before at 9:00). Stable UIDs (Monday of the week), so importing a newer export can update
  * the events in calendars that support it. Returns null without a plan.
  * @param {object} plan result of weeklyPlan with status 'ok'
  * @param {{ today: string, now?: Date }} opts
@@ -266,7 +266,7 @@ export function weeklyPlanIcs(plan, { today, now = new Date() } = {}) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PrüfFit//Wochenplan//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     `X-WR-CALNAME:${icsEscape(`PrüfFit ${plan.exam}`)}`];
   for (const w of plan.weeks) {
-    lines.push('BEGIN:VEVENT', `UID:${uid(`woche-${w.start}`)}`, `DTSTAMP:${stamp}`,
+    lines.push('BEGIN:VEVENT', `UID:${uid(`woche-${weekStart(w.start)}`)}`, `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${icsDate(w.start)}`, `DTEND;VALUE=DATE:${icsDate(addDays(w.end, 1))}`,
       `SUMMARY:${icsEscape(weekTitle(w))}`, `DESCRIPTION:${icsEscape(weekDescription(w, plan, today))}`,
       'TRANSP:TRANSPARENT', 'END:VEVENT');

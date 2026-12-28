@@ -19,6 +19,8 @@ Komplette Fehlersuche in zwei unabhängigen Runden (Code, Oberfläche, alle Frag
 - Zwei offene Tabs überschreiben sich den Fortschritt nicht mehr.
 - Voller Speicher: Der Fortschritt bleibt sichtbar, Import und Zurücksetzen laufen nur mit Sicherung, ein fehlgeschlagener Import meldet keinen Erfolg.
 - Defekte Daten (unmögliche Kalendertage, kaputte Prüfungseinträge) und defekte Adressen führen nicht mehr zum Absturz.
+- Zusammenführen: Eine lange Lernserie wird nicht mehr gekürzt, wenn auf dem anderen Gerät am nächsten Tag gelernt wurde (120 Tage + heute ergab 90 statt 121).
+- Kalenderdatei: Erneutes Importieren in derselben Woche erzeugt keinen zweiten Termin für die laufende Woche mehr (gleiche UID).
 - „Fortschritt zurücksetzen“ geht auch, wenn bisher nur Karten gelernt wurden.
 
 ### Behoben: Oberfläche, Druck, Suche, Rechentraining

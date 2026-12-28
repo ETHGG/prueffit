@@ -264,7 +264,7 @@ describe('Wochenplan als Kalenderdatei (.ics, seit 2.18)', () => {
     const uids = (text) => [...text.matchAll(/^UID:(.+)$/gm)].map((m) => m[1].trim());
     expect(uids(again)).toEqual(uids(ics));
     expect(new Set(uids(ics)).size).toBe(events.length);
-    expect(uids(ics)[0]).toBe('prueffit-ap2-2026-12-23-woche-2026-11-26@prueffit');
+    expect(uids(ics)[0]).toBe('prueffit-ap2-2026-12-23-woche-2026-11-23@prueffit'); // Monday, the same on every day of the week
   });
 
   it('folds lines to at most 75 octets without splitting characters', () => {
