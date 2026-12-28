@@ -94,3 +94,25 @@ describe('manifest and index.html', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe('service worker: runtime cache', () => {
+  /** Runs sw.js with stubs; returns the paths put into the cache for one request answered with `status`. */
+  async function cachedAfter(status) {
+    const handlers = {};
+    const puts = [];
+    const self = { location: new URL('https://x.test/prueffit/sw.js'), addEventListener: (type, fn) => { handlers[type] = fn; } };
+    const caches = { match: async () => undefined, open: async () => ({ put: async (req) => { puts.push(new URL(req.url).pathname); } }) };
+    const response = { ok: true, status, type: 'basic', clone: () => response };
+    new Function('self', 'caches', 'fetch', read('sw.js'))(self, caches, async () => response);
+    let answer;
+    handlers.fetch({ request: { method: 'GET', mode: 'no-cors', url: 'https://x.test/prueffit/pdf/a.pdf' }, respondWith: (p) => { answer = p; } });
+    expect(await answer).toBe(response);
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    return puts;
+  }
+
+  it('caches complete files but not partial answers to range requests (Cache.put would reject)', async () => {
+    expect(await cachedAfter(200)).toEqual(['/prueffit/pdf/a.pdf']);
+    expect(await cachedAfter(206)).toEqual([]);
+  });
+});

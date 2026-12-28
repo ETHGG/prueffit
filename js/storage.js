@@ -10,7 +10,7 @@ import {
   JOBS,
   EXAMS,
 } from './config.js';
-import { reviewCard, todayInBerlin } from './leitner.js';
+import { reviewCard, todayInBerlin, isValidDay } from './leitner.js';
 import { updateStreak, pruneDaily, nextRetry, isValidRetry, normalizeReadinessHistory } from './stats.js';
 
 const THEMES = ['auto', 'light', 'dark'];
@@ -66,7 +66,16 @@ export function createDefaultState() {
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isCount = (v) => Number.isInteger(v) && v >= 0;
-const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+// Real calendar days only: date arithmetic (streak, merge) throws on days like 2026-02-31.
+const isDay = (v) => typeof v === 'string' && isValidDay(v);
+
+/** Copy of an exam record without a date or parts the views could not display. */
+function normalizeExam(exam) {
+  const out = { ...exam };
+  if (Number.isNaN(new Date(out.date).getTime())) delete out.date;
+  if (!Array.isArray(out.parts) || !out.parts.every(isPlainObject)) delete out.parts;
+  return out;
+}
 
 /**
  * Returns a well-formed state. Valid parts of `raw` are kept,
@@ -103,7 +112,7 @@ export function normalizeState(raw, version = SCHEMA_VERSION) {
   }
 
   if (Array.isArray(raw.exams)) {
-    state.exams = raw.exams.filter(isPlainObject).map((e) => ({ ...e }));
+    state.exams = raw.exams.filter(isPlainObject).map(normalizeExam);
   }
 
   if (isPlainObject(raw.streak) && isCount(raw.streak.current)) {
@@ -198,7 +207,10 @@ export function loadState(
     : currentVersion;
 
   if (version >= currentVersion) {
-    // Same version, or data from a newer app version: keep what we understand.
+    // Same version, or data from a newer app version: keep what we understand. The next save drops
+    // the rest, so the first original of a newer version is backed up (never overwritten).
+    const backupKey = `${BACKUP_PREFIX}${version}`;
+    if (version > currentVersion && !safeGet(backend, backupKey)) safeSet(backend, backupKey, raw);
     return { state: normalizeState(data, Math.max(version, currentVersion)), status: 'ok' };
   }
 
@@ -301,7 +313,8 @@ export function recordCardReview(state, cardId, known, today) {
 
 /**
  * Clears all learning progress (settings are kept).
- * The previous data is stored under `prueffit.backup.reset` first.
+ * The previous data is stored under `prueffit.backup.reset` first; without room for that backup
+ * nothing is changed and null is returned.
  */
 export function resetProgress(backend, key = STORAGE_KEY) {
   const { state: old } = loadState(backend, { key });
@@ -310,7 +323,7 @@ export function resetProgress(backend, key = STORAGE_KEY) {
   if (backend) {
     let raw;
     try { raw = backend.getItem(key); } catch { raw = null; }
-    if (raw) safeSet(backend, `${BACKUP_PREFIX}reset`, raw);
+    if (raw && !safeSet(backend, `${BACKUP_PREFIX}reset`, raw)) return null;
     saveState(backend, fresh, key);
   }
   return fresh;

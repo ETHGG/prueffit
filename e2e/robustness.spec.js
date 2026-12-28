@@ -1,0 +1,125 @@
+import { test, expect } from 'playwright/test';
+import { watchProblems, gotoApp } from './helpers.js';
+
+// Data loss and crashes at the edges: several tabs, full storage, broken links.
+
+const heading = (page) => page.getByRole('heading', { level: 1 });
+const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('prueffit.v1')));
+
+/** Fills localStorage to the last character. */
+const fillStorage = (page) => page.evaluate(() => {
+  for (let size = 1 << 20, i = 0; size >= 1;) {
+    try { localStorage.setItem(`fill${i}`, 'x'.repeat(size)); i += 1; } catch { size = Math.floor(size / 2); }
+  }
+});
+
+const seed = (page, patch) => page.evaluate((p) => {
+  localStorage.setItem('prueffit.v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('prueffit.v1')), ...p }));
+}, patch);
+
+const ANSWERS = { answers: { 'net-0001': { attempts: 3, correct: 3, lastAt: '2026-12-01T00:00:00Z' } } };
+
+test('a second tab does not overwrite the progress of the first one', async ({ page, context }) => {
+  await gotoApp(page, './#/einstellungen');
+  const other = await context.newPage();
+  await gotoApp(other, './#/karten');
+  await other.getByRole('button', { name: /^Lernen starten/ }).click();
+  await other.getByRole('button', { name: 'Umdrehen' }).click();
+  await other.getByRole('button', { name: 'Gewusst', exact: true }).click();
+  expect(Object.keys((await stored(other)).cards)).toHaveLength(1);
+
+  await page.locator('#settings-goal-select').selectOption('50');
+  const state = await stored(page);
+  expect(state.settings.dailyGoal).toBe(50);
+  expect(Object.keys(state.cards)).toHaveLength(1);
+});
+
+test('full storage: the saved progress is still shown, a failed save is reported', async ({ page }) => {
+  await gotoApp(page);
+  await seed(page, ANSWERS);
+  await fillStorage(page);
+  await page.goto('./#/einstellungen');
+  await page.reload();
+  await expect(heading(page)).toHaveText('Einstellungen');
+  await expect(page.getByText('Gespeicherte Fragen-Statistiken: 1')).toBeVisible();
+  await page.locator('#settings-goal-select').selectOption('100');
+  await expect(page.locator('.toast.error')).toContainText('konnte nicht gespeichert werden');
+});
+
+test('full storage: neither import nor reset destroys progress without the promised backup', async ({ page }) => {
+  await gotoApp(page);
+  await seed(page, ANSWERS);
+  await fillStorage(page);
+  await page.goto('./#/einstellungen');
+  await page.reload();
+  await page.getByRole('button', { name: 'Fortschritt zurücksetzen' }).click();
+  await page.locator('#confirm-ok').click();
+  await expect(page.locator('.toast.error')).toContainText('konnte nicht gesichert werden');
+  await expect(page.getByText('Fortschritt wurde zurückgesetzt.')).toHaveCount(0);
+  expect((await stored(page)).answers).toEqual(ANSWERS.answers);
+
+  await page.locator('input[type="file"][aria-label="Fortschritt importieren"]').setInputFiles({
+    name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ schemaVersion: 6, answers: {} })),
+  });
+  await page.locator('#confirm-alt').click();
+  await expect(page.getByText('es wurde nichts geändert')).toBeVisible();
+  expect((await stored(page)).answers).toEqual(ANSWERS.answers);
+});
+
+test('import that cannot be saved says so', async ({ page }) => {
+  await gotoApp(page, './#/einstellungen');
+  // Only the progress itself does not fit any more (the small backup still does).
+  await page.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function setItem(k, v) {
+      if (k === 'prueffit.v1') throw new DOMException('full', 'QuotaExceededError');
+      set.call(this, k, v);
+    };
+  });
+  await page.locator('input[type="file"][aria-label="Fortschritt importieren"]').setInputFiles({
+    name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ schemaVersion: 6, ...ANSWERS })),
+  });
+  await page.locator('#confirm-ok').click();
+  await expect(page.locator('.toast.error')).toContainText('konnte nicht gespeichert werden');
+});
+
+test('without storage a reset keeps the settings (the job is chosen only once)', async ({ page }) => {
+  await page.addInitScript((answers) => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
+    window.testAnswers = answers;
+  }, ANSWERS);
+  await page.goto('./');
+  await page.getByText('FISI', { exact: true }).click();
+  await page.getByRole('button', { name: 'Beruf festlegen' }).click();
+  await page.locator('#confirm-ok').click();
+  await expect(page).toHaveTitle('Start – PrüfFit');
+  await page.goto('./#/einstellungen');
+  await page.locator('input[type="file"][aria-label="Fortschritt importieren"]').setInputFiles({
+    name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ schemaVersion: 6, ...ANSWERS })),
+  });
+  await page.locator('#confirm-ok').click();
+  await page.getByRole('button', { name: 'Fortschritt zurücksetzen' }).click();
+  await page.locator('#confirm-ok').click();
+  await expect(page.getByText('Gespeicherte Fragen-Statistiken: 0')).toBeVisible();
+  await expect(page.locator('#settings-job')).toContainText('FISI');
+});
+
+test('broken hash addresses open the start page', async ({ page }) => {
+  const problems = watchProblems(page);
+  for (const hash of ['constructor', '__proto__', 'lernzettel/%', '%E0%A4%A']) {
+    await page.goto('about:blank');
+    await gotoApp(page, `./#/${hash}`);
+    await expect(page, hash).toHaveTitle('Start – PrüfFit');
+    await expect(heading(page), hash).toBeVisible();
+  }
+  expect(problems).toEqual([]);
+});
+
+test('the skip link moves the focus to the content and stays on the page', async ({ page }) => {
+  await gotoApp(page, './#/statistik');
+  await page.locator('.skip-link').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#view')).toBeFocused();
+  await expect(heading(page)).toHaveText('Statistik');
+  expect(page.url()).toMatch(/#\/statistik$/);
+});

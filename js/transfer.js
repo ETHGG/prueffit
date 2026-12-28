@@ -23,7 +23,9 @@ function wrap(kind, data, { now = new Date(), appVersion = null } = {}) {
 
 function parseJson(text) {
   try {
-    return { value: JSON.parse(text) };
+    const value = JSON.parse(text);
+    JSON.stringify(value); // extremely nested data can be parsed, but not written again (stack overflow)
+    return { value };
   } catch {
     return { error: 'Die Datei enthält kein gültiges JSON.' };
   }
@@ -95,8 +97,8 @@ function isNewerAnswer(incoming, local) {
 }
 
 /** Streak of the joined days: at least the stored streak that ends on the last day, or the run in `daily`. */
-function mergeStreak(local, incoming, daily) {
-  const days = [local.lastDay, incoming.lastDay].filter(Boolean).sort();
+function mergeStreak(local, incoming, daily, today) {
+  const days = [local.lastDay, incoming.lastDay].filter((day) => day && day <= today).sort();
   const lastDay = days.at(-1) ?? null;
   if (!lastDay) return { current: 0, lastDay: null };
   const stored = Math.max(...[local, incoming].filter((s) => s.lastDay === lastDay).map((s) => s.current));
@@ -120,7 +122,7 @@ export function mergeProgress(local, incoming, today = todayInBerlin()) {
 
   const answers = { ...a.answers };
   for (const [id, entry] of Object.entries(b.answers)) {
-    if (!(id in answers)) stats.answersAdded += 1;
+    if (!Object.hasOwn(answers, id)) stats.answersAdded += 1;
     else if (isNewerAnswer(entry, answers[id])) stats.answersUpdated += 1;
     else continue;
     answers[id] = entry;
@@ -128,7 +130,7 @@ export function mergeProgress(local, incoming, today = todayInBerlin()) {
 
   const cards = { ...a.cards };
   for (const [id, entry] of Object.entries(b.cards)) {
-    if (!(id in cards)) stats.cardsAdded += 1;
+    if (!Object.hasOwn(cards, id)) stats.cardsAdded += 1;
     else if (lastReviewDay(entry) > lastReviewDay(cards[id])) stats.cardsUpdated += 1;
     else continue;
     cards[id] = entry;
@@ -144,8 +146,8 @@ export function mergeProgress(local, incoming, today = todayInBerlin()) {
 
   const daily = { ...a.daily };
   for (const [day, count] of Object.entries(b.daily)) daily[day] = Math.max(daily[day] ?? 0, count);
-  const lastActive = [a.streak.lastDay, b.streak.lastDay, today].filter(Boolean).sort().at(-1);
-  const keptDaily = pruneDaily(daily, lastActive);
+  // Days after today (wrong clock on one device) must not push the real days out of the 90 days.
+  const keptDaily = pruneDaily(daily, today);
 
   const weeks = new Map([...(b.readinessHistory ?? []), ...(a.readinessHistory ?? [])].map((e) => [e.week, e]));
 
@@ -159,7 +161,7 @@ export function mergeProgress(local, incoming, today = todayInBerlin()) {
 
   const state = normalizeState({
     answers, cards, exams, daily: keptDaily,
-    streak: mergeStreak(a.streak, b.streak, keptDaily),
+    streak: mergeStreak(a.streak, b.streak, keptDaily, today),
     readinessHistory: [...weeks.values()],
     settings,
   });
