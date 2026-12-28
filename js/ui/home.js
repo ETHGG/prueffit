@@ -38,12 +38,12 @@ export function render(root, ctx) {
   const goal = dailyProgress(ctx.progress.daily, today, ctx.progress.settings.dailyGoal);
   const streak = currentStreak(ctx.progress.streak, today);
 
-  const rerender = ({ keepScroll = false, focus } = {}) => {
+  const rerender = ({ keepScroll = false, focus = 'h1' } = {}) => {
     const y = window.scrollY;
     root.replaceChildren();
     render(root, ctx);
     if (keepScroll) window.scrollTo(0, y);
-    if (focus) root.querySelector(focus)?.focus({ preventScroll: keepScroll });
+    root.querySelector(focus)?.focus({ preventScroll: keepScroll });
   };
   const welcome = needsWelcome(ctx, today);
 

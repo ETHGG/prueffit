@@ -3,7 +3,7 @@
 import { topicStats, practiceSuggestions, mistakeIds, dailyPlan, dailyProgress, dueRetryIds } from '../stats.js';
 import { dueCounts, todayInBerlin } from '../leitner.js';
 import { filterQuestions } from '../questions.js';
-import { h, formatPercent, trafficDot } from './dom.js';
+import { h, formatPercent, trafficDot, plural } from './dom.js';
 
 export function suggestionsCard(ctx) {
   const { topics, questions } = ctx.catalog;
@@ -66,12 +66,13 @@ export function dailyPlanCard(ctx) {
       case 'cards': return [`${step.count} fällige ${step.count === 1 ? 'Karteikarte' : 'Karteikarten'} wiederholen`, '#/karten'];
       case 'newCards': return [`${step.count} neue ${step.count === 1 ? 'Karteikarte' : 'Karteikarten'} lernen`, '#/karten'];
       case 'mistakes': return [`${step.count} fällige ${step.count === 1 ? 'Frage' : 'Fragen'} wiederholen`, '#/quiz?faellig=1'];
-      case 'topic': return [`${step.count} Fragen zu „${step.topic.name}“ ${step.topic.reason === 'weak' ? '(dein schwächstes Thema)' : '(noch nicht geübt)'}`, `#/quiz?thema=${encodeURIComponent(step.topic.id)}`];
+      case 'topic': return [`${plural(step.count, 'Frage', 'Fragen')} zu „${step.topic.name}“ ${step.topic.reason === 'weak' ? '(dein schwächstes Thema)' : '(noch nicht geübt)'}`, `#/quiz?thema=${encodeURIComponent(step.topic.id)}`];
       case 'open': return ['1 offene Aufgabe wie in der Prüfung schreiben und bewerten', '#/quiz?offen=1'];
-      case 'new': return [`${step.count} neue Fragen üben`, '#/quiz'];
+      case 'new': return [`${plural(step.count, 'neue Frage', 'neue Fragen')} üben`, '#/quiz'];
       default: return null;
     }
   };
+  const planned = plural(steps.reduce((n, s) => n + s.count, 0), 'Aufgabe', 'Aufgaben');
   return h('section', { class: 'card day-plan', 'aria-labelledby': 'day-plan-title' },
     h('h2', { id: 'day-plan-title', text: 'Dein Plan für heute' }),
     steps[0].kind === 'done'
@@ -80,5 +81,7 @@ export function dailyPlanCard(ctx) {
         const [text, href] = item(step);
         return h('li', {}, h('a', { href, text }));
       })),
-    h('p', { class: 'muted small' }, `Zusammen ${goal.goal} Aufgaben (dein Tagesziel), passend zu deinen Prüfungen.`));
+    steps[0].kind === 'done' ? null : h('p', { class: 'muted small' }, goal.done
+      ? `Zusammen ${planned}, passend zu deinen Prüfungen. Heute schon erledigt: ${goal.done} von ${goal.goal}.`
+      : `Zusammen ${planned} (dein Tagesziel), passend zu deinen Prüfungen.`));
 }

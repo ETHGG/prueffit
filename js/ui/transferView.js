@@ -1,7 +1,7 @@
 // Transfer of the progress to another device (since 2.15): panel in the settings (share the backup,
 // link and QR code) and the view #/uebertragen/<code> on the receiving device (preview, then import).
 
-import { h, append, formatNumber } from './dom.js';
+import { h, append, formatNumber, plural } from './dom.js';
 import {
   encodeTransferCode, decodeTransferCode, transferLink, transferQr, transferSummary, jobLockNotice, codeFromHash,
 } from '../transferLink.js';
@@ -139,9 +139,9 @@ export function render(root, ctx) {
       h('h2', { text: 'Das wird übertragen' }),
       h('ul', { class: 'plain-list', id: 'transfer-summary' },
         s.exportedAt ? h('li', { text: `Stand: ${dateTimeFormat.format(new Date(s.exportedAt))} Uhr` }) : null,
-        h('li', { text: `${formatNumber(s.answers)} Fragen-Statistiken` }),
-        h('li', { text: `${formatNumber(s.cards)} Karteikarten` }),
-        h('li', { text: `${formatNumber(s.exams)} Prüfungen` }),
+        h('li', { text: plural(s.answers, 'Fragen-Statistik', 'Fragen-Statistiken') }),
+        h('li', { text: plural(s.cards, 'Karteikarte', 'Karteikarten') }),
+        h('li', { text: plural(s.exams, 'Prüfung', 'Prüfungen') }),
         s.job ? h('li', { text: `Beruf: ${s.job}` }) : null,
         res.project ? h('li', { text: 'Projekt-Checklisten und Notenrechner' }) : null),
       notice ? h('p', { class: 'transfer-notice small', id: 'transfer-job-notice', text: notice }) : null,

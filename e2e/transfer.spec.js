@@ -21,7 +21,7 @@ test('export and re-import progress (with backup and theme)', async ({ page }, i
   const old = { format: 'prueffit-export', version: 1, kind: 'fortschritt', data: {
     schemaVersion: 1, answers: { 'net-0001': { attempts: 7, correct: 7 } }, settings: { theme: 'dark', dailyGoal: 30 } } };
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'alt.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
-  await expect(page.locator('#confirm-text')).toContainText('1 Fragen-Statistiken');
+  await expect(page.locator('#confirm-text')).toContainText('1 Fragen-Statistik,');
   // This device has progress: the dialog offers to join both (since 2.23); here the old behaviour, replacing.
   await expect(page.getByRole('button', { name: 'Zusammenführen', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Ersetzen', exact: true }).click();
@@ -57,9 +57,9 @@ test('import, use, export and delete custom questions', async ({ page }, info) =
 
   await page.goto('./#/einstellungen');
   await page.locator('input[type="file"]').nth(1).setInputFiles({ name: 'meine.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(custom)) });
-  await expect(page.locator('.toast').first()).toContainText('2 Fragen und 1 Karten importiert, 1 übersprungen');
+  await expect(page.locator('.toast').first()).toContainText('2 Fragen und 1 Karte importiert, 1 übersprungen');
   await expect(page.locator('#custom-report')).toContainText('net-0001');
-  await expect(page.getByText('2 eigene Fragen und 1 eigene Karteikarten.')).toBeVisible();
+  await expect(page.getByText('2 eigene Fragen und 1 eigene Karteikarte.')).toBeVisible();
 
   await page.reload();
   await page.goto('./#/quiz');

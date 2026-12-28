@@ -53,8 +53,8 @@ test('new device: preview, import takes over the job, back to the start page', a
   const problems = watchProblems(other);
   await other.goto(link);
   await expect(other.getByRole('heading', { level: 1 })).toHaveText('Fortschritt übernehmen');
-  await expect(other.locator('#transfer-summary')).toContainText('1 Fragen-Statistiken');
-  await expect(other.locator('#transfer-summary')).toContainText('1 Karteikarten');
+  await expect(other.locator('#transfer-summary').getByText('1 Fragen-Statistik', { exact: true })).toBeVisible();
+  await expect(other.locator('#transfer-summary').getByText('1 Karteikarte', { exact: true })).toBeVisible();
   await expect(other.locator('#transfer-summary')).toContainText('Beruf: KITS');
   await other.getByRole('button', { name: 'Übernehmen' }).click();
   await expect(other).toHaveURL(/#\/start$/);

@@ -18,7 +18,7 @@ import { keywordHits, rubricPoints } from '../grading.js';
 import {
   createUi, isValidUi, readResponse, isIncomplete, missingInputMessage, correctAnswerText, renderInput, optionReviewBlock, formatResponse,
 } from './questionInputs.js';
-import { h, formatNumber, formatPercent, DIFFICULTY_LABELS, append } from './dom.js';
+import { h, formatNumber, formatPercent, DIFFICULTY_LABELS, append, focusHeading, cancelDialog, ignoreSecondTap } from './dom.js';
 import { fold } from './fold.js';
 import { scenarioBox, scenarioByQuestion } from './scenario.js';
 
@@ -113,6 +113,8 @@ export function render(root, ctx) {
   // Deep link from "Heute üben": #/quiz?thema=<topic id> preselects that topic.
   const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
   const requested = params.get('thema');
+  // A finished quiz (only its summary is left) must not block the deep links below.
+  if (session && isFinished(session.quiz) && [...params].length) session = null;
   let notice = null;
   // Deep link "Fehler wiederholen": #/quiz?fehler=1 (all topics, only questions answered wrong last time).
   if (params.get('fehler') === '1') {
@@ -196,7 +198,7 @@ export function render(root, ctx) {
   }
 
   const topicById = new Map(topics.map((t) => [t.id, t]));
-  const draw = ({ keepScroll = false } = {}) => {
+  const draw = ({ keepScroll = false, focus = !keepScroll } = {}) => {
     const y = window.scrollY;
     root.replaceChildren();
     if (!session) drawSetup(root, ctx, draw);
@@ -204,18 +206,20 @@ export function render(root, ctx) {
     else drawQuestion(root, ctx, draw, topicById);
     persistSession(ctx.sessionStore);
     window.scrollTo(0, keepScroll ? y : 0);
+    if (focus) focusHeading(root);
   };
-  draw();
+  draw({ focus: false });
   if (notice) ctx.toast(notice);
 
   // Keyboard shortcuts at the PC (since 2.20.2): 1–9 choose, Enter checks, Enter/N next question.
   const onKey = (e) => {
     if (!session || isFinished(session.quiz) || e.defaultPrevented) return;
+    if (document.querySelector('dialog[open]')) return; // e.g. picture viewer: not for the quiz behind it
     const q = currentQuestion(session.quiz);
     const t = e.target;
     const inField = Boolean(t?.closest?.('textarea, select, [contenteditable="true"]'))
       || (t?.tagName === 'INPUT' && !['radio', 'checkbox'].includes(t.type));
-    if (t?.closest?.('dialog, summary, a, button') && e.key === 'Enter') return; // native activation
+    if (t?.closest?.('summary, a, button') && e.key === 'Enter') return; // native activation
     const action = quizShortcut(e.key, {
       type: q.type, optionCount: q.options?.length ?? 0, answered: isAnswered(session.quiz), inField,
       modifier: e.ctrlKey || e.metaKey || e.altKey,
@@ -238,7 +242,10 @@ export function render(root, ctx) {
     e.preventDefault();
   };
   document.addEventListener('keydown', onKey);
-  return () => document.removeEventListener('keydown', onKey);
+  return () => {
+    cancelDialog();
+    document.removeEventListener('keydown', onKey);
+  };
 }
 
 // ---------------------------------------------------------------- setup
@@ -633,9 +640,9 @@ function drawQuestion(root, ctx, draw, topicById) {
     action = h('button', { class: 'button block', type: 'button', id: 'next-button', onClick: () => { session.quiz = nextQuestion(session.quiz); draw(); } },
       isLast ? 'Zur Auswertung' : 'Nächste Frage');
   } else if (q.type === 'text') {
-    action = uiFor(q).revealed ? null : h('button', { class: 'button block', type: 'submit' }, 'Musterlösung anzeigen');
+    action = uiFor(q).revealed ? null : h('button', { class: 'button block', type: 'submit', onClick: ignoreSecondTap }, 'Musterlösung anzeigen');
   } else {
-    action = h('button', { class: 'button block', type: 'submit' }, 'Antwort prüfen');
+    action = h('button', { class: 'button block', type: 'submit', onClick: ignoreSecondTap }, 'Antwort prüfen');
   }
 
   const form = h('form', {
@@ -677,7 +684,7 @@ function drawQuestion(root, ctx, draw, topicById) {
       class: 'progress', role: 'progressbar', 'aria-label': 'Fortschritt',
       'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': done,
     }, h('div', { style: `width:${(done / total) * 100}%` })),
-    scenario ? scenarioBox(scenario, { step: scenario.questions.indexOf(q.id) + 1, open: !answered }) : null,
+    scenario ? scenarioBox(scenario, { step: scenario.questions.indexOf(q.id) + 1, open: !answered, ui: answered ? null : uiFor(q) }) : null,
     h('article', { class: 'card' },
       h('div', { class: 'question-meta' },
         h('span', { class: 'tag', text: `${topic?.area ?? ''} · ${topic?.name ?? q.topic}` }),
@@ -720,7 +727,7 @@ function drawSummary(root, ctx, draw, topicById) {
             h('span', { class: 'review-question', text: q.question.split('\n')[0] }),
             h('span', { class: 'muted small review-meta', text: `${topicById.get(q.topic)?.name ?? q.topic} · ${formatNumber(r?.points ?? 0)}/${formatNumber(q.points)} Punkte` }))),
         q.question.includes('\n') ? questionText(q.question, 'p', { class: 'question-text small' }, 'small') : null,
-        q.type === 'text' ? null : h('p', {}, h('strong', { text: 'Deine Antwort: ' }), formatResponse(q, r?.response)),
+        h('p', {}, h('strong', { text: 'Deine Antwort: ' }), formatResponse(q, r?.response)),
         r?.correct && q.type !== 'text' ? null : h('p', {}, h('strong', { text: q.type === 'text' ? 'Musterlösung: ' : 'Richtige Antwort: ' }), correctAnswerText(q)),
         h('p', {}, h('strong', { text: 'Erklärung: ' }), q.explanation),
         optionReviewBlock(q, r?.response, { open: !r?.correct, ui: session?.ui?.[q.id] ?? null })));

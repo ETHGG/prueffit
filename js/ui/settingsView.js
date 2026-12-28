@@ -1,6 +1,6 @@
 // Settings and app information.
 
-import { h, append } from './dom.js';
+import { h, append, plural, focusHeading, keepFocus, cancelDialog } from './dom.js';
 import { jobById, AP1_TITLE, AP2_PARTS } from '../curriculum.js';
 import { updateSettings } from '../storage.js';
 import {
@@ -30,9 +30,11 @@ const STORAGE_TEXT = {
 
 export function render(root, ctx) {
   const answered = Object.keys(ctx.progress.answers).length;
+  const { cards, exams, daily } = ctx.progress;
+  const canReset = answered + Object.keys(cards).length + exams.length + Object.keys(daily).length > 0;
   const hasCustom = ctx.custom.questions.length > 0 || ctx.custom.flashcards.length > 0;
 
-  const rerender = () => { root.replaceChildren(); render(root, ctx); };
+  const rerender = () => { root.replaceChildren(); render(root, ctx); focusHeading(root); };
 
   /** Hidden file input + visible button (44 px), returns the button. */
   const fileButton = (label, onText) => {
@@ -59,7 +61,7 @@ export function render(root, ctx) {
       ctx.toast(res.errors[0], { type: 'error', duration: 6000 });
       return;
     }
-    const content = `Die Datei enthält ${Object.keys(res.state.answers).length} Fragen-Statistiken, ${Object.keys(res.state.cards).length} Karteikarten und ${res.state.exams.length} Prüfungen.`;
+    const content = `Die Datei enthält ${plural(Object.keys(res.state.answers).length, 'Fragen-Statistik', 'Fragen-Statistiken')}, ${plural(Object.keys(res.state.cards).length, 'Karteikarte', 'Karteikarten')} und ${plural(res.state.exams.length, 'Prüfung', 'Prüfungen')}.`;
     const hasProgress = Object.keys(ctx.progress.answers).length + Object.keys(ctx.progress.cards).length + ctx.progress.exams.length > 0;
     let merge = false;
     if (hasProgress) {
@@ -106,7 +108,7 @@ export function render(root, ctx) {
       return;
     }
     const saved = ctx.saveCustom(mergeCustom(ctx.custom, res));
-    ctx.toast(`${res.questions.length} Fragen und ${res.flashcards.length} Karten importiert${res.errors.length ? `, ${res.errors.length} übersprungen` : ''}.${saved ? '' : ' Achtung: Speichern nicht möglich.'}`, { duration: 6000 });
+    ctx.toast(`${plural(res.questions.length, 'Frage', 'Fragen')} und ${plural(res.flashcards.length, 'Karte', 'Karten')} importiert${res.errors.length ? `, ${res.errors.length} übersprungen` : ''}.${saved ? '' : ' Achtung: Speichern nicht möglich.'}`, { duration: 6000 });
     rerenderWithReport();
   };
   const rerenderWithReport = () => {
@@ -116,7 +118,7 @@ export function render(root, ctx) {
       const box = root.querySelector('#custom-report');
       box?.replaceChildren(
         h('details', { open: true },
-          h('summary', { text: `${report.length} Einträge übersprungen` }),
+          h('summary', { text: `${plural(report.length, 'Eintrag', 'Einträge')} übersprungen` }),
           h('ul', { class: 'small' }, report.slice(0, MAX_SHOWN_ERRORS).map((e) => h('li', { text: e }))),
           report.length > MAX_SHOWN_ERRORS ? h('p', { class: 'small muted', text: `… und ${report.length - MAX_SHOWN_ERRORS} weitere.` }) : null));
     }
@@ -124,7 +126,7 @@ export function render(root, ctx) {
   const deleteCustom = async () => {
     const ok = await ctx.confirm({
       title: 'Eigene Fragen löschen?',
-      text: `${ctx.custom.questions.length} eigene Fragen und ${ctx.custom.flashcards.length} eigene Karten werden entfernt. Exportiere sie vorher, wenn du sie behalten willst.`,
+      text: `${plural(ctx.custom.questions.length, 'eigene Frage', 'eigene Fragen')} und ${plural(ctx.custom.flashcards.length, 'eigene Karte', 'eigene Karten')} werden entfernt. Exportiere sie vorher, wenn du sie behalten willst.`,
       okLabel: 'Löschen',
     });
     if (!ok) return;
@@ -142,8 +144,7 @@ export function render(root, ctx) {
     if (!ok) return;
     ctx.resetProgress();
     ctx.toast('Fortschritt wurde zurückgesetzt.');
-    root.replaceChildren();
-    render(root, ctx);
+    rerender();
   };
 
   const job = jobById(ctx.progress.settings.job);
@@ -152,7 +153,7 @@ export function render(root, ctx) {
   const target = ctx.progress.settings.examTarget;
   const examDraft = target && target.day >= today ? { ...target } : { exam: target?.exam ?? 'AP1', day: null };
   const examBox = h('div', {});
-  const drawExamFields = () => examBox.replaceChildren(...examTargetFields(examDraft, { idPrefix: 'settings', today, onChange: drawExamFields, job: ctx.progress.settings.job }));
+  const drawExamFields = () => examBox.replaceChildren(...examTargetFields(examDraft, { idPrefix: 'settings', today, onChange: () => keepFocus(examBox, drawExamFields), job: ctx.progress.settings.job }));
   drawExamFields();
   const saveExam = () => {
     const examTarget = examDraft.day ? { exam: examDraft.exam, day: examDraft.day } : null;
@@ -211,7 +212,7 @@ export function render(root, ctx) {
         fileButton('Fortschritt importieren', importProgress)),
       h('h3', { class: 'spaced', text: 'Eigene Fragen' }),
       h('p', { class: 'muted small' },
-        `${ctx.custom.questions.length} eigene Fragen und ${ctx.custom.flashcards.length} eigene Karteikarten. `,
+        `${plural(ctx.custom.questions.length, 'eigene Frage', 'eigene Fragen')} und ${plural(ctx.custom.flashcards.length, 'eigene Karteikarte', 'eigene Karteikarten')}. `,
         'Format wie in der Projektbeschreibung (README, „Eigene Fragen importieren“); Themen müssen vorhanden sein.'),
       h('div', { class: 'button-row' },
         fileButton('Fragen importieren', importCustom),
@@ -226,7 +227,7 @@ export function render(root, ctx) {
       h('h2', { id: 'settings-data', text: 'Daten' }),
       h('p', { text: STORAGE_TEXT[ctx.storageStatus] ?? STORAGE_TEXT.ok }),
       h('p', { class: 'muted small' }, `Gespeicherte Fragen-Statistiken: ${answered}`),
-      h('button', { type: 'button', class: 'button danger', onClick: reset, disabled: answered === 0 }, 'Fortschritt zurücksetzen')),
+      h('button', { type: 'button', class: 'button danger', onClick: reset, disabled: !canReset }, 'Fortschritt zurücksetzen')),
     h('section', { class: 'card', 'aria-labelledby': 'settings-install' },
       h('h2', { id: 'settings-install', text: 'Als App installieren' }),
       h('p', {}, 'iPhone: In Safari auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen. Danach funktioniert PrüfFit auch offline.')),
@@ -246,4 +247,5 @@ export function render(root, ctx) {
       h('a', { class: 'button secondary block wish-button', href: wishUrl({ job: ctx.progress.settings.job }), target: '_blank', rel: 'noopener' }, 'Thema wünschen oder Erweiterung vorschlagen'),
       h('p', { class: 'muted small', text: 'Öffnet ein vorausgefülltes Formular auf GitHub (kostenloses Konto nötig). Wünsche werden jede Woche ausgewertet und die App wird danach erweitert.' })),
   );
+  return cancelDialog;
 }

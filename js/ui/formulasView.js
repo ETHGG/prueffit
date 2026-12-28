@@ -1,6 +1,6 @@
 // Formula collection (#/formeln, since 2.9): all formulas of the learner's job, grouped by subject
 // area, with search. Each formula links to the note of its topic.
-import { h, append } from './dom.js';
+import { h, append, plural } from './dom.js';
 import { fold } from './fold.js';
 import { searchFormulas, groupFormulas } from '../formulas.js';
 import { pdfLink } from './notesView.js';
@@ -34,7 +34,7 @@ export function render(root, ctx) {
     list.replaceChildren(...(groups.length ? groups.map((g) => fold('formeln', g.area, {
       open: Boolean(query.trim()), remember: !query.trim(),
       summary: [h('span', { class: 'fold-title', text: g.area }),
-        h('span', { class: 'fold-meta', text: `${g.topics.reduce((n, t) => n + t.formulas.length, 0)} Formeln` })],
+        h('span', { class: 'fold-meta', text: plural(g.topics.reduce((n, t) => n + t.formulas.length, 0), 'Formel', 'Formeln') })],
     }, ...g.topics.map((t) => h('section', { class: 'formula-topic' },
       h('h3', {}, t.topic.name, ' ', h('a', { class: 'small heading-link', href: `#/lernzettel?thema=${encodeURIComponent(t.topic.id)}`, 'aria-label': `Lernzettel ${t.topic.name}` }, 'Lernzettel')),
       ...t.formulas.map(formulaCard)))))

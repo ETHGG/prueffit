@@ -25,7 +25,10 @@ export function openImageViewer({ src, alt, caption = '' }) {
     zoomBtn.textContent = zoomed ? 'Verkleinern' : 'Vergrößern';
   });
   closeBtn.addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => dialog.remove());
+  // Leaving the view (back button) must not leave the viewer open on top of the next one.
+  const onLeave = () => dialog.close();
+  window.addEventListener('hashchange', onLeave);
+  dialog.addEventListener('close', () => { window.removeEventListener('hashchange', onLeave); dialog.remove(); });
   document.body.append(dialog);
   dialog.showModal();
   closeBtn.focus();
