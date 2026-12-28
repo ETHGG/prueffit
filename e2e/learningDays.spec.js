@@ -132,3 +132,24 @@ test('Tagesplan: „Karteikarten“ öffnet alle Fachkarten, auch nach einer Run
   await planLink.click();
   await expect(page.locator('#card-area')).toHaveValue('alle');
 });
+
+test('Tagesplan: Steht die AP2 an, kommen Thema und neue Fragen aus der AP2', async ({ page }) => {
+  await gotoApp(page);
+  const { questionIds } = await jobScope(page);
+  const answers = await page.evaluate(async (ids) => {
+    // All AP1 questions wrong: without the exam filter the weakest topic would come from the AP1.
+    const names = ['netzwerke', 'hardware', 'sicherheit', 'wirtschaft', 'projekt', 'programmierung', 'recht', 'wiso'];
+    const all = (await Promise.all(names.map((n) => fetch(`./data/questions/${n}.json`).then((r) => r.json())))).flat().filter((q) => ids.includes(q.id));
+    return Object.fromEntries(all.filter((q) => q.exam.includes('AP1')).map((q) => [q.id, false]));
+  }, questionIds);
+  await seed(page, { day: '2027-01-10', answers, settings: { dailyGoal: 100, examTarget: { exam: 'AP2', day: '2027-04-28' } } });
+  await openOn(page, '2027-01-11T18:00:00+01:00');
+  const plan = page.locator('.day-plan');
+  await expect(plan.locator('a[href*="thema="]')).toHaveAttribute('href', /&pruefung=AP2$/);
+  await plan.locator('a[href*="thema="]').click();
+  await expect(page.locator('input[name="exam"][value="AP2"]')).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Quiz starten' })).toBeEnabled();
+  await page.evaluate(() => { location.hash = '#/start'; });
+  await plan.getByRole('link', { name: /neue Fragen üben/ }).click();
+  await expect(page.locator('input[name="exam"][value="AP2"]')).toBeChecked();
+});

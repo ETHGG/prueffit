@@ -117,6 +117,7 @@ export function render(root, ctx) {
   // Deep link from "Heute üben": #/quiz?thema=<topic id> preselects that topic.
   const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
   const requested = params.get('thema');
+  const linkExam = EXAMS.includes(params.get('pruefung')) ? params.get('pruefung') : ALL_EXAMS; // day plan with an exam date
   // A finished quiz (only its summary is left) must not block the deep links below.
   if (session && isFinished(session.quiz) && [...params].length) session = null;
   let notice = null;
@@ -168,7 +169,7 @@ export function render(root, ctx) {
     if (!session) {
       setup.mode = MODE_ALL;
       setup.keys = allKeys();
-      setup.exam = ALL_EXAMS;
+      setup.exam = linkExam;
       setup.difficulties = [1, 2, 3];
       setup.onlyImages = false;
     } else {
@@ -206,7 +207,7 @@ export function render(root, ctx) {
     if (topic && !session) {
       setup.keys = new Set(setup.sections.filter((sec) => sec.topics.includes(topic.id)).map((sec) => sectionKey(sec.id, topic.id)));
       setup.mode = MODE_ALL;
-      setup.exam = ALL_EXAMS;
+      setup.exam = linkExam;
       setup.difficulties = [1, 2, 3];
       setup.onlyImages = false;
       notice = `Thema „${topic.name}“ ist ausgewählt.`;

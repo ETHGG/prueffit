@@ -57,8 +57,15 @@ export function dailyPlanCard(ctx) {
     for (const q of list) counts.set(q.topic, (counts.get(q.topic) ?? 0) + 1);
     return counts;
   };
-  const focus = planFocus(topicStats(topics, questions, ctx.progress.answers),
-    { answeredToday: perTopic(questions.filter(answeredToday)), available: perTopic(questions) });
+  // Topic and new questions belong to the next exam, like the countdown above (all exams without a date or once everything was right).
+  const target = ctx.progress.settings.examTarget;
+  const isOpen = (q) => !(ctx.progress.answers[q.id]?.correct > 0);
+  const exam = target && target.day >= today && questions.some((q) => q.exam.includes(target.exam) && isOpen(q)) ? target.exam : null;
+  const pool = exam ? questions.filter((q) => q.exam.includes(exam)) : questions;
+  const examParam = exam ? `&pruefung=${exam}` : '';
+  const available = perTopic(pool);
+  const focus = planFocus(topicStats(topics, questions, ctx.progress.answers).filter((t) => available.has(t.id)),
+    { answeredToday: perTopic(pool.filter(answeredToday)), available });
   const steps = dailyPlan({
     goal: goal.goal,
     done: goal.done,
@@ -69,7 +76,7 @@ export function dailyPlanCard(ctx) {
     // Since 2.6: the plan repeats the questions due today (wrong answers after 1, 3, 7 days).
     mistakes: dueRetryIds(questions, ctx.progress.answers, todayInBerlin()).length,
     focus,
-    openQuestions: questions.filter((q) => !(ctx.progress.answers[q.id]?.correct > 0)).length,
+    openQuestions: pool.filter(isOpen).length,
     // One a day: none is offered once one was written today.
     openTasks: openTasks.some(answeredToday) ? 0 : openTasks.filter((q) => !ctx.progress.answers[q.id]?.lastCorrect).length,
   });
@@ -78,9 +85,9 @@ export function dailyPlanCard(ctx) {
       case 'cards': return [`${step.count} fällige ${step.count === 1 ? 'Karteikarte' : 'Karteikarten'} wiederholen`, '#/karten?stapel=alle'];
       case 'newCards': return [`${step.count} neue ${step.count === 1 ? 'Karteikarte' : 'Karteikarten'} lernen`, '#/karten?stapel=alle'];
       case 'mistakes': return [`${step.count} fällige ${step.count === 1 ? 'Frage' : 'Fragen'} wiederholen`, '#/quiz?faellig=1'];
-      case 'topic': return [`${plural(step.count, 'Frage', 'Fragen')} zu „${step.topic.name}“ ${step.topic.reason === 'weak' ? '(eines deiner schwächsten Themen)' : '(noch nicht geübt)'}`, `#/quiz?thema=${encodeURIComponent(step.topic.id)}`];
+      case 'topic': return [`${plural(step.count, 'Frage', 'Fragen')} zu „${step.topic.name}“ ${step.topic.reason === 'weak' ? '(eines deiner schwächsten Themen)' : '(noch nicht geübt)'}`, `#/quiz?thema=${encodeURIComponent(step.topic.id)}${examParam}`];
       case 'open': return ['1 offene Aufgabe wie in der Prüfung schreiben und bewerten', '#/quiz?offen=1'];
-      case 'new': return [`${plural(step.count, 'neue Frage', 'neue Fragen')} üben`, '#/quiz?neu=1'];
+      case 'new': return [`${plural(step.count, 'neue Frage', 'neue Fragen')} üben`, `#/quiz?neu=1${examParam}`];
       default: return null;
     }
   };
