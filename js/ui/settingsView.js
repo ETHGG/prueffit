@@ -102,7 +102,7 @@ export function render(root, ctx) {
   let importReport = null;
   const importCustom = async (text) => {
     const res = parseCustomImport(text, ctx.customContext());
-    importReport = res.errors;
+    importReport = res.fileError ? null : res.errors; // an unreadable file has no skipped entries
     if (!res.ok) {
       ctx.toast(res.errors[0] ?? 'Nichts importiert.', { type: 'error', duration: 6000 });
       rerenderWithReport();
@@ -243,7 +243,7 @@ export function render(root, ctx) {
       h('p', { class: 'muted small spaced' }, 'Der Beruf wurde beim Einrichten festgelegt und kann nicht geändert werden. PrüfFit zeigt nur Inhalte, die in deinen Prüfungen vorkommen.')),
     h('section', { class: 'card', 'aria-labelledby': 'settings-about' },
       h('h2', { id: 'settings-about', text: 'Über PrüfFit' }),
-      h('p', {}, `Version ${ctx.version} · ${ctx.catalog.questions.length} Fragen in ${ctx.catalog.topics.length} Themen`),
+      h('p', {}, `Version ${ctx.version} · ${plural(ctx.catalog.questions.length, 'Frage', 'Fragen')} in ${ctx.catalog.topics.length} Themen`),
       h('p', { class: 'muted small' }, 'Alle Aufgaben sind selbst erstellt und keine Original-Prüfungsaufgaben der IHK. Keine Anmeldung, kein Tracking – alle Daten bleiben auf deinem Gerät.'),
       h('a', { class: 'button secondary block wish-button', href: wishUrl({ job: ctx.progress.settings.job }), target: '_blank', rel: 'noopener' }, 'Thema wünschen oder Erweiterung vorschlagen'),
       h('p', { class: 'muted small', text: 'Öffnet ein vorausgefülltes Formular auf GitHub (kostenloses Konto nötig). Wünsche werden jede Woche ausgewertet und die App wird danach erweitert.' })),

@@ -241,7 +241,7 @@ function validateItems(questions, flashcards, { topicIds, builtin }) {
  * @param {{ topicIds: Set<string>, builtin: { questionIds: Set<string>, cardIds: Set<string> } }} context
  */
 export function parseCustomImport(text, context) {
-  const fail = (msg) => ({ ok: false, questions: [], flashcards: [], errors: [msg] });
+  const fail = (msg) => ({ ok: false, fileError: true, questions: [], flashcards: [], errors: [msg] });
   const { value, error } = parseJson(text);
   if (error) return fail(error);
 

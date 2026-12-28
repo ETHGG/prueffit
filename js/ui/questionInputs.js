@@ -10,7 +10,7 @@
 //   onChange  called with the new response whenever the learner changes something (optional)
 
 import { shuffle, optionReview, optionOrder, isOptionOrder } from '../questions.js';
-import { tableCells, tableCellCorrect } from '../grading.js';
+import { tableCells, tableCellCorrect, unitFor } from '../grading.js';
 import { inline } from './questionText.js';
 import { h, formatExact } from './dom.js';
 
@@ -119,7 +119,7 @@ export function correctAnswerText(q) {
     case 'multi': return q.answer.map((i) => q.options[i]).join(' · ');
     case 'number': {
       const { value, tolerance = 0, unit = '' } = q.answer;
-      return `${formatExact(value)}${tolerance ? ` (± ${formatExact(tolerance)})` : ''}${unit ? ` ${unit}` : ''}`;
+      return `${formatExact(value)}${tolerance ? ` (± ${formatExact(tolerance)})` : ''}${unit ? ` ${unitFor(value, unit)}` : ''}`;
     }
     case 'match': return Object.entries(q.answer).map(([l, r]) => `${l} → ${r}`).join(' · ');
     case 'order': return q.answer.join(' → ');
@@ -135,7 +135,7 @@ export function formatResponse(q, response) {
   switch (q.type) {
     case 'single': return q.options[response] ?? '–';
     case 'multi': return response.length ? response.map((i) => q.options[i]).join(' · ') : '–';
-    case 'number': return `${String(response)}${q.answer.unit ? ` ${q.answer.unit}` : ''}`;
+    case 'number': return `${String(response)}${q.answer.unit ? ` ${unitFor(response, q.answer.unit)}` : ''}`;
     case 'match': {
       const pairs = Object.keys(q.answer).filter((l) => response[l]).map((l) => `${l} → ${response[l]}`);
       return pairs.length ? pairs.join(' · ') : '–';

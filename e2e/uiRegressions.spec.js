@@ -448,3 +448,81 @@ test('320 px with a large system font: statistics and formulas do not scroll sid
     expect(wide, route).toEqual([]);
   }
 });
+
+/** Words (3+ letters) in the elements that are split over two lines although no hyphen is shown. */
+const brokenWords = (page, selector) => page.locator(selector).evaluateAll((els) => els.flatMap((el) => {
+  const out = [];
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (getComputedStyle(node.parentElement).hyphens === 'auto') continue; // broken with a hyphen
+    for (const m of node.textContent.matchAll(/[\p{L}\d]{3,}/gu)) {
+      const range = document.createRange();
+      range.setStart(node, m.index);
+      range.setEnd(node, m.index + m[0].length);
+      if (new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top))).size > 1) out.push(m[0]);
+    }
+  }
+  return out;
+}));
+
+const largeFont = (page) => page.addStyleTag({ content: 'html { font-size: 200% }' });
+
+test('375 px: buttons do not break inside a word and stacked buttons keep a gap', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  for (const route of ['./#/quiz', './#/pruefung']) {
+    await gotoApp(page, route);
+    await page.locator('main details').evaluateAll((els) => els.forEach((el) => { el.open = true; }));
+    expect(await brokenWords(page, 'main .button'), route).toEqual([]);
+  }
+  await gotoApp(page, './#/projekt');
+  await page.getByRole('button', { name: 'Zufällige Frage starten' }).click();
+  const [done, other] = await Promise.all(['Fertig – Stichpunkte aufdecken', 'Andere Frage'].map((name) => page.getByRole('button', { name }).boundingBox()));
+  expect(other.y - (done.y + done.height)).toBeGreaterThanOrEqual(8);
+  await page.getByRole('button', { name: 'Fertig – Stichpunkte aufdecken' }).click();
+  expect(await brokenWords(page, '.practice .button')).toEqual([]);
+});
+
+test('375 px with a large system font: texts are not squeezed into narrow columns', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await seedProgress(page, {
+    answers: Object.fromEntries(['net-0001', 'net-0002', 'net-0003'].map((id) => [id, { attempts: 5, correct: 1, lastAt: '2026-11-17T10:00:00Z', lastCorrect: false }])),
+    streak: { current: 365, lastDay: await gotoApp(page).then(() => today(page)) },
+  });
+  const minWidth = (selector) => page.locator(selector).evaluateAll((els) => Math.min(...els.map((el) => el.getBoundingClientRect().width)));
+  for (const [route, selector, px] of [
+    ['./#/start', '.readiness-head .stat-name', 150],
+    ['./#/start', '.today-meta .streak', 150],
+    ['./#/statistik', '.suggestion-text', 150],
+    ['./#/karten', '.boxes .box', 70],
+    ['./#/lernzettel/abkuerzungen', '.gloss-expl', 150],
+    ['./#/lernzettel/abkuerzungen', '.pdf-link.inline .pdf-label', 100],
+    ['./#/quiz', '.quiz-images .grow', 120],
+    ['./#/suche', '.search-row input', 180],
+  ]) {
+    await gotoApp(page, route);
+    await largeFont(page);
+    expect(await minWidth(selector), `${route} ${selector}`).toBeGreaterThan(px);
+  }
+  await gotoApp(page, './#/start');
+  await largeFont(page);
+  expect(await brokenWords(page, 'main .button, .today-meta .streak')).toEqual([]);
+});
+
+test('large numbers have the same format in the quiz setup, the search and the settings', async ({ page }) => {
+  await gotoApp(page, './#/quiz');
+  await expect(page.locator('main')).toContainText(/\d\.\d{3} passende Fragen/);
+  await gotoApp(page, './#/suche?q=a');
+  await expect(page.locator('#search-status')).toContainText(/\d\.\d{3} Fragen$/);
+  await expect(page.locator('.search-jump')).toContainText(/Fragen \(\d\.\d{3}\)/);
+  await expect(page.locator('#search-questions')).toHaveText(/\d\.\d{3}$/);
+  await gotoApp(page, './#/einstellungen');
+  await expect(page.locator('main')).toContainText(/· \d\.\d{3} Fragen in/);
+});
+
+test('import of own questions: an unreadable file does not claim that an entry was skipped', async ({ page }) => {
+  await gotoApp(page, './#/einstellungen');
+  await page.locator('input[type="file"]').last().setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{ kaputt') });
+  await expect(page.locator('.toast')).toContainText('kein gültiges JSON');
+  await expect(page.locator('#custom-report')).not.toContainText('übersprungen');
+});

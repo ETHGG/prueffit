@@ -53,7 +53,7 @@ test('import, use, export and delete custom questions', async ({ page }, info) =
     flashcards: [{ id: 'my-fc-1', topic: 'netzwerke.subnetting', front: 'Eigene Karte', back: 'Rückseite' }],
   };
   await page.goto('./#/quiz');
-  const before = Number((await page.getByText(/passende Fragen/).textContent()).match(/\d+/)[0]);
+  const before = Number((await page.getByText(/passende Fragen/).textContent()).match(/^[\d.]+/)[0].replace('.', ''));
 
   await page.goto('./#/einstellungen');
   await page.locator('input[type="file"]').nth(1).setInputFiles({ name: 'meine.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(custom)) });
@@ -63,7 +63,7 @@ test('import, use, export and delete custom questions', async ({ page }, info) =
 
   await page.reload();
   await page.goto('./#/quiz');
-  await expect(page.getByText(new RegExp(`^${before + 2} passende Fragen`))).toBeVisible();
+  await expect(page.getByText(new RegExp(`^${(before + 2).toLocaleString('de-DE')} passende Fragen`))).toBeVisible();
   await openQuizWith(page, ['my-0002']);
   await page.fill('#answer-input', '42');
   await page.getByRole('button', { name: 'Antwort prüfen' }).click();

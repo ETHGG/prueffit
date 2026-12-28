@@ -133,6 +133,12 @@ function gradeOrder(q, response, max) {
   return result(true, correct, correct ? max : 0, max);
 }
 
+/** Unit next to a value: "1 Tag", but "2 Tage" (all listed units lose their last letter in the singular). */
+export function unitFor(value, unit) {
+  const plural = /(tage|wochen|monate|jahre|stunden|minuten|platten|karten|adressen|netze|zeilen|punkte|tabellen|klassen|hosts|ports)$/i;
+  return String(value).trim() === '1' && plural.test(unit) ? unit.slice(0, -1) : unit;
+}
+
 /**
  * table (since 2.9): fill in the open cells of a schema (e.g. a calculation). Points per correct cell;
  * `response` maps the row index to the entered text, `answer.rows[i]` is `{ label, value, tolerance }`
