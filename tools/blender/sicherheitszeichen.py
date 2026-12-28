@@ -1,12 +1,13 @@
 sc = reset()
 lm = mat('label', (0.02, 0.03, 0.035), rough=1.0)
 wl = mat('white', (1, 1, 1), emit=1.0)
-blue = mat('blue', (0.1, 0.32, 0.65), rough=0.5)
+# sign colours dark enough that the symbols stay white as in ASR A1.3
+blue = mat('blue', (0.015, 0.09, 0.36), rough=0.5)
 orange = mat('orange', (0.68, 0.3, 0.02), rough=0.5)
-green = mat('green', (0.04, 0.4, 0.18), rough=0.5)
+green = mat('green', (0.008, 0.13, 0.05), rough=0.5)
 grey = mat('grey', (0.28, 0.32, 0.36), rough=0.6)
-red = mat('red', (0.75, 0.15, 0.12), rough=0.5)
-ln = mat('ln', (0.15, 0.2, 0.22), rough=0.9)
+red = mat('red', (0.55, 0.03, 0.025), rough=0.5)
+ln = mat('ln', (0.004, 0.004, 0.004), rough=0.9)
 def card(x, z, w, h, m, lines, sizes=(0.062, 0.05)):
     box('c', (w, 0.2, h), (x, 0, z), m, bevel=0.015)
     n = len(lines)
