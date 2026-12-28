@@ -80,7 +80,7 @@ function parseRoute() {
   const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
   const params = new URLSearchParams(query);
   return {
-    noteId: decodeURIComponent(path.split('/')[1] ?? '') || null,
+    noteId: path.split('/')[1] || null,
     q: params.get('q') ?? '',
     area: params.get('bereich') ?? ALL,
     topic: params.get('thema') ?? null,
@@ -245,10 +245,11 @@ export function render(root, ctx) {
 
   const drawResults = () => {
     drawAbbrHit();
+    const searching = Boolean(query.trim());
     const pool = notes.filter(inFilter);
     const results = searchNotes(pool, query, topicsById);
-    count.textContent = query
-      ? `${results.length} ${results.length === 1 ? 'Treffer' : 'Treffer'} für „${query.trim()}“`
+    count.textContent = searching
+      ? `${results.length} Treffer für „${query.trim()}“`
       : `${results.length} Lernzettel`;
     const item = ({ note, snippet }) => {
       const topic = topicsById.get(note.topic);
@@ -265,7 +266,7 @@ export function render(root, ctx) {
         h('p', {}, h('a', { class: 'wish-link', href: wishUrl({ job: ctx.catalog.job, context: `Lernzettel zu „${query}“` }), target: '_blank', rel: 'noopener' }, 'Thema fehlt? Wünsch es dir'))));
       return;
     }
-    if (query) {
+    if (searching) {
       list.replaceChildren(h('ul', { class: 'note-list card' }, results.map(item)));
       return;
     }
