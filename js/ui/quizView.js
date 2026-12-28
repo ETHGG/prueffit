@@ -53,10 +53,7 @@ function restoreSession(store, questions) {
     // Generated calculation tasks (since 2.13) are rebuilt from their ids.
     const generated = Array.isArray(raw?.quiz?.ids) ? raw.quiz.ids.filter(isGeneratedId).map(taskFromId).filter(Boolean) : [];
     const quiz = restoreQuiz(raw?.quiz, generated.length ? [...questions, ...generated] : questions);
-    if (!quiz) {
-      store.removeItem(SESSION_KEY);
-      return null;
-    }
+    if (!quiz) return null; // kept: a question file may only have failed to load this time
     const ui = raw.ui && typeof raw.ui === 'object' && !Array.isArray(raw.ui) ? raw.ui : {};
     const gen = Array.isArray(raw.gen) && raw.gen.every((k) => typeof k === 'string') ? raw.gen : null;
     return { quiz, ui, gen };

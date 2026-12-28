@@ -8,10 +8,11 @@ import { addDays, todayInBerlin } from '../leitner.js';
 import { downloadJson } from './files.js';
 import { PROJECT_KEY, parseProjectState } from '../projectGuide.js';
 
-/** Downloads the progress file and remembers the day of the export. */
-export function exportProgressNow(ctx) {
-  downloadJson(exportFileName('fortschritt'), progressExport(ctx));
+/** Downloads the progress file and remembers the day of the export. False if the learner closed the share sheet. */
+export async function exportProgressNow(ctx) {
+  if (!await downloadJson(exportFileName('fortschritt'), progressExport(ctx))) return false;
   markBackedUp(ctx);
+  return true;
 }
 
 /** The export object of the current progress (since 2.6 with project checklists and grade calculator). */
@@ -48,7 +49,11 @@ export function backupCard(ctx, { rerender }) {
     h('div', { class: 'button-row' },
       h('button', {
         type: 'button', class: 'button',
-        onClick: () => { exportProgressNow(ctx); ctx.toast('Fortschritt gesichert. Wiederherstellen kannst du ihn in den Einstellungen.'); rerender({ keepScroll: true }); },
+        onClick: async () => {
+          if (!await exportProgressNow(ctx)) return;
+          ctx.toast('Fortschritt gesichert. Wiederherstellen kannst du ihn in den Einstellungen.');
+          rerender({ keepScroll: true });
+        },
       }, 'Jetzt sichern'),
       h('button', {
         type: 'button', class: 'button secondary',
