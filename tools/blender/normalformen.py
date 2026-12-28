@@ -29,7 +29,7 @@ label('2. NF: jedes Nichtschlüsselattribut hängt vom ganzen Schlüssel ab', (0
 label('3. NF: keine transitiven Abhängigkeiten (Ort hängt am Kunden, nicht an der Bestellung)', (0, -0.05, 1.22), size=0.058, material=lm, align='CENTER')
 tab(-1.55, 1.05, 1.0, 'Kunde', ['Kunden_Nr (PS)', 'Name', 'Ort'], green)
 tab(-0.45, 1.05, 1.0, 'Bestellung', ['Best_Nr (PS)', 'Kunden_Nr (FS)', 'Datum'], green)
-tab(0.65, 1.05, 1.1, 'Bestellposition', ['Best_Nr + Artikel_Nr (PS)', 'Menge'], blue)
+tab(0.65, 1.05, 1.1, 'Bestellposition', ['Best_Nr + Artikel_Nr (PS)', 'beide einzeln zugleich FS', 'Menge'], blue)
 tab(1.72, 1.05, 0.95, 'Artikel', ['Artikel_Nr (PS)', 'Bezeichnung', 'Preis'], green)
 label('PS = Primärschlüssel, FS = Fremdschlüssel · Ziel: keine Redundanz, keine Einfüge-, Änderungs- oder Löschanomalien', (0, -0.05, 0.42), size=0.058, material=lm, align='CENTER')
 camera_front((0, 0, 1.25), 4.5, tilt=1)

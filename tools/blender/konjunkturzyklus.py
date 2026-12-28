@@ -34,8 +34,9 @@ for x, t, d in ph:
     z = 1.15 + 0.45 * _m.sin((x + 1.9) / 3.8 * 2 * _m.pi - _m.pi / 2) + 0.12 * (x + 1.9) / 3.8
     cyl('pt', 0.035, 0.03, (x, -0.04, z), orange, rot=(_m.radians(90), 0, 0))
     up = z < 1.15
-    label(t, (x + (0.12 if x < -1.5 else 0), -0.05, z + (-0.2 if up else 0.24)), size=0.055, material=lm, align='CENTER')
-    label(d, (x + (0.25 if x < -1.5 else 0), -0.05, z + (-0.3 if up else 0.13)), size=0.038, material=lm, align='CENTER')
+    dx = {-1.9: 0.25, -0.95: -0.3, 0.0: 0, 0.95: 0.3}[x]  # beside the curve, so it does not cross the text
+    label(t, (x + dx, -0.05, z + (-0.24 if up else 0.24)), size=0.055, material=lm, align='CENTER')
+    label(d, (x + dx, -0.05, z + (-0.33 if up else 0.13)), size=0.038, material=lm, align='CENTER')
 label('Der Staat kann antizyklisch gegensteuern: im Abschwung mehr ausgeben und investieren, im Boom sparen und Schulden abbauen.', (0, -0.05, 0.22), size=0.045, material=lm, align='CENTER')
 camera_front((0, 0, 1.15), 4.4, tilt=1)
 lights(0.55)
