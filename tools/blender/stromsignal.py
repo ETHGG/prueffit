@@ -29,7 +29,7 @@ leader((x0 + 4 * sx, -0.03, z0), (x0 + 20 * sx, -0.03, z0 + 100 * sz), blue, r=0
 leader((x0 + 12 * sx, -0.025, z0), (x0 + 12 * sx, -0.025, z0 + 50 * sz), orange, r=0.005)
 leader((x0, -0.025, z0 + 50 * sz), (x0 + 12 * sx, -0.025, z0 + 50 * sz), orange, r=0.005)
 label('12 mA → 50 °C', (x0 + 12 * sx + 0.08, -0.05, z0 + 50 * sz - 0.1), size=0.058, material=to)
-box('dz', (4 * sx, 0.05, 1.3), (x0 + 2 * sx, 0.05, z0 + 0.65), mat('pale', (0.95, 0.85, 0.85), rough=1.0))
+box('dz', (4 * sx, 0.05, 1.3), (x0 + 2 * sx, 0.05, z0 + 0.65), mat('pale', (0.74, 0.58, 0.58), rough=1.0))
 label('unter 4 mA:', (x0 + 2 * sx, -0.05, z0 + 1.2), size=0.058, material=tr, align='CENTER')
 label('Fehler, z. B.', (x0 + 2 * sx, -0.05, z0 + 1.13), size=0.058, material=tr, align='CENTER')
 label('Drahtbruch', (x0 + 2 * sx, -0.05, z0 + 1.06), size=0.058, material=tr, align='CENTER')
