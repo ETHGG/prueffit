@@ -4,17 +4,18 @@ PrüfFit ist eine offline-fähige Web-App (PWA) zur Vorbereitung auf die IHK-Abs
 
 **Live:** https://ethgg.github.io/prueffit/
 
-## Funktionen (Version 2.10)
+## Funktionen (Version 2.23)
 
 - **Dein Beruf, deine Inhalte:** Beim ersten Start legst du einmal deinen Beruf fest. Danach zeigt PrüfFit überall nur, was in deiner AP1 und AP2 vorkommt – gegliedert nach AP1 (Prüfungskatalog ab 2025) und den AP2-Prüfungsbereichen deines Berufs. Der Beruf lässt sich später nicht ändern.
 
 - **Quiz-Modus:** Fragen nach Prüfung (AP1/AP2), Themen und Schwierigkeit filtern, 5, 10 oder 20 Fragen. Nach jeder Antwort gibt es sofort Feedback mit Erklärung und Lösungsweg, am Ende eine Auswertung mit Punkten und „Fehler wiederholen“. Eine laufende Runde übersteht Neuladen und App-Wechsel.
-- **Sechs Fragetypen:**
+- **Sieben Fragetypen:**
   - Einfach- und Mehrfachauswahl (Teilpunkte)
   - Zahleneingabe mit Toleranz
   - Freitext mit Musterlösung und Selbstbewertung
   - Zuordnung (Teilpunkte pro Paar)
   - Reihenfolge
+  - Tabelle ausfüllen (Teilpunkte pro Feld)
 - **Karteikarten mit Leitner-System:** 5 Fächer (Wiederholung nach 1, 2, 4, 7 und 14 Tagen), fällige Karten lernen, umdrehen, „Gewusst“ oder „Nicht gewusst“, Übersicht der Fächer.
 - **Übersichtlich trotz vieler Inhalte:** Themen in Quiz und Statistik sowie Lernzettel und Karten sind nach AP1/AP2 und Prüfungsbereich aufklappbar; Karteikarten lassen sich in Durchgängen zu 10, 20 oder 50 Karten lernen.
 - **Meine Fehler:** Quiz nur mit den Fragen, die du zuletzt falsch beantwortet hast.
@@ -25,15 +26,15 @@ PrüfFit ist eine offline-fähige Web-App (PWA) zur Vorbereitung auf die IHK-Abs
 - **AP2 mit Handlungssituationen:** Jeder Prüfungsbereich beginnt wie in der echten Prüfung mit einer Ausgangslage und zusammenhängenden Teilaufgaben.
 - **Sicherung:** Die App erinnert daran, den Fortschritt ab und zu als Datei zu sichern.
 - **Lernzettel als PDF:** AP1-Lernzettel, AP2-Lernzettel deines Berufs, dein Abkürzungsverzeichnis und (seit 2.10.3) deine Formelsammlung zum Herunterladen, Ausdrucken oder für Goodnotes; auf dem iPhone über das Teilen-Menü.
-- **Abkürzungsverzeichnis:** 300 Abkürzungen aus den Lernzetteln (je Beruf die, die in deinen Lernzetteln vorkommen) ausgeschrieben und erklärt, durchsuchbar und von A bis Z; jeder Lernzettel zeigt seine Abkürzungen.
-- **Lernzettel:** Zu jedem der 75 Themen ein kompakter Lernzettel mit Tabellen, Formeln und Merksätzen. Volltextsuche (unabhängig von Groß-/Kleinschreibung und Umlauten) mit hervorgehobenen Treffern, Filter nach Prüfungsbereich, Sprung direkt ins Quiz zum Thema.
+- **Abkürzungsverzeichnis:** 359 Abkürzungen aus den Lernzetteln (je Beruf die, die in deinen Lernzetteln vorkommen) ausgeschrieben und erklärt, durchsuchbar und von A bis Z; jeder Lernzettel zeigt seine Abkürzungen.
+- **Lernzettel:** Zu jedem der 86 Themen ein kompakter Lernzettel mit Tabellen, Formeln und Merksätzen. Volltextsuche (unabhängig von Groß-/Kleinschreibung und Umlauten) mit hervorgehobenen Treffern, Filter nach Prüfungsbereich, Sprung direkt ins Quiz zum Thema.
 - **Start mit Lernplan:** Nach der Berufswahl fragt PrüfFit nach der nächsten Prüfung und schlägt den nächsten bundeseinheitlichen IHK-Termin vor (gilt auch für Sachsen-Anhalt). Die Startseite zeigt dann einen Countdown und wie viele offene Fragen pro Tag zu schaffen sind.
-- **Prüfungssimulation:** AP1 (90 Minuten) oder AP2 wie die echte Prüfung: zwei Prüfungsbereiche à 90 Minuten mit den offiziellen Namen des gewählten Berufs und Wirtschafts- und Sozialkunde (60 Minuten, 30 Fragen); einzelne Teile lassen sich auch allein üben. Offene Aufgaben (Freitext) bewertest du nach der Abgabe selbst mit dem Bewertungsraster. Mit Timer, der auch bei geschlossener App weiterläuft, automatischer Abgabe, Note nach IHK-Schlüssel Note pro Teil und Auswertung jeder Frage.
+- **Prüfungssimulation:** AP1 (90 Minuten) oder AP2 wie die echte Prüfung: zwei Prüfungsbereiche à 90 Minuten mit den offiziellen Namen des gewählten Berufs und Wirtschafts- und Sozialkunde (60 Minuten, 30 Fragen); einzelne Teile lassen sich auch allein üben. Offene Aufgaben (Freitext) bewertest du nach der Abgabe selbst mit dem Bewertungsraster. Mit Timer, der auch bei geschlossener App weiterläuft, automatischer Abgabe, Note nach IHK-Schlüssel je Teil und Auswertung jeder Frage.
 - **Statistik:** Trefferquote und Versuche pro Thema mit Ampel (grün ab 80 %, gelb ab 50 %, rot darunter, grau unter 5 Versuchen), Themen nach Prüfungsbereich, Diagramme pro Fachbereich und für den Verlauf der Prüfungsergebnisse.
 - **Prüfungssimulation mit Tabellenaufgabe (seit 2.10.1):** AP1 und jeder schriftliche AP2-Bereich enthalten mindestens eine Aufgabe „Tabelle ausfüllen“, sofern es für Beruf und Bereich eine gibt (WiSo ausgenommen).
 - **Prüfungsreife (seit 2.10):** voraussichtliche Punkte und Note nach IHK-Schlüssel je Prüfungsbereich (AP1, beide AP2-Bereiche, WiSo), geschätzt aus den Quiz-Antworten und den letzten drei Simulationen, mit Datenbasis und den Themen mit dem größten Punktepotenzial (Link ins Quiz) – in der Statistik und kompakt auf der Startseite; bei zu wenig Daten steht dort „noch zu wenig Daten“.
 - **Heute üben:** Die schwächsten Themen (oder noch ungeübte) werden vorgeschlagen und lassen sich direkt im Quiz üben.
-- **Inhalte:** 1.017 eigene Fragen (davon 87 offene Aufgaben mit Bewertungsraster und 20 Tabellen zum Ausfüllen), 285 Karteikarten, 86 Lernzettel in 86 Themen, eine Formelsammlung mit 66 Formeln und 11 Bereichen: Netzwerke, Hardware, IT-Sicherheit, Wirtschaft, Projektmanagement, Programmierung, Recht, WiSo, Daten und Prozesse, Digitale Vernetzung, Elektrotechnik. Je Beruf sind es rund 460–610 Fragen (am meisten für KITS und FISI, abgeglichen mit den Ausbildungsverordnungen und dem Prüfungskompendium, siehe `docs/ABGLEICH.md`); jeder AP2-Prüfungsbereich beginnt mit einer von zwei (KITS, FISI: vier) Handlungssituationen.
+- **Inhalte:** 2.277 eigene Fragen (davon 178 offene Aufgaben mit Bewertungsraster und 174 Tabellen zum Ausfüllen), 415 Karteikarten, 86 Lernzettel in 86 Themen, eine Formelsammlung mit 75 Formeln und 11 Bereiche: Netzwerke, Hardware, IT-Sicherheit, Wirtschaft, Projektmanagement, Programmierung, Recht, WiSo, Daten und Prozesse, Digitale Vernetzung, Elektrotechnik. Je Beruf sind es rund 1.300–1.630 Fragen (am meisten für KITS und FISI, abgeglichen mit den Ausbildungsverordnungen und dem Prüfungskompendium, siehe `docs/ABGLEICH.md`); jeder AP2-Prüfungsbereich beginnt mit einer von vier (KITS, FISI: neun) Handlungssituationen.
 - **Freitext mit Bewertungsraster:** Musterlösung plus Kriterien mit Punkten zum Abhaken, wie in den IHK-Lösungshinweisen.
 - **Dein Plan für heute:** konkrete Schritte für das Tagesziel – fällige Karten, Fehler, schwächstes Thema. Themen, Schwierigkeit und Aufgabenstil orientieren sich an den IHK-Prüfungen 2021–2025; alle Aufgaben sind in eigenen Worten und mit eigenen Zahlen formuliert.
 - **Fehler melden:** Unter jeder Erklärung führt ein Link zu einem vorausgefüllten GitHub-Issue.
@@ -42,7 +43,7 @@ PrüfFit ist eine offline-fähige Web-App (PWA) zur Vorbereitung auf die IHK-Abs
 - **Darstellung:** hell, dunkel oder wie das System.
 - **PWA:** installierbar, funktioniert nach dem ersten Aufruf komplett offline, für das iPhone optimiert.
 
-Alle Phasen der Roadmap (0.1 bis 2.1) sind umgesetzt. Quellen und Lizenzhinweise: [`docs/QUELLEN.md`](docs/QUELLEN.md). Details stehen in [`CLAUDE.md`](CLAUDE.md) und [`docs/STATUS.md`](docs/STATUS.md).
+Alle Phasen der Roadmap (0.1 bis 2.23) sind umgesetzt. Quellen und Lizenzhinweise: [`docs/QUELLEN.md`](docs/QUELLEN.md). Details stehen in [`CLAUDE.md`](CLAUDE.md) und [`docs/STATUS.md`](docs/STATUS.md).
 
 ## Auf dem iPhone installieren
 

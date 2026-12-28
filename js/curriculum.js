@@ -2,7 +2,7 @@
 // AP1 ("Einrichten eines IT-gestützten Arbeitsplatzes") is the same for every apprenticeship,
 // AP2 has two written exam parts per apprenticeship plus WiSo. Pure data + functions, no DOM access.
 //
-// Assignment rules (CLAUDE.md 5.5):
+// Assignment rules (CLAUDE.md 5.2):
 //  - A question/card counts for AP1 if its `exam` contains AP1 and its topic is in an AP1 section.
 //  - It counts for AP2 of a job if its `exam` contains AP2, its `jobs` contain the job and its topic
 //    is in one of the job's AP2 parts.
