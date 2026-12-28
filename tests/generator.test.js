@@ -94,6 +94,20 @@ describe('generator: tasks', () => {
     }
   });
 
+  it('texts: RAID share with two correct decimals, article fits the measured quantity', () => {
+    let shares = 0;
+    for (let seed = 1; seed <= 3000; seed++) {
+      const m = /→ ([\d.]+) TB von ([\d.]+) TB brutto \(([\d,]+)\u00a0%\)/.exec(generateTask('raid', seed).explanation);
+      if (m) {
+        const [net, gross] = [m[1], m[2]].map((s) => Number(s.replace('.', '')));
+        expect(Math.abs(Number(m[3].replace(',', '.')) - (net / gross) * 100)).toBeLessThanOrEqual(0.00501);
+        shares += 1;
+      }
+      expect(generateTask('stromsignal', seed).question).not.toMatch(/Welcher Temperatur|Welche (Druck|Füllstand)/);
+    }
+    expect(shares).toBeGreaterThan(100);
+  });
+
   it('wrong answers are graded wrong', () => {
     const q = generateTask('zahlen', 42);
     const wrong = q.type === 'number' ? String(q.answer.value + 1) : Object.fromEntries(tableCells(q).map((c) => [String(c.index), String(c.value + 1)]));

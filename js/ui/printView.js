@@ -146,7 +146,8 @@ function answerArea(q, layout) {
         h('tbody', {}, layout.order.map((item, i) => h('tr', {}, h('td', { class: 'col-letter' }), h('td', {}, h('span', { class: 'choice-letter', text: `${optionLetter(i)})` }), item)))));
     case 'table': {
       const [c1 = 'Position', c2 = 'Wert'] = q.answer.columns ?? [];
-      const unit = q.answer.unit ? ` in ${q.answer.unit}` : '';
+      // Many column titles already end with the unit („Leistung in W“, „dB“).
+      const unit = q.answer.unit && !c2.split(/[\s-]/).includes(q.answer.unit) ? ` in ${q.answer.unit}` : '';
       return h('table', { class: 'sheet-table fill-table' },
         h('thead', {}, h('tr', {}, h('th', { text: c1 }), h('th', { text: `${c2}${unit}` }))),
         h('tbody', {}, q.answer.rows.map((r) => h('tr', {},
@@ -219,8 +220,8 @@ function renderExamTasks(catalog, px, job, params) {
           h('div', { class: 'q-head' },
             h('span', { class: 'q-number', text: tasks.length > 1 ? `${ti + 1}.${qi + 1}` : `${qi + 1}.` }),
             questionText(q.question, 'p', { class: 'q-text' }, 'q-text'),
-            questionFigure(q, { zoom: false }),
             h('span', { class: 'q-points', text: `${q.points} P.` })),
+          questionFigure(q, { zoom: false }),
           h('p', { class: 'q-hint', text: answerHint(q) }),
           answerArea(q, layout.get(q.id)));
       }))));

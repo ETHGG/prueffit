@@ -127,7 +127,7 @@ mark { background: none; color: inherit; }
 .sheet-head { margin: 0 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid var(--line); font-size: 8pt; color: var(--muted); }
 .exam-task > h2, .solution-task > h2 { font-size: 16pt; margin: 0 0 1mm; }
 .task-points { font-size: 11pt; font-weight: 400; color: var(--muted); }
-.task-title { margin: 0 0 4mm; font-weight: 700; color: var(--accent); }
+.task-title { break-after: avoid; margin: 0 0 4mm; font-weight: 700; color: var(--accent); }
 .scenario-print { margin: 0 0 5mm; padding: 3mm 4mm; border: 1.5px solid var(--accent); border-radius: 2mm; }
 .scenario-kicker { margin: 0 0 1mm; font-size: 8.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
 .scenario-print .note table { width: 100%; border-collapse: collapse; font-size: 9pt; }
@@ -153,7 +153,7 @@ mark { background: none; color: inherit; }
 .choice-list, .match-rights { list-style: none; margin: 0; padding: 0; }
 .choice-list li, .match-rights li { display: flex; gap: 2mm; align-items: baseline; padding: .8mm 0; }
 .check-box { flex: none; display: inline-block; width: 4mm; height: 4mm; border: 1.2px solid var(--ink); border-radius: .5mm; transform: translateY(.6mm); }
-.choice-letter { font-weight: 700; min-width: 5mm; }
+.choice-letter { display: inline-block; font-weight: 700; min-width: 5mm; }
 .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; align-items: start; }
 @media screen and (max-width: 600px) { .match-grid { grid-template-columns: 1fr; } }
 .col-letter { width: 18mm; text-align: center; }

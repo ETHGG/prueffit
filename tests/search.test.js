@@ -36,6 +36,19 @@ describe('queryVariants', () => {
     expect(queryVariants('  ')).toEqual([]);
     expect(queryVariants(null)).toEqual([]);
   });
+  it('varies the words independently („ue“ in Steuer or Quelle is no umlaut) and ignores case', () => {
+    expect(queryVariants('Steuer Pruefung')).toContain('Steuer Prüfung');
+    expect(queryVariants('Steuererklaerung')).toContain('Steuererklärung');
+    expect(queryVariants('aktuelle Loesung')).toContain('aktuelle Lösung');
+    expect(searchAll(catalog, 'PRUEFUNG').groups.map((g) => g.id)).toEqual(['notes', 'questions']);
+    const cat = { notes: [{ id: 'note-q', topic: 'x', title: 'Quelle', content: 'Vor der Prüfung lesen.' }] };
+    expect(searchAll(cat, 'Quelle Pruefung').total).toBe(1);
+    expect(highlightQuery('Steuer Pruefung').split(' ').filter((w) => w === 'Steuer')).toHaveLength(1);
+    // Long pasted text stays cheap and keeps the uniform spelling.
+    const long = queryVariants('Pruefung '.repeat(200));
+    expect(long.length).toBeLessThanOrEqual(19);
+    expect(long).toContain('Prüfung '.repeat(200).trim());
+  });
 });
 
 describe('searchQuestions', () => {

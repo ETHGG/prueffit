@@ -71,3 +71,38 @@ test('Druckansicht: WiSo ohne Gliederung, Link ohne Nr. zieht eine und behält s
   await expect(page.locator('#print')).toContainText('Unbekannter Beruf');
   expect(problems).toEqual([]);
 });
+
+test('Aufgabenblatt: Bild unter dem Fragetext, Buchstabe mit Abstand, Einheit im Tabellenkopf nur einmal', async ({ page }) => {
+  await page.goto('./print.html?sim=AP1&teil=ap1&beruf=fiae&seed=42&blatt=aufgaben');
+  await expect(page.locator('body[data-ready="1"]')).toBeAttached();
+  const withImage = page.locator('.exam-q:has(.question-figure)');
+  expect(await withImage.count()).toBeGreaterThan(0);
+  const boxes = await withImage.evaluateAll((list) => list.map((q) => {
+    const text = q.querySelector('.q-text').getBoundingClientRect();
+    const img = q.querySelector('.question-figure').getBoundingClientRect();
+    return { below: img.top >= text.bottom - 1, wide: text.width > q.getBoundingClientRect().width * 0.6 };
+  }));
+  for (const b of boxes) expect(b).toEqual({ below: true, wide: true });
+  // Letters in the table of an ordering task: 5 mm wide instead of touching the text.
+  const letter = page.locator('.type-order .choice-letter').first();
+  expect((await letter.boundingBox()).width).toBeGreaterThan(17);
+  // Headings never stay alone at the bottom of a page.
+  await expect(page.locator('.task-title').first()).toHaveCSS('break-after', 'avoid');
+
+  const { seed, job } = await page.evaluate(async () => {
+    const { createPrintExam } = await import('./js/examPrint.js');
+    const { loadCatalog } = await import('./js/questions.js');
+    const c = await loadCatalog((url) => fetch(url));
+    for (let s = 1; s < 2000; s++) {
+      const px = createPrintExam({ exam: 'AP2', job: 'fisi', partId: 'ga1', questions: c.questions, scenarios: c.scenarios, seed: s });
+      if (px.questions.some((q) => q.type === 'table' && q.answer.unit && q.answer.columns?.[1]?.split(' ').includes(q.answer.unit))) return { seed: s, job: 'fisi' };
+    }
+    return { seed: null };
+  });
+  expect(seed).not.toBeNull();
+  await page.goto(`./print.html?sim=AP2&teil=ga1&beruf=${job}&seed=${seed}&blatt=aufgaben`);
+  await expect(page.locator('body[data-ready="1"]')).toBeAttached();
+  for (const head of await page.locator('.fill-table th:nth-child(2)').allTextContents()) {
+    expect(head).not.toMatch(/(\S+) in \1$/);
+  }
+});

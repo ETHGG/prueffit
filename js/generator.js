@@ -420,7 +420,7 @@ function raid(rnd) {
       exam: ['AP2'], difficulty: 1, type: 'number', points: 2,
       question: `Ein RAID ${level} besteht aus ${n} Festplatten mit je ${k} TB. Wie groß ist die Nettokapazität (in TB)?`,
       answer: numberAnswer(net, 'TB'),
-      explanation: `RAID ${level}: Nettokapazität = ${RAID_FORMULA[level]} mit n = ${n} und K = ${k} TB → ${de(net)} TB von ${de(n * k)} TB brutto (${pct(Math.round((net / (n * k)) * 1000) / 10)}).`,
+      explanation: `RAID ${level}: Nettokapazität = ${RAID_FORMULA[level]} mit n = ${n} und K = ${k} TB → ${de(net)} TB von ${de(n * k)} TB brutto (${pct(round2((net / (n * k)) * 100))}).`,
     };
   }
   if (variant === 1) {
@@ -649,7 +649,7 @@ function currentLoop(rnd) {
   if (rnd() < 0.5) {
     return {
       difficulty: 2, type: 'number', points: 2,
-      question: `${r.what} hat den Messbereich ${range} und liefert ein Stromsignal 4–20 mA. Die Steuerung misst ${mA} mA. Welcher ${r.quantity} liegt an?`,
+      question: `${r.what} hat den Messbereich ${range} und liefert ein Stromsignal 4–20 mA. Die Steuerung misst ${mA} mA. ${r.quantity === 'Temperatur' ? 'Welche' : 'Welcher'} ${r.quantity} liegt an?`,
       answer: numberAnswer(round2(value), r.unit, 0.01),
       explanation: `Messwert = Anfang + (I − 4 mA) ÷ 16 mA × Messspanne = ${deMax(r.start)} + (${mA} − 4) ÷ 16 × ${deMax(span)} ${r.unit} = ${deMax(value)} ${r.unit}. 4 mA entsprechen dem Anfang (lebender Nullpunkt), 20 mA dem Ende; die Spanne beträgt 16 mA.`,
     };
