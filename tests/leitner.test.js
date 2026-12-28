@@ -12,6 +12,7 @@ import {
   DEFAULT_SESSION_SIZE,
   boxCounts,
   nextDueDay,
+  reviewedToday,
 } from '../js/leitner.js';
 
 describe('todayInBerlin (local date Europe/Berlin)', () => {
@@ -104,6 +105,17 @@ describe('reviewCard', () => {
   });
   it('treats invalid stored entries like a new card', () => {
     expect(reviewCard({ box: 9, nextDue: 'x' }, true, today)).toEqual({ box: 2, nextDue: '2026-11-19' });
+  });
+});
+
+describe('reviewedToday', () => {
+  it('counts cards reviewed today in any box, not older, invalid or new ones', () => {
+    const today = '2026-12-28';
+    const progress = {
+      a: reviewCard(undefined, true, today), b: reviewCard({ box: 3, nextDue: today }, false, today),
+      c: reviewCard(undefined, true, '2026-12-27'), d: { box: 9, nextDue: 'x' },
+    };
+    expect(reviewedToday(['a', 'b', 'c', 'd', 'e'].map((id) => ({ id })), progress, today)).toBe(2);
   });
 });
 
