@@ -4,12 +4,12 @@ Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](h
 
 ## [2.23.5] – 2026-12-28
 
-Komplette Fehlersuche in zwei unabhängigen Runden (Code, Oberfläche, alle Fragen, Karten, Lernzettel, Situationen und Abbildungen).
+Komplette Fehlersuche in @RUNDEN@ unabhängigen Runden (Code, Oberfläche, alle Fragen, Karten, Lernzettel, Situationen und Abbildungen).
 
 ### Behoben: Prüfung, Quiz, Bewertung
 - **Zeitablauf bei offener Rückfrage „Abgeben?“** gab den nächsten, noch nicht begonnenen AP2-Teil leer ab. Die Rückfrage schließt sich jetzt, ein nicht gestarteter Teil lässt sich nicht abgeben.
 - **Zahleneingabe:** „0.125“ wurde als 125 gelesen (Tausenderpunkt).
-- **Lösungen behalten ihre Nachkommastellen:** `sec-0087` zeigte „1“ statt „0,997002“, Toleranzen erschienen als „± 0“.
+- **Lösungen behalten ihre Nachkommastellen:** `sec-0087` zeigte „1“ statt „0,997002“, Toleranzen erschienen als „± 0“. Eurobeträge stehen mit zwei Nachkommastellen („76,50 €“), „1 Tag“ statt „1 Tage“.
 - **Dieselbe Prüfung in zwei Tabs** zählt nur einmal, beide Tabs zeigen denselben Stand.
 - Doppeltipp auf „Antwort prüfen“ übersprang manchmal die Erklärung, auf „Umdrehen“ konnte er die Karte ungesehen bewerten oder einen Link öffnen. Der zweite Tipp zählt jetzt nicht mehr. Eine beendete Runde blockiert „Üben“-Links nicht mehr. Der eigene Freitext steht in der Auswertung.
 - Quiz-Prozent ohne Rundungsfehler (23 von 40 = 58 %). Die Startseite der Prüfung nennt „etwa“ bei der Fragenzahl, wo sie von den Punkten abhängt.
@@ -17,15 +17,18 @@ Komplette Fehlersuche in zwei unabhängigen Runden (Code, Oberfläche, alle Frag
 
 ### Behoben: Speicher und Übertragung
 - Zwei offene Tabs überschreiben sich den Fortschritt nicht mehr, auch nicht beim Import, bei der Projekt-Checkliste oder in der Prüfung.
-- Laufende Prüfung und Quiz-Runde bleiben erhalten, wenn beim Start eine Fragendatei nicht geladen werden konnte.
+- Laufende Prüfung und Quiz-Runde bleiben erhalten, wenn beim Start eine Fragendatei nicht geladen werden konnte. Die Druckansicht meldet das, statt still ein anderes Blatt zu drucken.
 - Teilen-Menü auf dem iPhone geschlossen: zählt nicht mehr als Sicherung.
-- Voller Speicher: Der Fortschritt bleibt sichtbar, Import und Zurücksetzen laufen nur mit Sicherung, ein fehlgeschlagener Import meldet keinen Erfolg.
+- Voller Speicher: Der Fortschritt bleibt sichtbar, Import und Zurücksetzen laufen nur mit Sicherung, ein fehlgeschlagener Import meldet keinen Erfolg, auch nicht für Projekt-Checklisten und Notenrechner.
 - Defekte Daten (unmögliche Kalendertage, kaputte Prüfungseinträge) und defekte Adressen führen nicht mehr zum Absturz.
 - Zusammenführen: Eine lange Lernserie wird nicht mehr gekürzt, wenn auf dem anderen Gerät am nächsten Tag gelernt wurde (120 Tage + heute ergab 90 statt 121).
 - Kalenderdatei: Erneutes Importieren in derselben Woche erzeugt keinen zweiten Termin für die laufende Woche mehr (gleiche UID).
 - „Fortschritt zurücksetzen“ geht auch, wenn bisher nur Karten gelernt wurden.
 
 ### Behoben: Oberfläche, Druck, Suche, Rechentraining
+- Knöpfe brechen auf dem iPhone nicht mehr mitten im Wort und kleben nicht mehr aneinander. Bei sehr großer Schrift werden Spalten nicht mehr gequetscht.
+- Bleibt die App über Nacht offen, zeigen Start, Karten und Statistik beim Zurückkehren den neuen Tag.
+- Große Zahlen haben überall einen Tausenderpunkt.
 - Rückfragen und Bildbetrachter schließen beim Verlassen der Ansicht. Der Fokus bleibt am Element oder geht zur Überschrift.
 - Notenrechner rechnete bei „150“ mit 15 und zeigte „null“. Der Tagesplan nennt die richtige Summe, das Kartenende dieselbe Zahl wie die Übersicht. Einzahl und Mehrzahl stimmen.
 - Große Schrift und 320 px Breite: Antworten, Zahlenfeld, Reihenfolge, PDF-Liste und Abkürzungen werden nicht mehr zusammengequetscht, ebenso die Begründungen in der Prüfungsauswertung und die Kacheln auf Startseite und Statistik. Der Knopf „Beruf festlegen“ sitzt am unteren Rand. Links in der Themenliste und Suchtreffer sind mindestens 44 px hoch.

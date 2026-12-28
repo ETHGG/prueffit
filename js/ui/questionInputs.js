@@ -10,9 +10,9 @@
 //   onChange  called with the new response whenever the learner changes something (optional)
 
 import { shuffle, optionReview, optionOrder, isOptionOrder } from '../questions.js';
-import { tableCells, tableCellCorrect, unitFor } from '../grading.js';
+import { tableCells, tableCellCorrect, unitFor, formatValue } from '../grading.js';
 import { inline } from './questionText.js';
-import { h, formatExact } from './dom.js';
+import { h } from './dom.js';
 
 /**
  * Initial UI state: shuffled order (never already correct), shuffled match targets and, since 2.22,
@@ -119,12 +119,12 @@ export function correctAnswerText(q) {
     case 'multi': return q.answer.map((i) => q.options[i]).join(' · ');
     case 'number': {
       const { value, tolerance = 0, unit = '' } = q.answer;
-      return `${formatExact(value)}${tolerance ? ` (± ${formatExact(tolerance)})` : ''}${unit ? ` ${unitFor(value, unit)}` : ''}`;
+      return `${formatValue(value, unit)}${tolerance ? ` (± ${formatValue(tolerance, unit)})` : ''}${unit ? ` ${unitFor(value, unit)}` : ''}`;
     }
     case 'match': return Object.entries(q.answer).map(([l, r]) => `${l} → ${r}`).join(' · ');
     case 'order': return q.answer.join(' → ');
     case 'text': return q.answer.sample;
-    case 'table': return tableCells(q).map((c) => `${c.label}: ${formatExact(c.value)}${q.answer.unit ? ` ${q.answer.unit}` : ''}`).join(' · ');
+    case 'table': return tableCells(q).map((c) => `${c.label}: ${formatValue(c.value, q.answer.unit)}${q.answer.unit ? ` ${q.answer.unit}` : ''}`).join(' · ');
     default: return '';
   }
 }
@@ -315,7 +315,7 @@ function tableInput(q, { response, locked, reveal, onChange }) {
           signCell,
           field,
           unit ? h('span', { class: 'unit', text: unit }) : null),
-        reveal ? h('span', { class: 'mark', text: ok ? '✓' : `✗ richtig: ${formatExact(row.value)}` }) : null));
+        reveal ? h('span', { class: 'mark', text: ok ? '✓' : `✗ richtig: ${formatValue(row.value, q.answer.unit)}` }) : null));
   });
   return h('fieldset', {},
     h('legend', { class: 'hint', text: 'Fülle die leeren Felder aus (Zahlen mit Komma oder Punkt, ohne Einheit). Jede richtige Zelle bringt Punkte.' }),

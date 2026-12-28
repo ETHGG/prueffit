@@ -5,7 +5,7 @@
 
 import { createExam, examParts, isExamQuestion, GRADE_SCALE, roundPercent } from './exam.js';
 import { filterQuestions, createSeededRandom, shuffle, optionOrder, isOptionOrder } from './questions.js';
-import { tableCells, unitFor } from './grading.js';
+import { tableCells, unitFor, formatValue } from './grading.js';
 import { jobById } from './curriculum.js';
 
 /** Largest seed ("Simulations-Nr."); six digits are easy to compare on paper. */
@@ -140,8 +140,6 @@ export function printLayout(questions, seed) {
   return layout;
 }
 
-const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 6 });
-const num = (v) => numberFormat.format(v);
 
 /**
  * Solution of one question for the solution sheet, as lines of text (letters refer to the task
@@ -157,7 +155,7 @@ export function solutionLines(q, layout = {}) {
     }
     case 'number': {
       const { value, tolerance = 0, unit = '' } = q.answer;
-      return [`${num(value)}${unit ? ` ${unitFor(value, unit)}` : ''}${tolerance ? ` (Toleranz ± ${num(tolerance)})` : ''}`];
+      return [`${formatValue(value, unit)}${unit ? ` ${unitFor(value, unit)}` : ''}${tolerance ? ` (Toleranz ± ${formatValue(tolerance, unit)})` : ''}`];
     }
     case 'match': {
       const rights = layout.rights ?? [...new Set(Object.values(q.answer))];
@@ -169,7 +167,7 @@ export function solutionLines(q, layout = {}) {
     }
     case 'table': {
       const unit = q.answer.unit ? ` ${q.answer.unit}` : '';
-      return tableCells(q).map((c) => `${c.label}: ${num(c.value)}${unit}${c.tolerance ? ` (± ${num(c.tolerance)})` : ''}`);
+      return tableCells(q).map((c) => `${c.label}: ${formatValue(c.value, q.answer.unit)}${unit}${c.tolerance ? ` (± ${formatValue(c.tolerance, q.answer.unit)})` : ''}`);
     }
     case 'text': return [q.answer.sample];
     default: return [];

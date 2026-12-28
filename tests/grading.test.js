@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { gradeAnswer, parseNumberInput, keywordHits, GRADABLE_TYPES, rubricPoints } from '../js/grading.js';
-import { tableCells, tableCellCorrect, unitFor } from '../js/grading.js';
+import { tableCells, tableCellCorrect, unitFor, formatValue } from '../js/grading.js';
 
 const single = { id: 's', type: 'single', options: ['a', 'b', 'c', 'd'], answer: 1, points: 2 };
 const multi = { id: 'm', type: 'multi', options: ['a', 'b', 'c', 'd', 'e'], answer: [0, 2, 3], points: 3 };
@@ -323,5 +323,12 @@ describe('unitFor', () => {
   it('uses the singular for 1 and leaves everything else alone', () => {
     expect([[1, 'Tage'], ['1', 'Stunden'], [1, 'Festplatten'], [2, 'Tage'], [1, 'GB'], [1, 'Tag'], ['1,5', 'Tage']].map(([v, u]) => unitFor(v, u)))
       .toEqual(['Tag', 'Stunde', 'Festplatte', 'Tage', 'GB', 'Tag', 'Tage']);
+  });
+});
+
+describe('formatValue', () => {
+  it('shows amounts in € with cents and other numbers exactly', () => {
+    expect([[76.5, '€'], [9600, '€'], [22.45, '€'], [0.125, '€'], [76.5, 'GB'], [1234.5]].map(([v, u]) => formatValue(v, u)))
+      .toEqual(['76,50', '9.600', '22,45', '0,125', '76,5', '1.234,5']);
   });
 });

@@ -120,7 +120,7 @@ test('table question (2.9): fill in the schema, Enter jumps to the next cell, po
   await page.getByRole('button', { name: 'Antwort prüfen' }).click();
   await expect(page.locator('#feedback-title')).toHaveText('Teilweise richtig');
   await expect(page.locator('.feedback')).toContainText('5 von 6 Punkten');
-  await expect(table.locator('tr.is-wrong .mark')).toHaveText('✗ richtig: 3.808,5');
+  await expect(table.locator('tr.is-wrong .mark')).toHaveText('✗ richtig: 3.808,50');
   await expect(table.locator('tr.is-correct')).toHaveCount(5);
   expect(problems).toEqual([]);
 });

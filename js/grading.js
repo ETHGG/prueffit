@@ -133,6 +133,14 @@ function gradeOrder(q, response, max) {
   return result(true, correct, correct ? max : 0, max);
 }
 
+const exact = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 6 });
+const cents = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+
+/** Number of a solution in German format: exact (0.997002 -> "0,997002"), amounts in € with cents ("76,50", but "9.600"). */
+export function formatValue(value, unit = '') {
+  return (unit === '€' && !Number.isInteger(value) ? cents : exact).format(value);
+}
+
 /** Unit next to a value: "1 Tag", but "2 Tage" (all listed units lose their last letter in the singular). */
 export function unitFor(value, unit) {
   const plural = /(tage|wochen|monate|jahre|stunden|minuten|platten|karten|adressen|netze|zeilen|punkte|tabellen|klassen|hosts|ports)$/i;
