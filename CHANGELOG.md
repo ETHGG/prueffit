@@ -17,7 +17,7 @@ Komplette Fehlersuche in @RUNDEN@ unabhängigen Runden (Code, Oberfläche, alle 
 
 ### Behoben: Speicher und Übertragung
 - Zwei offene Tabs überschreiben sich den Fortschritt nicht mehr, auch nicht beim Import, bei der Projekt-Checkliste oder in der Prüfung.
-- Laufende Prüfung und Quiz-Runde bleiben erhalten, wenn beim Start eine Fragendatei nicht geladen werden konnte. Die Druckansicht meldet das, statt still ein anderes Blatt zu drucken.
+- Laufende Prüfung und Quiz-Runde bleiben erhalten, wenn beim Start eine Fragendatei nicht geladen werden konnte. Sie überstehen auch ein Update, bei dem eine ihrer Fragen in eine andere Prüfung gewandert ist. Die Druckansicht meldet das, statt still ein anderes Blatt zu drucken.
 - Teilen-Menü auf dem iPhone geschlossen: zählt nicht mehr als Sicherung.
 - Voller Speicher: Der Fortschritt bleibt sichtbar, Import und Zurücksetzen laufen nur mit Sicherung, ein fehlgeschlagener Import meldet keinen Erfolg, auch nicht für Projekt-Checklisten und Notenrechner.
 - Defekte Daten (unmögliche Kalendertage, kaputte Prüfungseinträge) und defekte Adressen führen nicht mehr zum Absturz.
