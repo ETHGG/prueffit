@@ -508,7 +508,7 @@ export function render(root, ctx) {
                   h('span', {}, `${i + 1}. `, inline(q.question.split('\n')[0])),
                   h('span', { class: 'muted small review-points', text: ` ${formatNumber(r.points)}/${formatNumber(r.maxPoints)} P.` })),
                 q.question.includes('\n') ? questionText(q.question, 'p', { class: 'question-text small' }, 'small') : null,
-                h('p', {}, h('strong', { text: 'Deine Antwort: ' }), q.type === 'text' ? formatResponse(q, r.response) : inline(formatResponse(q, r.response))),
+                h('p', {}, h('strong', { text: 'Deine Antwort: ' }), q.type === 'text' ? h('span', { class: 'own-text', text: formatResponse(q, r.response) }) : inline(formatResponse(q, r.response))),
                 q.type === 'text'
                   ? [
                     h('p', {}, h('strong', { text: 'Musterlösung: ' }), inline(q.answer.sample)),

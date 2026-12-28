@@ -436,3 +436,15 @@ test('link buttons: a label on two lines is centred like in other buttons', asyn
   await gotoApp(page);
   await expect(page.getByRole('link', { name: 'Prüfung simulieren' })).toHaveCSS('text-align', 'center');
 });
+
+test('320 px with a large system font: statistics and formulas do not scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const route of ['./#/statistik', './#/formeln']) {
+    await gotoApp(page, route);
+    await page.addStyleTag({ content: 'html { font-size: 200% }' });
+    await page.locator('main details').evaluateAll((els) => els.forEach((el) => { el.open = true; }));
+    const wide = await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.table-scroll, canvas'))
+      .map((e) => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)} ${e.textContent.slice(0, 40)}`).slice(0, 15));
+    expect(wide, route).toEqual([]);
+  }
+});

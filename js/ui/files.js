@@ -56,8 +56,7 @@ export async function shareJson(filename, data) {
       }
     }
   }
-  await downloadJson(filename, data);
-  return 'downloaded';
+  return await downloadJson(filename, data) ? 'downloaded' : 'cancelled';
 }
 
 /** Shares a link via the share sheet, otherwise copies it. Returns 'shared', 'cancelled', 'copied' or 'failed'. */

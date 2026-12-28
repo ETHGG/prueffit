@@ -195,7 +195,7 @@ h1[tabindex="-1"]:focus, h3[tabindex="-1"]:focus, .view:focus { outline: none; }
 .row { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
 .grow { flex: 1 1 auto; min-width: 0; }
 
-.kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(6rem, 34%), 1fr)); gap: .75rem; } /* 2 columns, 1 with a large system font */
 .kpi { background: var(--surface-2); border-radius: 10px; padding: .75rem; }
 .kpi-link { color: inherit; text-decoration: none; display: block; }
 .kpi-link:hover { outline: 2px solid var(--border); }
@@ -401,6 +401,7 @@ textarea:disabled { opacity: .8; }
 .result-list > li { display: flex; gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--border); }
 .result-list > li:first-child { border-top: 0; }
 .result-icon { font-weight: 700; width: 1.5rem; flex: none; text-align: center; }
+.own-text { white-space: pre-wrap; } /* the learner's own line breaks */
 .result-icon.ok { color: var(--ok); }
 .result-icon.bad { color: var(--bad); }
 .result-icon.partial { color: var(--partial); }
@@ -750,7 +751,7 @@ details.fold.card[open] { padding-bottom: 1rem; }
 .pdf-icon { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 8px; background: var(--surface-2); color: var(--primary); font-weight: 700; }
 .pdf-label { flex: 1 1 7rem; font-weight: 600; color: var(--primary); }
 .pdf-size { white-space: nowrap; margin-left: auto; }
-.pdf-link.inline { display: inline-grid; grid-template-columns: auto auto auto; padding: .2rem 0; }
+.pdf-link.inline { max-width: 100%; display: inline-grid; grid-template-columns: auto minmax(0, auto) auto; padding: .2rem 0; }
 .note-pdf { margin: .5rem 0 1rem; }
 
 /* One-time job choice (2.0): no navigation until the apprenticeship is set. */

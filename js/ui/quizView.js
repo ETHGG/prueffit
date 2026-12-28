@@ -726,7 +726,7 @@ function drawSummary(root, ctx, draw, topicById) {
             h('span', { class: 'review-question' }, inline(q.question.split('\n')[0])),
             h('span', { class: 'muted small review-meta', text: `${topicById.get(q.topic)?.name ?? q.topic} · ${formatNumber(r?.points ?? 0)}/${formatNumber(q.points)} Punkte` }))),
         q.question.includes('\n') ? questionText(q.question, 'p', { class: 'question-text small' }, 'small') : null,
-        h('p', {}, h('strong', { text: 'Deine Antwort: ' }), q.type === 'text' ? formatResponse(q, r?.response) : inline(formatResponse(q, r?.response))),
+        h('p', {}, h('strong', { text: 'Deine Antwort: ' }), q.type === 'text' ? h('span', { class: 'own-text', text: formatResponse(q, r?.response) }) : inline(formatResponse(q, r?.response))),
         r?.correct && q.type !== 'text' ? null : h('p', {}, h('strong', { text: q.type === 'text' ? 'Musterlösung: ' : 'Richtige Antwort: ' }), inline(correctAnswerText(q))),
         h('p', {}, h('strong', { text: 'Erklärung: ' }), inline(q.explanation)),
         optionReviewBlock(q, r?.response, { open: !r?.correct, ui: session?.ui?.[q.id] ?? null })));
