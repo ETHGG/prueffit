@@ -17,18 +17,37 @@ export const SEARCH_GROUPS = [
 /** Results shown per group before „mehr anzeigen“. */
 export const SEARCH_PAGE = 8;
 
+/** Most spelling combinations searched for one query (each costs a search over the whole catalog). */
+const MAX_VARIANTS = 16;
+
+const toUmlauts = (s) => s.replace(/ae/gi, 'ä').replace(/oe/gi, 'ö').replace(/ue/gi, 'ü');
+const fromUmlauts = (s) => s.replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue');
+
+/** Spellings of one word. „ue“ after a vowel or q is usually no umlaut (Steuer, Quelle). */
+function wordVariants(word) {
+  return [...new Set([
+    word,
+    toUmlauts(word),
+    word.replace(/([aeouq]?)(ae|oe|ue)/gi, (m, before, pair) => (before ? m : toUmlauts(pair))),
+    fromUmlauts(word),
+  ])];
+}
+
 /**
  * Spelling variants of a query, so umlauts match both ways: „Pruefung“ also searches „Prüfung“ and
- * „Prüfung“ also „Pruefung“ (folding alone maps ü → u). The original query comes first.
+ * „Prüfung“ also „Pruefung“ (folding alone maps ü → u). The original query comes first. Words are
+ * varied independently, so „Steuer Pruefung“ also searches „Steuer Prüfung“.
  */
 export function queryVariants(query) {
-  const q = String(query ?? '').trim();
-  if (!q) return [];
-  const withUmlauts = q.replace(/ae/g, 'ä').replace(/oe/g, 'ö').replace(/ue/g, 'ü')
-    .replace(/Ae/g, 'Ä').replace(/Oe/g, 'Ö').replace(/Ue/g, 'Ü');
-  const withoutUmlauts = q.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue')
-    .replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue');
-  return [...new Set([q, withUmlauts, withoutUmlauts])];
+  const words = String(query ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  let variants = [''];
+  for (const word of words) {
+    variants = wordVariants(word).flatMap((w) => variants.map((v) => (v ? `${v} ${w}` : w))).slice(0, MAX_VARIANTS);
+  }
+  // The uniform spellings always take part, even when a long query exceeds the limit.
+  const q = words.join(' ');
+  return [...new Set([q, toUmlauts(q), fromUmlauts(q), ...variants])];
 }
 
 /** Text of a question that is searched: question, options, sample solution, explanation. */
@@ -158,5 +177,5 @@ export function searchAll(catalog, query) {
 
 /** All variants joined, for highlighting hits of any spelling (highlightParts ORs the terms). */
 export function highlightQuery(query) {
-  return queryVariants(query).join(' ');
+  return [...new Set(queryVariants(query).flatMap((v) => v.split(' ')))].join(' ');
 }

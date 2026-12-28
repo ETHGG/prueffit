@@ -40,6 +40,7 @@ describe('formula logic', () => {
     expect(searchFormulas(list, 'lagerkosten').map((f) => f.id)).toEqual(['b']);
     expect(searchFormulas(list, 'einheiten', tps).map((f) => f.id)).toEqual(['a', 'c']);
     expect(searchFormulas(list, 'einheiten byte', tps).map((f) => f.id)).toEqual(['c']);
+    expect(searchFormulas(list, 'einheiten, byte?', tps).map((f) => f.id)).toEqual(['c']); // punctuation after words
     expect(searchFormulas(list, '  ')).toHaveLength(3);
   });
   it('groups by area in topic order and drops unknown topics', () => {

@@ -223,7 +223,8 @@ export function foldText(text) {
 }
 
 export function queryTerms(query) {
-  return foldText(query).split(/[^\p{L}\p{N}./:-]+/u).map((t) => t.replace(/^[./:-]+|[./:-]+$/g, '')).filter(Boolean).slice(0, MAX_QUERY_TERMS);
+  // "C#" and "C++" are terms of their own; without the sign, "c" would match nearly everything.
+  return (foldText(query).match(/c#|c\+\+|[\p{L}\p{N}./:-]+/gu) ?? []).map((t) => t.replace(/^[./:-]+|[./:-]+$/g, '')).filter(Boolean).slice(0, MAX_QUERY_TERMS);
 }
 
 /**
@@ -240,7 +241,7 @@ export function searchNotes(notes, query, topicsById = new Map()) {
     const topic = topicsById.get(note.topic);
     const title = foldText(note.title);
     const meta = foldText(`${topic?.name ?? ''} ${topic?.area ?? ''} ${note.topic}`);
-    const text = plainText(note.content);
+    const text = plainText(note.content).replace(/\s+/g, ' '); // as in snippetAround, so hit positions match
     const body = foldText(text);
     let score = 0;
     let firstBodyHit = -1;

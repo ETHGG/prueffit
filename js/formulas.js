@@ -22,7 +22,7 @@ const fold = (s) => String(s ?? '').toLocaleLowerCase('de-DE')
 
 /** Formulas whose name, formula, legend, example or topic name contain all words of the query. */
 export function searchFormulas(formulas, query, topics = []) {
-  const words = fold(query).split(/\s+/).filter(Boolean);
+  const words = fold(query).split(/[,;.:!?]*(?:\s+|$)/).filter(Boolean);
   if (!words.length) return [...formulas];
   const topicName = new Map(topics.map((t) => [t.id, t.name]));
   return formulas.filter((f) => {

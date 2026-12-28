@@ -68,6 +68,8 @@ describe('search', () => {
     expect(foldText('Prüfung GROSS Straße')).toBe('prufung gross strasse');
     expect(queryTerms('  RAID 5,  Parität ')).toEqual(['raid', '5', 'paritat']);
     expect(queryTerms('192.168.1.0/26')).toEqual(['192.168.1.0/26']);
+    expect(queryTerms('C# und C++')).toEqual(['c#', 'und', 'c++']); // not just "c", which is in every text
+    expect(queryTerms('Rabatt+Skonto #1')).toEqual(['rabatt', 'skonto', '1']);
   });
   it('without a query returns all notes', () => {
     expect(searchNotes(notes, '  ', topics)).toHaveLength(3);
@@ -84,6 +86,10 @@ describe('search', () => {
     const res = searchNotes([extra, ...notes], 'raid', topics);
     expect(res[0].note.id).toBe('note-raid');
     expect(res[1].snippet).toMatch(/RAID ersetzt kein Backup/);
+  });
+  it('the snippet shows the hit even after many blocks', () => {
+    const long = note('note-long', 'hardware.raid', 'Lang', `${'- Punkt\n\nAbsatz\n\n'.repeat(80)}Hier steht der Suchbegriff am Ende.\n\n${'Danach\n\n'.repeat(80)}`);
+    expect(searchNotes([long], 'Suchbegriff')[0].snippet).toContain('Suchbegriff');
   });
   it('snippetAround cuts at word boundaries and marks cuts', () => {
     const text = 'eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf';
