@@ -14,7 +14,7 @@ def card(x, z, w, h, m, lines, sizes=(0.06, 0.042)):
         s = sizes[0] if i == 0 else sizes[1]
         dz = (n - 1) * 0.06 - i * 0.12
         label(t, (x, -0.11, z + dz - s / 3), size=s, material=wl, align='CENTER')
-rack = mat('rack', (0.12, 0.13, 0.15), metal=0.4, rough=0.5)
+rack = mat('rack', (0.08, 0.09, 0.1), metal=0.4, rough=0.5)
 tile = mat('tile', (0.6, 0.62, 0.64), rough=0.6)
 crac = mat('crac', (0.42, 0.5, 0.58), rough=0.5)
 glass = mat('glass', (0.55, 0.7, 0.8), rough=0.3)
@@ -40,8 +40,8 @@ for s in (-1, 1):
 arrow((1.25, y, 1.85), (-1.6, y, 1.85), red, r=0.018, head=0.09)
 arrow((-1.75, y, 1.82), (-1.75, y, 1.7), red, r=0.018, head=0.06)
 yl = -0.1
-tb = mat('tb', (0.01, 0.07, 0.25), rough=1.0)  # darker text colours, readable on the floor and the glass
-tr = mat('tr', (0.3, 0.015, 0.01), rough=1.0)
+tb = mat('tb', (0.006, 0.045, 0.17), rough=1.0)  # darker text colours, readable on the floor and the glass
+tr = mat('tr', (0.15, 0.006, 0.004), rough=1.0)
 label('Kaltgang (eingehaust)', (0, yl, 1.62), size=0.07, material=tb, align='CENTER')
 label('Zuluft ca. 18–27 °C', (0.07, yl, 0.72), size=0.05, material=tb)
 label('Warmgang', (1.3, yl, 0.55), size=0.06, material=tr, align='CENTER')

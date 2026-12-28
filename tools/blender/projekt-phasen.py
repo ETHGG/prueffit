@@ -12,7 +12,7 @@ for i, p in enumerate(phases):
     box('wf', (0.62, 0.2, 0.24), (x, 0, z), wf, bevel=0.01)
     label(p, (x, -0.11, z - 0.022), size=0.055, material=wl, align='CENTER')
     if i < 4:
-        arrow((x + 0.32, -0.02, z), (x + 0.32, -0.02, z - 0.23), ar, r=0.008, head=0.045)
+        arrow((x + 0.15, -0.02, z - 0.12), (x + 0.15, -0.02, z - 0.24), ar, r=0.008, head=0.045)
 label('Wasserfall', (-1.4, -0.11, 1.55), size=0.08, material=lm, align='CENTER')
 label('Phasen nacheinander, jede endet\nmit einem Ergebnis (Dokument).\nÄnderungen spät sind teuer.', (-1.4, -0.11, -0.45), size=0.05, material=lm, align='CENTER')
 # Scrum: cycle
@@ -25,12 +25,9 @@ for ang, t in steps:
     pos.append((x, z))
     box('sc', (0.66, 0.2, 0.28), (x, 0, z), sc_m, bevel=0.01)
     label(t, (x, -0.11, z + (0.0 if '\n' in t else -0.022)), size=0.05, material=wl, align='CENTER')
-for i in range(4):
-    a1 = math.radians(steps[i][0] - 32)
-    a2 = math.radians(steps[(i + 1) % 4][0] + 32)
-    p1 = (cx + R * math.cos(a1), -0.02, cz + R * math.sin(a1))
-    p2 = (cx + R * math.cos(a2), -0.02, cz + R * math.sin(a2))
-    arrow(p1, p2, ar, r=0.008, head=0.045)
+corner, side = (0.34, 0.5), (R, 0.15)  # box corner of the upper/lower step, box edge of the left/right step
+for (ax, az), (bx, bz), sx, sz in [(corner, side, 1, 1), (side, corner, 1, -1), (corner, side, -1, -1), (side, corner, -1, 1)]:
+    arrow((cx + sx * ax, -0.02, cz + sz * az), (cx + sx * bx, -0.02, cz + sz * bz), ar, r=0.008, head=0.045)
 cyl('daily', 0.17, 0.05, (cx + 0.02, 0, cz), mat('daily', (0.95, 0.75, 0.2), rough=0.5), rot=(math.radians(90), 0, 0))
 label('Daily\n15 min', (cx + 0.02, -0.04, cz + 0.02), size=0.045, material=lm, align='CENTER')
 box('pb', (0.6, 0.2, 0.28), (cx - 1.0, 0, cz + R + 0.0), bl, bevel=0.01)

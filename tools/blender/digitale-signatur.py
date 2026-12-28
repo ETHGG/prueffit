@@ -13,8 +13,8 @@ ar = mat('arrow', (0.3, 0.33, 0.37), rough=0.6)
 
 def key(x, z, m, text):
     cyl('bow', 0.07, 0.03, (x - 0.12, 0, z), m, rot=(math.radians(90), 0, 0), verts=32)
-    box('shaft', (0.2, 0.03, 0.03), (x + 0.04, 0, z), m)
-    box('bit', (0.03, 0.03, 0.06), (x + 0.12, 0, z - 0.04), m)
+    box('shaft', (0.2, 0.032, 0.03), (x + 0.04, 0, z), m)
+    box('bit', (0.03, 0.034, 0.06), (x + 0.12, 0, z - 0.04), m)  # different depths: no coplanar faces
     label(text, (x, -0.04, z - 0.16), size=0.042, material=lm, align='CENTER')
 
 
