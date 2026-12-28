@@ -38,13 +38,21 @@ export function exportFileName(kind, now = new Date()) {
 
 // ---------------------------------------------------------------- progress
 
+const hasProjectData = (project) => ['checked', 'points', 'ratings'].some((k) => Object.keys(project?.[k] ?? {}).length > 0);
+
+/** True if an import would meet anything on this device: progress (also only counted training) or project data. */
+export function hasLocalData(state, project = null) {
+  return state.exams.length > 0 || hasProjectData(project)
+    || [state.answers, state.cards, state.daily].some((x) => Object.keys(x).length > 0);
+}
+
 /**
  * Progress export. Since 2.6 it can carry the project data (checklists, grade calculator) next to the
  * progress (`project`, outside `data`, so the progress schema stays unchanged).
  */
 export function buildProgressExport(state, { project = null, ...options } = {}) {
   const out = wrap('fortschritt', state, options);
-  if (project && ['checked', 'points', 'ratings'].some((k) => Object.keys(project[k] ?? {}).length)) {
+  if (hasProjectData(project)) {
     out.project = parseProjectState(JSON.stringify(project));
   }
   return out;

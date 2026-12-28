@@ -34,7 +34,7 @@ function weekItem(w, plan) {
   } else if (w.kind === 'mixed') {
     body = h('p', { class: 'small' }, 'Gemischt wiederholen: ',
       h('a', { href: '#/quiz?faellig=1' }, 'fällige Fragen'), ', ', h('a', { href: '#/quiz?fehler=1' }, 'Meine Fehler'), ', ',
-      h('a', { href: '#/karten' }, 'Karteikarten'), '.');
+      h('a', { href: '#/karten?stapel=alle' }, 'Karteikarten'), '.');
   } else {
     body = h('ul', { class: 'plan-topics' }, w.topics.map(topicItem));
   }

@@ -363,7 +363,7 @@ function renderDetail(root, ctx, note, topicsById, route) {
       : null,
     h('div', { class: 'button-row' },
       questions ? h('a', { class: 'button', href: `#/quiz?thema=${encodeURIComponent(note.topic)}` }, `${questions} Fragen üben`) : null,
-      cards ? h('a', { class: 'button secondary', href: '#/karten' }, `${cards} Karteikarten`) : null),
+      cards ? h('a', { class: 'button secondary', href: `#/karten?thema=${encodeURIComponent(note.topic)}` }, `${cards} Karteikarten`) : null),
     topic ? (() => {
       const key = pdfKeyForTopic(topic, ctx.catalog.job);
       const label = pdfList(ctx.catalog.job).find((p) => p.key === key)?.label ?? 'Alle Lernzettel';

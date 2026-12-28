@@ -8,7 +8,7 @@ import {
   mergeCustom,
   mergeProgress,
   mergeProject,
-  mergeSummaryText,
+  mergeSummaryText, hasLocalData,
   normalizeCustom,
   exportFileName,
 } from '../js/transfer.js';
@@ -311,6 +311,17 @@ describe('mergeProgress: two devices become one (since 2.23)', () => {
     expect(mergeProgress(local, null, today).state.answers).toEqual(local.answers);
     expect(mergeProgress(local, { answers: 'kaputt', cards: [1], exams: 'x', daily: null }, today).state.cards).toEqual(local.cards);
     expect(mergeProgress(undefined, incoming, today).state.answers).toEqual(incoming.answers);
+  });
+});
+
+describe('hasLocalData', () => {
+  it('sees training days and project data, not only answers', () => {
+    const empty = createDefaultState();
+    expect(hasLocalData(empty)).toBe(false);
+    expect(hasLocalData(empty, { checked: {}, points: {} })).toBe(false);
+    expect(hasLocalData({ ...empty, daily: { '2026-12-28': 12 } })).toBe(true);
+    expect(hasLocalData(empty, { checked: {}, points: { ap1: 77 } })).toBe(true);
+    expect(hasLocalData(recordAnswer(empty, 'net-0001', true))).toBe(true);
   });
 });
 
