@@ -19,8 +19,8 @@ export function parseNumberInput(input) {
   if (typeof input !== 'string') return null;
   let s = input.trim().replace(/\s+/g, '').replace(/^\u2212/, '-');
   if (s === '') return null;
-  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) {
-    // German thousands separators: 1.234,50
+  if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) {
+    // German thousands separators: 1.234,50 (never after a leading zero: 0.125 is a decimal)
     s = s.replace(/\./g, '').replace(',', '.');
   } else if (/^-?\d*,\d+$/.test(s) || /^-?\d+,$/.test(s)) {
     s = s.replace(',', '.');
@@ -28,6 +28,19 @@ export function parseNumberInput(input) {
   if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * True if the input is a number within the tolerance of `target`. "3.125" is ambiguous (3125 or 3,125) and
+ * the inputs allow a decimal point, so for a decimal target the decimal reading counts too.
+ */
+function numberMatches(input, target, tolerance) {
+  const value = parseNumberInput(input);
+  if (value === null) return false;
+  const limit = (Number.isFinite(tolerance) ? Math.abs(tolerance) : 0) + EPSILON;
+  if (Math.abs(value - target) <= limit) return true;
+  const decimal = Number(String(input).replace(/\s+/g, '').replace(/^\u2212/, '-'));
+  return !Number.isInteger(target) && Math.abs(decimal - target) <= limit;
 }
 
 function gradeSingle(q, response, max) {
@@ -59,10 +72,8 @@ function gradeMulti(q, response, max) {
 }
 
 function gradeNumber(q, response, max) {
-  const value = parseNumberInput(response);
-  if (value === null) return result(false, false, 0, max);
-  const tolerance = Number.isFinite(q.answer?.tolerance) ? Math.abs(q.answer.tolerance) : 0;
-  const correct = Math.abs(value - q.answer.value) <= tolerance + EPSILON;
+  if (parseNumberInput(response) === null) return result(false, false, 0, max);
+  const correct = numberMatches(response, q.answer.value, q.answer.tolerance);
   return result(true, correct, correct ? max : 0, max);
 }
 
@@ -132,10 +143,7 @@ export function tableCells(q) {
 }
 
 export function tableCellCorrect(row, input) {
-  const value = parseNumberInput(input);
-  if (value === null) return false;
-  const tolerance = Number.isFinite(row.tolerance) ? Math.abs(row.tolerance) : 0;
-  return Math.abs(value - row.value) <= tolerance + EPSILON;
+  return numberMatches(input, row.value, row.tolerance);
 }
 
 function gradeTable(q, response, max) {

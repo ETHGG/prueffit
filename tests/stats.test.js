@@ -173,6 +173,10 @@ describe('Lernserie (updateStreak / currentStreak)', () => {
   it('ignores a lastDay in the future (clock changed) and restarts', () => {
     expect(updateStreak({ current: 5, lastDay: '2026-11-20' }, '2026-11-17')).toEqual({ current: 1, lastDay: '2026-11-17' });
   });
+  it('treats an impossible lastDay (broken import) as no streak instead of throwing', () => {
+    expect(updateStreak({ current: 5, lastDay: '2026-13-45' }, '2026-11-17')).toEqual({ current: 1, lastDay: '2026-11-17' });
+    expect(currentStreak({ current: 5, lastDay: '2026-13-45' }, '2026-11-17')).toBe(0);
+  });
   it('shows the streak as long as yesterday was active, otherwise 0', () => {
     expect(currentStreak({ current: 4, lastDay: '2026-11-17' }, '2026-11-17')).toBe(4);
     expect(currentStreak({ current: 4, lastDay: '2026-11-16' }, '2026-11-17')).toBe(4);

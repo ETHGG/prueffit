@@ -1,6 +1,7 @@
 // Quiz flow as an immutable state machine. No DOM access.
 
 import { gradeAnswer } from './grading.js';
+import { roundPercent } from './exam.js';
 
 /** Creates a new quiz from already selected questions. */
 export function createQuiz(questions) {
@@ -55,7 +56,7 @@ export function summarizeQuiz(quiz) {
     correct: quiz.results.filter((r) => r.correct).length,
     points,
     maxPoints,
-    percent: maxPoints > 0 ? Math.round((points / maxPoints) * 100) : 0,
+    percent: roundPercent(points, maxPoints),
   };
 }
 

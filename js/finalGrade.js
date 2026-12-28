@@ -104,7 +104,7 @@ export function latestSimulationResults(exams = [], { job = null, titles = {} } 
     if (job && e.job && e.job !== job) continue;
     if (e.exam === 'AP1') take('ap1', e.percent);
     else if (e.exam === 'AP2') {
-      if (Array.isArray(e.parts)) for (const p of e.parts) take(p.id ?? idForTitle(p.title), p.percent);
+      if (Array.isArray(e.parts)) for (const p of e.parts) take(p?.id ?? idForTitle(p?.title), p?.percent);
       else take(e.part, e.percent);
     }
   }

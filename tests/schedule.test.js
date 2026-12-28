@@ -143,6 +143,10 @@ describe('Wochenplan bis zur Prüfung (2.12)', () => {
     expect(weeklyPlan({ today: '2026-11-25', target: { exam: 'AP2', day: '2026-11-25' } }).status).toBe('today');
   });
 
+  it('an exam day that does not exist (broken import) gives no plan', () => {
+    expect(weeklyPlan({ today: '2026-11-23', target: { exam: 'AP2', day: '2027-02-31' } }).status).toBe('none');
+  });
+
   it('splits the days until the day before the exam into Monday–Sunday weeks (Europe/Berlin days)', () => {
     // Thursday 26.11.2026, exam Wednesday 23.12.2026 → last learning day Tuesday 22.12.
     const plan = weeklyPlan({ today: '2026-11-26', target: { exam: 'AP2', day: '2026-12-23' }, readiness: readiness([topic('a', 9)]) });

@@ -266,6 +266,12 @@ describe('createExam / timer', () => {
     expect(exam.finished).toBe(true);
   });
 
+  it('AP2: a part that was not started yet cannot be handed in (time ran out while the hand-in dialog was open)', () => {
+    const exam = tick(createExam({ exam: 'AP2', pool, now: t0 }), plus(91 * MIN));
+    expect(exam.part).toBe(1);
+    expect(submitPart(exam, plus(92 * MIN))).toBe(exam);
+  });
+
   it('setResponse with undefined removes the answer again', () => {
     let exam = createExam({ exam: 'AP1', pool, now: t0 });
     const id = exam.parts[0].ids[0];
