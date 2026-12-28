@@ -305,10 +305,10 @@ Alle Läufe holen vor dem Push mit `git pull --rebase` den neuesten Stand.
 ## Offen
 
 - Keine offenen Roadmap-Punkte. Nächste Schritte: weitere Ideen des Nutzers.
-- Die neuen Inhalte für FIDPA, FIDV, ITSE und KDM (je 25 Fragen bzw. 9 für KDM) sind schmaler als die für FISI/FIAE/KITS; weiter ausbauen, sobald Prüfungen nach neuer Ordnung vorliegen.
+- FIDPA, FIDV, ITSE und KDM haben weniger berufsspezifische Fragen und je vier Handlungssituationen (FISI, KITS: neun); weiter ausbauen, sobald Prüfungen nach neuer Ordnung vorliegen.
 - GitHub-Releases 0.8–2.1 fehlen (Anlegen per API war in dieser Umgebung gesperrt; nicht über Umwege anlegen). Bei Bedarf legt der Nutzer sie unter „Releases“ selbst an.
 - Wer beim Festlegen den falschen Beruf wählt, kann ihn nicht mehr ändern (so gewünscht); Ausweg nur über Browserdaten löschen bzw. App neu installieren (vorher Fortschritt exportieren).
-- Lernzettel und neue Inhalte sind noch nicht fachlich gegengelesen; Hinweise über „Fehler melden“.
+- Inhalte wurden mehrfach von Claude gegengelesen (siehe `docs/PRUEFPROTOKOLL.md`, zuletzt 28.12.2026 vollständig), aber noch von keiner Fachperson; Hinweise über „Fehler melden“.
 - Prüfungstermine ab Herbst 2028 sind geschätzt; `KNOWN_EXAM_DATES` jährlich mit den Veröffentlichungen der IHK nachpflegen.
 - Für FIAE, FIDPA, FIDV, ITSE und KDM beruhen die AP2-Inhalte auf den Prüfungsbereichen der Ausbildungsordnung und frei zugänglichen Katalogauszügen (vollständige ZPA-Kataloge sind kostenpflichtig, siehe `docs/QUELLEN.md`).
 
@@ -319,5 +319,4 @@ Alle Läufe holen vor dem Push mit `git pull --rebase` den neuesten Stand.
 - Eigene Fragen müssen ein vorhandenes Thema aus `data/topics.json` verwenden; eigene Themen sind noch nicht möglich.
 - Seit 2.23 lässt sich ein importierter Fortschritt mit dem des Geräts zusammenführen (je Frage/Karte der neuere Stand) oder ihn ersetzen (beides vorher gesichert). Versuche werden dabei nicht addiert: Wurde dieselbe Frage seit der letzten Übertragung auf beiden Geräten geübt, zählt nur der neuere Stand.
 - Die Inhalte hat noch keine Fachperson geprüft („Fehler melden“ nutzen). Rechtliche Angaben (z. B. Fristen, Beitragssätze) entsprechen dem Stand 2026 und müssen bei Gesetzesänderungen angepasst werden.
-- Die Simulation besteht aus automatisch bewertbaren Fragen. Offene Aufgaben der echten Prüfung (Erläutern, Zeichnen, Code schreiben) lassen sich nur im Quiz als Freitext mit Selbstbewertung üben.
 - Seit 2.0 gibt es keine Nutzung ohne Beruf mehr. Die Logik-Module kennen „ohne Beruf“ (`alle`) nur noch als Rückfall für Tests und alte Daten.

@@ -1,6 +1,6 @@
 # Prüfprotokoll (fachliche Prüfung je Thema)
 
-Die tägliche Qualitätsrunde (nachts) prüft der Reihe nach 2 Themen: Lernzettel, alle Fragen inkl. Erklärungen/Musterlösungen, Karteikarten, Formeln und Handlungssituationen des Themas – gegen verlässliche Quellen, mit Präzisierung von Verallgemeinerungen (CLAUDE.md Abschnitt 11). Danach wird hier das Datum und das Ergebnis eingetragen. Ist die Liste durch, beginnt die Runde wieder oben (ältestes Prüfdatum zuerst).
+Die tägliche Qualitätsrunde (nachts) prüft der Reihe nach 3 Themen (bei Zeit 4): Lernzettel, alle Fragen inkl. Erklärungen/Musterlösungen, Karteikarten, Formeln und Handlungssituationen des Themas – gegen verlässliche Quellen, mit Präzisierung von Verallgemeinerungen (CLAUDE.md Abschnitt 11). Danach wird hier das Datum und das Ergebnis eingetragen. Ist die Liste durch, beginnt die Runde wieder oben (ältestes Prüfdatum zuerst).
 
 Reihenfolge: zuerst Themen von FISI und KITS, dann die übrigen.
 
