@@ -12,6 +12,7 @@ import {
   normalizeCustom,
   exportFileName,
 } from '../js/transfer.js';
+import { addDays } from '../js/leitner.js';
 import { createDefaultState, recordAnswer } from '../js/storage.js';
 import { SCHEMA_VERSION } from '../js/config.js';
 
@@ -251,6 +252,18 @@ describe('mergeProgress: two devices become one (since 2.23)', () => {
     const { state } = mergeProgress(local, base({ streak: { current: 2, lastDay: '2026-11-01' } }), today);
     expect(state.streak).toEqual({ current: 120, lastDay: '2026-12-05' });
     expect(mergeProgress(base(), base(), today).state.streak).toEqual({ current: 0, lastDay: null });
+  });
+
+  it('continues a long streak of one device with the day learned on the other one', () => {
+    // `daily` only covers 90 days, the stored streak is longer: 120 days until yesterday + today.
+    const daily = Object.fromEntries(Array.from({ length: 90 }, (_, i) => [addDays('2026-12-04', -i), 3]));
+    const phone = base({ daily, streak: { current: 120, lastDay: '2026-12-04' } });
+    const pc = base({ daily: { '2026-12-05': 1 }, streak: { current: 1, lastDay: '2026-12-05' } });
+    expect(mergeProgress(phone, pc, '2026-12-05').state.streak).toEqual({ current: 121, lastDay: '2026-12-05' });
+    expect(mergeProgress(pc, phone, '2026-12-05').state.streak).toEqual({ current: 121, lastDay: '2026-12-05' });
+    // A day without learning in between still ends the streak.
+    const gap = base({ daily: { '2026-12-03': 1 }, streak: { current: 120, lastDay: '2026-12-03' } });
+    expect(mergeProgress(gap, pc, '2026-12-05').state.streak).toEqual({ current: 1, lastDay: '2026-12-05' });
   });
 
   it('days after today (wrong clock on the other device) cost neither the daily counts nor the streak', () => {

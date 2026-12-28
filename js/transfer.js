@@ -96,15 +96,20 @@ function isNewerAnswer(incoming, local) {
   return incoming.attempts > local.attempts;
 }
 
-/** Streak of the joined days: at least the stored streak that ends on the last day, or the run in `daily`. */
+/**
+ * Streak of the joined days, counted back from the last day. A stored streak that ends within this run
+ * continues it with its full length (`daily` only covers 90 days), so it never gets shorter.
+ */
 function mergeStreak(local, incoming, daily, today) {
-  const days = [local.lastDay, incoming.lastDay].filter((day) => day && day <= today).sort();
-  const lastDay = days.at(-1) ?? null;
+  const stored = [local, incoming].filter((s) => s.lastDay && s.lastDay <= today);
+  const lastDay = stored.map((s) => s.lastDay).sort().at(-1) ?? null;
   if (!lastDay) return { current: 0, lastDay: null };
-  const stored = Math.max(...[local, incoming].filter((s) => s.lastDay === lastDay).map((s) => s.current));
-  let run = 0;
-  for (let day = lastDay; daily[day] > 0; day = addDays(day, -1)) run += 1;
-  return { current: Math.max(stored, run, 1), lastDay };
+  let current = 0;
+  for (let run = 0, day = lastDay; ; run += 1, day = addDays(day, -1)) {
+    const ending = stored.filter((s) => s.lastDay === day);
+    if (!ending.length && !(daily[day] > 0)) return { current, lastDay };
+    current = Math.max(current, run + 1, ...ending.map((s) => run + s.current));
+  }
 }
 
 /**
