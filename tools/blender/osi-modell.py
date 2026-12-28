@@ -2,13 +2,13 @@ sc = reset()
 lm = mat('label', (0.02, 0.03, 0.035), rough=1.0)
 white = mat('white', (1, 1, 1), emit=1.0)
 layers = [
-    ('7', 'Anwendung', 'Application', 'HTTP(S), DNS, SMTP, IMAP', '', (0.55, 0.25, 0.55)),
-    ('6', 'Darstellung', 'Presentation', 'Kodierung, Kompression,', 'Verschlüsselung (z. B. TLS)', (0.6, 0.3, 0.6)),
-    ('5', 'Sitzung', 'Session', 'Sitzungen auf- und abbauen', '', (0.65, 0.35, 0.65)),
-    ('4', 'Transport', 'Transport', 'TCP, UDP – Ports', '', (0.25, 0.45, 0.8)),
-    ('3', 'Vermittlung', 'Network', 'IP, ICMP – Router,', 'Layer-3-Switch', (0.2, 0.55, 0.55)),
-    ('2', 'Sicherung', 'Data Link', 'Ethernet, MAC-Adressen –', 'klassischer Switch, Bridge, WLAN-AP', (0.25, 0.6, 0.35)),
-    ('1', 'Bitübertragung', 'Physical', 'Kabel, Funk, Stecker –', 'Hub, Repeater, Medienkonverter', (0.55, 0.55, 0.25)),
+    ('7', 'Anwendung', 'Application', 'HTTP(S), DNS, SMTP, IMAP', '', (0.088, 0.04, 0.088)),
+    ('6', 'Darstellung', 'Presentation', 'Kodierung, Kompression,', 'Verschlüsselung (z. B. TLS)', (0.096, 0.048, 0.096)),
+    ('5', 'Sitzung', 'Session', 'Sitzungen auf- und abbauen', '', (0.104, 0.056, 0.104)),
+    ('4', 'Transport', 'Transport', 'TCP, UDP – Ports', '', (0.04, 0.072, 0.128)),
+    ('3', 'Vermittlung', 'Network', 'IP, ICMP – Router,', 'Layer-3-Switch', (0.032, 0.088, 0.088)),
+    ('2', 'Sicherung', 'Data Link', 'Ethernet, MAC-Adressen –', 'klassischer Switch, Bridge, WLAN-AP', (0.04, 0.096, 0.056)),
+    ('1', 'Bitübertragung', 'Physical', 'Kabel, Funk, Stecker –', 'Hub, Repeater, Medienkonverter', (0.088, 0.088, 0.04)),
 ]
 H = 0.2
 for i, (n, de, en, d1, d2, col) in enumerate(layers):

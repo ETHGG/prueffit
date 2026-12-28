@@ -1,5 +1,8 @@
 sc = reset()
 lm = mat('label', (0.02, 0.03, 0.035), rough=1.0)
+tr = mat('tr', (0.3, 0.015, 0.01), rough=1.0)  # text colours: darker, readable on the background
+to = mat('to', (0.22, 0.07, 0.0), rough=1.0)
+tg = mat('tg', (0.005, 0.12, 0.04), rough=1.0)
 wl = mat('white', (1, 1, 1), emit=1.0)
 grid = mat('grid', (0.28, 0.32, 0.36), rough=0.6)
 blue = mat('blue', (0.1, 0.32, 0.65), rough=0.5)
@@ -33,11 +36,11 @@ def row(z, title, sub, chain, time, prot, note, tm):
 
 label('USV-Bauarten (IEC 62040-3): Was liegt im Normalbetrieb im Strompfad?', (0, -0.05, 2.2), size=0.068, material=lm, align='CENTER')
 row(1.75, 'Offline / Standby', 'VFD', [('Netz', grid, 0.36), ('Umschalter', orange, 0.6), ('Last', blue, 0.36)],
-    'Umschaltzeit ≈ 2–10 ms', 'schützt nur bei Ausfall', 'bei Ausfall: Umschalten auf Akku + Wechselrichter', red)
+    'Umschaltzeit ≈ 2–10 ms', 'schützt nur bei Ausfall', 'bei Ausfall: Umschalten auf Akku + Wechselrichter', tr)
 row(1.1, 'Line-Interactive', 'VI', [('Netz', grid, 0.36), ('Spannungsregler', orange, 0.72), ('Last', blue, 0.36)],
-    'Umschaltzeit ≈ 2–4 ms', 'gleicht auch Unter-/Überspannung aus', 'Wechselrichter läuft parallel mit, lädt den Akku und übernimmt bei Ausfall', orange)
+    'Umschaltzeit ≈ 2–4 ms', 'gleicht auch Unter-/Überspannung aus', 'Wechselrichter läuft parallel mit, lädt den Akku und übernimmt bei Ausfall', to)
 row(0.45, 'Online / Doppelwandler', 'VFI', [('Netz', grid, 0.36), ('Gleichrichter', green, 0.5), ('Akku (DC)', bat, 0.42), ('Wechselrichter', green, 0.52), ('Last', blue, 0.36)],
-    'keine Umschaltzeit (0 ms)', 'Spannung + Frequenz unabhängig vom Netz', 'Akku am Gleichstrom-Zwischenkreis, ständig geladen; Bypass nur bei Störung oder Wartung', green)
+    'keine Umschaltzeit (0 ms)', 'Spannung + Frequenz unabhängig vom Netz', 'Akku am Gleichstrom-Zwischenkreis, ständig geladen; Bypass nur bei Störung oder Wartung', tg)
 label('V = Voltage (Spannung), F = Frequency (Frequenz), D = Dependent (abhängig), I = Independent (unabhängig) – jeweils vom Netz.', (0, -0.05, -0.05), size=0.044, material=lm, align='CENTER')
 label('Server und Netzwerktechnik im Rechenzentrum: meist Online-USV; Arbeitsplatz-PC: Offline oder Line-Interactive genügt oft.', (0, -0.05, -0.17), size=0.044, material=lm, align='CENTER')
 camera_front((0.1, 0, 1.03), 4.85, tilt=1)

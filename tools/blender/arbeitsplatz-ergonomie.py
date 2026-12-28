@@ -32,19 +32,19 @@ box('scr', (0.66, 0.005, 0.38), (0, 0.633, 1.2), scr)
 box('stand', (0.06, 0.06, 0.25), (0, 0.68, 0.86), dark)
 box('kb', (0.45, 0.15, 0.02), (0, 0.18, 0.75), dark, bevel=0.005)
 box('mouse', (0.06, 0.1, 0.02), (0.35, 0.18, 0.75), dark, bevel=0.01)
-box('seat', (0.5, 0.45, 0.07), (0, -0.45, 0.48), blue, bevel=0.02)
-box('back', (0.48, 0.06, 0.55), (0, -0.7, 0.82), blue, bevel=0.02)
-box('post', (0.05, 0.05, 0.4), (0, -0.45, 0.23), grey)
-box('base', (0.55, 0.55, 0.03), (0, -0.45, 0.03), grey)
+box('seat', (0.5, 0.45, 0.07), (0, -0.8, 0.48), blue, bevel=0.02)
+box('back', (0.48, 0.06, 0.5), (0, -1.05, 0.76), blue, bevel=0.02)
+box('post', (0.05, 0.05, 0.4), (0, -0.8, 0.23), grey)
+box('base', (0.55, 0.55, 0.03), (0, -0.8, 0.03), grey)
 notes = [((0.36, 0.62, 1.4), (1.05, -0.3, 1.75), ['Oberkante auf oder knapp', 'unter Augenhöhe']),
          ((0.36, 0.62, 1.05), (1.15, -0.3, 1.35), ['Abstand ca. 50–70 cm,', 'flimmerfrei, entspiegelt']),
-         ((0.2, 0.18, 0.76), (1.2, -0.3, 0.95), ['Tastatur getrennt,', 'Handballenauflage']),
-         ((0.75, 0.4, 0.72), (1.25, -0.3, 0.6), ['Tisch ideal 160 × 80 cm,', 'höhenverstellbar']),
-         ((-0.25, -0.45, 0.5), (-1.25, -0.3, 1.0), ['Stuhl höhenverstellbar,', 'Rückenlehne verstellbar'])]
+         ((0.15, 0.255, 0.76), (1.2, -0.3, 0.95), ['Tastatur getrennt,', 'Handballenauflage']),
+         ((0.75, 0.4, 0.72), (1.25, -0.3, 0.6), ['Tisch mind. 160 × 80 cm,', 'höhenverstellbar']),
+         ((-0.25, -0.8, 0.5), (-1.25, -0.3, 1.0), ['Stuhl höhenverstellbar,', 'Rückenlehne verstellbar'])]
 for a, b, lines in notes:
     leader(a, b, ln, r=0.004)
     for k, t in enumerate(lines):
         label(t, (b[0] + (0.03 if b[0] > 0 else -0.03), b[1], b[2] + 0.02 - k * 0.09), size=0.045, material=lm, align='LEFT' if b[0] > 0 else 'RIGHT')
-label('Beleuchtung mind. 500 Lux, blendfrei · Pausen oder Tätigkeitswechsel · Notebook: Ständer bzw. Monitor und eigene Tastatur', (0, -1.2, 0.02), size=0.045, material=lm, align='CENTER')
+label('Beleuchtung mind. 500 Lux, blendfrei · Pausen oder Tätigkeitswechsel · Notebook: Ständer bzw. Monitor und eigene Tastatur', (0, -1.2, -0.09), size=0.045, material=lm, align='CENTER')
 camera_front((0, 0, 1.0), 4.6, tilt=14, dist=7)
 lights(0.6)

@@ -9,11 +9,11 @@ steps = [
     (['1  Einfallstor', 'Phishing-Mail oder', 'ungepatchte Lücke'], ['Schulung, Mailfilter,', 'Updates, MFA für', 'Fernzugänge']),
     (['2  Ausführung', 'Schadcode startet,', 'lädt Werkzeuge nach'], ['Virenschutz mit', 'Verhaltenserkennung,', 'Makros sperren']),
     (['3  Ausbreitung', 'Adminrechte holen,', 'weitere Rechner'], ['Netz segmentieren,', 'minimale Rechte,', 'eigene Admin-Konten']),
-    (['4  Sicherungen', 'löschen oder', 'mit verschlüsseln'], ['Offline- oder', 'unveränderbare', 'Sicherungen (3-2-1)']),
+    (['4  Sicherungen', 'löschen oder', 'mitverschlüsseln'], ['Offline- oder', 'unveränderbare', 'Sicherungen (3-2-1)']),
     (['5  Erpressung', 'Daten verschlüsselt,', 'oft vorher kopiert'], ['Notfallplan,', 'Wiederherstellung', 'regelmäßig testen']),
 ]
 label('Angriffskette', (-2.25, -0.05, 1.92), size=0.06, material=lm)
-label('Gegenmaßnahmen', (-2.25, -0.05, 1.0), size=0.06, material=lm)
+label('Gegenmaßnahmen', (-1.78, -0.05, 1.0), size=0.06, material=lm)
 for i, (a, d) in enumerate(steps):
     x = -1.84 + i * 0.92
     box('a', (0.84, 0.2, 0.5), (x, 0, 1.55), atk, bevel=0.012)

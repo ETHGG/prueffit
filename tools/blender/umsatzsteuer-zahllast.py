@@ -1,5 +1,6 @@
 sc = reset()
 lm = mat('label', (0.02, 0.03, 0.035), rough=1.0)
+to = mat('to', (0.22, 0.07, 0.0), rough=1.0)  # text colours: darker, readable on the background
 wl = mat('white', (1, 1, 1), emit=1.0)
 blue = mat('blue', (0.1, 0.32, 0.65), rough=0.5)
 orange = mat('orange', (0.68, 0.3, 0.02), rough=0.5)
@@ -28,7 +29,7 @@ label('Systemhaus rechnet ab:', (0, -0.05, 0.85), size=0.05, material=lm, align=
 label('eingenommene Umsatzsteuer   285 €', (0, -0.05, 0.72), size=0.045, material=lm, align='CENTER')
 label('− gezahlte Vorsteuer   190 €', (0, -0.05, 0.62), size=0.045, material=lm, align='CENTER')
 leader((-0.5, -0.03, 0.57), (0.5, -0.03, 0.57), ln, r=0.003)
-label('= Zahllast ans Finanzamt   95 €', (0, -0.05, 0.47), size=0.05, material=orange, align='CENTER')
+label('= Zahllast ans Finanzamt   95 €', (0, -0.05, 0.47), size=0.05, material=to, align='CENTER')
 label('95 € = 19 % von 500 € Mehrwert. Wirtschaftlich trägt die Steuer der Endverbraucher (285 €).', (0, -0.05, 0.22), size=0.043, material=lm, align='CENTER')
 label('Regelsatz 19 %, ermäßigt 7 %; netto → brutto × 1,19, brutto → netto ÷ 1,19', (0, -0.05, 0.1), size=0.042, material=lm, align='CENTER')
 camera_front((0, 0, 1.15), 4.4, tilt=1)

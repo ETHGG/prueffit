@@ -1,5 +1,6 @@
 sc = reset()
 lm = mat('label', (0.02, 0.03, 0.035), rough=1.0)
+to = mat('to', (0.22, 0.07, 0.0), rough=1.0)  # text colours: darker, readable on the background
 wl = mat('white', (1, 1, 1), emit=1.0)
 blue = mat('blue', (0.1, 0.32, 0.65), rough=0.5)
 orange = mat('orange', (0.68, 0.3, 0.02), rough=0.5)
@@ -22,7 +23,7 @@ for i, (m, lines) in enumerate(steps):
     card(x, 1.65, 0.95, 0.44, m, lines)
     if i < 3:
         arrow((x + 0.5, -0.03, 1.65), (x + 0.6, -0.03, 1.65), ln, r=0.01, head=0.04)
-label('Achtung bei Binärpräfixen:', (-2.05, -0.05, 1.12), size=0.058, material=orange)
+label('Achtung bei Binärpräfixen:', (-2.05, -0.05, 1.12), size=0.058, material=to)
 label('2 GiB = 2 · 1024³ Byte = 2.147.483.648 Byte → × 8 ÷ 10⁸ Bit/s ≈ 171,8 s', (-2.05, -0.05, 0.97), size=0.054, material=lm)
 label('Datenraten sind immer dezimal: 100 Mbit/s = 100.000.000 Bit/s = 12,5 MB/s', (-2.05, -0.05, 0.82), size=0.054, material=lm)
 t = ['Byte → Bit: mal 8 · Bit/s → Byte/s: durch 8',

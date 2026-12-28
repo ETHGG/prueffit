@@ -22,7 +22,7 @@ label('Linkziel: http://musterbank.login-check.xyz/…', (-1.92, -0.01, 0.48), s
 box('att', (1.25, 0.06, 0.18), (-1.25, 0.02, 0.22), att, bevel=0.01)
 label('Kontoauszug.pdf.exe', (-1.25, -0.02, 0.2), size=0.045, material=lm, align='CENTER')
 label('Ihr Sicherheitsteam', (-1.92, -0.01, -0.05), size=0.045, material=lm)
-marks = [(1.52, -1.98 + 2.42, 'Absenderdomain passt nicht zur Bank'), (1.42, 0.0, 'Druck und Drohung („DRINGEND“, 24 Stunden)'), (1.22, -0.95, 'unpersönliche Anrede'), (0.52, 0.15, 'Linkziel weicht ab (Maus darüber halten)'), (0.24, -0.45, 'gefährlicher Anhang (doppelte Endung)')]
+marks = [(1.52, -0.5, 'Absenderdomain passt nicht zur Bank'), (1.42, -0.87, 'Druck und Drohung („DRINGEND“, 24 Stunden)'), (1.22, -0.95, 'unpersönliche Anrede'), (0.5, -1.07, 'Linkziel weicht ab (Maus darüber halten)'), (0.24, -0.45, 'gefährlicher Anhang (doppelte Endung)')]
 for i, (z, x, t) in enumerate(marks):
     cyl('m', 0.055, 0.02, (x, -0.04, z), red, rot=(math.radians(90), 0, 0), verts=24)
     label(str(i + 1), (x, -0.06, z - 0.025), size=0.06, material=wl, align='CENTER')

@@ -103,7 +103,7 @@ def testebenen():
                     arrow(rx + w - 70, y + step - 4, rx + w - 70, y + h + 8)]
     yb = 115 + 3 * step + h
     out += [box(415, 630, 370, 80, TEAL, TEAL), text(600, 683, 'Programmierung', 38, '#ffffff', 700, 'middle'),
-            arrow(30 + 3 * shift + 60, yb + 4, 430, 650), arrow(770, 650, 800 - 3 * shift + w - 60, yb + 8),
+            arrow(30 + 3 * shift + 60, yb + 4, 408, 640), arrow(770, 650, 800 - 3 * shift + w - 60, yb + 8),
             text(600, 770, 'gestrichelt: Was entworfen wird, wird auf derselben Stufe getestet.', 30, MUTED, 400, 'middle')]
     return 'V-Modell mit Entwurfsstufen links und den zugehörigen Teststufen rechts', '\n'.join(out)
 

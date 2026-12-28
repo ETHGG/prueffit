@@ -12,8 +12,8 @@ ar = mat('arrow', (0.3, 0.33, 0.37), rough=0.6)
 
 def key(x, z, m, text):
     cyl('bow', 0.07, 0.03, (x - 0.12, 0, z), m, rot=(math.radians(90), 0, 0), verts=32)
-    box('shaft', (0.2, 0.03, 0.03), (x + 0.04, 0, z), m)
-    box('bit', (0.03, 0.03, 0.06), (x + 0.12, 0, z - 0.04), m)
+    box('shaft', (0.2, 0.032, 0.03), (x + 0.04, 0, z), m)
+    box('bit', (0.03, 0.034, 0.06), (x + 0.12, 0, z - 0.04), m)  # different depths: no coplanar faces
     label(text, (x, -0.04, z - 0.16), size=0.042, material=lm, align='CENTER')
 
 
@@ -50,7 +50,7 @@ arrow((0.63, -0.02, 0.35), (0.85, -0.02, 0.35), ar, r=0.008, head=0.045)
 key(1.85, 0.35, prv, 'privater Schlüssel\ndes Empfängers')
 arrow((1.65, -0.02, 0.35), (1.36, -0.02, 0.35), prv, r=0.008, head=0.045)
 key(1.1, 0.9, sym, 'Sitzungsschlüssel')
-arrow((1.1, -0.02, 0.48), (1.1, -0.02, 0.8), sym, r=0.008, head=0.045)
+arrow((1.1, -0.02, 0.48), (1.1, -0.02, 0.7), sym, r=0.008, head=0.045)
 node(1.1, 1.35, 0.5, op, 'AES\nentschlüsseln')
 arrow((1.1, -0.02, 1.0), (1.1, -0.02, 1.22), sym, r=0.008, head=0.045)
 arrow((0.63, -0.02, 1.35), (0.85, -0.02, 1.35), ar, r=0.008, head=0.045)

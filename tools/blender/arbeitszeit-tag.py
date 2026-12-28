@@ -1,5 +1,6 @@
 sc = reset()
 lm = mat('label', (0.02, 0.03, 0.035), rough=1.0)
+to = mat('to', (0.22, 0.07, 0.0), rough=1.0)  # text colours: darker, readable on the background
 wl = mat('white', (1, 1, 1), emit=1.0)
 blue = mat('blue', (0.1, 0.32, 0.65), rough=0.5)
 orange = mat('orange', (0.68, 0.3, 0.02), rough=0.5)
@@ -26,7 +27,7 @@ def seg(a, b, m, t, z=1.32):
 seg(8, 12, blue, 'Arbeit')
 seg(12, 12.75, orange, '')
 seg(12.75, 17.5, blue, 'Arbeit')
-label('45 min Pause', (x0 + 12.4 * s, -0.05, 1.5), size=0.058, material=orange, align='CENTER')
+label('45 min Pause', (x0 + 12.4 * s, -0.05, 1.5), size=0.058, material=to, align='CENTER')
 seg(17.5, 24, green, 'Ruhezeit mind. 11 h', z=1.62)
 seg(0, 4.5, green, 'bis 4:30 Uhr', z=1.62)
 label('Beispiel: 8:00–17:30 Uhr = 8,75 h Arbeit + 45 min Pause → frühestens 4:30 Uhr wieder arbeiten', (0, -0.05, 0.82), size=0.058, material=lm, align='CENTER')

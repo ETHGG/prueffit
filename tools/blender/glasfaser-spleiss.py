@@ -38,10 +38,13 @@ tag('V-Nuten richten aus', (0.3, 0.06, 0.05), (0.55, 0.3, 0.22))
 tag('Coating (Schutzschicht)', (0.62, 0, 0.075), (0.85, 0.15, 0.2))
 tag('Spleißschutz', (0.62, -0.27, 0.06), (0.8, -0.42, 0.15))
 label('(Schrumpfschlauch mit Stahlstab)', (0.82, -0.49, 0.1), size=0.03, material=lm, rot=(_m.radians(45), 0, 0))
-label('Glasfaser spleißen (Fusionsspleiß) – Arbeitsschritte:', (-0.8, -0.5, 0.0), size=0.045, material=lm, rot=(_m.radians(45), 0, 0))
+def line(text, x, y, size):  # perspective camera: same left edge and scale on every row
+    k = ((y + 2.4) * 2.15 + 2.3 * 2.3) / (1.9 * 2.15 + 2.3 * 2.3)
+    label(text, (0.15 + (x - 0.15) * k, y, 0.0), size=size * k, material=lm, rot=(_m.radians(45), 0, 0))
+line('Glasfaser spleißen (Fusionsspleiß) – Arbeitsschritte:', -0.8, -0.56, 0.045)
 steps = ['1 Außenmantel, Aramid und Coating entfernen (der Glasmantel bleibt)', '2 Faser mit Isopropanol reinigen', '3 Mit dem Cleaver gerade brechen', '4 Ausrichten und verschmelzen', '5 Spleißschutz aufschrumpfen']
 for k, t in enumerate(steps):
-    label(t, (-0.75, -0.585 - k * 0.075, 0.0), size=0.035, material=lm, rot=(_m.radians(45), 0, 0))
-label('Spleißdämpfung typ. unter 0,1 dB – deutlich weniger als eine Steckverbindung (typ. ca. 0,3 dB).', (-0.8, -0.99, 0.0), size=0.034, material=lm, rot=(_m.radians(45), 0, 0))
+    line(t, -0.8, -0.65 - k * 0.075, 0.037)
+line('Spleißdämpfung typ. unter 0,1 dB – deutlich weniger als eine Steckverbindung (typ. ca. 0,3 dB).', -0.8, -1.05, 0.037)
 camera((0.15, -2.4, 2.3), (0.15, -0.25, 0.0), lens=44)
 lights(0.7)

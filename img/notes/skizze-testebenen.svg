@@ -31,7 +31,7 @@
 <line x1="562" y1="521.0" x2="636" y2="521.0" stroke="#9db3b0" stroke-width="5" stroke-dasharray="14 10" marker-end="url(#arrow)"/>
 <rect x="415" y="630" width="370" height="80" rx="14" fill="#0f766e" stroke="#0f766e" stroke-width="4"/>
 <text x="600" y="683" font-size="38" fill="#ffffff" font-weight="700" text-anchor="middle">Programmierung</text>
-<line x1="240" y1="565" x2="430" y2="650" stroke="#0f766e" stroke-width="5" marker-end="url(#arrow)"/>
+<line x1="240" y1="565" x2="408" y2="640" stroke="#0f766e" stroke-width="5" marker-end="url(#arrow)"/>
 <line x1="770" y1="650" x2="960" y2="569" stroke="#0f766e" stroke-width="5" marker-end="url(#arrow)"/>
 <text x="600" y="770" font-size="30" fill="#4b5d5c" font-weight="400" text-anchor="middle">gestrichelt: Was entworfen wird, wird auf derselben Stufe getestet.</text>
 </svg>

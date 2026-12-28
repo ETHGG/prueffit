@@ -28,18 +28,20 @@ def back(x, side, za, zb):
     leader((e, -0.03, za), (o, -0.03, za), ln, r=0.005)
     leader((o, -0.03, za), (o, -0.03, zb), ln, r=0.005)
     arrow((o, -0.03, zb), (e, -0.03, zb), ln, r=0.005, head=0.035)
+tg = mat('tg', (0.005, 0.12, 0.04), rough=1.0)  # darker than the cards, readable on the background
+tr = mat('tr', (0.35, 0.015, 0.01), rough=1.0)
 # head-controlled
 x = -1.05
 boxes(x, 'kopfgesteuert (while)', [('Bedingung erfüllt?', orange), ('Schleifenrumpf', blue), ('weiter nach der Schleife', grey)], 'prüft vorher: evtl. 0 Durchläufe')
-down(x, Z[0], Z[1]); label('ja', (x + 0.05, -0.05, 1.42), size=0.036, material=green)
+down(x, Z[0], Z[1]); label('ja', (x + 0.05, -0.05, 1.42), size=0.058, material=tg)
 back(x, -1, Z[1], Z[0])
-back(x, 1, Z[0], Z[2]); label('nein', (x + 0.84, -0.05, 1.2), size=0.036, material=red)
+back(x, 1, Z[0], Z[2]); label('nein', (x + 0.84, -0.05, 1.2), size=0.058, material=tr)
 # foot-controlled
 x = 1.05
 boxes(x, 'fußgesteuert (do … while)', [('Schleifenrumpf', blue), ('Bedingung erfüllt?', orange), ('weiter nach der Schleife', grey)], 'prüft danach: mindestens 1 Durchlauf')
 down(x, Z[0], Z[1])
-back(x, 1, Z[1], Z[0]); label('ja', (x + 0.84, -0.05, 1.42), size=0.036, material=green)
-down(x, Z[1], Z[2]); label('nein', (x + 0.05, -0.05, 0.97), size=0.036, material=red)
+back(x, 1, Z[1], Z[0]); label('ja', (x + 0.84, -0.05, 1.42), size=0.058, material=tg)
+down(x, Z[1], Z[2]); label('nein', (x + 0.05, -0.05, 0.97), size=0.058, material=tr)
 label('Beispiel Passwortabfrage: erst eingeben, dann prüfen → fußgesteuert. Liste abarbeiten, die leer sein kann → kopfgesteuert.', (0, -0.05, 0.15), size=0.042, material=lm, align='CENTER')
 camera_front((0, 0, 1.15), 4.4, tilt=1)
 lights(0.55)

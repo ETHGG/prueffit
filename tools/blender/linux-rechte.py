@@ -27,11 +27,11 @@ for (t, m, who, calc, num), x, w in zip(groups, xs, ws):
     label(t, (x, -0.09, 1.55), size=0.13, material=wl, align='CENTER')
     label(who, (x, -0.05, 1.27), size=0.052, material=lm, align='CENTER')
     if num:
-        label(calc, (x, -0.05, 1.12), size=0.052, material=grey, align='CENTER')
+        label(calc, (x, -0.05, 1.12), size=0.052, material=lm, align='CENTER')
         arrow((x, -0.03, 1.05), (x, -0.03, 0.88), m, r=0.008, head=0.04)
         card(x, 0.7, 0.36, 0.3, m, [num], sizes=(0.11, 0.05))
     else:
-        label(calc, (x, -0.05, 1.12), size=0.05, material=grey, align='CENTER')
+        label(calc, (x, -0.05, 1.12), size=0.05, material=lm, align='CENTER')
 label('anna  buchhaltung  bericht.sh', (1.75, -0.05, 1.57), size=0.055, material=lm, align='CENTER')
 label('→  chmod 754 bericht.sh', (1.6, -0.05, 0.68), size=0.07, material=lm, align='CENTER')
 t = ['r = lesen (4) · w = schreiben (2) · x = ausführen (1); je Stelle die Werte addieren',
