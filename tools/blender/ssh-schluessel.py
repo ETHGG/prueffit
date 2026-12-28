@@ -9,19 +9,19 @@ ar = mat('arrow', (0.3, 0.33, 0.37), rough=0.6)
 
 
 def key(x, z, m, text):
-    cyl('bow', 0.07, 0.03, (x - 0.12, 0, z), m, rot=(math.radians(90), 0, 0), verts=32)
-    box('shaft', (0.2, 0.032, 0.03), (x + 0.04, 0, z), m)
-    box('bit', (0.03, 0.034, 0.06), (x + 0.12, 0, z - 0.04), m)  # different depths: no coplanar faces
+    cyl('bow', 0.07, 0.03, (x - 0.12, -0.16, z), m, rot=(math.radians(90), 0, 0), verts=32)
+    box('shaft', (0.2, 0.032, 0.03), (x + 0.04, -0.16, z), m)
+    box('bit', (0.03, 0.034, 0.06), (x + 0.12, -0.16, z - 0.04), m)  # different depths: no coplanar faces
     label(text, (x, -0.04, z - 0.17), size=0.044, material=lm, align='CENTER')
 
 
 box('c', (1.2, 0.25, 0.7), (-1.4, 0, 1.0), cl, bevel=0.015)
 label('Admin-Laptop', (-1.4, -0.14, 1.22), size=0.06, material=wl, align='CENTER')
-key(-1.55, 0.95, prv, '')
+key(-1.37, 0.95, prv, '')
 label('privater Schlüssel\n~/.ssh/id_ed25519\nbleibt hier (mit Passphrase)', (-1.4, -0.14, 0.82), size=0.04, material=wl, align='CENTER')
 box('s', (1.2, 0.25, 0.7), (1.4, 0, 1.0), sv, bevel=0.015)
 label('Server', (1.4, -0.14, 1.22), size=0.06, material=wl, align='CENTER')
-key(1.25, 0.95, pub, '')
+key(1.43, 0.95, pub, '')
 label('öffentlicher Schlüssel\nin authorized_keys', (1.4, -0.14, 0.82), size=0.04, material=wl, align='CENTER')
 arrow((-0.75, -0.03, 1.15), (0.75, -0.03, 1.15), ar, r=0.01, head=0.05)
 label('1  Anmeldung als admin', (0, -0.06, 1.22), size=0.045, material=lm, align='CENTER')
