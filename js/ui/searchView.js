@@ -12,6 +12,8 @@ function marked(text, query) {
   return highlightParts(text, highlightQuery(query)).map((p) => (p.hit ? h('mark', { text: p.text }) : p.text));
 }
 
+const SINGULAR = { glossary: 'Abkürzung', formulas: 'Formel', questions: 'Frage' };
+
 export function render(root, ctx) {
   const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
   let query = params.get('q') ?? '';
@@ -37,7 +39,7 @@ export function render(root, ctx) {
       status.textContent = `Keine Treffer für „${r.query}“. Tipp: weniger oder kürzere Wörter versuchen.`;
       return;
     }
-    status.textContent = `${formatNumber(r.total)} Treffer für „${r.query}“: ${r.groups.map((g) => `${g.total} ${g.title}`).join(', ')}`;
+    status.textContent = `${formatNumber(r.total)} Treffer für „${r.query}“: ${r.groups.map((g) => `${g.total} ${g.total === 1 ? SINGULAR[g.id] ?? g.title : g.title}`).join(', ')}`;
     // Jump links to the groups (only useful with more than one group).
     if (r.groups.length > 1) {
       results.append(h('nav', { class: 'search-jump', 'aria-label': 'Zu den Trefferarten' },

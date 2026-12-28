@@ -45,6 +45,34 @@ export function formatNumber(value) {
   return numberFormat.format(value);
 }
 
+/** plural(1, 'Karte', 'Karten') -> "1 Karte"; plural(1200, …) -> "1.200 Karten" */
+export function plural(n, one, many) {
+  return `${formatNumber(n)} ${n === 1 ? one : many}`;
+}
+
+/** Moves the focus to the view's heading after its content was replaced (it would fall back to <body>). */
+export function focusHeading(root) {
+  const h1 = root.querySelector('h1');
+  h1?.setAttribute('tabindex', '-1');
+  h1?.focus({ preventScroll: true });
+}
+
+/** Runs `redraw` and puts the focus back on the same control (found by id, or the checked radio by name). */
+export function keepFocus(root, redraw) {
+  const el = document.activeElement;
+  const selector = el?.id ? `#${CSS.escape(el.id)}` : el?.name ? `[name="${CSS.escape(el.name)}"]:checked` : null;
+  redraw();
+  // Focusing a new <select> could open its picker again on touch devices.
+  if (!selector || (el.tagName === 'SELECT' && !window.matchMedia('(pointer: fine)').matches)) return;
+  root.querySelector(selector)?.focus({ preventScroll: true });
+}
+
+/** Cancels an open confirm dialog when what it asks about is gone (view left, time is up). */
+export function cancelDialog() {
+  const dialog = document.getElementById('confirm-dialog');
+  if (dialog?.open) dialog.close();
+}
+
 /**
  * '2026-11-19' -> 'am 19.11.2026' ('heute'/'morgen' relative to `today`).
  * Pure string arithmetic on YYYY-MM-DD, no time zone involved.
@@ -70,4 +98,20 @@ export const DIFFICULTY_LABELS = { 1: 'leicht', 2: 'mittel', 3: 'schwer' };
 /** Colored dot with an accessible text label. */
 export function trafficDot(light) {
   return h('span', { class: `light light-${light}`, role: 'img', 'aria-label': `Ampel: ${LIGHT_LABELS[light]}` });
+}
+
+/**
+ * The first tap swaps the content; the second tap of a double tap must not open a link that
+ * only now appears under the finger ("Lernzettel: …", "Fehler melden" leave the quiz).
+ */
+export function ignoreSecondTap(e) {
+  const off = () => document.removeEventListener('click', stop, true);
+  const stop = (next) => {
+    off();
+    if (!next.target.closest?.('a') || Math.hypot(next.clientX - e.clientX, next.clientY - e.clientY) > 25) return;
+    next.preventDefault();
+    next.stopPropagation();
+  };
+  document.addEventListener('click', stop, true);
+  setTimeout(off, 400);
 }

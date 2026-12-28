@@ -5,7 +5,7 @@ import {
 } from '../leitner.js';
 import { recordCardReview } from '../storage.js';
 import { issueUrl } from '../questions.js';
-import { h, formatDay, append } from './dom.js';
+import { h, formatDay, append, plural, focusHeading, keepFocus, ignoreSecondTap } from './dom.js';
 import { glossaryCards } from '../glossary.js';
 import { AREAS, EXAMS } from '../config.js';
 import { catalogSections, itemsInSection } from '../jobCatalog.js';
@@ -31,14 +31,16 @@ export function render(root, ctx) {
     return;
   }
   const topicById = new Map(topics.map((t) => [t.id, t]));
-  const draw = () => {
+  const draw = ({ keepScroll = false, focus = true } = {}) => {
+    const y = window.scrollY;
     root.replaceChildren();
     if (!session) drawOverview(root, ctx, draw, topicById);
     else if (session.index >= session.cards.length) drawDone(root, ctx, draw, topicById);
     else drawCard(root, ctx, draw, topicById);
-    window.scrollTo(0, 0);
+    window.scrollTo(0, keepScroll ? y : 0);
+    if (focus) focusHeading(root);
   };
-  draw();
+  draw({ focus: false });
 }
 
 const deckValue = (sec) => (sec.exam ? `${sec.exam}:${sec.id}` : sec.title);
@@ -61,6 +63,7 @@ function cardsInArea(ctx, topicById) {
 // ---------------------------------------------------------------- overview
 
 function drawOverview(root, ctx, draw, topicById) {
+  const redraw = () => keepFocus(root, () => draw({ keepScroll: true }));
   const today = todayInBerlin();
   const cards = cardsInArea(ctx, topicById);
   const progressCards = ctx.progress.cards;
@@ -79,7 +82,7 @@ function drawOverview(root, ctx, draw, topicById) {
 
   const select = h('select', {
     id: 'card-area',
-    onChange: (e) => { area = e.target.value; draw(); },
+    onChange: (e) => { area = e.target.value; redraw(); },
   },
   h('option', { value: ALL, selected: area === ALL }, `Alle Fachkarten (${ctx.catalog.flashcards.length})`),
   sections.some((sec) => sec.exam)
@@ -114,7 +117,7 @@ function drawOverview(root, ctx, draw, topicById) {
             SESSION_SIZES.filter((n) => n === null || n < due.length).map((n) => h('label', {},
               h('input', {
                 type: 'radio', name: 'card-size', value: n ?? 'alle', checked: n === effectiveSize,
-                onChange: () => { size = n; draw(); },
+                onChange: () => { size = n; redraw(); },
               }),
               h('span', { text: n === null ? 'Alle' : String(n) })))))
         : null,
@@ -125,7 +128,7 @@ function drawOverview(root, ctx, draw, topicById) {
           session = { cards: sessionCards(all, size), index: 0, flipped: false, known: 0, unknown: 0 };
           draw();
         },
-      }, due.length ? `Lernen starten (${planned} ${planned === 1 ? 'Karte' : 'Karten'})` : 'Lernen starten')),
+      }, due.length ? `Lernen starten (${plural(planned, 'Karte', 'Karten')})` : 'Lernen starten')),
 
     h('section', { class: 'card', 'aria-labelledby': 'cards-boxes' },
       h('h2', { id: 'cards-boxes', text: 'Deine 5 Fächer' }),
@@ -137,7 +140,9 @@ function drawOverview(root, ctx, draw, topicById) {
           h('div', { class: 'box-label', text: `Fach ${b}` }),
           h('div', { class: 'box-interval', text: INTERVAL_LABELS[b] }),
           h('span', { class: 'visually-hidden', text: `: ${counts[b]} ${counts[b] === 1 ? 'Karte' : 'Karten'}, Wiederholung ${INTERVAL_LABELS[b]}` })))),
-      counts.new ? h('p', { class: 'muted small spaced' }, `In Fach 1 sind ${counts.new} noch nie gelernte Karten enthalten.`) : null),
+      counts.new ? h('p', { class: 'muted small spaced' }, counts.new === 1
+        ? 'In Fach 1 ist 1 noch nie gelernte Karte enthalten.'
+        : `In Fach 1 sind ${counts.new} noch nie gelernte Karten enthalten.`) : null),
 
     h('details', { class: 'card' },
       h('summary', { text: 'So funktioniert das Leitner-System' }),
@@ -161,9 +166,9 @@ function drawCard(root, ctx, draw, topicById) {
     session.index += 1;
     session.flipped = false;
     draw();
-    root.querySelector('h1')?.focus({ preventScroll: true });
   };
-  const flip = () => {
+  const flip = (e) => {
+    ignoreSecondTap(e);
     session.flipped = true;
     draw();
     root.querySelector('#card-back')?.focus({ preventScroll: true });

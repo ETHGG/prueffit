@@ -1,0 +1,265 @@
+import { test, expect } from 'playwright/test';
+import { watchProblems, gotoApp, openQuizWith, answerCurrent, expectNoHorizontalOverflow } from './helpers.js';
+
+// Regressions found in the review of the whole user interface (js/ui/). Every test failed before the fix.
+
+/** Changes the stored progress of the test user (FISI) and reloads. */
+async function seedProgress(page, patch) {
+  await gotoApp(page);
+  await page.evaluate((p) => {
+    const state = JSON.parse(localStorage.getItem('prueffit.v1'));
+    localStorage.setItem('prueffit.v1', JSON.stringify({ ...state, ...p, settings: { ...state.settings, onboarded: true, ...(p.settings ?? {}) } }));
+  }, patch);
+  await page.reload();
+  await expect(page.locator('html[data-ready="1"]')).toBeAttached();
+}
+
+/** Today as the app counts it (Europe/Berlin). */
+const today = (page) => page.evaluate(async () => (await import('./js/leitner.js')).todayInBerlin());
+
+const h1 = (page) => page.getByRole('heading', { level: 1 });
+
+async function startAp2(page) {
+  await gotoApp(page, './#/pruefung');
+  await page.locator('input[name="exam"][value="AP2"]').check({ force: true });
+  await page.getByRole('button', { name: 'AP2 starten' }).click();
+  await expect(h1(page)).toHaveText(/^Frage 1 von/);
+}
+
+test('exam: time runs out while "Abgeben?" is open – the next part is not handed in unseen', async ({ page }) => {
+  await startAp2(page);
+  await page.evaluate(() => {
+    const exam = JSON.parse(localStorage.getItem('prueffit.exam'));
+    exam.parts[0].startedAt = new Date(Date.now() - 90 * 60_000 + 6000).toISOString();
+    localStorage.setItem('prueffit.exam', JSON.stringify(exam));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /abgeben$/ }).last().click();
+  await expect(page.locator('#confirm-dialog')).toBeVisible();
+  await expect(h1(page)).toHaveText(/ abgegeben$/, { timeout: 15_000 });
+  await expect(page.locator('#confirm-dialog')).toBeHidden();
+  const parts = await page.evaluate(() => JSON.parse(localStorage.getItem('prueffit.exam')).parts);
+  expect(parts[0].timeUp).toBe(true);
+  expect(parts[1].submittedAt).toBeNull();
+});
+
+test('leaving a view closes its open confirm dialog and picture viewer', async ({ page }) => {
+  await gotoApp(page, './#/statistik');
+  await openQuizWith(page, ['net-0001', 'net-0002']);
+  await answerCurrent(page);
+  await page.getByRole('button', { name: 'Quiz abbrechen' }).click();
+  await expect(page.locator('#confirm-dialog')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/statistik'; });
+  await expect(h1(page)).toHaveText('Statistik');
+  await expect(page.locator('#confirm-dialog')).toBeHidden();
+  await page.goto('./#/quiz');
+  await expect(h1(page)).toHaveText('Frage 1 von 2'); // not aborted
+
+  const note = await page.evaluate(async () => (await (await fetch('data/notes/netzwerke.json')).json()).find((n) => n.content.includes('![')).id);
+  await page.goto('./#/lernzettel');
+  await page.goto(`./#/lernzettel/${note}`);
+  await page.locator('.note-figure a').first().click();
+  await expect(page.locator('dialog.image-viewer')).toBeVisible();
+  await page.goBack();
+  await expect(h1(page)).toHaveText('Lernzettel');
+  await expect(page.locator('dialog.image-viewer')).toHaveCount(0);
+});
+
+test('quiz: keys do not answer the question behind the open picture viewer', async ({ page }) => {
+  await gotoApp(page);
+  const id = await page.evaluate(async () => (await (await fetch('data/questions/netzwerke.json')).json())
+    .find((q) => q.image && q.type === 'single' && (!q.jobs || q.jobs.includes('fisi'))).id);
+  await openQuizWith(page, [id, 'net-0001']);
+  await page.locator('.figure-zoom').click();
+  await page.keyboard.press('1');
+  await expect(page.locator('.option input:checked')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('1'); // still works without the viewer
+  await expect(page.locator('.option input:checked')).toHaveCount(1);
+});
+
+test('quiz: a finished round does not block "Üben" links, the summary shows the own free text', async ({ page }) => {
+  await gotoApp(page);
+  const text = await page.evaluate(async () => (await (await fetch('data/questions/netzwerke.json')).json())
+    .find((q) => q.type === 'text' && (!q.jobs || q.jobs.includes('fisi'))).id);
+  await openQuizWith(page, [text]);
+  await answerCurrent(page);
+  await page.getByRole('button', { name: 'Zur Auswertung' }).click();
+  await expect(h1(page)).toHaveText('Auswertung');
+  await page.locator('details.review > summary').click();
+  await expect(page.locator('details.review')).toContainText('Deine Antwort: Testantwort');
+
+  await page.getByRole('link', { name: 'Zur Statistik' }).click();
+  await page.locator('.suggestion .button').first().click();
+  await expect(page.locator('.toast').first()).toContainText('ist ausgewählt');
+  await expect(h1(page)).toHaveText('Quiz');
+});
+
+test('quiz: a collapsed situation stays collapsed when an order item is moved', async ({ page }) => {
+  await openQuizWith(page, ['pm-0220']);
+  const box = page.locator('.scenario-box');
+  await box.locator('summary').click();
+  await expect(box).not.toHaveAttribute('open');
+  await page.locator('.order-item').first().getByRole('button', { name: /nach unten/ }).click();
+  await expect(box).not.toHaveAttribute('open');
+});
+
+test('focus stays on the control or moves to the heading, never to <body>', async ({ page }) => {
+  await startAp2(page);
+  await expect(h1(page)).toBeFocused();
+  await page.getByRole('button', { name: /abgeben$/ }).last().click();
+  await page.locator('#confirm-ok').click();
+  await expect(h1(page)).toHaveText(/ abgegeben$/);
+  await expect(h1(page)).toBeFocused();
+  await page.getByRole('button', { name: /starten$/ }).click();
+  await expect(h1(page)).toHaveText(/^Frage 1 von/);
+  await expect(h1(page)).toBeFocused();
+  await page.evaluate(() => localStorage.removeItem('prueffit.exam'));
+
+  await page.goto('./#/start');
+  await page.goto('./#/pruefung');
+  await page.locator('input[name="exam"]:checked').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('input[name="exam"][value="AP1"]')).toBeFocused();
+
+  await page.goto('./#/einstellungen');
+  await page.locator('input[name="settings-exam"][value="AP1"]').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('input[name="settings-exam"][value="AP2"]')).toBeFocused();
+
+  await page.goto('./#/start');
+  await page.locator('input[name="welcome-exam"][value="AP1"]').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('input[name="welcome-exam"][value="AP2"]')).toBeFocused();
+
+  await page.goto('./#/karten');
+  await page.getByRole('button', { name: /^Lernen starten/ }).click();
+  await expect(h1(page)).toHaveText(/^Karte 1 von/);
+  await expect(h1(page)).toBeFocused();
+
+  await openQuizWith(page, ['net-0001', 'net-0002']);
+  await answerCurrent(page);
+  await page.locator('#next-button').click();
+  await expect(h1(page)).toHaveText('Frage 2 von 2');
+  await expect(h1(page)).toBeFocused();
+});
+
+test('grade calculator: no "null" in the result, an invalid value is never calculated with its prefix', async ({ page }) => {
+  const problems = watchProblems(page);
+  await gotoApp(page, './#/projekt');
+  await page.locator('details[data-fold="final"] > summary').click();
+  for (const id of ['ap1', 'project', 'ga1', 'ga2', 'wiso']) await page.fill(`#final-${id}`, '60');
+  const result = page.locator('.final-result');
+  await expect(result).toContainText('Bestanden – Gesamtergebnis 60 Punkte');
+  await expect(result).not.toContainText('null');
+
+  await page.fill('#final-project', '');
+  await page.locator('#final-project').pressSequentially('150');
+  await expect(page.locator('#final-project')).toHaveAttribute('aria-invalid', 'true');
+  await expect(result).toContainText('Noch offen: Projekt');
+  expect(problems).toEqual([]);
+});
+
+test('settings: progress with only flashcards can be reset', async ({ page }) => {
+  await seedProgress(page, { cards: { 'fc-0001': { box: 2, nextDue: '2026-12-30' } } });
+  await page.goto('./#/einstellungen');
+  await page.getByRole('button', { name: 'Fortschritt zurücksetzen' }).click();
+  await page.locator('#confirm-ok').click();
+  await expect(page.getByText('Fortschritt wurde zurückgesetzt.')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('prueffit.v1')).cards)).toEqual({});
+  await expect(page.getByRole('button', { name: 'Fortschritt zurücksetzen' })).toBeDisabled();
+});
+
+test('day plan: the sum matches the listed steps, singular for one question', async ({ page }) => {
+  await gotoApp(page);
+  // Goal 20, 8 done: 10 new cards, 1 open task and one question are left.
+  await seedProgress(page, { daily: { [await today(page)]: 8 } });
+  const plan = page.locator('.day-plan');
+  await expect(plan.locator('li').nth(2)).toContainText('1 Frage zu');
+  await expect(plan).toContainText('Zusammen 12 Aufgaben, passend zu deinen Prüfungen. Heute schon erledigt: 8 von 20.');
+});
+
+test('Lernzettel search: only spaces are not a search', async ({ page }) => {
+  await gotoApp(page, './#/lernzettel');
+  const all = await page.locator('#notes-count').textContent();
+  await page.fill('#notes-search', '  ');
+  await expect(page.locator('#notes-count')).toHaveText(all);
+  await expect(page.locator('.note-results details.fold').first()).toBeVisible();
+});
+
+test('search results are at least 44 px high tap targets, long units leave room for the number', async ({ page }) => {
+  await gotoApp(page, './#/suche?q=netz');
+  await expect(page.locator('.search-title').first()).toBeVisible();
+  await gotoApp(page, './#/suche?q=raid');
+  await expect(page.locator('#search-status')).not.toHaveText(/(^|\D)1 (Fragen|Formeln|Abkürzungen)/);
+  const heights = await page.locator('.search-title').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+
+  await openQuizWith(page, ['prog-0261']);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '130%';
+    document.body.style.fontSize = '1rem';
+  });
+  expect((await page.locator('#answer-input').boundingBox()).width).toBeGreaterThanOrEqual(120);
+  await expectNoHorizontalOverflow(page);
+});
+
+test('double tap on "Antwort prüfen" does not trigger what appears under the finger', async ({ page }) => {
+  await openQuizWith(page, ['net-0001', 'net-0002']);
+  await page.locator('.option').first().click();
+  const check = page.getByRole('button', { name: 'Antwort prüfen' });
+  await check.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const box = await check.boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.click(x, y);
+  await expect(page.locator('#next-button')).toBeVisible();
+  // Put a link exactly where the finger still is, independent of the length of the explanation.
+  await page.evaluate(([left, top]) => {
+    const link = document.querySelector('.feedback a');
+    Object.assign(link.style, { position: 'fixed', left: `${left - 40}px`, top: `${top - 20}px`, width: '80px', height: '40px' });
+  }, [x, y]);
+  await page.mouse.click(x, y);
+  await expect(page).toHaveURL(/#\/quiz$/);
+  await page.evaluate(() => document.querySelector('.feedback a').removeAttribute('style'));
+  await page.locator('#next-button').click();
+  await expect(page.locator('h1')).toHaveText('Frage 2 von 2');
+});
+
+test('oral practice keeps the focus when revealing and stopping', async ({ page }) => {
+  await gotoApp(page, '#/projekt');
+  await page.getByRole('button', { name: 'Zufällige Frage starten' }).click();
+  await page.getByRole('button', { name: /Stichpunkte aufdecken/ }).click();
+  await expect(page.locator('#fg-hint')).toBeFocused();
+  await page.getByRole('button', { name: 'Üben beenden' }).click();
+  await expect(page.getByRole('button', { name: 'Zufällige Frage starten' })).toBeFocused();
+});
+
+test('large text at 320 px does not squeeze columns to a few letters', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 667 });
+  const large = () => page.addStyleTag({ content: 'html { font-size: 130% }' });
+  const minWidth = (selector) => page.locator(selector).evaluateAll((els) => Math.min(...els.map((el) => el.getBoundingClientRect().width)));
+  await openQuizWith(page, ['net-0001']);
+  await large();
+  await page.locator('.option').first().click();
+  await page.getByRole('button', { name: 'Antwort prüfen' }).click();
+  expect(await minWidth('.option .grow')).toBeGreaterThan(110);
+  await page.evaluate(() => { window.location.hash = '#/lernzettel'; });
+  await expect(page.locator('.pdf-label').first()).toBeAttached();
+  await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+  expect(await minWidth('.pdf-list .pdf-label')).toBeGreaterThan(110);
+  await page.evaluate(() => { window.location.hash = '#/lernzettel/abkuerzungen'; });
+  await expect(page.locator('.gloss-expl').first()).toBeVisible();
+  expect(await minWidth('.gloss-expl')).toBeGreaterThan(110);
+});
+
+test('exam overview announces a question as answered right after answering; broken note link shows the list', async ({ page }) => {
+  await gotoApp(page, './#/pruefung');
+  await expect(page.locator('.exam-parts')).toHaveText(/90 Minuten · etwa \d+ Fragen/);
+  await page.getByRole('button', { name: 'AP1 starten' }).click();
+  while (!(await page.locator('.option').count())) await page.getByRole('button', { name: 'Weiter →' }).click();
+  await page.locator('.option').first().click();
+  await expect(page.locator('.exam-nav-btn[aria-current="step"]')).toHaveAttribute('aria-label', /, beantwortet$/);
+
+  await page.evaluate(() => { window.location.hash = '#/lernzettel/%'; });
+  await expect(h1(page)).toHaveText('Lernzettel');
+});

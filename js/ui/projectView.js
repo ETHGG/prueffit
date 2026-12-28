@@ -72,7 +72,8 @@ export function render(root, ctx) {
       return;
     }
     const nameOf = (id) => areaLabel[id];
-    resultEl.replaceChildren(
+    resultEl.replaceChildren();
+    append(resultEl,
       h('p', { class: `final-verdict ${r.passed ? 'ok' : 'bad'}` },
         h('strong', { text: r.passed ? 'Bestanden' : 'Nicht bestanden' }),
         ` – Gesamtergebnis ${r.total} Punkte, Note ${r.grade} (${r.label})`),
@@ -114,7 +115,7 @@ export function render(root, ctx) {
           const v = raw === '' ? null : Number(raw);
           const valid = v === null || (Number.isFinite(v) && v >= 0 && v <= 100);
           e.target.setAttribute('aria-invalid', valid ? 'false' : 'true');
-          if (valid) setPoints(a.id, v);
+          setPoints(a.id, valid ? v : null); // never calculate with the last valid prefix ("15" of "150")
         },
       });
       if (Number.isFinite(state.points[a.id])) input.value = String(state.points[a.id]);
@@ -127,7 +128,10 @@ export function render(root, ctx) {
       ? h('button', {
         type: 'button', class: 'button secondary',
         onClick: () => {
-          for (const [id, v] of Object.entries(simulated)) inputs.get(id).value = String(v);
+          for (const [id, v] of Object.entries(simulated)) {
+            inputs.get(id).value = String(v);
+            inputs.get(id).setAttribute('aria-invalid', 'false');
+          }
           state = { ...state, points: { ...state.points, ...simulated } };
           save();
           drawResult();
@@ -205,7 +209,7 @@ export function render(root, ctx) {
       h('p', { class: 'question-text', id: 'fg-question', tabindex: '-1', text: q.question }),
       current.revealed
         ? [
-          h('p', { class: 'fg-hint', id: 'fg-hint' }, h('strong', { text: 'Darauf achten die Prüfer: ' }), q.hint),
+          h('p', { class: 'fg-hint', id: 'fg-hint', tabindex: '-1' }, h('strong', { text: 'Darauf achten die Prüfer: ' }), q.hint),
           h('h3', { text: 'Erwartungshorizont' }),
           h('ul', { class: 'fg-points' }, q.points.map((p) => h('li', { text: p }))),
           h('p', { class: 'muted small', text: `Deine Antwortzeit: ${formatSeconds(current.elapsed ?? 0)} Min.` }),
@@ -221,13 +225,15 @@ export function render(root, ctx) {
             onClick: () => {
               current = { ...current, revealed: true, elapsed: practiceTimer(current.startedAt, practiceSeconds).elapsed };
               drawPractice();
-              practice.querySelector('#fg-hint')?.scrollIntoView?.({ block: 'nearest' });
+              const hint = practice.querySelector('#fg-hint');
+              hint?.scrollIntoView?.({ block: 'nearest' });
+              hint?.focus({ preventScroll: true });
             },
           }, 'Fertig – Stichpunkte aufdecken'),
         ],
       h('div', { class: 'button-row' },
         h('button', { type: 'button', class: 'button secondary', onClick: startQuestion }, 'Andere Frage'),
-        h('button', { type: 'button', class: 'button secondary', onClick: () => { current = null; drawPractice(); } }, 'Üben beenden')),
+        h('button', { type: 'button', class: 'button secondary', onClick: () => { current = null; drawPractice(); practice.querySelector('button')?.focus({ preventScroll: true }); } }, 'Üben beenden')),
     );
     if (!current.revealed) {
       tick();

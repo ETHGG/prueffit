@@ -16,7 +16,7 @@ import { createUi, renderInput, formatResponse, correctAnswerText, isEmptyRespon
 import { scenarioBox } from './scenario.js';
 import { fold } from './fold.js';
 import { printableParts, printSheetUrl, newSeed } from '../examPrint.js';
-import { h, formatNumber, DIFFICULTY_LABELS, append } from './dom.js';
+import { h, formatNumber, DIFFICULTY_LABELS, append, focusHeading, keepFocus, cancelDialog } from './dom.js';
 
 const EXAM_KEY = 'prueffit.exam';
 let chosenExam = 'AP1';
@@ -78,6 +78,7 @@ export function render(root, ctx) {
   }
   const taskPoints = (task) => task.ids.reduce((s, id) => s + (byId.get(id)?.points ?? 0), 0);
   let exam = loadExam(ctx);
+  const navLabel = (i, id) => `Frage ${i + 1}${Object.hasOwn(exam.responses, id) ? ', beantwortet' : ''}`;
   let timerEl = null;
 
   const update = (next) => {
@@ -98,6 +99,7 @@ export function render(root, ctx) {
     const before = exam;
     const after = tick(exam);
     if (after === before) return false;
+    cancelDialog(); // "Abgeben?" would otherwise hand in the next, not yet started part
     update(after);
     pos = 0;
     ctx.toast(`Zeit abgelaufen: ${before.parts[before.part].title} wurde automatisch abgegeben.`, { duration: 6000 });
@@ -116,6 +118,9 @@ export function render(root, ctx) {
     else drawRunning();
     window.scrollTo(0, keepScroll ? y : 0);
   };
+
+  /** Redraws the start page after changing an option there. */
+  const redrawStart = () => keepFocus(root, () => draw({ keepScroll: true }));
 
   // ------------------------------------------------------------ start
   /**
@@ -139,6 +144,8 @@ export function render(root, ctx) {
     const partIds = chosenScope === 'alle' ? undefined : [chosenScope];
     const scenarios = ctx.catalog.scenarios ?? [];
     const preview = previewExam({ exam: chosenExam, job, partIds, pool, scenarios });
+    // Parts are filled up to a number of points, so only WiSo has a fixed number of questions.
+    const about = (p) => (p.id === 'wiso' ? '' : 'etwa ');
     const total = preview.reduce((s, p) => s + p.questions, 0);
     const history = [...ctx.progress.exams].reverse().slice(0, 10);
     const jobShort = (id) => JOBS.find((j) => j.id === id)?.short;
@@ -155,14 +162,14 @@ export function render(root, ctx) {
           h('legend', { text: 'Prüfung' }),
           h('div', { class: 'segmented' },
             EXAMS.map((e) => h('label', {},
-              h('input', { type: 'radio', name: 'exam', value: e, checked: chosenExam === e, onChange: () => { chosenExam = e; draw(); } }),
+              h('input', { type: 'radio', name: 'exam', value: e, checked: chosenExam === e, onChange: () => { chosenExam = e; redrawStart(); } }),
               h('span', { text: e }))))),
         chosenExam === 'AP2'
           ? h('label', { class: 'field' },
             h('span', { text: 'Umfang' }),
             h('select', {
               id: 'exam-scope',
-              onChange: (e) => { chosenScope = e.target.value; draw({ keepScroll: true }); },
+              onChange: (e) => { chosenScope = e.target.value; redrawStart(); },
             },
             h('option', { value: 'alle', selected: chosenScope === 'alle', text: 'Komplette Prüfung (alle Teile)' }),
             blueprint.map((p) => h('option', { value: p.id, selected: chosenScope === p.id, text: `Nur ${p.title}` }))))
@@ -170,7 +177,7 @@ export function render(root, ctx) {
         h('ol', { class: 'exam-parts', 'aria-label': 'Prüfungsteile' },
           preview.map((p) => h('li', {},
             h('strong', { text: p.title }),
-            h('span', { class: 'muted small', text: ` · ${p.minutes} Minuten · ${p.questions} Fragen` })))),
+            h('span', { class: 'muted small', text: ` · ${p.minutes} Minuten · ${about(p)}${p.questions} Fragen` })))),
         // Since 2.7: start button first, the rules are folded below it.
         h('button', {
           type: 'button', class: 'button block', disabled: total === 0,
@@ -179,7 +186,7 @@ export function render(root, ctx) {
             pos = 0;
             uiState.clear();
             draw();
-            root.querySelector('h1')?.focus({ preventScroll: true });
+            focusHeading(root);
           },
         }, `${chosenExam} starten`),
         fold('exam', 'rules', {
@@ -197,7 +204,7 @@ export function render(root, ctx) {
             h('li', {}, 'Die Zeit läuft weiter, auch wenn du die App schließt. Bei Zeitablauf wird automatisch abgegeben.'),
             h('li', {}, 'Die schriftlichen Teile sind wie in der echten Prüfung in bis zu vier Aufgaben gegliedert; im AP2-Bereich ist Aufgabe 1 die Handlungssituation. Im Ergebnis siehst du die Punkte je Aufgabe.'),
             h('li', {}, 'Offene Aufgaben (Freitext) beantwortest du in Stichpunkten. Nach der Abgabe bewertest du sie selbst mit dem Bewertungsraster – so wie die Prüfer mit dem Lösungshinweis.'),
-            h('li', {}, `Beruf: ${jobInfo ? jobInfo.name : 'alle IT-Berufe'} · ${total} Fragen aus ${chosenExam === 'AP1' ? 'der AP1' : 'deinen AP2-Prüfungsbereichen'}.`)))),
+            h('li', {}, `Beruf: ${jobInfo ? jobInfo.name : 'alle IT-Berufe'} · ${preview.map(about).find(Boolean) ?? ''}${total} Fragen aus ${chosenExam === 'AP1' ? 'der AP1' : 'deinen AP2-Prüfungsbereichen'}.`)))),
       printCard(job),
       history.length
         ? h('section', { class: 'card', 'aria-labelledby': 'exam-history' },
@@ -229,7 +236,7 @@ export function render(root, ctx) {
           h('span', { text: 'Teil' }),
           h('select', {
             id: 'print-part',
-            onChange: (e) => { printPart = e.target.value; draw({ keepScroll: true }); },
+            onChange: (e) => { printPart = e.target.value; redrawStart(); },
           }, parts.map((p) => h('option', { value: p.id, selected: printPart === p.id, text: `${p.title} (${p.minutes} Min.)` }))))
         : null,
       h('p', { class: 'small', id: 'print-seed', text: `Simulations-Nr. ${printSeed}` }),
@@ -237,8 +244,8 @@ export function render(root, ctx) {
         h('a', { class: 'button', href: url('aufgaben'), target: '_blank', rel: 'noopener', id: 'print-tasks' }, 'Aufgabenblatt'),
         h('a', { class: 'button secondary', href: url('loesung'), target: '_blank', rel: 'noopener', id: 'print-solution' }, 'Lösungsblatt')),
       h('button', {
-        type: 'button', class: 'link-button',
-        onClick: () => { printSeed = newSeed(); draw({ keepScroll: true }); ctx.toast(`Neue Aufgaben: Simulations-Nr. ${printSeed}`); },
+        type: 'button', class: 'link-button', id: 'print-redraw',
+        onClick: () => { printSeed = newSeed(); redrawStart(); ctx.toast(`Neue Aufgaben: Simulations-Nr. ${printSeed}`); },
       }, 'Andere Aufgaben ziehen'));
   }
 
@@ -260,6 +267,7 @@ export function render(root, ctx) {
       update(setResponse(exam, q.id, isEmptyResponse(q, response) ? undefined : response));
       const cell = root.querySelector(`[data-nav="${pos}"]`);
       cell?.classList.toggle('is-answered', Object.hasOwn(exam.responses, q.id));
+      cell?.setAttribute('aria-label', navLabel(pos, q.id));
       const counter = root.querySelector('#answered-count');
       if (counter) counter.textContent = `${ids.filter((id) => Object.hasOwn(exam.responses, id)).length} von ${ids.length} beantwortet`;
     };
@@ -283,6 +291,7 @@ export function render(root, ctx) {
       update(submitPart(exam));
       pos = 0;
       draw();
+      focusHeading(root);
     };
     const abort = async () => {
       const ok = await ctx.confirm({
@@ -294,6 +303,7 @@ export function render(root, ctx) {
       if (!ok) return;
       update(null);
       draw();
+      focusHeading(root);
     };
 
     if (q.type === 'text') {
@@ -322,7 +332,7 @@ export function render(root, ctx) {
         : null,
       h('h1', { tabindex: '-1', class: 'exam-question-no', text: `Frage ${pos + 1} von ${ids.length}` }),
       scenario && scenario.questions.includes(q.id)
-        ? scenarioBox(scenario, { step: scenario.questions.indexOf(q.id) + 1, open: scenario.questions.indexOf(q.id) === 0 })
+        ? scenarioBox(scenario, { step: scenario.questions.indexOf(q.id) + 1, open: scenario.questions.indexOf(q.id) === 0, ui })
         : null,
       h('article', { class: 'card' },
         h('div', { class: 'question-meta' },
@@ -352,7 +362,7 @@ export function render(root, ctx) {
                     class: `exam-nav-btn${Object.hasOwn(exam.responses, id) ? ' is-answered' : ''}${i === pos ? ' is-current' : ''}`,
                     'data-nav': i,
                     'aria-current': i === pos ? 'step' : null,
-                    'aria-label': `Frage ${i + 1}${Object.hasOwn(exam.responses, id) ? ', beantwortet' : ''}`,
+                    'aria-label': navLabel(i, id),
                     onClick: () => go(i),
                   }, String(i + 1)));
               })),
@@ -375,7 +385,7 @@ export function render(root, ctx) {
         h('p', {}, `Als Nächstes: ${next.title} mit ${next.ids.length} Fragen und ${next.minutes} Minuten. Die Zeit startet erst, wenn du auf „Starten“ tippst – mach ruhig vorher eine Pause.`),
         h('button', {
           type: 'button', class: 'button block',
-          onClick: () => { update(startPart(exam)); pos = 0; draw(); },
+          onClick: () => { update(startPart(exam)); pos = 0; draw(); focusHeading(root); },
         }, `${next.title} starten`)),
     );
   }
@@ -390,7 +400,7 @@ export function render(root, ctx) {
       uiState.clear();
       update(next);
       draw();
-      root.querySelector('h1')?.focus({ preventScroll: true });
+      focusHeading(root);
     };
     append(root,
       h('h1', { tabindex: '-1', text: 'Offene Aufgaben bewerten' }),
@@ -471,7 +481,7 @@ export function render(root, ctx) {
           `Fehler dieser Prüfung üben (${examMistakeIds(ev).length})`)
         : null,
       h('div', { class: 'button-row' },
-        h('button', { type: 'button', class: 'button', onClick: () => { update(null); draw(); } }, 'Neue Prüfung'),
+        h('button', { type: 'button', class: 'button', onClick: () => { update(null); draw(); focusHeading(root); } }, 'Neue Prüfung'),
         h('a', { class: 'button secondary', href: '#/statistik' }, 'Zur Statistik')),
       h('section', { class: 'card spaced', 'aria-labelledby': 'exam-review' },
         h('h2', { id: 'exam-review', text: 'Auswertung pro Frage' }),
@@ -516,6 +526,7 @@ export function render(root, ctx) {
     if (!exam || exam.finished) return;
     if (isTimeUp(exam)) {
       draw();
+      focusHeading(root);
       return;
     }
     if (timerEl) {
@@ -528,6 +539,7 @@ export function render(root, ctx) {
   const onVisible = () => { if (document.visibilityState === 'visible') onTick(); };
   document.addEventListener('visibilitychange', onVisible);
   return () => {
+    cancelDialog();
     clearInterval(interval);
     document.removeEventListener('visibilitychange', onVisible);
   };

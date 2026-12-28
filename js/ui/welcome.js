@@ -6,7 +6,7 @@ import { updateSettings } from '../storage.js';
 import { filterQuestions } from '../questions.js';
 import { todayInBerlin } from '../leitner.js';
 import { examDateOptions, studyPlan, openQuestions, sessionLabel } from '../schedule.js';
-import { h, formatNumber } from './dom.js';
+import { h, formatNumber, plural } from './dom.js';
 
 const GOAL_STEPS = [5, 10, 20, 30, 50, 100];
 const NOT_YET = '';
@@ -86,7 +86,7 @@ export function welcomeCard(ctx, { rerender }) {
   const past = Boolean(onboarded && examTarget && examTarget.day < today);
   if (!welcomeDraft) welcomeDraft = initialDraft(ctx, today);
   const draft = welcomeDraft;
-  const redraw = () => rerender({ keepScroll: true, focus: '#welcome-title' });
+  const redraw = () => rerender({ keepScroll: true, focus: '[name="welcome-exam"]:checked' });
 
   const finish = (save) => {
     if (save) {
@@ -139,7 +139,7 @@ export function countdownCard(ctx, { rerender }) {
     plan.status === 'upcoming'
       ? h('p', { class: 'small' }, open === 0
         ? `Du hast alle ${target.exam}-Fragen schon einmal richtig beantwortet. Wiederhole jetzt gezielt deine schwachen Themen.`
-        : `Noch ${open} ${target.exam}-Fragen nie richtig beantwortet – das sind etwa ${plan.perDay} pro Tag bis zum Tag vor der Prüfung.`)
+        : `Noch ${plural(open, `${target.exam}-Frage`, `${target.exam}-Fragen`)} nie richtig beantwortet – das ${plan.perDay === 1 ? 'ist' : 'sind'} etwa ${plan.perDay} pro Tag bis zum Tag vor der Prüfung.`)
       : null,
     h('div', { class: 'button-row' },
       plan.status === 'upcoming' && open > 0 && suggestedGoal !== goal

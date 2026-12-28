@@ -4,7 +4,7 @@
 import { activityCalendar, CALENDAR_WEEKS } from '../stats.js';
 import { todayInBerlin } from '../leitner.js';
 import { fold } from './fold.js';
-import { h, formatNumber } from './dom.js';
+import { h, formatNumber, plural } from './dom.js';
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
@@ -47,7 +47,7 @@ export function learnCalendarCard(ctx) {
   }
 
   const description = cal.activeDays
-    ? `Lernkalender der letzten ${CALENDAR_WEEKS} Wochen: an ${cal.activeDays} Tagen gelernt, insgesamt ${tasks(cal.total)}, Tagesziel von ${goal} an ${cal.goalDays} Tagen erreicht.`
+    ? `Lernkalender der letzten ${CALENDAR_WEEKS} Wochen: an ${plural(cal.activeDays, 'Tag', 'Tagen')} gelernt, insgesamt ${tasks(cal.total)}, Tagesziel von ${goal} an ${plural(cal.goalDays, 'Tag', 'Tagen')} erreicht.`
     : `Lernkalender der letzten ${CALENDAR_WEEKS} Wochen: noch keine Lerntage.`;
 
   return fold('stats', 'learn-calendar', {
