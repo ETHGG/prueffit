@@ -11,12 +11,14 @@ Komplette Fehlersuche in zwei unabhängigen Runden (Code, Oberfläche, alle Frag
 - **Zahleneingabe:** „0.125“ wurde als 125 gelesen (Tausenderpunkt).
 - **Lösungen behalten ihre Nachkommastellen:** `sec-0087` zeigte „1“ statt „0,997002“, Toleranzen erschienen als „± 0“.
 - **Dieselbe Prüfung in zwei Tabs** zählt nur einmal, beide Tabs zeigen denselben Stand.
-- Doppeltipp auf „Antwort prüfen“ oder „Umdrehen“ öffnet keinen Link mehr, der erst danach unter dem Finger liegt. Eine beendete Runde blockiert „Üben“-Links nicht mehr. Der eigene Freitext steht in der Auswertung.
+- Doppeltipp auf „Antwort prüfen“ übersprang manchmal die Erklärung, auf „Umdrehen“ konnte er die Karte ungesehen bewerten oder einen Link öffnen. Der zweite Tipp zählt jetzt nicht mehr. Eine beendete Runde blockiert „Üben“-Links nicht mehr. Der eigene Freitext steht in der Auswertung.
 - Quiz-Prozent ohne Rundungsfehler (23 von 40 = 58 %). Die Startseite der Prüfung nennt „etwa“ bei der Fragenzahl, wo sie von den Punkten abhängt.
 - **Befehle und Code** in einzeiligen Fragen, Antworten, Erklärungen, Karten und auf dem Lösungsblatt erscheinen als Code statt mit sichtbaren Backticks.
 
 ### Behoben: Speicher und Übertragung
-- Zwei offene Tabs überschreiben sich den Fortschritt nicht mehr.
+- Zwei offene Tabs überschreiben sich den Fortschritt nicht mehr, auch nicht beim Import, bei der Projekt-Checkliste oder in der Prüfung.
+- Laufende Prüfung und Quiz-Runde bleiben erhalten, wenn beim Start eine Fragendatei nicht geladen werden konnte.
+- Teilen-Menü auf dem iPhone geschlossen: zählt nicht mehr als Sicherung.
 - Voller Speicher: Der Fortschritt bleibt sichtbar, Import und Zurücksetzen laufen nur mit Sicherung, ein fehlgeschlagener Import meldet keinen Erfolg.
 - Defekte Daten (unmögliche Kalendertage, kaputte Prüfungseinträge) und defekte Adressen führen nicht mehr zum Absturz.
 - Zusammenführen: Eine lange Lernserie wird nicht mehr gekürzt, wenn auf dem anderen Gerät am nächsten Tag gelernt wurde (120 Tage + heute ergab 90 statt 121).
@@ -25,8 +27,8 @@ Komplette Fehlersuche in zwei unabhängigen Runden (Code, Oberfläche, alle Frag
 
 ### Behoben: Oberfläche, Druck, Suche, Rechentraining
 - Rückfragen und Bildbetrachter schließen beim Verlassen der Ansicht. Der Fokus bleibt am Element oder geht zur Überschrift.
-- Notenrechner rechnete bei „150“ mit 15 und zeigte „null“. Der Tagesplan nennt die richtige Summe. Einzahl und Mehrzahl stimmen.
-- Große Schrift und 320 px Breite: Antworten, Zahlenfeld, Reihenfolge, PDF-Liste und Abkürzungen werden nicht mehr zusammengequetscht. Suchtreffer sind mindestens 44 px hoch.
+- Notenrechner rechnete bei „150“ mit 15 und zeigte „null“. Der Tagesplan nennt die richtige Summe, das Kartenende dieselbe Zahl wie die Übersicht. Einzahl und Mehrzahl stimmen.
+- Große Schrift und 320 px Breite: Antworten, Zahlenfeld, Reihenfolge, PDF-Liste und Abkürzungen werden nicht mehr zusammengequetscht, ebenso die Begründungen in der Prüfungsauswertung und die Kacheln auf Startseite und Statistik. Der Knopf „Beruf festlegen“ sitzt am unteren Rand. Links in der Themenliste und Suchtreffer sind mindestens 44 px hoch.
 - Druckansicht: Bild unter dem Fragetext, Einheit im Tabellenkopf nicht doppelt.
 - Suche: „C#“ und „C++“, Umlaut-Schreibweisen je Wort, Textauszug zeigt die Fundstelle. Rechentraining: RAID-Anteil auf zwei Stellen.
 
