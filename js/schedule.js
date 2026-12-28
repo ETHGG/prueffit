@@ -24,7 +24,7 @@ const toUtc = (day) => {
   const [y, m, d] = day.split('-').map(Number);
   return Date.UTC(y, m - 1, d);
 };
-const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(toUtc(v));
+const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && addDays(v, 0) === v;
 
 /** Whole calendar days from `from` to `to` (both YYYY-MM-DD); negative if `to` lies before. */
 export function daysBetween(from, to) {

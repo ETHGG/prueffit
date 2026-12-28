@@ -334,7 +334,8 @@ export function startPart(state, now = new Date()) {
 
 /** Hands in the current part; moves to the next part or finishes the exam. */
 export function submitPart(state, now = new Date(), { timeUp = false } = {}) {
-  if (state.finished) return state;
+  // Not started: the time ran out while the hand-in dialog of the previous part was still open.
+  if (state.finished || !currentPart(state).startedAt) return state;
   const at = now.toISOString();
   const parts = state.parts.map((p, i) => (i === state.part ? { ...p, submittedAt: at, timeUp } : p));
   if (state.part < state.parts.length - 1) return { ...state, parts, part: state.part + 1 };

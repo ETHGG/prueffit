@@ -93,5 +93,6 @@ describe('latestSimulationResults', () => {
   });
   it('returns an empty object without records', () => {
     expect(latestSimulationResults(undefined)).toEqual({});
+    expect(latestSimulationResults([{ exam: 'AP2', date: '2026-12-01', parts: [null, { id: 'ga1', percent: 61 }] }])).toEqual({ ga1: 61 });
   });
 });

@@ -119,6 +119,23 @@ describe('parseNumberInput', () => {
     expect(gradeAnswer(q, '\u221210').correct).toBe(true);
     expect(gradeAnswer(q, '10').correct).toBe(false);
   });
+  it('reads a decimal point after a leading zero as decimal, not as thousands separator', () => {
+    expect(parseNumberInput('0.125')).toBe(0.125);
+    expect(parseNumberInput('-0.476')).toBe(-0.476);
+    expect(parseNumberInput('1.500')).toBe(1500);
+  });
+  it('accepts three decimals with a point when the expected value is a decimal number', () => {
+    const q = { type: 'number', points: 2, answer: { value: 10.584, tolerance: 0.01 } };
+    for (const input of ['10,584', '10.584', '10.58']) expect(gradeAnswer(q, input).correct).toBe(true);
+    expect(gradeAnswer(q, '10.684').correct).toBe(false);
+    const table = { type: 'table', points: 2, answer: { rows: [{ label: 'a', value: 0.476, tolerance: 0.005 }, { label: 'b', value: 3.13, tolerance: 0.01 }] } };
+    expect(gradeAnswer(table, { 0: '0.476', 1: '3.125' }).points).toBe(2);
+  });
+  it('keeps the thousands separator for whole numbers', () => {
+    const q = (value) => ({ type: 'number', points: 1, answer: { value } });
+    expect(gradeAnswer(q(2000), '2.000').correct).toBe(true);
+    expect(gradeAnswer(q(2), '2.000').correct).toBe(false);
+  });
   it('returns null for anything else', () => {
     expect(parseNumberInput('abc')).toBeNull();
     expect(parseNumberInput('')).toBeNull();

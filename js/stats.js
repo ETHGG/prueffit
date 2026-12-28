@@ -1,7 +1,7 @@
 // Statistics. Pure functions, no DOM access (CLAUDE.md 6.2).
 
 import { MIN_ATTEMPTS_FOR_RATING, THRESHOLD_GREEN, THRESHOLD_YELLOW } from './config.js';
-import { addDays } from './leitner.js';
+import { addDays, isValidDay } from './leitner.js';
 import { gradeExam } from './exam.js';
 import { weekStart } from './schedule.js';
 
@@ -106,7 +106,7 @@ export function areaStats(list) {
  * otherwise (gap, or lastDay in the future) -> restart at 1.
  */
 export function updateStreak(streak, today) {
-  const last = streak?.lastDay ?? null;
+  const last = isValidDay(streak?.lastDay) ? streak.lastDay : null;
   if (last === today) return { current: Math.max(1, streak.current), lastDay: today };
   if (last && addDays(last, 1) === today) return { current: streak.current + 1, lastDay: today };
   return { current: 1, lastDay: today };
@@ -115,7 +115,7 @@ export function updateStreak(streak, today) {
 /** Streak to display: still valid if the last active day was today or yesterday. */
 export function currentStreak(streak, today) {
   const last = streak?.lastDay;
-  if (!last) return 0;
+  if (!isValidDay(last)) return 0;
   return last === today || addDays(last, 1) === today ? streak.current : 0;
 }
 
@@ -388,7 +388,6 @@ export function examReadiness({ parts, topics, questions, answers, exams = [], j
 /** Maximum number of weekly snapshots kept (about one year). */
 export const READINESS_HISTORY_MAX = 52;
 const PART_ID = /^[a-z0-9-]{1,24}$/;
-const isHistoryDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 
 /**
  * Valid snapshots of the readiness history, oldest first, one per week, at most READINESS_HISTORY_MAX.
@@ -399,7 +398,7 @@ export function normalizeReadinessHistory(raw) {
   if (!Array.isArray(raw)) return [];
   const byWeek = new Map();
   for (const entry of raw) {
-    if (!entry || typeof entry !== 'object' || !isHistoryDay(entry.week) || weekStart(entry.week) !== entry.week) continue;
+    if (!entry || typeof entry !== 'object' || !isValidDay(entry.week) || weekStart(entry.week) !== entry.week) continue;
     if (!entry.parts || typeof entry.parts !== 'object' || Array.isArray(entry.parts)) continue;
     const parts = {};
     for (const [id, v] of Object.entries(entry.parts)) {

@@ -77,6 +77,11 @@ describe('quiz flow', () => {
     expect(summarizeQuiz(quiz)).toEqual({ total: 0, answered: 0, correct: 0, points: 0, maxPoints: 0, percent: 0 });
   });
 
+  it('rounds the percentage half up without floating point errors (23 of 40 = 57.5 %)', () => {
+    const quiz = { questions: [{ points: 40 }], index: 1, results: [{ points: 23, correct: false }] };
+    expect(summarizeQuiz(quiz).percent).toBe(58);
+  });
+
   it('summarizes an aborted quiz based on all selected questions', () => {
     const r = submitAnswer(createQuiz(qs), 0);
     const s = summarizeQuiz(r.quiz);
