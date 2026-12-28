@@ -179,6 +179,41 @@ test('day plan: the sum matches the listed steps, singular for one question', as
   await expect(plan).toContainText('Zusammen 12 Aufgaben, passend zu deinen Prüfungen. Heute schon erledigt: 8 von 20.');
 });
 
+test('day plan: finished cards and the written open task are not offered again', async ({ page }) => {
+  await gotoApp(page);
+  const day = await today(page);
+  const ids = await page.evaluate(async () => (await (await fetch('./data/flashcards/netzwerke.json')).json()).slice(0, 10).map((c) => c.id));
+  const tomorrow = new Date(Date.parse(day) + 864e5).toISOString().slice(0, 10);
+  const cards = Object.fromEntries(ids.map((id) => [id, { box: 1, nextDue: tomorrow }]));
+  await seedProgress(page, { daily: { [day]: 10 }, cards });
+  const plan = page.locator('.day-plan li');
+  await expect(plan.first()).toContainText('1 offene Aufgabe');
+  await expect(plan.filter({ hasText: 'Karteikarte' })).toHaveCount(0);
+
+  const openId = await page.evaluate(async () => (await (await fetch('./data/questions/netzwerke.json')).json()).find((q) => q.type === 'text' && !q.jobs).id);
+  await seedProgress(page, {
+    daily: { [day]: 11 }, cards, answers: { [openId]: { attempts: 1, correct: 0, lastAt: new Date().toISOString(), lastCorrect: false, retry: { step: 0, due: tomorrow } } },
+  });
+  await expect(plan.first()).toContainText('9 Fragen zu');
+  await expect(plan.filter({ hasText: 'offene Aufgabe' })).toHaveCount(0);
+});
+
+test('statistics: singular for one attempt and one exam', async ({ page }) => {
+  await gotoApp(page);
+  await seedProgress(page, {
+    answers: { 'net-0001': { attempts: 1, correct: 1, lastAt: '2026-12-01T10:00:00.000Z', lastCorrect: true } },
+    exams: [{ date: '2026-12-01T10:00:00.000Z', exam: 'AP1', points: 71, max: 100, percent: 71, grade: 3 }],
+  });
+  await page.goto('./#/statistik');
+  await expect(page.locator('.kpi-label')).toHaveText(['Trefferquote', 'Versuch', 'davon richtig', 'Prüfung']);
+});
+
+test('search results: the excerpt keeps its distance to the line below', async ({ page }) => {
+  await gotoApp(page, './#/suche?q=raid');
+  const gap = await page.locator('.search-list > li').first().evaluate((li) => li.getBoundingClientRect().bottom - li.lastElementChild.getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(9);
+});
+
 test('search results are at least 44 px high tap targets, long units leave room for the number', async ({ page }) => {
   await gotoApp(page, './#/suche?q=netz');
   await expect(page.locator('.search-title').first()).toBeVisible();

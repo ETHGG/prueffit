@@ -1,7 +1,7 @@
 // "Heute üben" card (CLAUDE.md 6.2), shared by the start page and the statistics.
 
 import { topicStats, practiceSuggestions, mistakeIds, dailyPlan, dailyProgress, dueRetryIds } from '../stats.js';
-import { dueCounts, todayInBerlin } from '../leitner.js';
+import { dueCounts, reviewedToday, todayInBerlin } from '../leitner.js';
 import { filterQuestions } from '../questions.js';
 import { h, formatPercent, trafficDot, plural } from './dom.js';
 
@@ -49,9 +49,15 @@ export function dailyPlanCard(ctx) {
   const [focus] = practiceSuggestions(topicStats(topics, questions, ctx.progress.answers),
     { count: 1, available: new Set(questions.map((q) => q.topic)) });
   const cardCounts = dueCounts(flashcards, ctx.progress.cards, today);
+  const openTasks = questions.filter((q) => q.type === 'text');
+  const answeredToday = ({ id }) => {
+    const at = new Date(ctx.progress.answers[id]?.lastAt ?? NaN);
+    return !Number.isNaN(at.getTime()) && todayInBerlin(at) === today;
+  };
   const steps = dailyPlan({
     goal: goal.goal,
     done: goal.done,
+    cardsDone: reviewedToday(flashcards, ctx.progress.cards, today),
     // Since 2.22.19 (issue #23): reviews and new cards separately, like the home tile.
     dueCards: cardCounts.reviews,
     newCards: cardCounts.fresh,
@@ -59,7 +65,8 @@ export function dailyPlanCard(ctx) {
     mistakes: dueRetryIds(questions, ctx.progress.answers, todayInBerlin()).length,
     focus: focus ?? null,
     openQuestions: questions.filter((q) => !(ctx.progress.answers[q.id]?.correct > 0)).length,
-    openTasks: questions.filter((q) => q.type === 'text' && !ctx.progress.answers[q.id]?.lastCorrect).length,
+    // One a day: none is offered once one was written today.
+    openTasks: openTasks.some(answeredToday) ? 0 : openTasks.filter((q) => !ctx.progress.answers[q.id]?.lastCorrect).length,
   });
   const item = (step) => {
     switch (step.kind) {

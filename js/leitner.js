@@ -59,6 +59,14 @@ export function reviewCard(entry, known, today) {
   return { box: nextBox, nextDue: addDays(today, BOX_INTERVALS[nextBox]) };
 }
 
+/** Day of the last review of a card: its due day minus the interval of its box (CLAUDE.md 6.1). */
+export const lastReviewDay = (entry) => addDays(entry.nextDue, -BOX_INTERVALS[entry.box]);
+
+/** Number of the given cards reviewed today. */
+export function reviewedToday(cards, progressCards, today) {
+  return cards.filter(({ id }) => validEntry(progressCards?.[id]) && lastReviewDay(progressCards[id]) === today).length;
+}
+
 /** A card is due if it is new or nextDue <= today (YYYY-MM-DD compares lexicographically). */
 export function isDue(entry, today) {
   if (!validEntry(entry)) return true;

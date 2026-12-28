@@ -269,6 +269,16 @@ describe('dailyPlan: due and new cards separately (issue #23)', () => {
   });
 });
 
+describe('dailyPlan: following the plan step by step', () => {
+  const input = { goal: 20, newCards: 290, openQuestions: 100 };
+  it('does not offer the cards again once half the goal was spent on cards', () => {
+    expect(dailyPlan({ ...input, done: 10, cardsDone: 10 })).toEqual([{ kind: 'new', count: 10 }]);
+    expect(dailyPlan({ ...input, done: 14, cardsDone: 14 })).toEqual([{ kind: 'new', count: 6 }]);
+    expect(dailyPlan({ ...input, done: 0, cardsDone: 3 })[0]).toEqual({ kind: 'newCards', count: 10 });
+    expect(dailyPlan({ ...input, done: 4, cardsDone: 4 })).toEqual([{ kind: 'newCards', count: 6 }, { kind: 'new', count: 10 }]);
+  });
+});
+
 describe('dailyPlan with open tasks (2.2.13)', () => {
   const focus = { id: 'netzwerke.vlan', name: 'VLAN', reason: 'weak' };
   it('adds exactly one open task before the topic step while open tasks are left', () => {

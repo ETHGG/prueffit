@@ -5,7 +5,7 @@
 import { SCHEMA_VERSION, STORAGE_KEY } from './config.js';
 import { loadState, normalizeState } from './storage.js';
 import { validateQuestion, validateFlashcard } from './questions.js';
-import { todayInBerlin, addDays, BOX_INTERVALS } from './leitner.js';
+import { todayInBerlin, addDays, lastReviewDay } from './leitner.js';
 import { pruneDaily } from './stats.js';
 import { parseProjectState } from './projectGuide.js';
 
@@ -84,9 +84,6 @@ export function parseProgressImport(text) {
 }
 
 // ---------------------------------------------------------------- merge (since 2.23)
-
-/** Day of the last review of a card: its due day minus the interval of its box (CLAUDE.md 6.1). */
-const lastReviewDay = (card) => addDays(card.nextDue, -BOX_INTERVALS[card.box]);
 
 /** True if the incoming answer entry is the newer one (later `lastAt`; same time: more attempts). */
 function isNewerAnswer(incoming, local) {
