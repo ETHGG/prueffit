@@ -156,6 +156,19 @@ export function render(root, ctx) {
       notice = 'Es läuft noch ein Quiz. Beende es, um offene Aufgaben zu üben.';
     }
   }
+  // Deep link from the day plan: #/quiz?neu=1 (all questions, not the selection of the previous step).
+  if (params.get('neu') === '1') {
+    history.replaceState(null, '', '#/quiz');
+    if (!session) {
+      setup.mode = MODE_ALL;
+      setup.keys = allKeys();
+      setup.exam = ALL_EXAMS;
+      setup.difficulties = [1, 2, 3];
+      setup.onlyImages = false;
+    } else {
+      notice = 'Es läuft noch ein Quiz. Beende es, um neue Fragen zu üben.';
+    }
+  }
   // Deep link from an exam result: #/quiz?fragen=id1,id2 practises exactly these questions (2.10.5).
   if (params.get('fragen')) {
     history.replaceState(null, '', '#/quiz');

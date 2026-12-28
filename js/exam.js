@@ -397,7 +397,7 @@ export function evaluateExam(state, questions) {
       const graded = answered
         ? gradeAnswer(q, state.responses[id])
         : { valid: false, correct: false, points: 0, maxPoints: q.points };
-      results.push({ questionId: id, part: partIndex, answered, response: answered ? state.responses[id] : undefined, ...graded });
+      results.push({ questionId: id, part: partIndex, submittedAt: part.submittedAt, answered, response: answered ? state.responses[id] : undefined, ...graded });
       partSums[partIndex].points = round2(partSums[partIndex].points + graded.points);
       partSums[partIndex].max += q.points;
     }

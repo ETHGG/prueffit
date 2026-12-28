@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   hitRate, trafficLight, topicStats, overallStats, practiceSuggestions, areaStats,
-  updateStreak, currentStreak, dailyProgress, pruneDaily, isMistake, mistakeIds, dailyPlan,
+  updateStreak, currentStreak, dailyProgress, pruneDaily, isMistake, mistakeIds, dailyPlan, planFocus,
   nextRetry, dueRetryIds, isValidRetry, RETRY_INTERVALS, examReadiness, examPercentForPart,
   normalizeReadinessHistory, recordReadinessSnapshot, readinessSeries, READINESS_HISTORY_MAX,
   activityLevel, activityCalendar, CALENDAR_WEEKS } from '../js/stats.js';
@@ -249,6 +249,23 @@ describe('dailyPlan (2.1)', () => {
   });
   it('uses new questions when there is no focus topic', () => {
     expect(dailyPlan({ goal: 10, openQuestions: 4 })).toEqual([{ kind: 'new', count: 4 }]);
+  });
+});
+
+describe('planFocus (topic of the daily plan)', () => {
+  const topic = (id, correct, attempts) => ({ id, correct, attempts, light: trafficLight(correct, attempts) });
+  it('moves on to an untried topic once the only practised one is safe', () => {
+    expect(planFocus([topic('a', 10, 10), topic('b', 0, 0)])).toMatchObject({ id: 'b', reason: 'new' });
+    expect(planFocus([topic('a', 7, 10), topic('b', 0, 0)])).toMatchObject({ id: 'a', reason: 'weak' });
+  });
+  it('does not offer a topic again after its ten questions of today', () => {
+    const list = [topic('a', 2, 10), topic('b', 0, 0)];
+    expect(planFocus(list, { answeredToday: new Map([['a', 9]]) }).id).toBe('a');
+    expect(planFocus(list, { answeredToday: new Map([['a', 10]]) }).id).toBe('b');
+  });
+  it('falls back to the weakest topic, or null without topics', () => {
+    expect(planFocus([topic('a', 10, 10), topic('b', 9, 10)]).id).toBe('b');
+    expect(planFocus([])).toBeNull();
   });
 });
 
