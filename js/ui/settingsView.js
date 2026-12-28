@@ -9,7 +9,7 @@ import {
 import { downloadJson, readTextFile } from './files.js';
 import { exportProgressNow } from './backup.js';
 import { PROJECT_KEY, parseProjectState } from '../projectGuide.js';
-import { transferPanel } from './transferView.js';
+import { transferPanel, PROJECT_NOT_SAVED } from './transferView.js';
 import { wishUrl } from '../questions.js';
 import { examTargetFields, formatExamDay } from './welcome.js';
 import { todayInBerlin } from '../leitner.js';
@@ -86,16 +86,17 @@ export function render(root, ctx) {
       if (!ok) return;
     }
     if (!ctx.replaceProgress(res.state)) { rerender(); return; } // already reported
+    let failed = false;
     if (res.project) {
       try {
         const project = merge ? mergeProject(parseProjectState(ctx.localStore?.getItem(PROJECT_KEY)), res.project) : res.project;
         ctx.localStore?.setItem(PROJECT_KEY, JSON.stringify(project));
       } catch {
-        // storage full or blocked: the progress itself is imported anyway
+        failed = true; // storage full or blocked: the progress itself is imported anyway
       }
     }
-    const what = res.project ? 'Fortschritt mit Projekt-Checklisten und Notenrechner' : 'Fortschritt';
-    ctx.toast(`${what} ${merge ? 'zusammengeführt' : 'importiert'}.`);
+    const what = res.project && !failed ? 'Fortschritt mit Projekt-Checklisten und Notenrechner' : 'Fortschritt';
+    ctx.toast(`${what} ${merge ? 'zusammengeführt' : 'importiert'}.${failed ? PROJECT_NOT_SAVED : ''}`, failed ? { type: 'error', duration: 8000 } : undefined);
     rerender();
   };
 

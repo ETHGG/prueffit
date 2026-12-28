@@ -13,6 +13,7 @@ import { shareJson, shareLink, copyText } from './files.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const QR_BORDER = 4;
+export const PROJECT_NOT_SAVED = ' Achtung: Projekt-Checklisten und Notenrechner konnten nicht gespeichert werden (Speicher voll oder gesperrt).';
 
 const PRIVACY_TEXT = 'Datenschutz: Der Link und der QR-Code enthalten deinen kompletten Lernstand. Die Daten stehen nur im Teil nach „#“ – den schickt der Browser an keinen Server, auch nicht an GitHub. '
   + 'Wer den Link hat, kann den Lernstand aber lesen und übernehmen. Schicke ihn nur an dich selbst (z. B. per AirDrop oder als Notiz) und lösche ihn danach.';
@@ -126,15 +127,16 @@ export function render(root, ctx) {
       } catch {
         return; // no backup possible: already reported, nothing changed
       }
+      let failed = false;
       if (res.project) {
         try {
           const project = merge ? mergeProject(parseProjectState(ctx.localStore?.getItem(PROJECT_KEY)), res.project) : res.project;
           ctx.localStore?.setItem(PROJECT_KEY, JSON.stringify(project));
         } catch {
-          // storage full or blocked: the progress itself is imported anyway
+          failed = true; // storage full or blocked: the progress itself is imported anyway
         }
       }
-      ctx.toast(merge ? 'Fortschritt zusammengeführt.' : 'Fortschritt übernommen.');
+      ctx.toast(`Fortschritt ${merge ? 'zusammengeführt' : 'übernommen'}.${failed ? PROJECT_NOT_SAVED : ''}`, failed ? { type: 'error', duration: 8000 } : undefined);
       leave();
     };
     const notice = jobLockNotice(ctx.progress, res.state);

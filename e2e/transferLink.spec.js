@@ -173,3 +173,26 @@ test('no success message if the progress on this device cannot be backed up', as
   await expect(page.getByText('Fortschritt zusammengeführt.')).toHaveCount(0);
   await expect(page).toHaveURL(/uebertragen/);
 });
+
+test('says so if the project data of the backup could not be saved', async ({ page }) => {
+  await gotoApp(page);
+  await page.evaluate((s) => localStorage.setItem('prueffit.v1', JSON.stringify({ ...s, settings: { ...s.settings, job: 'fisi' } })), kitsState);
+  await page.reload();
+  await expect(page.locator('html[data-ready="1"]')).toBeAttached();
+  const link = await page.evaluate(async (s) => {
+    const { encodeTransferCode, transferLink } = await import('./js/transferLink.js');
+    const { buildProgressExport } = await import('./js/transfer.js');
+    return transferLink(location.href, await encodeTransferCode(buildProgressExport(s, { appVersion: 'test', project: { points: { ap1: '70' } } })));
+  }, kitsState);
+  await page.goto(link);
+  await expect(page.locator('#transfer-summary')).toContainText('Notenrechner');
+  await page.evaluate(() => {
+    const { setItem } = Storage.prototype;
+    Storage.prototype.setItem = function limited(k, v) {
+      if (k === 'prueffit.project') throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, k, v);
+    };
+  });
+  await page.getByRole('button', { name: 'Zusammenführen' }).click();
+  await expect(page.locator('.toast.error')).toContainText('Projekt-Checklisten und Notenrechner konnten nicht gespeichert werden');
+});
