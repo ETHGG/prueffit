@@ -2,6 +2,42 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.23.5] – 2026-12-28
+
+Komplette Fehlersuche in zwei unabhängigen Runden (Code, Oberfläche, alle Fragen, Karten, Lernzettel, Situationen und Abbildungen).
+
+### Behoben: Prüfung, Quiz, Bewertung
+- **Zeitablauf bei offener Rückfrage „Abgeben?“** gab den nächsten, noch nicht begonnenen AP2-Teil leer ab. Die Rückfrage schließt sich jetzt, ein nicht gestarteter Teil lässt sich nicht abgeben.
+- **Zahleneingabe:** „0.125“ wurde als 125 gelesen (Tausenderpunkt).
+- **Lösungen behalten ihre Nachkommastellen:** `sec-0087` zeigte „1“ statt „0,997002“, Toleranzen erschienen als „± 0“.
+- **Dieselbe Prüfung in zwei Tabs** zählt nur einmal, beide Tabs zeigen denselben Stand.
+- Doppeltipp auf „Antwort prüfen“ oder „Umdrehen“ öffnet keinen Link mehr, der erst danach unter dem Finger liegt. Eine beendete Runde blockiert „Üben“-Links nicht mehr. Der eigene Freitext steht in der Auswertung.
+- Quiz-Prozent ohne Rundungsfehler (23 von 40 = 58 %). Die Startseite der Prüfung nennt „etwa“ bei der Fragenzahl, wo sie von den Punkten abhängt.
+- **Befehle und Code** in einzeiligen Fragen, Antworten, Erklärungen, Karten und auf dem Lösungsblatt erscheinen als Code statt mit sichtbaren Backticks.
+
+### Behoben: Speicher und Übertragung
+- Zwei offene Tabs überschreiben sich den Fortschritt nicht mehr.
+- Voller Speicher: Der Fortschritt bleibt sichtbar, Import und Zurücksetzen laufen nur mit Sicherung, ein fehlgeschlagener Import meldet keinen Erfolg.
+- Defekte Daten (unmögliche Kalendertage, kaputte Prüfungseinträge) und defekte Adressen führen nicht mehr zum Absturz.
+- „Fortschritt zurücksetzen“ geht auch, wenn bisher nur Karten gelernt wurden.
+
+### Behoben: Oberfläche, Druck, Suche, Rechentraining
+- Rückfragen und Bildbetrachter schließen beim Verlassen der Ansicht. Der Fokus bleibt am Element oder geht zur Überschrift.
+- Notenrechner rechnete bei „150“ mit 15 und zeigte „null“. Der Tagesplan nennt die richtige Summe. Einzahl und Mehrzahl stimmen.
+- Große Schrift und 320 px Breite: Antworten, Zahlenfeld, Reihenfolge, PDF-Liste und Abkürzungen werden nicht mehr zusammengequetscht. Suchtreffer sind mindestens 44 px hoch.
+- Druckansicht: Bild unter dem Fragetext, Einheit im Tabellenkopf nicht doppelt.
+- Suche: „C#“ und „C++“, Umlaut-Schreibweisen je Wort, Textauszug zeigt die Fundstelle. Rechentraining: RAID-Anteil auf zwei Stellen.
+
+### Inhalte
+- Alle Fragen, Karten, Lernzettel, Abkürzungen, Formeln und 76 Handlungssituationen geprüft, die Fragen von zwei Prüfern unabhängig gelöst. Keine hinterlegte Lösung war falsch; korrigiert wurden die Toleranz in `wi-0437`, die Einheit in `hw-0164`, einzelne Erklärungen, Musterlösungen und Formulierungen.
+- **Rechtsstand Ende 2026:** Basiszinssatz ab 1.1.2027, § 103 BetrVG, § 475e BGB, Kinderlosenzuschlag, Stand zu § 38 BDSG.
+- **AP1/AP2:** Kanban, Vererbung, Softwarequalität nach ISO/IEC 25010 und ISO 9001 stehen nur noch in der AP2 (`pm-0113`, `pm-0216`, `prog-0152`, `prog-0161`, `prog-0200`, `pm-0148`).
+- **Abbildungen neu gerendert:** RJ45-Stecker (war seitenverkehrt), Konjunkturzyklus, Normalformen@BILDER@.
+- Abläufe in Lernzetteln als echte Listen.
+
+### Tests
+- Neue Browsertests `e2e/robustness.spec.js` (Speicher, Tabs, defekte Adressen) und `e2e/uiRegressions.spec.js` (Oberfläche), dazu neue Unit-Tests für alle Fehler in den Logik-Modulen.
+
 ## [2.23.4] – 2026-12-05
 
 ### Inhalte (Nacht Lauf 2: offene Aufgaben und Tabellenaufgaben)
