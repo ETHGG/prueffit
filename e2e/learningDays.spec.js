@@ -114,3 +114,21 @@ test('Quiz-Auswahl über Nacht offen: „Fällig“ zeigt beim Zurückkehren den
   await back('2027-01-13T08:00:00+01:00');
   await expect(page.locator('.question-text[data-kept]')).toHaveCount(1);
 });
+
+test('Tagesplan: „Karteikarten“ öffnet alle Fachkarten, auch nach einer Runde Abkürzungen', async ({ page }) => {
+  await seed(page, { day: '2027-01-10' });
+  await openOn(page, '2027-01-11T18:00:00+01:00', './#/karten');
+  await page.selectOption('#card-area', 'abkuerzungen');
+  await page.getByRole('button', { name: /Lernen starten/ }).click();
+  await page.getByRole('button', { name: 'Umdrehen' }).click();
+  await page.getByRole('button', { name: 'Gewusst', exact: true }).click();
+  const planLink = page.locator('.day-plan').getByRole('link', { name: /neue Karteikarten lernen/ });
+  // A running round is kept.
+  await page.evaluate(() => { location.hash = '#/start'; });
+  await planLink.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Karte 2 von/);
+  await page.getByRole('button', { name: 'Beenden' }).click();
+  await page.evaluate(() => { location.hash = '#/start'; });
+  await planLink.click();
+  await expect(page.locator('#card-area')).toHaveValue('alle');
+});

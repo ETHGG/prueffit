@@ -1,6 +1,6 @@
 // Statistics: "Heute üben", charts (Chart.js, loaded lazily), hit rate per topic with traffic light.
 
-import { topicStats, overallStats, areaStats } from '../stats.js';
+import { topicStats, overallStats, areaStats, displayPercent } from '../stats.js';
 import { h, formatPercent, formatNumber, trafficDot, LIGHT_LABELS, append } from './dom.js';
 import { suggestionsCard, mistakesButton } from './suggestions.js';
 import { readinessCard } from './readiness.js';
@@ -128,7 +128,7 @@ export function render(root, ctx) {
           type: 'bar',
           data: {
             labels: practicedAreas.map((a) => a.area),
-            datasets: [{ label: 'Trefferquote in %', data: practicedAreas.map((a) => Math.round(a.rate * 100)), backgroundColor: practicedAreas.map((a) => lightColor(a.light)), borderRadius: 6 }],
+            datasets: [{ label: 'Trefferquote in %', data: practicedAreas.map((a) => displayPercent(a.rate)), backgroundColor: practicedAreas.map((a) => lightColor(a.light)), borderRadius: 6 }],
           },
           options: {
             ...common,

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  hitRate, trafficLight, topicStats, overallStats, practiceSuggestions, areaStats,
+  hitRate, trafficLight, displayPercent, topicStats, overallStats, practiceSuggestions, areaStats,
   updateStreak, currentStreak, dailyProgress, pruneDaily, isMistake, mistakeIds, dailyPlan, planFocus,
   nextRetry, dueRetryIds, isValidRetry, RETRY_INTERVALS, examReadiness, examPercentForPart,
   normalizeReadinessHistory, recordReadinessSnapshot, readinessSeries, READINESS_HISTORY_MAX,
@@ -40,6 +40,20 @@ describe('trafficLight', () => {
   });
   it('100 % is green', () => {
     expect(trafficLight(10, 10)).toBe('green');
+  });
+});
+
+describe('displayPercent', () => {
+  it('never shows a limit of the traffic light that is not reached yet', () => {
+    for (const [correct, attempts, percent] of [[35, 44, 79], [119, 240, 49], [4, 5, 80], [1, 2, 50], [2, 3, 67], [80, 99, 81], [0, 5, 0], [5, 5, 100]]) {
+      expect(displayPercent(correct / attempts), `${correct}/${attempts}`).toBe(percent);
+    }
+    for (let n = 5; n <= 300; n++) {
+      for (let c = 0; c <= n; c++) {
+        const shown = displayPercent(c / n);
+        expect(trafficLight(c, n)).toBe(shown >= 80 ? 'green' : shown >= 50 ? 'yellow' : 'red');
+      }
+    }
   });
 });
 
@@ -262,6 +276,13 @@ describe('planFocus (topic of the daily plan)', () => {
     const list = [topic('a', 2, 10), topic('b', 0, 0)];
     expect(planFocus(list, { answeredToday: new Map([['a', 9]]) }).id).toBe('a');
     expect(planFocus(list, { answeredToday: new Map([['a', 10]]) }).id).toBe('b');
+  });
+  it('plans a topic with fewer than ten questions only once a day and with its real number', () => {
+    const list = [topic('a', 3, 6), topic('b', 0, 0)];
+    const available = new Map([['a', 6], ['b', 40]]);
+    const focus = planFocus(list, { available });
+    expect(dailyPlan({ goal: 20, focus, openQuestions: 100 }).map((s) => [s.kind, s.count])).toEqual([['topic', 6], ['new', 14]]);
+    expect(planFocus(list, { answeredToday: new Map([['a', 6]]), available })).toMatchObject({ id: 'b', share: 10 });
   });
   it('falls back to the weakest topic, or null without topics', () => {
     expect(planFocus([topic('a', 10, 10), topic('b', 9, 10)]).id).toBe('b');

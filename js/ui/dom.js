@@ -1,6 +1,8 @@
 // Small DOM helpers shared by all views. Text is always set via textContent (no innerHTML),
 // so content from JSON files can never inject markup.
 
+import { displayPercent } from '../stats.js';
+
 /**
  * Creates an element.
  * @param {string} tag
@@ -37,7 +39,7 @@ export function append(parent, ...children) {
 
 /** 0.756 -> "76 %"; null -> "–" */
 export function formatPercent(rate) {
-  return rate === null || rate === undefined ? '–' : percentFormat.format(rate);
+  return rate === null || rate === undefined ? '–' : percentFormat.format(displayPercent(rate) / 100);
 }
 
 /** 1428 -> "1.428"; 7.3 -> "7,3" */

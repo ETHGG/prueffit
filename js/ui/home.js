@@ -87,7 +87,7 @@ export function render(root, ctx) {
           h('div', { class: 'kpi-label' }, 'Fragen bearbeitet'),
           h('div', { class: 'kpi-sub' }, `${formatNumber(answeredQuestions)} von\u00a0${formatNumber(questions.length)}`)),
         h('a', {
-          class: 'kpi kpi-link kpi-cards', href: '#/karten',
+          class: 'kpi kpi-link kpi-cards', href: '#/karten?stapel=alle',
           'aria-label': `${formatNumber(cardsDue.reviews)} ${cardsDue.reviews === 1 ? 'Karte' : 'Karten'} zur Wiederholung fällig`
             + (cardsDue.fresh ? `, ${formatNumber(cardsDue.fresh)} neu` : ''),
         },
@@ -145,7 +145,7 @@ function notesSearchCard(ctx) {
     h('p', { class: 'muted small spaced' },
       h('a', { href: '#/lernzettel' }, `${notes.length} Lernzettel`), ' · ',
       h('a', { href: '#/quiz' }, `${formatNumber(questions.length)} Fragen`), ' · ',
-      h('a', { href: '#/karten' }, `${formatNumber(flashcards.length)} Karteikarten`),
+      h('a', { href: '#/karten?stapel=alle' }, `${formatNumber(flashcards.length)} Karteikarten`),
       ` in ${topics.length} Themen · `,
       h('a', { href: '#/formeln' }, 'Formelsammlung')));
 }

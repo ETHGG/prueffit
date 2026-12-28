@@ -52,10 +52,13 @@ export function dailyPlanCard(ctx) {
     const at = new Date(ctx.progress.answers[id]?.lastAt ?? NaN);
     return !Number.isNaN(at.getTime()) && todayInBerlin(at) === today;
   };
-  const perTopic = new Map();
-  for (const q of questions.filter(answeredToday)) perTopic.set(q.topic, (perTopic.get(q.topic) ?? 0) + 1);
+  const perTopic = (list) => {
+    const counts = new Map();
+    for (const q of list) counts.set(q.topic, (counts.get(q.topic) ?? 0) + 1);
+    return counts;
+  };
   const focus = planFocus(topicStats(topics, questions, ctx.progress.answers),
-    { answeredToday: perTopic, available: new Set(questions.map((q) => q.topic)) });
+    { answeredToday: perTopic(questions.filter(answeredToday)), available: perTopic(questions) });
   const steps = dailyPlan({
     goal: goal.goal,
     done: goal.done,
@@ -72,8 +75,8 @@ export function dailyPlanCard(ctx) {
   });
   const item = (step) => {
     switch (step.kind) {
-      case 'cards': return [`${step.count} fällige ${step.count === 1 ? 'Karteikarte' : 'Karteikarten'} wiederholen`, '#/karten'];
-      case 'newCards': return [`${step.count} neue ${step.count === 1 ? 'Karteikarte' : 'Karteikarten'} lernen`, '#/karten'];
+      case 'cards': return [`${step.count} fällige ${step.count === 1 ? 'Karteikarte' : 'Karteikarten'} wiederholen`, '#/karten?stapel=alle'];
+      case 'newCards': return [`${step.count} neue ${step.count === 1 ? 'Karteikarte' : 'Karteikarten'} lernen`, '#/karten?stapel=alle'];
       case 'mistakes': return [`${step.count} fällige ${step.count === 1 ? 'Frage' : 'Fragen'} wiederholen`, '#/quiz?faellig=1'];
       case 'topic': return [`${plural(step.count, 'Frage', 'Fragen')} zu „${step.topic.name}“ ${step.topic.reason === 'weak' ? '(eines deiner schwächsten Themen)' : '(noch nicht geübt)'}`, `#/quiz?thema=${encodeURIComponent(step.topic.id)}`];
       case 'open': return ['1 offene Aufgabe wie in der Prüfung schreiben und bewerten', '#/quiz?offen=1'];

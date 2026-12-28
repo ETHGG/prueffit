@@ -23,6 +23,12 @@ export function trafficLight(correct, attempts) {
   return 'red';
 }
 
+/** Whole percent of a hit rate for display. Never rounded up to a limit: 79.6 % is still yellow, not "80 %". */
+export function displayPercent(rate) {
+  const percent = Math.round(rate * 100);
+  return [THRESHOLD_YELLOW, THRESHOLD_GREEN].some((limit) => rate < limit && percent / 100 >= limit) ? percent - 1 : percent;
+}
+
 function summarize(correct, attempts) {
   return { attempts, correct, rate: hitRate(correct, attempts), light: trafficLight(correct, attempts) };
 }
@@ -260,18 +266,21 @@ export function mistakeIds(questions, answers) {
     .map((q) => q.id);
 }
 
-/** Questions of one topic per day in the daily plan. */
+/** Questions of one topic per day in the daily plan (all of them if the topic has fewer). */
 const PLAN_TOPIC_QUESTIONS = 10;
 
 /**
  * Topic of the daily plan: the weakest one that is not safe (green) yet and whose share for today is
  * not done (`answeredToday`: topic id → questions), else an untried one. Otherwise the plan would stay
  * on the first topic, even with 100 %. Only if nothing is left, the weakest of all topics.
+ * `available`: topic id → number of its questions; `share` of the result = how many are planned.
  */
 export function planFocus(list, { answeredToday = new Map(), available = null } = {}) {
-  const left = list.filter((t) => t.light !== 'green' && (answeredToday.get(t.id) ?? 0) < PLAN_TOPIC_QUESTIONS);
+  const shareOf = (id) => Math.min(PLAN_TOPIC_QUESTIONS, available?.get(id) ?? PLAN_TOPIC_QUESTIONS);
+  const left = list.filter((t) => t.light !== 'green' && (answeredToday.get(t.id) ?? 0) < shareOf(t.id));
   const pick = (topics) => practiceSuggestions(topics, { count: 1, available })[0] ?? null;
-  return pick(left) ?? pick(list);
+  const focus = pick(left) ?? pick(list);
+  return focus && { ...focus, share: shareOf(focus.id) };
 }
 
 /**
@@ -300,7 +309,7 @@ export function dailyPlan({ goal, done = 0, cardsDone = 0, dueCards = 0, newCard
   take('mistakes', Math.min(mistakes, 5));
   // One open task (free text with marking scheme) a day, as long as some are not mastered yet (since 2.2.13).
   take('open', Math.min(openTasks, 1));
-  if (focus) take('topic', PLAN_TOPIC_QUESTIONS, { topic: focus });
+  if (focus) take('topic', focus.share ?? PLAN_TOPIC_QUESTIONS, { topic: focus });
   take('new', openQuestions);
   return steps.length ? steps : [{ kind: 'done', count: 0 }];
 }

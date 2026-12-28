@@ -31,6 +31,16 @@ export function render(root, ctx) {
     );
     return;
   }
+  // Links that name due or new cards of all topics must not open the deck chosen last (or the end of its round).
+  if (new URLSearchParams(location.hash.split('?')[1] ?? '').get('stapel') === ALL) {
+    history.replaceState(null, '', '#/karten');
+    if (session && session.index < session.cards.length) {
+      if (area !== ALL) ctx.toast('Es läuft noch ein Durchgang. Beende ihn, um alle Fachkarten zu lernen.');
+    } else {
+      session = null;
+      area = ALL;
+    }
+  }
   const topicById = new Map(topics.map((t) => [t.id, t]));
   const draw = ({ keepScroll = false, focus = true } = {}) => {
     const y = window.scrollY;
