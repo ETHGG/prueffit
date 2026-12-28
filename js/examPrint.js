@@ -140,7 +140,6 @@ export function printLayout(questions, seed) {
   return layout;
 }
 
-
 /**
  * Solution of one question for the solution sheet, as lines of text (letters refer to the task
  * sheet, so `layout` must be the same as for the task sheet).
