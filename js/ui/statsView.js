@@ -1,6 +1,7 @@
 // Statistics: "Heute üben", charts (Chart.js, loaded lazily), hit rate per topic with traffic light.
 
 import { topicStats, overallStats, areaStats, displayPercent } from '../stats.js';
+import { roundPercent } from '../exam.js';
 import { h, formatPercent, formatNumber, trafficDot, LIGHT_LABELS, append } from './dom.js';
 import { suggestionsCard, mistakesButton } from './suggestions.js';
 import { readinessCard } from './readiness.js';
@@ -59,7 +60,7 @@ export function render(root, ctx) {
   });
   const examCanvas = h('canvas', {
     role: 'img',
-    'aria-label': `Prüfungsergebnisse: ${exams.map((e) => `${e.exam} ${Math.round((e.points / e.max) * 100)} %, Note ${e.grade}`).join('; ')}`,
+    'aria-label': `Prüfungsergebnisse: ${exams.map((e) => `${e.exam} ${roundPercent(e.points, e.max)} %, Note ${e.grade}`).join('; ')}`,
   });
 
   // Verlauf der Prüfungsreife (2.12): canvas inside the readiness card, drawn below with the other charts.
@@ -166,7 +167,7 @@ export function render(root, ctx) {
           data: {
             labels: exams.map((e) => `${e.exam} ${e.date ? dateFormat.format(new Date(e.date)) : ''}`),
             datasets: [
-              { label: 'Ergebnis in %', data: exams.map((e) => Math.round((e.points / e.max) * 100)), borderColor: c.primary, backgroundColor: c.primary, tension: 0.2, pointRadius: 4 },
+              { label: 'Ergebnis in %', data: exams.map((e) => roundPercent(e.points, e.max)), borderColor: c.primary, backgroundColor: c.primary, tension: 0.2, pointRadius: 4 },
               { label: 'Bestehensgrenze', data: exams.map(() => 50), borderColor: c.red, borderDash: [6, 4], pointRadius: 0, borderWidth: 1.5 },
             ],
           },

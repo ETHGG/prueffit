@@ -8,7 +8,7 @@ import { filterQuestions, issueUrl, seedFromText, createSeededRandom } from '../
 import {
   examParts, previewExam, createExam, startPart, remainingMs, isTimeUp, setResponse,
   submitPart, tick, evaluateExam, restoreExam, isExamQuestion, pendingAssessment, assessResponse,
-  examMistakeIds,
+  examMistakeIds, roundPercent,
 } from '../exam.js';
 import { rubricPoints } from '../grading.js';
 import { recordExamResult } from '../storage.js';
@@ -224,7 +224,7 @@ export function render(root, ctx) {
             history.map((r) => h('li', { class: 'stat-item' },
               h('span', { class: `grade-badge grade-${r.grade}`, text: String(r.grade) }),
               h('span', { class: 'stat-name', text: `${r.exam}${jobShort(r.job) ? ` ${jobShort(r.job)}` : ''} · ${r.date ? dateFormat.format(new Date(r.date)) : ''}` }),
-              h('span', { class: 'stat-rate', text: `${r.percent ?? Math.round((r.points / r.max) * 100)} %` }),
+              h('span', { class: 'stat-rate', text: `${r.percent ?? roundPercent(r.points, r.max)} %` }),
               h('span', { class: 'stat-detail', text: `${formatNumber(r.points)} von ${formatNumber(r.max)} Punkten · Note ${r.grade}`
                 + (Array.isArray(r.parts) ? ` · ${r.parts.map((p) => `${p.title}: ${p.grade}`).join(' · ')}` : '') })))))
         : null,

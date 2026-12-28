@@ -71,7 +71,7 @@ function pdfCard(job) {
   h('ul', { class: 'pdf-list' }, list.map((p) => h('li', {}, pdfLink(p.key, p.label)))),
   h('p', { class: 'muted small' }, canSharePdfs()
     ? 'Tippe auf ein PDF: Es öffnet sich das Teilen-Menü – dort „In Dateien sichern“, Goodnotes oder Drucken wählen. Die PDFs werden mit jeder neuen Version aktualisiert.'
-    : 'Die PDFs werden mit jeder neuen Version der App aktualisiert. Einmal geladen, sind sie auch offline verfügbar.'));
+    : 'Die PDFs werden mit jeder neuen Version der App aktualisiert. Die geladene Datei kannst du auch offline öffnen.'));
 }
 
 const ALL = '';

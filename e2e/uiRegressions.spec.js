@@ -208,6 +208,25 @@ test('statistics: singular for one attempt and one exam', async ({ page }) => {
   await expect(page.locator('.kpi-label')).toHaveText(['Trefferquote', 'Versuch', 'davon richtig', 'Prüfung']);
 });
 
+test('statistics: an exam result has the same percent in the chart as in the list of exams', async ({ page }) => {
+  await gotoApp(page);
+  await seedProgress(page, { exams: [{ date: '2026-12-01T10:00:00.000Z', exam: 'AP1', points: 57.5, max: 100, percent: 58, grade: 4 }] });
+  await page.goto('./#/pruefung');
+  await expect(page.locator('.stat-rate')).toHaveText('58 %');
+  await page.goto('./#/statistik');
+  const canvas = page.locator('canvas[aria-label^="Prüfungsergebnisse"]');
+  await expect(canvas).toHaveAttribute('aria-label', /AP1 58 %, Note 4/);
+  await expect.poll(() => canvas.evaluate((el) => window.Chart?.getChart(el)?.data.datasets[0].data)).toEqual([58]);
+});
+
+test('PDF list at the PC promises only the downloaded file offline (downloads bypass the service worker)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop-chromium', 'the iPhone shows the share sheet hint');
+  await gotoApp(page, './#/lernzettel');
+  const hint = page.locator('.pdf-list + p');
+  await expect(hint).toContainText('geladene Datei');
+  await expect(hint).not.toContainText('offline verfügbar');
+});
+
 test('search results: the excerpt keeps its distance to the line below', async ({ page }) => {
   await gotoApp(page, './#/suche?q=raid');
   const gap = await page.locator('.search-list > li').first().evaluate((li) => li.getBoundingClientRect().bottom - li.lastElementChild.getBoundingClientRect().bottom);
