@@ -646,6 +646,8 @@ mark { background: var(--mark-bg, #ffe58f); color: inherit; border-radius: 3px; 
 .note table { border-collapse: collapse; width: 100%; font-size: .9rem; }
 .note th, .note td { border: 1px solid var(--border); padding: .35rem .5rem; text-align: left; vertical-align: top; }
 .note th { background: var(--surface-2); }
+.note li, .fg-points li { hyphens: auto; hyphenate-limit-chars: 14 4 4; } /* long words at 320 px */
+.note li code { hyphens: manual; }
 .note td { hyphens: auto; overflow-wrap: break-word; }
 /* Headers: no hyphenation („Aus-fall er-laubt“); short cells and inline code stay on one line (issue #24). */
 .note th { hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; }

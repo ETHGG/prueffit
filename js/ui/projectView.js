@@ -155,7 +155,7 @@ export function render(root, ctx) {
       h('p', { class: 'fg-review-q' },
         h('strong', { text: q.question }),
         ratings()[q.id] ? h('span', { class: `fg-badge fg-${ratings()[q.id]}`, text: RATING_LABELS[ratings()[q.id]] }) : null),
-      h('ul', { class: 'small' }, q.points.map((p) => h('li', { text: p }))))));
+      h('ul', { class: 'fg-points small' }, q.points.map((p) => h('li', { text: p }))))));
   };
   const stopTimer = () => { if (timerHandle) clearInterval(timerHandle); timerHandle = null; };
   const startQuestion = () => {

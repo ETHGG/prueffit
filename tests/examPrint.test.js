@@ -168,6 +168,8 @@ describe('print helpers', () => {
     expect(solutionLines({ type: 'match', answer: { A: 'x', B: 'y' } }, { rights: ['y', 'x'] })).toEqual(['A → b) x', 'B → a) y']);
     expect(solutionLines({ type: 'order', answer: ['1', '2', '3'] }, { order: ['3', '1', '2'] })).toEqual(['1. 1 (b)', '2. 2 (c)', '3. 3 (a)']);
     expect(solutionLines({ type: 'table', answer: { rows: [{ label: 'Netto', given: '100' }, { label: 'USt', value: 19 }], unit: '€' } })).toEqual(['USt: 19 €']);
+    expect(solutionLines({ type: 'table', answer: { rows: [{ label: 'Zinsen in €', value: 184.1, tolerance: 0.5 }] } })).toEqual(['Zinsen in €: 184,10 (± 0,50)']);
+    expect(solutionLines({ type: 'table', answer: { rows: [{ label: 'Puffer', value: 1 }, { label: 'Dauer', value: 9 }], unit: 'Tage' } })).toEqual(['Puffer: 1 Tag', 'Dauer: 9 Tage']);
     expect(solutionLines({ type: 'text', answer: { sample: 'Muster', rubric: [] } })).toEqual(['Muster']);
   });
 

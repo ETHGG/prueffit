@@ -10,7 +10,7 @@
 //   onChange  called with the new response whenever the learner changes something (optional)
 
 import { shuffle, optionReview, optionOrder, isOptionOrder } from '../questions.js';
-import { tableCells, tableCellCorrect, unitFor, formatValue } from '../grading.js';
+import { tableCells, tableCellCorrect, unitFor, formatValue, formatCell } from '../grading.js';
 import { inline } from './questionText.js';
 import { h } from './dom.js';
 
@@ -124,7 +124,7 @@ export function correctAnswerText(q) {
     case 'match': return Object.entries(q.answer).map(([l, r]) => `${l} → ${r}`).join(' · ');
     case 'order': return q.answer.join(' → ');
     case 'text': return q.answer.sample;
-    case 'table': return tableCells(q).map((c) => `${c.label}: ${formatValue(c.value, q.answer.unit)}${q.answer.unit ? ` ${q.answer.unit}` : ''}`).join(' · ');
+    case 'table': return tableCells(q).map((c) => `${c.label}: ${formatCell(q, c)}${q.answer.unit ? ` ${unitFor(c.value, q.answer.unit)}` : ''}`).join(' · ');
     default: return '';
   }
 }
@@ -315,7 +315,7 @@ function tableInput(q, { response, locked, reveal, onChange }) {
           signCell,
           field,
           unit ? h('span', { class: 'unit', text: unit }) : null),
-        reveal ? h('span', { class: 'mark', text: ok ? '✓' : `✗ richtig: ${formatValue(row.value, q.answer.unit)}` }) : null));
+        reveal ? h('span', { class: 'mark', text: ok ? '✓' : `✗ richtig: ${formatCell(q, row)}` }) : null));
   });
   return h('fieldset', {},
     h('legend', { class: 'hint', text: 'Fülle die leeren Felder aus (Zahlen mit Komma oder Punkt, ohne Einheit). Jede richtige Zelle bringt Punkte.' }),

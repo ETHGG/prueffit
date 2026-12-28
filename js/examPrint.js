@@ -5,7 +5,7 @@
 
 import { createExam, examParts, isExamQuestion, GRADE_SCALE, roundPercent } from './exam.js';
 import { filterQuestions, createSeededRandom, shuffle, optionOrder, isOptionOrder } from './questions.js';
-import { tableCells, unitFor, formatValue } from './grading.js';
+import { tableCells, unitFor, formatValue, formatCell } from './grading.js';
 import { jobById } from './curriculum.js';
 
 /** Largest seed ("Simulations-Nr."); six digits are easy to compare on paper. */
@@ -165,8 +165,8 @@ export function solutionLines(q, layout = {}) {
       return q.answer.map((item, i) => `${i + 1}. ${item}${shown.length ? ` (${optionLetter(shown.indexOf(item))})` : ''}`);
     }
     case 'table': {
-      const unit = q.answer.unit ? ` ${q.answer.unit}` : '';
-      return tableCells(q).map((c) => `${c.label}: ${formatValue(c.value, q.answer.unit)}${unit}${c.tolerance ? ` (± ${formatValue(c.tolerance, q.answer.unit)})` : ''}`);
+      const { unit } = q.answer;
+      return tableCells(q).map((c) => `${c.label}: ${formatCell(q, c)}${unit ? ` ${unitFor(c.value, unit)}` : ''}${c.tolerance ? ` (± ${formatCell(q, c, c.tolerance)})` : ''}`);
     }
     case 'text': return [q.answer.sample];
     default: return [];

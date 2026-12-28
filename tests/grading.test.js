@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { gradeAnswer, parseNumberInput, keywordHits, GRADABLE_TYPES, rubricPoints } from '../js/grading.js';
-import { tableCells, tableCellCorrect, unitFor, formatValue } from '../js/grading.js';
+import { tableCells, tableCellCorrect, unitFor, formatValue, formatCell } from '../js/grading.js';
 
 const single = { id: 's', type: 'single', options: ['a', 'b', 'c', 'd'], answer: 1, points: 2 };
 const multi = { id: 'm', type: 'multi', options: ['a', 'b', 'c', 'd', 'e'], answer: [0, 2, 3], points: 3 };
@@ -330,5 +330,16 @@ describe('formatValue', () => {
   it('shows amounts in € with cents and other numbers exactly', () => {
     expect([[76.5, '€'], [9600, '€'], [22.45, '€'], [0.125, '€'], [76.5, 'GB'], [1234.5]].map(([v, u]) => formatValue(v, u)))
       .toEqual(['76,50', '9.600', '22,45', '0,125', '76,5', '1.234,5']);
+  });
+});
+
+describe('formatCell', () => {
+  it('shows amounts with cents if only the label of the row names €', () => {
+    const q = (unit) => ({ answer: { rows: [], ...(unit ? { unit } : {}) } });
+    expect(formatCell(q(), { label: 'Verzugszinsen in €' }, 184.1)).toBe('184,10');
+    expect(formatCell(q(), { label: 'Ersparnis (€/Jahr)' }, 9600)).toBe('9.600');
+    expect(formatCell(q(), { label: 'Energiebedarf (kWh/Jahr)' }, 2452.8)).toBe('2.452,8');
+    expect(formatCell(q('€'), { label: 'Netto' }, 76.5)).toBe('76,50');
+    expect(formatCell(q('%'), { label: 'Anteil an 100 €' }, 7.5)).toBe('7,5');
   });
 });
