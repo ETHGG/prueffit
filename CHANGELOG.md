@@ -50,7 +50,7 @@ Komplette Fehlersuche in @RUNDEN@ unabhängigen Runden (Code, Oberfläche, alle 
 - Abläufe in Lernzetteln als echte Listen.
 
 ### Tests
-- Neue Browsertests `e2e/robustness.spec.js` (Speicher, Tabs, defekte Adressen) und `e2e/uiRegressions.spec.js` (Oberfläche), dazu neue Unit-Tests für alle Fehler in den Logik-Modulen.
+- Neue Browsertests `e2e/robustness.spec.js` (Speicher, Tabs, defekte Adressen), `e2e/uiRegressions.spec.js` (Oberfläche), `e2e/learningDays.spec.js` (Lernen über mehrere Tage) und `e2e/transitions.spec.js` (Links zwischen den Ansichten), dazu neue Unit-Tests für alle Fehler in den Logik-Modulen.
 
 ## [2.23.4] – 2026-12-05
 

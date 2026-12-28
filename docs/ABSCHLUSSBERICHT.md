@@ -1,3 +1,12 @@
+# Kurzbericht 2.23.5 (Komplette Fehlersuche, Auftrag des Nutzers, 28.12.2026)
+
+- **Gemacht:** Die ganze App in @RUNDEN@ Runden geprüft, jeder Bereich in einem eigenen Chat: Code, Bedienung, Druck, Speicher, Lernabläufe über Wochen, Links zwischen den Ansichten, alle Fragen (von zwei Prüfern unabhängig gelöst), Karten, Lernzettel, Situationen, Formeln und Abbildungen. Bestätigte Fehler behoben und mit Tests abgesichert, Liste im CHANGELOG. Die Inhalte waren in der letzten Runde ohne Befund. Keine hinterlegte Lösung war falsch.
+- **Annahmen:** (1) Rechtsstand Ende 2026; ab 1.1.2027 geltende Werte sind mit Datum genannt. (2) Die Verschiebung einzelner Themen von der AP1 in die AP2 stützt sich auf Sekundärquellen zum Katalog 2025, der Originalkatalog lag nicht vor. (3) Ein Prüfungsteil zählt für den Tag seiner Abgabe. (4) Tagesplan: Karten höchstens das halbe Tagesziel, ein Thema höchstens 10 Fragen am Tag.
+- **Geprüft:** Unit-Tests, ESLint und Browsertests in Chromium (Desktop, iPhone SE, iPhone 13 dunkel) grün, WebKit in der CI. Alle 22 PDFs neu erzeugt, weil sich Lernzettel und 153 Abbildungen geändert haben.
+- **Nicht geprüft:** echtes iPhone (Safari vom Home-Bildschirm, VoiceOver, Teilen-Menü, QR-Code mit der Kamera), Gesetzes- und Normtexte im kostenpflichtigen Original, keine Gegenprüfung durch eine Fachperson.
+- **Bekannt, bewusst so gelassen:** Neuladen in der Prüfung springt auf Frage 1 (Antworten bleiben). „Prüfung“ zeigt das letzte Ergebnis, bis man „Neue Prüfung“ tippt. „Fortschritt zurücksetzen“ lässt Projekt-Checkliste und Notenrechner stehen. Dieselbe Karte am selben Tag auf zwei Geräten: Nach dem Zusammenführen behält jedes seinen Stand. Aufgabenblätter, die vor 2.23.5 gedruckt wurden, passen eventuell nicht zu einem neuen Lösungsblatt mit derselben Nummer.
+- **Neue Abhängigkeiten:** keine.
+
 # Kurzbericht 2.23.0 (Code-Lauf „Umbauten und Verbesserungen“, 05.12.2026, ab 02:14)
 
 - **Anlass:** Keine offenen Issues mit `code` + `gross`, Funktions-Backlog leer → selbst gewählte Verbesserung. Gewählt wurde der Punkt aus „Bekannte Probleme“: Ein Import ersetzte den Fortschritt immer vollständig; wer am PC und auf dem iPhone lernt, verlor dabei den Stand eines Geräts.
