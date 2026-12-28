@@ -39,7 +39,7 @@ Komplette Fehlersuche in @RUNDEN@ unabhängigen Runden (Code, Oberfläche, alle 
 - Alle Fragen, Karten, Lernzettel, Abkürzungen, Formeln und 76 Handlungssituationen geprüft, die Fragen von zwei Prüfern unabhängig gelöst. Keine hinterlegte Lösung war falsch; korrigiert wurden die Toleranz in `wi-0437`, die Einheit in `hw-0164`, einzelne Erklärungen, Musterlösungen und Formulierungen.
 - **Rechtsstand Ende 2026:** Basiszinssatz ab 1.1.2027, § 103 BetrVG, § 475e BGB, Kinderlosenzuschlag, Stand zu § 38 BDSG.
 - **AP1/AP2:** Kanban, Vererbung, Softwarequalität nach ISO/IEC 25010 und ISO 9001 stehen nur noch in der AP2 (`pm-0113`, `pm-0216`, `prog-0152`, `prog-0161`, `prog-0200`, `pm-0148`).
-- **Abbildungen neu gerendert:** RJ45-Stecker (war seitenverkehrt), Konjunkturzyklus, Normalformen@BILDER@.
+- **Abbildungen neu gerendert:** RJ45-Stecker (war seitenverkehrt), Konjunkturzyklus, Normalformen und viele mehr (153 Bilder, 1 Skizze). Beschriftungen haben jetzt überall genug Kontrast, nichts wird mehr verdeckt.
 - Abläufe in Lernzetteln als echte Listen.
 
 ### Tests
