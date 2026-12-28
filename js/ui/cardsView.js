@@ -14,6 +14,7 @@ import { catalogSections, itemsInSection } from '../jobCatalog.js';
 const INTERVAL_LABELS = { 1: 'täglich', 2: 'alle 2 Tage', 3: 'alle 4 Tage', 4: 'jede Woche', 5: 'alle 2 Wochen' };
 const ALL = 'alle';
 const DECK_ABBR = 'abkuerzungen';
+const DECK_TOPIC = 'thema:'; // + topic id: opened from a Lernzettel
 let abbrCards = null; // built from the (job-scoped) glossary
 let abbrSource = null;
 
@@ -31,17 +32,18 @@ export function render(root, ctx) {
     );
     return;
   }
-  // Links that name due or new cards of all topics must not open the deck chosen last (or the end of its round).
-  if (new URLSearchParams(location.hash.split('?')[1] ?? '').get('stapel') === ALL) {
-    history.replaceState(null, '', '#/karten');
-    if (session && session.index < session.cards.length) {
-      if (area !== ALL) ctx.toast('Es läuft noch ein Durchgang. Beende ihn, um alle Fachkarten zu lernen.');
-    } else {
-      session = null;
-      area = ALL;
-    }
-  }
   const topicById = new Map(topics.map((t) => [t.id, t]));
+
+  // Deep links #/karten?stapel=alle (day plan, start page) and #/karten?thema=<topic id> (Lernzettel).
+  const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  const topic = params.get('thema');
+  const deck = flashcards.some((c) => c.topic === topic) ? DECK_TOPIC + topic : params.get('stapel') === ALL ? ALL : null;
+  if ([...params].length) history.replaceState(null, '', '#/karten');
+  if (deck) {
+    if (session && session.index >= session.cards.length) session = null; // only its summary is left
+    if (!session) area = deck;
+    else if (area !== deck) ctx.toast('Es läuft noch ein Durchgang. Beende ihn, um den anderen Stapel zu lernen.');
+  }
   const draw = ({ keepScroll = false, focus = true } = {}) => {
     const y = window.scrollY;
     root.replaceChildren();
@@ -66,6 +68,7 @@ function cardsInArea(ctx, topicById) {
     return abbrCards;
   }
   if (area === ALL) return flashcards;
+  if (area.startsWith(DECK_TOPIC)) return flashcards.filter((c) => DECK_TOPIC + c.topic === area);
   // Deck = AP1 catalog area or AP2 exam part (2.0), value "<exam>:<id>"; without a job: subject area.
   const sec = catalogSections(ctx.catalog, AREAS).find((x) => deckValue(x) === area);
   return sec ? itemsInSection(flashcards, sec) : flashcards.filter((c) => topicById.get(c.topic)?.area === area);
@@ -87,7 +90,8 @@ function drawOverview(root, ctx, draw, topicById) {
   const effectiveSize = size !== null && size < due.length ? size : null;
   const sections = catalogSections(ctx.catalog, AREAS)
     .filter((sec) => itemsInSection(ctx.catalog.flashcards, sec).length);
-  if (area !== ALL && area !== DECK_ABBR && !sections.some((sec) => deckValue(sec) === area)) area = ALL;
+  const isTopic = area.startsWith(DECK_TOPIC);
+  if (area !== ALL && area !== DECK_ABBR && !isTopic && !sections.some((sec) => deckValue(sec) === area)) area = ALL;
   const deckOption = (sec) => h('option', { value: deckValue(sec), selected: area === deckValue(sec) },
     `${sec.title} (${itemsInSection(ctx.catalog.flashcards, sec).length})`);
 
@@ -95,6 +99,7 @@ function drawOverview(root, ctx, draw, topicById) {
     id: 'card-area',
     onChange: (e) => { area = e.target.value; redraw(); },
   },
+  isTopic ? h('option', { value: area, selected: true }, `Thema: ${topicById.get(area.slice(DECK_TOPIC.length))?.name} (${cards.length})`) : null,
   h('option', { value: ALL, selected: area === ALL }, `Alle Fachkarten (${ctx.catalog.flashcards.length})`),
   sections.some((sec) => sec.exam)
     ? EXAMS.map((exam) => h('optgroup', { label: exam }, sections.filter((sec) => sec.exam === exam).map(deckOption)))

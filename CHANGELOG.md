@@ -30,6 +30,10 @@ Komplette Fehlersuche in @RUNDEN@ unabhängigen Runden (Code, Oberfläche, alle 
 - Bleibt die App über Nacht offen, zeigen Start, Karten, Statistik und Quiz-Auswahl beim Zurückkehren den neuen Tag.
 - Große Zahlen haben überall einen Tausenderpunkt.
 - **Tagesplan** blieb nach den Karteikarten stehen und bot dieselben 10 Karten und die offene Aufgabe immer wieder an. Danach blieb er beim ersten Thema hängen, auch mit 100 %. Jetzt rückt er weiter, und „neue Fragen üben“ öffnet wirklich alle Fragen.
+- **Links führen dorthin, was sie versprechen:** „Karteikarten“ öffnete den zuletzt gewählten Stapel (z. B. Abkürzungen), im Lernzettel alle statt der Karten des Themas, „Fragen“ auf der Startseite nur das letzte Thema.
+- „Quiz starten“ war gesperrt, nachdem alle fälligen Fragen oder Fehler erledigt waren.
+- Import auf ein Gerät, das nur Rechentraining oder Projektdaten hat: Diese wurden ohne Nachfrage überschrieben. Jetzt kannst du auch hier zusammenführen.
+- Trefferquoten knapp unter einer Ampelgrenze: 79,5 % erschien als „80 %“ neben Gelb, jetzt „79 %“.
 - **Prüfung bei geschlossener App abgelaufen:** Die Antworten zählen für den Tag der Abgabe, nicht für den Tag des nächsten Öffnens (Tagesziel, Lernserie, Wiederholungen).
 - Verlauf der Prüfungsreife: Die letzten Antworten einer Woche fehlten, wenn die App danach geschlossen wurde.
 - Rückfragen und Bildbetrachter schließen beim Verlassen der Ansicht. Der Fokus bleibt am Element oder geht zur Überschrift.

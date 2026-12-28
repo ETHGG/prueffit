@@ -90,6 +90,11 @@ function criteria() {
 
 const allKeys = (sections = setup.sections) => new Set(sections.flatMap((sec) => sec.topics.map((t) => sectionKey(sec.id, t))));
 
+/** Nothing left in „Fällig“ or „Meine Fehler“ (often preselected by a link): a new quiz could not start there. */
+function leaveEmptyMode(ctx) {
+  if ([MODE_DUE, MODE_MISTAKES].includes(setup.mode) && !matchingQuestions(ctx.catalog.questions, ctx.progress.answers).length) setup.mode = MODE_ALL;
+}
+
 export function render(root, ctx) {
   const { questions, topics } = ctx.catalog;
   if (!questions.length) {
@@ -115,6 +120,7 @@ export function render(root, ctx) {
   // A finished quiz (only its summary is left) must not block the deep links below.
   if (session && isFinished(session.quiz) && [...params].length) session = null;
   let notice = null;
+  if (!session && ![...params].length) leaveEmptyMode(ctx);
   // Deep link "Fehler wiederholen": #/quiz?fehler=1 (all topics, only questions answered wrong last time).
   if (params.get('fehler') === '1') {
     history.replaceState(null, '', '#/quiz');
@@ -767,7 +773,7 @@ function drawSummary(root, ctx, draw, topicById) {
           onClick: () => { session = { quiz: createQuiz(generateRound(session.gen)), gen: session.gen }; draw(); },
         }, `${GENERATED_ROUND_SIZE} neue Rechenaufgaben`)
         : null,
-      h('button', { class: `button${wrong.length || session.gen ? ' secondary' : ''}`, type: 'button', onClick: () => { session = null; draw(); } }, 'Neues Quiz')),
+      h('button', { class: `button${wrong.length || session.gen ? ' secondary' : ''}`, type: 'button', onClick: () => { session = null; leaveEmptyMode(ctx); draw(); } }, 'Neues Quiz')),
     h('section', { class: 'card spaced', 'aria-labelledby': 'summary-list' },
       h('h2', { id: 'summary-list', text: 'Deine Antworten' }),
       h('ul', { class: 'result-list' }, items)),

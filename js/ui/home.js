@@ -144,7 +144,7 @@ function notesSearchCard(ctx) {
     }, input, h('button', { type: 'submit', class: 'button' }, 'Suchen')),
     h('p', { class: 'muted small spaced' },
       h('a', { href: '#/lernzettel' }, `${notes.length} Lernzettel`), ' · ',
-      h('a', { href: '#/quiz' }, `${formatNumber(questions.length)} Fragen`), ' · ',
+      h('a', { href: '#/quiz?neu=1' }, `${formatNumber(questions.length)} Fragen`), ' · ',
       h('a', { href: '#/karten?stapel=alle' }, `${formatNumber(flashcards.length)} Karteikarten`),
       ` in ${topics.length} Themen · `,
       h('a', { href: '#/formeln' }, 'Formelsammlung')));

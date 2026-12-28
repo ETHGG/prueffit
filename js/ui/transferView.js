@@ -5,7 +5,7 @@ import { h, append, formatNumber, plural } from './dom.js';
 import {
   encodeTransferCode, decodeTransferCode, transferLink, transferQr, transferSummary, jobLockNotice, codeFromHash,
 } from '../transferLink.js';
-import { exportFileName, mergeProgress, mergeProject, mergeSummaryText } from '../transfer.js';
+import { exportFileName, mergeProgress, mergeProject, mergeSummaryText, hasLocalData } from '../transfer.js';
 import { qrSvgPath } from '../qr.js';
 import { PROJECT_KEY, parseProjectState } from '../projectGuide.js';
 import { progressExport, markBackedUp } from './backup.js';
@@ -117,7 +117,7 @@ export function render(root, ctx) {
       return;
     }
     const s = transferSummary(res.state, res.exportedAt);
-    const here = Object.keys(ctx.progress.answers).length + Object.keys(ctx.progress.cards).length + ctx.progress.exams.length;
+    const here = hasLocalData(ctx.progress, parseProjectState(ctx.localStore?.getItem(PROJECT_KEY)));
     // Since 2.23: a device that already has progress can join both instead of replacing its own.
     const merged = here ? mergeProgress(ctx.progress, res.state) : null;
     const take = (merge) => {

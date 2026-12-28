@@ -4,7 +4,7 @@ import { h, append, plural, focusHeading, keepFocus, cancelDialog } from './dom.
 import { jobById, AP1_TITLE, AP2_PARTS } from '../curriculum.js';
 import { updateSettings } from '../storage.js';
 import {
-  parseProgressImport, buildCustomExport, parseCustomImport, mergeCustom, exportFileName, mergeProgress, mergeProject, mergeSummaryText,
+  parseProgressImport, buildCustomExport, parseCustomImport, mergeCustom, exportFileName, mergeProgress, mergeProject, mergeSummaryText, hasLocalData,
 } from '../transfer.js';
 import { downloadJson, readTextFile } from './files.js';
 import { exportProgressNow } from './backup.js';
@@ -62,7 +62,7 @@ export function render(root, ctx) {
       return;
     }
     const content = `Die Datei enthält ${plural(Object.keys(res.state.answers).length, 'Fragen-Statistik', 'Fragen-Statistiken')}, ${plural(Object.keys(res.state.cards).length, 'Karteikarte', 'Karteikarten')} und ${plural(res.state.exams.length, 'Prüfung', 'Prüfungen')}.`;
-    const hasProgress = Object.keys(ctx.progress.answers).length + Object.keys(ctx.progress.cards).length + ctx.progress.exams.length > 0;
+    const hasProgress = hasLocalData(ctx.progress, parseProjectState(ctx.localStore?.getItem(PROJECT_KEY)));
     let merge = false;
     if (hasProgress) {
       // Since 2.23: two devices can be joined instead of one replacing the other.
