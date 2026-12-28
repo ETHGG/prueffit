@@ -308,6 +308,8 @@ async function main() {
   const params = new URLSearchParams(location.search);
   const key = params.get('pdf') ?? params.get('bereich') ?? PDF_ALL;
   const catalog = await loadCatalog((url) => fetch(url, { cache: 'no-cache' }));
+  // Incomplete data would silently print notes with gaps, or a solution sheet that does not match its task sheet.
+  if (catalog.errors.length) throw new Error('Nicht alle Inhalte konnten geladen werden. Bitte prüfe deine Internetverbindung und lade die Seite neu.');
   root.replaceChildren();
   const examParams = parsePrintParams(location.search);
   if (examParams) renderExamPrint(catalog, examParams);

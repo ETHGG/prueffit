@@ -140,6 +140,7 @@ function loadCustom() {
   rebuildCatalog();
 }
 let cleanup = null;
+let renderedDay = null; // day (Europe/Berlin) of the last render
 
 const viewEl = document.getElementById('view');
 const toastEl = document.getElementById('toasts');
@@ -270,6 +271,7 @@ function currentRoute() {
 }
 
 function render() {
+  renderedDay = todayInBerlin();
   // A transfer link (2.15) may be opened on a new device before the job is chosen: it brings the job along.
   if (jobSetup.needsJobSetup(ctx) && currentRoute() !== TRANSFER_ROUTE) {
     renderJobSetup();
@@ -324,6 +326,12 @@ window.addEventListener('hashchange', () => {
   if (!ready) return;
   render();
   focusView();
+});
+
+// The home screen app stays in memory overnight: refresh the views that show today's numbers on return.
+document.addEventListener('visibilitychange', () => {
+  if (!ready || document.hidden || jobSetup.needsJobSetup(ctx) || renderedDay === todayInBerlin()) return;
+  if (['start', 'karten', 'statistik'].includes(currentRoute())) render();
 });
 
 // Another tab saved something: keep this tab's copy up to date.
