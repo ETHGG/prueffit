@@ -1,6 +1,6 @@
 // View "Projektarbeit & Fachgespräch" (#/projekt, since 2.3): frame of the project area of the
 // learner's occupation, checklists from the application to the Fachgespräch, Fachgespräch practice.
-import { h, append } from './dom.js';
+import { h, append, plural } from './dom.js';
 import { fold } from './fold.js';
 import { JOBS } from '../curriculum.js';
 import { examParts } from '../exam.js';
@@ -76,10 +76,10 @@ export function render(root, ctx) {
     append(resultEl,
       h('p', { class: `final-verdict ${r.passed ? 'ok' : 'bad'}` },
         h('strong', { text: r.passed ? 'Bestanden' : 'Nicht bestanden' }),
-        ` – Gesamtergebnis ${r.total} Punkte, Note ${r.grade} (${r.label})`),
+        ` – Gesamtergebnis ${plural(r.total, 'Punkt', 'Punkte')}, Note ${r.grade} (${r.label})`),
       h('ul', { class: 'facts' },
-        h('li', {}, `Teil 2: ${r.part2} Punkte`),
-        r.areas.map((a) => h('li', {}, `${nameOf(a.id)}: ${a.points} Punkte, Note ${a.grade}`))),
+        h('li', {}, `Teil 2: ${plural(r.part2, 'Punkt', 'Punkte')}`),
+        r.areas.map((a) => h('li', {}, `${nameOf(a.id)}: ${plural(a.points, 'Punkt', 'Punkte')}, Note ${a.grade}`))),
       r.passed ? null : h('p', {}, h('strong', { text: 'Grund: ' }), r.reasons.map((k) => REASONS[k]).join('; '), '.'),
       r.oral.length
         ? h('div', { class: 'fg-hint' },

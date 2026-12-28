@@ -25,7 +25,7 @@ test('Meine Fehler: only questions answered wrong last time, reachable from the 
   await page.goto('./#/start');
   await page.getByRole('link', { name: '1 Fehler wiederholen' }).first().click();
   await expect(page.getByRole('radio', { name: 'Meine Fehler (1)' })).toBeChecked();
-  await expect(page.locator('.hint')).toContainText('1 passende Fragen');
+  await expect(page.locator('.hint')).toContainText('1 passende Frage – das Quiz enthält 1 Frage.');
   await page.getByRole('button', { name: 'Quiz starten' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Frage 1 von 1');
   const question = await page.evaluate(async () => (await (await fetch('./data/questions/netzwerke.json')).json()).find((q) => q.id === 'net-0001').question);

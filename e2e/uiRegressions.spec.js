@@ -402,3 +402,37 @@ test('large system font: the tiles on the home page do not cut off their labels'
   expect(await columns()).toBeLessThan(3);
   expect(await page.locator('.kpis-3 .kpi').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).length)).toBe(0);
 });
+
+test('exam review: the notes on each option stand below each other, not squeezed into columns', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await gotoApp(page, './#/pruefung');
+  await page.getByRole('button', { name: 'AP1 starten' }).click();
+  await page.getByRole('button', { name: 'AP1 abgeben' }).last().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Abgeben' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ergebnis AP1');
+  const review = page.locator('details.review:has(.option-review)').first();
+  await review.locator('summary').first().click();
+  await review.locator('.option-review > summary').click();
+  const entry = review.locator('.option-review-list > li').first();
+  const [head, option] = await Promise.all(['.option-review-head', '.option-review-option'].map((s) => entry.locator(s).boundingBox()));
+  expect(option.y).toBeGreaterThanOrEqual(head.y + head.height);
+  expect(Math.round(option.x)).toBe(Math.round(head.x));
+});
+
+test('singular: result of a round with one question, one point in the grade calculator', async ({ page }) => {
+  await openQuizWith(page, ['net-0001']);
+  await answerCurrent(page);
+  await page.getByRole('button', { name: 'Zur Auswertung' }).click();
+  await expect(page.locator('.card.center')).toContainText(/von 1 Frage vollständig richtig/);
+
+  await gotoApp(page, './#/projekt');
+  await page.locator('summary', { hasText: 'Gesamtnote berechnen' }).click();
+  for (const id of ['ap1', 'project', 'ga1', 'ga2', 'wiso']) await page.fill(`#final-${id}`, '1');
+  await expect(page.locator('.final-verdict')).toContainText('Gesamtergebnis 1 Punkt, Note 6');
+  await expect(page.locator('.final-result')).not.toContainText('1 Punkte');
+});
+
+test('link buttons: a label on two lines is centred like in other buttons', async ({ page }) => {
+  await gotoApp(page);
+  await expect(page.getByRole('link', { name: 'Prüfung simulieren' })).toHaveCSS('text-align', 'center');
+});

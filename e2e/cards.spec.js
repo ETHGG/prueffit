@@ -24,6 +24,8 @@ test('flashcards: learn, flip, known / not known, boxes update', async ({ page }
   await page.getByRole('button', { name: 'Nicht gewusst' }).click();
   await page.getByRole('button', { name: 'Beenden' }).click();
   await expect(page.locator('.card.center')).toContainText('1 gewusst · 1 nicht gewusst');
+  // New cards are not "due": same wording as in the overview below.
+  await expect(page.locator('.card.center')).toContainText(`Heute fällig: 0 · ${total - 2} neu`);
 
   const cards = await page.evaluate(() => JSON.parse(localStorage.getItem('prueffit.v1')).cards);
   const entries = Object.values(cards);
