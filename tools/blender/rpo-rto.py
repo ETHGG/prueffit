@@ -15,6 +15,7 @@ def card(x, z, w, h, m, lines, sizes=(0.062, 0.05)):
         dz = (n - 1) * 0.06 - i * 0.12
         label(t, (x, -0.11, z + dz - s / 3), size=s, material=wl, align='CENTER')
 label('Datenverlust und Ausfallzeit mit RPO und RTO vergleichen', (0, -0.05, 2.2), size=0.075, material=lm, align='CENTER')
+label('Zeitachse nicht maßstäblich', (0, -0.05, 2.02), size=0.05, material=lm, align='CENTER')
 box('axis', (4.0, 0.03, 0.025), (0, 0, 1.45), ln)
 def mark(x, t, m):
     box('m', (0.03, 0.04, 0.3), (x, -0.01, 1.45), m)

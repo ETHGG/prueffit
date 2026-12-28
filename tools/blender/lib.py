@@ -157,7 +157,63 @@ def arrow(a, b, material, r=0.012, head=0.06):
     return o
 
 
+def _luminance(rgb):
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
+
+
+def _behind(o, dg):
+    # luminance of what the camera sees behind the label (median of a few points along the text)
+    sc = bpy.context.scene
+    view = sc.camera.matrix_world.to_quaternion() @ Vector((0, 0, -1))
+    box = [Vector(c) for c in o.evaluated_get(dg).bound_box]
+    lo, hi = Vector(map(min, *box)), Vector(map(max, *box))
+    seen = []
+    for t in (0.05, 0.28, 0.5, 0.72, 0.95):
+        p = o.matrix_world @ Vector((lo.x + t * (hi.x - lo.x), (lo.y + hi.y) / 2, 0))
+        if sc.camera.data.type != 'ORTHO':
+            view = (p - sc.camera.location).normalized()
+        lum = _luminance(BG)
+        for _ in range(8):
+            hit, loc, _n, _i, ob, _m = sc.ray_cast(dg, p, view)
+            if not hit:
+                break
+            if ob.type != 'FONT' and ob.active_material:
+                rgb = ob.active_material.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value
+                lum = min(_luminance(rgb) * LIT, 0.95)
+                break
+            p = loc + view * 1e-4
+        seen.append(lum)
+    return sorted(seen)[2]
+
+
+LIT = 1.3  # the lights render a surface about this much brighter than its base colour
+
+
+def readable_labels(target=5.5):
+    """Darken every label whose contrast to its background is too low (WCAG asks for 4.5:1)."""
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in [o for o in bpy.context.scene.objects if o.type == 'FONT' and o.data.materials]:
+        o.visible_shadow = o.visible_diffuse = False  # no dark halo around the letters
+        p = o.data.materials[0].node_tree.nodes['Principled BSDF']
+        rgb = tuple(p.inputs['Base Color'].default_value)[:3]
+        light = p.inputs['Emission Strength'].default_value > 0
+        text = _luminance(rgb) * (1 if light else LIT)
+        back = _behind(o, dg)
+        if (max(text, back) + 0.05) / (min(text, back) + 0.05) >= target:
+            continue
+        wanted = max((back + 0.05) / target - 0.05, 0)
+        if light and 1.05 / (back + 0.05) > (back + 0.05) / 0.053:
+            continue  # dark surface: white stays the better choice
+        k = min(wanted / max(text, 1e-6), 1)
+        new = (0.003,) * 3 if light else tuple(c * k for c in rgb)
+        m = mat('text %.3f %.3f %.3f' % new, new, rough=1.0)
+        m.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0
+        o.data.materials[0] = m
+
+
 def render(path):
+    readable_labels()
     sc = bpy.context.scene
     os.makedirs(os.path.dirname(path), exist_ok=True)
     fmt = 'WEBP' if 'WEBP' in [e.identifier for e in bpy.types.ImageFormatSettings.bl_rna.properties['file_format'].enum_items] else 'PNG'

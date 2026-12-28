@@ -16,7 +16,7 @@ label('Internet', (0, -0.05, 0.33), size=0.075, material=lm, align='CENTER')
 def site(x, z, title, n_pc=2, server=True):
     box('zone', (0.95, 0.05, 0.55), (x, 0.4, z), zone)
     s = 1 if x > 0 else -1
-    label(title, (x, -0.06, z + 0.31), size=0.06, material=lm, align='CENTER')
+    label(title, (x, -0.06, z + 0.34), size=0.06, material=lm, align='CENTER')
     for i in range(n_pc):
         box('pc', (0.14, 0.1, 0.12), (x + s * (0.1 + i * 0.2), 0, z - 0.12), pc, bevel=0.008)
     if server:
@@ -34,14 +34,14 @@ o = cyl('tun1', 0.05, 2.34, (0, -0.02, 0.95), tun, rot=(0, math.radians(90), 0))
 label('Site-to-Site: ganze Netze dauerhaft verbunden', (0, -0.1, 1.05), size=0.055, material=lm, align='CENTER')
 # bottom: client-to-site
 box('home', (0.7, 0.05, 0.5), (-1.65, 0.4, -0.3), zone)
-label('Homeoffice', (-1.65, -0.06, -0.02), size=0.06, material=lm, align='CENTER')
+label('Homeoffice', (-1.65, -0.06, 0.015), size=0.06, material=lm, align='CENTER')
 box('laptop', (0.36, 0.2, 0.025), (-1.65, -0.02, -0.42), srv)
 box('screen', (0.34, 0.02, 0.22), (-1.65, 0.08, -0.3), pc, bevel=0.006)
 label('Laptop mit\nVPN-Client', (-1.65, -0.08, -0.66), size=0.045, material=lm, align='CENTER')
 site(1.65, -0.3, 'Zentrale (LAN)')
 box('gw', (0.16, 0.18, 0.22), (1.25, 0, -0.3), gw, bevel=0.01)
 label('VPN-Gateway', (1.25, -0.06, -0.6), size=0.045, material=lm, align='CENTER')
-cyl('tun2', 0.05, 2.62, (-0.15, -0.02, -0.3), tun, rot=(0, math.radians(90), 0))
+cyl('tun2', 0.05, 2.64, (-0.14, -0.02, -0.3), tun, rot=(0, math.radians(90), 0))
 label('Client-to-Site: einzelnes Gerät bei Bedarf', (0, -0.1, -0.2), size=0.055, material=lm, align='CENTER')
 label('Grün = verschlüsselter Tunnel durch das Internet (z. B. IPsec, WireGuard, OpenVPN/SSL-VPN)', (0, -0.1, -0.9), size=0.05, material=lm, align='CENTER')
 camera_front((0.0, 0, 0.25), 4.4, tilt=3)
