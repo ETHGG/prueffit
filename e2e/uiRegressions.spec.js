@@ -561,3 +561,53 @@ test('import of own questions: an unreadable file does not claim that an entry w
   await expect(page.locator('.toast')).toContainText('kein gültiges JSON');
   await expect(page.locator('#custom-report')).not.toContainText('übersprungen');
 });
+
+test('table question: amounts have cents if only the row label names €', async ({ page }) => {
+  await openQuizWith(page, ['hw-0229']);
+  for (const cell of await page.locator('input[data-row]').all()) await cell.fill('1');
+  await page.getByRole('button', { name: 'Antwort prüfen' }).click();
+  await expect(page.locator('.mark')).toContainText(['6.132', '1.962,24', '2.452,8', '784,90', '1.177,34', '3,57']);
+  await expect(page.locator('.feedback')).toContainText('(€/Jahr): 784,90');
+  await expect(page.locator('.feedback')).toContainText('(kWh/Jahr): 2.452,8 ');
+});
+
+test('table question: the solution uses the singular for 1', async ({ page }) => {
+  await gotoApp(page);
+  const id = await page.evaluate(async () => {
+    const { taskFromId } = await import('./js/generator.js');
+    return Array.from({ length: 500 }, (_, i) => `gen-netzplan-${i + 1}`)
+      .find((x) => { const q = taskFromId(x); return q?.type === 'table' && q.answer.unit === 'Tage' && q.answer.rows.some((r) => r.value === 1); });
+  });
+  await openQuizWith(page, [id]);
+  for (const cell of await page.locator('input[data-row]').all()) await cell.fill('99');
+  await page.getByRole('button', { name: 'Antwort prüfen' }).click();
+  await expect(page.locator('.feedback')).toContainText(/: 1 Tag( ·|Erklärung)/);
+});
+
+test('320 px: long words in lists of notes and key points are hyphenated instead of cut before the last letters', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 667 });
+  /** Number of letters of the word on its last line. */
+  const lastLine = (word) => page.locator('main li').evaluateAll((els, w) => {
+    for (const el of els) {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const at = walker.currentNode.textContent.indexOf(w);
+        if (at < 0) continue;
+        const tops = [...w].map((_, i) => {
+          const range = document.createRange();
+          range.setStart(walker.currentNode, at + i);
+          range.setEnd(walker.currentNode, at + i + 1);
+          return [...range.getClientRects()].at(-1)?.top;
+        });
+        if (tops[0] === undefined) continue; // inside a closed fold
+        return tops.filter((t) => t === tops.at(-1)).length;
+      }
+    }
+    return 0;
+  }, word);
+  await gotoApp(page, './#/lernzettel/note-barrierefreiheit');
+  expect(await lastLine('Barrierefreiheitsstärkungsgesetz')).toBeGreaterThanOrEqual(4);
+  await gotoApp(page, './#/projekt');
+  await page.locator('main details').evaluateAll((els) => els.forEach((el) => { el.open = true; }));
+  expect(await lastLine('Auftragsverarbeitungsvertrag')).toBeGreaterThanOrEqual(4);
+});

@@ -141,6 +141,11 @@ export function formatValue(value, unit = '') {
   return (unit === '€' && !Number.isInteger(value) ? cents : exact).format(value);
 }
 
+/** Value in a table row; many tables name € only in the row label ("Zinsen in €"). */
+export function formatCell(q, row, value = row.value) {
+  return formatValue(value, q.answer.unit || (row.label.includes('€') ? '€' : ''));
+}
+
 /** Unit next to a value: "1 Tag", but "2 Tage" (all listed units lose their last letter in the singular). */
 export function unitFor(value, unit) {
   const plural = /(tage|wochen|monate|jahre|stunden|minuten|platten|karten|adressen|netze|zeilen|punkte|tabellen|klassen|hosts|ports)$/i;
