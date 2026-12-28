@@ -81,7 +81,7 @@ for (const job of ['fidpa', 'itse', 'kdm']) {
 
     // Quiz: exactly the job's questions, grouped by AP1 and the job's AP2 parts.
     await page.goto('./#/quiz');
-    await expect(page.locator('.hint')).toContainText(`${scope.questions} passende Fragen`);
+    await expect(page.locator('.hint')).toContainText(`${scope.questions.toLocaleString('de-DE')} passende Fragen`);
     const shown = await page.locator('input[name="topic"]').evaluateAll((boxes) => boxes.map((b) => b.value.split(':')[1]));
     expect(shown.every((t) => scope.topicIds.includes(t))).toBe(true);
     const ap2Titles = scope.sections.filter((s) => s.exam === 'AP2').map((s) => s.title);

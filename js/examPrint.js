@@ -5,7 +5,7 @@
 
 import { createExam, examParts, isExamQuestion, GRADE_SCALE, roundPercent } from './exam.js';
 import { filterQuestions, createSeededRandom, shuffle, optionOrder, isOptionOrder } from './questions.js';
-import { tableCells } from './grading.js';
+import { tableCells, unitFor } from './grading.js';
 import { jobById } from './curriculum.js';
 
 /** Largest seed ("Simulations-Nr."); six digits are easy to compare on paper. */
@@ -157,7 +157,7 @@ export function solutionLines(q, layout = {}) {
     }
     case 'number': {
       const { value, tolerance = 0, unit = '' } = q.answer;
-      return [`${num(value)}${unit ? ` ${unit}` : ''}${tolerance ? ` (Toleranz ± ${num(tolerance)})` : ''}`];
+      return [`${num(value)}${unit ? ` ${unitFor(value, unit)}` : ''}${tolerance ? ` (Toleranz ± ${num(tolerance)})` : ''}`];
     }
     case 'match': {
       const rights = layout.rights ?? [...new Set(Object.values(q.answer))];

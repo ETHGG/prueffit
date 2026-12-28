@@ -163,6 +163,7 @@ describe('print helpers', () => {
   it('solution lines for all question types refer to the letters of the task sheet', () => {
     expect(solutionLines({ type: 'single', options: ['p', 'q', 'r'], answer: 2 })).toEqual(['c) r']);
     expect(solutionLines({ type: 'multi', options: ['p', 'q', 'r'], answer: [2, 0] })).toEqual(['a) p', 'c) r']);
+    expect(solutionLines({ type: 'number', answer: { value: 1, unit: 'Tage' } })).toEqual(['1 Tag']);
     expect(solutionLines({ type: 'number', answer: { value: 1022.5, tolerance: 0.5, unit: '€' } })).toEqual(['1.022,5 € (Toleranz ± 0,5)']);
     expect(solutionLines({ type: 'match', answer: { A: 'x', B: 'y' } }, { rights: ['y', 'x'] })).toEqual(['A → b) x', 'B → a) y']);
     expect(solutionLines({ type: 'order', answer: ['1', '2', '3'] }, { order: ['3', '1', '2'] })).toEqual(['1. 1 (b)', '2. 2 (c)', '3. 3 (a)']);

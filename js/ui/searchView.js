@@ -39,18 +39,18 @@ export function render(root, ctx) {
       status.textContent = `Keine Treffer für „${r.query}“. Tipp: weniger oder kürzere Wörter versuchen.`;
       return;
     }
-    status.textContent = `${formatNumber(r.total)} Treffer für „${r.query}“: ${r.groups.map((g) => `${g.total} ${g.total === 1 ? SINGULAR[g.id] ?? g.title : g.title}`).join(', ')}`;
+    status.textContent = `${formatNumber(r.total)} Treffer für „${r.query}“: ${r.groups.map((g) => `${formatNumber(g.total)} ${g.total === 1 ? SINGULAR[g.id] ?? g.title : g.title}`).join(', ')}`;
     // Jump links to the groups (only useful with more than one group).
     if (r.groups.length > 1) {
       results.append(h('nav', { class: 'search-jump', 'aria-label': 'Zu den Trefferarten' },
         r.groups.map((g) => h('a', { href: `#search-${g.id}`, onClick: (e) => { e.preventDefault(); document.getElementById(`search-${g.id}`)?.scrollIntoView({ block: 'start' }); } },
-          `${g.title} (${g.total})`))));
+          `${g.title} (${formatNumber(g.total)})`))));
     }
     for (const g of r.groups) {
       const limit = shown.get(g.id) ?? SEARCH_PAGE;
       const items = g.items.slice(0, limit);
       append(results, h('section', { class: 'card search-group', 'aria-labelledby': `search-${g.id}` },
-        h('h2', { id: `search-${g.id}`, tabindex: '-1' }, g.title, ' ', h('span', { class: 'fold-rate', text: String(g.total) })),
+        h('h2', { id: `search-${g.id}`, tabindex: '-1' }, g.title, ' ', h('span', { class: 'fold-rate', text: formatNumber(g.total) })),
         h('ul', { class: 'search-list' }, items.map((item) => h('li', { 'data-kind': g.id },
           h('a', { class: 'search-title', href: item.href }, marked(item.title, r.query)),
           item.meta ? h('span', { class: 'muted small search-meta', text: item.meta }) : null,
@@ -62,7 +62,7 @@ export function render(root, ctx) {
           ? h('button', {
             type: 'button', class: 'button secondary block',
             onClick: () => { shown.set(g.id, limit + SEARCH_PAGE * 3); draw(); },
-          }, `Weitere ${Math.min(g.total - limit, SEARCH_PAGE * 3)} von ${g.total - limit} anzeigen`)
+          }, `Weitere ${Math.min(g.total - limit, SEARCH_PAGE * 3)} von ${formatNumber(g.total - limit)} anzeigen`)
           : null));
     }
   };

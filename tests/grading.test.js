@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { gradeAnswer, parseNumberInput, keywordHits, GRADABLE_TYPES, rubricPoints } from '../js/grading.js';
-import { tableCells, tableCellCorrect } from '../js/grading.js';
+import { tableCells, tableCellCorrect, unitFor } from '../js/grading.js';
 
 const single = { id: 's', type: 'single', options: ['a', 'b', 'c', 'd'], answer: 1, points: 2 };
 const multi = { id: 'm', type: 'multi', options: ['a', 'b', 'c', 'd', 'e'], answer: [0, 2, 3], points: 3 };
@@ -316,5 +316,12 @@ describe('table (fill-in schema, since 2.9)', () => {
     expect(tableCellCorrect({ value: 18, tolerance: 0.01 }, '18,01')).toBe(true);
     expect(tableCellCorrect({ value: 18 }, '18,01')).toBe(false);
     expect(tableCellCorrect({ value: 18 }, '')).toBe(false);
+  });
+});
+
+describe('unitFor', () => {
+  it('uses the singular for 1 and leaves everything else alone', () => {
+    expect([[1, 'Tage'], ['1', 'Stunden'], [1, 'Festplatten'], [2, 'Tage'], [1, 'GB'], [1, 'Tag'], ['1,5', 'Tage']].map(([v, u]) => unitFor(v, u)))
+      .toEqual(['Tag', 'Stunde', 'Festplatte', 'Tage', 'GB', 'Tag', 'Tage']);
   });
 });

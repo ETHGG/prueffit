@@ -319,7 +319,7 @@ function drawSetup(root, ctx, draw) {
       ? (setup.mode === MODE_MISTAKES ? 'Keine Fehler in dieser Auswahl – gut gemacht!'
         : setup.mode === MODE_DUE ? 'Heute ist nichts zu wiederholen – gut gemacht!'
           : setup.onlyImages ? 'Keine Fragen mit Bild passen zu deiner Auswahl.' : 'Keine Fragen passen zu deiner Auswahl.')
-      : `${available} ${available === 1 ? 'passende Frage' : 'passende Fragen'} – das Quiz enthält ${n} ${n === 1 ? 'Frage' : 'Fragen'}.`;
+      : `${plural(available, 'passende Frage', 'passende Fragen')} – das Quiz enthält ${n} ${n === 1 ? 'Frage' : 'Fragen'}.`;
     startBtn.disabled = available === 0;
   };
 
