@@ -3,12 +3,14 @@
 # Usage: sh scripts/offline/check.sh [unit|lint|e2e|pdfs|all]   (default: unit + lint)
 # - unit: node:test with a small Vitest replacement (scripts/offline/vitest.mjs)
 # - lint: global ESLint with scripts/offline/eslint.config.mjs (CI runs the full config)
-# - e2e/pdfs: Playwright from the environment image (/opt/npm-tools), browsers in /opt/pw-browsers
+# - e2e/pdfs: Playwright from the environment image (/opt/npm-tools or global npm), browsers in /opt/pw-browsers
 set -e
 cd "$(dirname "$0")/../.."
 MODE="${1:-default}"
 link_playwright() {
   IMG=/opt/npm-tools/node_modules/playwright
+  # Newer images install Playwright globally instead.
+  [ -d "$IMG" ] || IMG="$(npm root -g)/playwright"
   # After `npm ci` node_modules/playwright is the locked version, whose browsers cannot be downloaded in the
   # cloud. If it differs from the image's version, park it (npm ci restores it) and use the image's Playwright.
   if [ -d "$IMG" ] && [ -d node_modules/playwright ] && [ ! -L node_modules/playwright ]; then
