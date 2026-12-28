@@ -29,6 +29,7 @@ Komplette Fehlersuche in @RUNDEN@ unabhängigen Runden (Code, Oberfläche, alle 
 - Knöpfe brechen auf dem iPhone nicht mehr mitten im Wort und kleben nicht mehr aneinander. Bei sehr großer Schrift werden Spalten nicht mehr gequetscht.
 - Bleibt die App über Nacht offen, zeigen Start, Karten und Statistik beim Zurückkehren den neuen Tag.
 - Große Zahlen haben überall einen Tausenderpunkt.
+- **Tagesplan** blieb nach den Karteikarten stehen und bot dieselben 10 Karten und die offene Aufgabe immer wieder an. Jetzt rückt er zu den Fragen weiter.
 - Rückfragen und Bildbetrachter schließen beim Verlassen der Ansicht. Der Fokus bleibt am Element oder geht zur Überschrift.
 - Notenrechner rechnete bei „150“ mit 15 und zeigte „null“. Der Tagesplan nennt die richtige Summe, das Kartenende dieselbe Zahl wie die Übersicht. Einzahl und Mehrzahl stimmen.
 - Große Schrift und 320 px Breite: Antworten, Zahlenfeld, Reihenfolge, PDF-Liste und Abkürzungen werden nicht mehr zusammengequetscht, ebenso die Begründungen in der Prüfungsauswertung und die Kacheln auf Startseite und Statistik. Der Knopf „Beruf festlegen“ sitzt am unteren Rand. Links in der Themenliste und Suchtreffer sind mindestens 44 px hoch.
