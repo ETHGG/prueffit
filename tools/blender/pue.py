@@ -19,10 +19,10 @@ for t, v, m, tm in parts:
         label(t.replace('Licht 50', 'Licht 50 kW'), (x + v * S / 2 + 0.04, -0.05, zt), size=0.045, material=lm, align='RIGHT')
     x += v * S
 leader((x0, -0.03, 1.28), (x0 + 1600 * S, -0.03, 1.28), lm, r=0.006)
-label('Gesamtenergie des Rechenzentrums 1.600 kW', (0, -0.05, 1.36), size=0.055, material=lm, align='CENTER')
+label('Leistung des Rechenzentrums gesamt 1.600 kW', (0, -0.05, 1.36), size=0.055, material=lm, align='CENTER')
 leader((x0, -0.03, 0.72), (x0 + 1000 * S, -0.03, 0.72), it, r=0.006)
 label('davon IT 1.000 kW', (x0 + 500 * S, -0.05, 0.58), size=0.05, material=lm, align='CENTER')
-label('PUE = Gesamtenergie ÷ Energie der IT = 1.600 kW ÷ 1.000 kW = 1,6', (0, -0.05, 0.25), size=0.065, material=lm, align='CENTER')
-label('Ideal ist 1,0 (alle Energie geht in die IT). Besser werden: freie Kühlung, Warm-/Kaltgang, effiziente USV, Abwärme nutzen.', (0, -0.05, 0.05), size=0.045, material=lm, align='CENTER')
+label('PUE = gesamt ÷ IT = 1.600 kW ÷ 1.000 kW = 1,6', (0, -0.05, 0.25), size=0.065, material=lm, align='CENTER')
+label('Genau: Energie (kWh) über ein ganzes Jahr. Ideal ist 1,0. Besser werden: freie Kühlung, Warm-/Kaltgang, effiziente USV, Abwärme nutzen.', (0, -0.05, 0.05), size=0.045, material=lm, align='CENTER')
 camera_front((0, 0, 0.75), 4.0, tilt=1)
 lights(0.55)
