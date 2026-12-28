@@ -190,6 +190,30 @@ test('merging a file keeps what another tab saved while the dialog was open', as
   expect(Object.keys((await stored(page)).cards)).toHaveLength(1);
 });
 
+test.describe('a question file fails to load', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('the running exam and quiz are back after the next start', async ({ page }) => {
+    await gotoApp(page, './#/pruefung');
+    await page.getByRole('button', { name: 'AP1 starten' }).click();
+    await gotoApp(page, './#/quiz');
+    await page.getByRole('button', { name: /^Quiz starten/ }).click();
+    await expect(heading(page)).toHaveText(/^Frage 1 von/);
+
+    await page.route('**/questions/*.json', (r) => r.abort());
+    await page.reload();
+    await expect(page.locator('html[data-ready="1"]')).toBeAttached();
+    await page.goto('./#/pruefung');
+    await expect(heading(page)).toHaveText('Prüfungssimulation');
+
+    await page.unroute('**/questions/*.json');
+    await page.reload();
+    await expect(heading(page)).toHaveText(/^Frage 1 von/);
+    await page.goto('./#/quiz');
+    await expect(heading(page)).toHaveText(/^Frage 1 von/);
+  });
+});
+
 test.describe('iPhone share sheet', () => {
   test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1' });
 

@@ -30,9 +30,8 @@ function loadExam(ctx) {
   try {
     const raw = ctx.localStore?.getItem(EXAM_KEY);
     if (!raw) return null;
-    const exam = restoreExam(JSON.parse(raw), ctx.catalog.questions);
-    if (!exam) ctx.localStore.removeItem(EXAM_KEY);
-    return exam;
+    // Kept even if it cannot be restored: a question file may only have failed to load this time.
+    return restoreExam(JSON.parse(raw), ctx.catalog.questions);
   } catch {
     ctx.localStore?.removeItem(EXAM_KEY);
     return null;
