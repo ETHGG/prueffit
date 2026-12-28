@@ -31,7 +31,7 @@ function loadExam(ctx) {
     const raw = ctx.localStore?.getItem(EXAM_KEY);
     if (!raw) return null;
     // Kept even if it cannot be restored: a question file may only have failed to load this time.
-    return restoreExam(JSON.parse(raw), ctx.catalog.questions);
+    return restoreExam(JSON.parse(raw), ctx.allQuestions);
   } catch {
     ctx.localStore?.removeItem(EXAM_KEY);
     return null;
@@ -63,7 +63,8 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeS
 
 export function render(root, ctx) {
   const { questions, topics } = ctx.catalog;
-  const byId = new Map(questions.map((q) => [q.id, q]));
+  const { allQuestions } = ctx;
+  const byId = new Map(allQuestions.map((q) => [q.id, q]));
   const topicById = new Map(topics.map((t) => [t.id, t]));
 
   /** Heading of a task (since 2.5): the scenario title, or the two topics with the most points. */
@@ -95,8 +96,8 @@ export function render(root, ctx) {
     }
     // Record the result exactly once, at the moment the exam is finished.
     // Open tasks are assessed by the learner first (rubric), then the result is recorded.
-    if (exam?.finished && !exam.recorded && !pendingAssessment(exam, questions).length) {
-      const ev = evaluateExam(exam, questions);
+    if (exam?.finished && !exam.recorded && !pendingAssessment(exam, allQuestions).length) {
+      const ev = evaluateExam(exam, allQuestions);
       ctx.updateProgress((p) => recordExamResult(p, ev));
       exam = { ...exam, recorded: true };
     }
@@ -122,7 +123,7 @@ export function render(root, ctx) {
     timerEl = null;
     checkTime();
     if (!exam) drawStart();
-    else if (exam.finished && pendingAssessment(exam, questions).length) drawAssessment();
+    else if (exam.finished && pendingAssessment(exam, allQuestions).length) drawAssessment();
     else if (exam.finished) drawResult();
     else if (!exam.parts[exam.part].startedAt) drawBetweenParts();
     else drawRunning();
@@ -402,7 +403,7 @@ export function render(root, ctx) {
 
   // ------------------------------------------------------------ assessment of open tasks
   function drawAssessment() {
-    const ids = pendingAssessment(exam, questions);
+    const ids = pendingAssessment(exam, allQuestions);
     const ticked = new Map(ids.map((id) => [id, uiState.get(`assess:${id}`) ?? []]));
     const finish = () => {
       let next = exam;
@@ -454,7 +455,7 @@ export function render(root, ctx) {
 
   // ------------------------------------------------------------ result
   function drawResult() {
-    const ev = evaluateExam(exam, questions);
+    const ev = evaluateExam(exam, allQuestions);
     if (!exam.recorded) update(exam);
     const passed = ev.grade <= 4;
     append(root, 

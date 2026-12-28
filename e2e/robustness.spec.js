@@ -304,3 +304,25 @@ test.describe('iPhone share sheet', () => {
     await expect(page.locator('#last-backup')).toContainText('Letzte Sicherung');
   });
 });
+
+// Questions moved to another exam in an update (2.23.5: pm-0113 is AP2 only and no longer part of FISI).
+test('a running exam and quiz survive an update that takes a question out of the job', async ({ page }) => {
+  await gotoApp(page, './#/pruefung');
+  await page.getByRole('button', { name: 'AP1 starten' }).click();
+  await page.evaluate(() => {
+    const exam = JSON.parse(localStorage.getItem('prueffit.exam'));
+    const [part] = exam.parts;
+    const old = part.ids[0];
+    part.ids[0] = 'pm-0113';
+    for (const t of part.tasks) t.ids = t.ids.map((id) => (id === old ? 'pm-0113' : id));
+    localStorage.setItem('prueffit.exam', JSON.stringify(exam));
+  });
+  await page.reload();
+  await expect(heading(page)).toHaveText(/^Frage 1 von/);
+  await page.getByRole('button', { name: 'AP1 abgeben' }).first().click();
+  await page.locator('#confirm-ok').click();
+  await expect(page.locator('.result-list > li').first()).toContainText('WIP-Limit');
+
+  await openQuizWith(page, ['pm-0113', 'net-0001']);
+  await expect(page.locator('.question-text')).toContainText('WIP-Limit');
+});

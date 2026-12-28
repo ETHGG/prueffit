@@ -207,6 +207,8 @@ function applyTheme(theme) {
 const ctx = {
   version: APP_VERSION,
   get catalog() { return jobCatalog(); },
+  /** Questions of every job, those of the catalog last: a stored exam or quiz may hold a question an update moved. */
+  get allQuestions() { return [...fullCatalog.questions, ...jobCatalog().questions]; },
   get progress() { return progress; },
   storageStatus: storage ? loaded.status : 'unavailable',
   sessionStore,
