@@ -4,7 +4,7 @@ Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](h
 
 ## [2.23.5] – 2026-12-28
 
-Komplette Fehlersuche in @RUNDEN@ unabhängigen Runden (Code, Oberfläche, alle Fragen, Karten, Lernzettel, Situationen und Abbildungen).
+Komplette Fehlersuche in neun Runden (Code, Oberfläche, alle Fragen, Karten, Lernzettel, Situationen und Abbildungen).
 
 ### Behoben: Prüfung, Quiz, Bewertung
 - **Zeitablauf bei offener Rückfrage „Abgeben?“** gab den nächsten, noch nicht begonnenen AP2-Teil leer ab. Die Rückfrage schließt sich jetzt, ein nicht gestarteter Teil lässt sich nicht abgeben.
