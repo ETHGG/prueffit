@@ -214,7 +214,8 @@ function drawCard(root, ctx, draw, topicById) {
 function drawDone(root, ctx, draw, topicById) {
   const today = todayInBerlin();
   const next = nextDueDay(cardsInArea(ctx, topicById), ctx.progress.cards, today);
-  const remaining = dueCards(cardsInArea(ctx, topicById), ctx.progress.cards, today).length;
+  const dueSplit = dueCounts(cardsInArea(ctx, topicById), ctx.progress.cards, today);
+  const remaining = dueSplit.reviews + dueSplit.fresh;
   const reviewed = session.known + session.unknown;
 
   append(root, 
@@ -223,7 +224,7 @@ function drawDone(root, ctx, draw, topicById) {
       h('div', { class: 'score-big', text: String(reviewed) }),
       h('p', { class: 'muted' }, `${reviewed === 1 ? 'Karte' : 'Karten'} wiederholt · ${session.known} gewusst · ${session.unknown} nicht gewusst`),
       remaining
-        ? h('p', {}, `Heute noch fällig: ${remaining}`)
+        ? h('p', {}, dueHeading(dueSplit))
         : h('p', {}, next ? `Die nächsten Karten sind ${formatDay(next, today)} fällig.` : 'Für heute ist alles erledigt.')),
     remaining
       ? h('button', {

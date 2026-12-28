@@ -209,7 +209,7 @@ h1[tabindex="-1"]:focus, h3[tabindex="-1"]:focus, .view:focus { outline: none; }
   min-height: 48px; padding: .6rem 1.2rem;
   border: 2px solid transparent; border-radius: 12px;
   background: var(--primary); color: var(--on-primary);
-  font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+  font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer;
   touch-action: manipulation;
 }
 .button:hover { background: var(--primary-strong); }
@@ -398,8 +398,8 @@ textarea:disabled { opacity: .8; }
 .flashcard-back { display: flex; flex-direction: column; justify-content: center; }
 
 .result-list { list-style: none; padding: 0; margin: 0; }
-.result-list li { display: flex; gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--border); }
-.result-list li:first-child { border-top: 0; }
+.result-list > li { display: flex; gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--border); }
+.result-list > li:first-child { border-top: 0; }
 .result-icon { font-weight: 700; width: 1.5rem; flex: none; text-align: center; }
 .result-icon.ok { color: var(--ok); }
 .result-icon.bad { color: var(--bad); }

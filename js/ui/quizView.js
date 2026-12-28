@@ -18,7 +18,7 @@ import { keywordHits, rubricPoints } from '../grading.js';
 import {
   createUi, isValidUi, readResponse, isIncomplete, missingInputMessage, correctAnswerText, renderInput, optionReviewBlock, formatResponse,
 } from './questionInputs.js';
-import { h, formatNumber, formatPercent, DIFFICULTY_LABELS, append, focusHeading, cancelDialog, ignoreSecondTap } from './dom.js';
+import { h, plural, formatNumber, formatPercent, DIFFICULTY_LABELS, append, focusHeading, cancelDialog, ignoreSecondTap } from './dom.js';
 import { fold } from './fold.js';
 import { scenarioBox, scenarioByQuestion } from './scenario.js';
 
@@ -319,7 +319,7 @@ function drawSetup(root, ctx, draw) {
       ? (setup.mode === MODE_MISTAKES ? 'Keine Fehler in dieser Auswahl – gut gemacht!'
         : setup.mode === MODE_DUE ? 'Heute ist nichts zu wiederholen – gut gemacht!'
           : setup.onlyImages ? 'Keine Fragen mit Bild passen zu deiner Auswahl.' : 'Keine Fragen passen zu deiner Auswahl.')
-      : `${available} passende Fragen – das Quiz enthält ${n} ${n === 1 ? 'Frage' : 'Fragen'}.`;
+      : `${available} ${available === 1 ? 'passende Frage' : 'passende Fragen'} – das Quiz enthält ${n} ${n === 1 ? 'Frage' : 'Fragen'}.`;
     startBtn.disabled = available === 0;
   };
 
@@ -740,7 +740,7 @@ function drawSummary(root, ctx, draw, topicById) {
     h('section', { class: 'card center' },
       h('div', { class: 'score-big' }, formatPercent(s.percent / 100)),
       h('p', { class: 'muted' },
-        `${formatNumber(s.points)} von ${formatNumber(s.maxPoints)} Punkten · ${s.correct} von ${s.total} Fragen vollständig richtig`)),
+        `${formatNumber(s.points)} von ${plural(s.maxPoints, 'Punkt', 'Punkten')} · ${s.correct} von ${plural(s.total, 'Frage', 'Fragen')} vollständig richtig`)),
     h('div', { class: 'button-row' },
       wrong.length
         ? h('button', {
