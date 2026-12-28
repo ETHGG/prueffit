@@ -683,7 +683,7 @@
   {
     "abbr": "ext4",
     "full": "Fourth Extended Filesystem",
-    "explanation": "Standard-Dateisystem unter Linux",
+    "explanation": "Verbreitetes Standard-Dateisystem vieler Linux-Distributionen",
     "area": "Hardware"
   },
   {
