@@ -235,7 +235,7 @@ function weekTitle(w) {
   if (w.kind === 'final') return 'PrüfFit: letzte Woche – wiederholen und Simulation';
   if (w.kind === 'mixed') return 'PrüfFit: gemischt wiederholen';
   const names = w.topics.map((t) => t.name);
-  return `PrüfFit: ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` und ${names.length - 2} weitere` : ''}`;
+  return `PrüfFit: ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` und ${names.length - 2} ${names.length === 3 ? 'weiteres' : 'weitere'}` : ''}`;
 }
 
 function weekDescription(w, plan, today) {

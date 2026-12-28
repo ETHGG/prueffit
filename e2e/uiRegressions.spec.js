@@ -375,3 +375,30 @@ test('singular: "1 weiteres" topic in the week plan, "1 Frage" for a topic in th
   expect(badges.filter((t) => /^1 /.test(t)).length).toBeGreaterThan(0);
   expect(badges.filter((t) => t === '1 Fragen')).toEqual([]);
 });
+
+test('tap areas: links in the topic list are at least 44 px high; job setup button sits at the bottom edge', async ({ page, browser }) => {
+  await gotoApp(page, './#/statistik');
+  await page.getByRole('button', { name: 'Alle öffnen' }).click();
+  const heights = await page.locator('.stat-detail a').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+  expect(heights.length).toBeGreaterThan(10);
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+
+  const url = page.url().split('#')[0];
+  const fresh = await browser.newContext({ viewport: { width: 375, height: 667 }, storageState: { cookies: [], origins: [] } });
+  const setup = await fresh.newPage();
+  await setup.goto(url);
+  await expect(setup.getByRole('button', { name: 'Beruf festlegen' })).toBeVisible();
+  const bottom = await setup.locator('.sticky-actions').evaluate((el) => el.getBoundingClientRect().bottom);
+  expect(Math.round(bottom)).toBe(667);
+  await fresh.close();
+});
+
+test('large system font: the tiles on the home page do not cut off their labels', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await gotoApp(page);
+  const columns = () => page.locator('.kpis-3').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  expect(await columns()).toBe(3);
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  expect(await columns()).toBeLessThan(3);
+  expect(await page.locator('.kpis-3 .kpi').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).length)).toBe(0);
+});

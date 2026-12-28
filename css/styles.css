@@ -683,7 +683,7 @@ details.fold.card[open] { padding-bottom: 1rem; }
 }
 .search-row .button { flex: none; }
 .kpi-label { hyphens: auto; overflow-wrap: break-word; }
-.stat-detail a { white-space: nowrap; }
+.stat-detail a { white-space: nowrap; padding: 14px 4px; margin: 0 -4px; } /* tap area 44 px, inline padding keeps the line height */
 
 @media (min-width: 1024px) {
   .view { max-width: 840px; }
@@ -755,6 +755,8 @@ details.fold.card[open] { padding-bottom: 1rem; }
 
 /* One-time job choice (2.0): no navigation until the apprenticeship is set. */
 body.setup-mode .tabbar { display: none; }
+/* No tab bar here: the button sits at the very bottom, otherwise the list shines through below it. */
+body.setup-mode .sticky-actions { bottom: 0; padding-bottom: calc(1rem + var(--safe-bottom)); }
 .job-setup .choice strong { margin-right: 0.15rem; }
 .plain-list { margin: 0.25rem 0 0; padding-left: 1.1rem; }
 .plain-list li { margin: 0.15rem 0; }
@@ -825,7 +827,7 @@ body.setup-mode .tabbar { display: none; }
 .row.between { justify-content: space-between; }
 .today-meta { margin: .5rem 0 .75rem; }
 .today-meta .streak { margin: 0; }
-.kpis-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.kpis-3 { grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); gap: .5rem; } /* 3 columns, fewer with a large system font */
 .kpis-3 .kpi { padding: .6rem .5rem; container-type: inline-size; }
 .kpis-3 .kpi-value { font-size: min(1.25rem, 28cqi); white-space: nowrap; overflow-wrap: normal; }
 /* Issue #20: values never break inside a number and shrink with the tile width (container units), labels may wrap. */
