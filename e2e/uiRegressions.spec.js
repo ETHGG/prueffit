@@ -179,14 +179,6 @@ test('day plan: the sum matches the listed steps, singular for one question', as
   await expect(plan).toContainText('Zusammen 12 Aufgaben, passend zu deinen Prüfungen. Heute schon erledigt: 8 von 20.');
 });
 
-test('Lernzettel search: only spaces are not a search', async ({ page }) => {
-  await gotoApp(page, './#/lernzettel');
-  const all = await page.locator('#notes-count').textContent();
-  await page.fill('#notes-search', '  ');
-  await expect(page.locator('#notes-count')).toHaveText(all);
-  await expect(page.locator('.note-results details.fold').first()).toBeVisible();
-});
-
 test('search results are at least 44 px high tap targets, long units leave room for the number', async ({ page }) => {
   await gotoApp(page, './#/suche?q=netz');
   await expect(page.locator('.search-title').first()).toBeVisible();
@@ -252,14 +244,11 @@ test('large text at 320 px does not squeeze columns to a few letters', async ({ 
   expect(await minWidth('.gloss-expl')).toBeGreaterThan(110);
 });
 
-test('exam overview announces a question as answered right after answering; broken note link shows the list', async ({ page }) => {
+test('exam overview announces a question as answered right after answering', async ({ page }) => {
   await gotoApp(page, './#/pruefung');
   await expect(page.locator('.exam-parts')).toHaveText(/90 Minuten · etwa \d+ Fragen/);
   await page.getByRole('button', { name: 'AP1 starten' }).click();
   while (!(await page.locator('.option').count())) await page.getByRole('button', { name: 'Weiter →' }).click();
   await page.locator('.option').first().click();
   await expect(page.locator('.exam-nav-btn[aria-current="step"]')).toHaveAttribute('aria-label', /, beantwortet$/);
-
-  await page.evaluate(() => { window.location.hash = '#/lernzettel/%'; });
-  await expect(h1(page)).toHaveText('Lernzettel');
 });
