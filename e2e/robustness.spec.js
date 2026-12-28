@@ -247,4 +247,23 @@ test.describe('iPhone share sheet', () => {
     await page.getByRole('button', { name: 'Jetzt sichern' }).click();
     await expect(page.locator('.backup-card')).toHaveCount(0);
   });
+
+  test('"Sicherung teilen": closing the second sheet after a failed first one does not count either', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.outcomes = ['NotAllowedError', 'AbortError'];
+      navigator.canShare = () => true;
+      navigator.share = async () => {
+        const name = window.outcomes.shift();
+        if (name) throw new DOMException('share', name);
+      };
+    });
+    await gotoApp(page, './#/einstellungen');
+    await page.getByRole('button', { name: 'Sicherung teilen' }).click();
+    await expect.poll(() => page.evaluate(() => window.outcomes.length)).toBe(0);
+    await page.waitForTimeout(200);
+    await expect(page.locator('#last-backup')).toHaveText('Noch keine Sicherung.');
+    await expect(page.locator('.toast')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Sicherung teilen' }).click();
+    await expect(page.locator('#last-backup')).toContainText('Letzte Sicherung');
+  });
 });
