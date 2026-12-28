@@ -54,7 +54,7 @@ export function render(root, ctx) {
     return h('span', { class: 'file-button' }, input, h('button', { type: 'button', class: 'button secondary', onClick: () => input.click() }, label));
   };
 
-  const exportProgress = () => { exportProgressNow(ctx); rerender(); };
+  const exportProgress = async () => { if (await exportProgressNow(ctx)) rerender(); };
   const importProgress = async (text) => {
     const res = parseProgressImport(text);
     if (!res.ok) {
@@ -75,7 +75,8 @@ export function render(root, ctx) {
       });
       if (!choice) return;
       merge = choice === 'ok';
-      if (merge) res.state = merged.state;
+      // Merged again after the dialog: another tab may have saved answers in the meantime.
+      if (merge) res.state = mergeProgress(ctx.progress, res.state).state;
     } else {
       const ok = await ctx.confirm({
         title: 'Fortschritt importieren?',

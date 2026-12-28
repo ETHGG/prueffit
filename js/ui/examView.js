@@ -39,6 +39,11 @@ function loadExam(ctx) {
   }
 }
 
+/** Another tab may have changed the answers: rebuild the question state (seeded, so options keep their order). */
+function dropQuestionUi() {
+  for (const key of uiState.keys()) if (!key.startsWith('assess:')) uiState.delete(key);
+}
+
 function saveExam(ctx, exam) {
   try {
     if (exam) ctx.localStore?.setItem(EXAM_KEY, JSON.stringify(exam));
@@ -78,6 +83,7 @@ export function render(root, ctx) {
   }
   const taskPoints = (task) => task.ids.reduce((s, id) => s + (byId.get(id)?.points ?? 0), 0);
   let exam = loadExam(ctx);
+  dropQuestionUi();
   const navLabel = (i, id) => `Frage ${i + 1}${Object.hasOwn(exam.responses, id) ? ', beantwortet' : ''}`;
   let timerEl = null;
 
@@ -549,6 +555,7 @@ export function render(root, ctx) {
     cancelDialog();
     const part = exam?.part;
     exam = loadExam(ctx);
+    dropQuestionUi();
     if (exam?.part !== part) pos = 0;
     draw({ keepScroll: true });
   };

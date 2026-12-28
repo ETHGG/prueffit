@@ -1,6 +1,6 @@
 // File helpers for import/export (download a JSON file, read a chosen file).
 
-/** Offers a JSON file for download (on iPhone: share sheet "In Dateien sichern" if available). */
+/** Offers a JSON file for download (on iPhone: share sheet "In Dateien sichern" if available). False if the sheet was closed. */
 export async function downloadJson(filename, data) {
   const text = `${JSON.stringify(data, null, 2)}\n`;
   const blob = new Blob([text], { type: 'application/json' });
@@ -10,9 +10,9 @@ export async function downloadJson(filename, data) {
     if (navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: filename });
-        return;
+        return true;
       } catch (e) {
-        if (e?.name === 'AbortError') return; // user closed the share sheet
+        if (e?.name === 'AbortError') return false; // user closed the share sheet
       }
     }
   }
@@ -24,6 +24,7 @@ export async function downloadJson(filename, data) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }
 
 /** Downloads a text file, e.g. the calendar export (since 2.18). Safari offers .ics files to the Calendar app. */

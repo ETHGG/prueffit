@@ -123,3 +123,104 @@ test('the skip link moves the focus to the content and stays on the page', async
   await expect(heading(page)).toHaveText('Statistik');
   expect(page.url()).toMatch(/#\/statistik$/);
 });
+
+test('an ordering task open in two tabs shows the order of the other tab', async ({ page, context }) => {
+  await gotoApp(page);
+  await page.evaluate(async () => {
+    const { loadCatalog } = await import('./js/questions.js');
+    const { createExam } = await import('./js/exam.js');
+    const q = (await loadCatalog((url) => fetch(url))).questions.find((x) => x.type === 'order' && x.exam.includes('AP1'));
+    localStorage.setItem('prueffit.exam', JSON.stringify(createExam({ exam: 'AP1', job: 'fisi', pool: [q] })));
+  });
+  await gotoApp(page, './#/pruefung');
+  const other = await context.newPage();
+  await gotoApp(other, './#/pruefung');
+  const items = (p) => p.locator('.order-item .grow').allTextContents();
+  const before = await items(page);
+  expect(await items(other)).toEqual(before);
+  await other.locator('[data-dir="down"]').first().click();
+  const moved = await items(other);
+  expect(moved).not.toEqual(before);
+  await expect.poll(() => items(page)).toEqual(moved);
+});
+
+test('merging a transfer keeps what another tab saved while the preview was open', async ({ page, context }) => {
+  await gotoApp(page);
+  await seed(page, ANSWERS);
+  await page.reload();
+  const hash = await page.evaluate(async () => {
+    const { encodeTransferCode, transferLink } = await import('./js/transferLink.js');
+    const { buildProgressExport } = await import('./js/transfer.js');
+    const state = { schemaVersion: 6, answers: { 'net-0002': { attempts: 1, correct: 1, lastAt: '2026-12-01T00:00:00Z' } }, cards: {}, settings: { job: 'fisi', jobConfirmed: true } };
+    return new URL(transferLink(location.href, await encodeTransferCode(buildProgressExport(state, { appVersion: 'test' })))).hash;
+  });
+  const preview = await context.newPage();
+  await gotoApp(preview, `./${hash}`);
+  await expect(preview.locator('#transfer-merge')).toBeVisible();
+
+  await gotoApp(page, './#/karten');
+  await page.getByRole('button', { name: /^Lernen starten/ }).click();
+  await page.getByRole('button', { name: 'Umdrehen' }).click();
+  await page.getByRole('button', { name: 'Gewusst', exact: true }).click();
+  await preview.locator('#transfer-merge').click();
+  await expect(heading(preview)).not.toHaveText('Fortschritt übernehmen');
+  const state = await stored(preview);
+  expect(Object.keys(state.answers).sort()).toEqual(['net-0001', 'net-0002']);
+  expect(Object.keys(state.cards)).toHaveLength(1);
+});
+
+test('merging a file keeps what another tab saved while the dialog was open', async ({ page, context }) => {
+  await gotoApp(page, './#/einstellungen');
+  await seed(page, ANSWERS);
+  await page.reload();
+  const file = await page.evaluate(async () => {
+    const { buildProgressExport } = await import('./js/transfer.js');
+    return JSON.stringify(buildProgressExport({ schemaVersion: 6, answers: { 'net-0002': { attempts: 1, correct: 1, lastAt: '2026-12-01T00:00:00Z' } }, cards: {}, settings: { job: 'fisi', jobConfirmed: true } }, { appVersion: 'test' }));
+  });
+  await page.locator('input[type="file"][aria-label="Fortschritt importieren"]').setInputFiles({ name: 'f.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+  await expect(page.locator('#confirm-ok')).toBeVisible();
+
+  const other = await context.newPage();
+  await gotoApp(other, './#/karten');
+  await other.getByRole('button', { name: /^Lernen starten/ }).click();
+  await other.getByRole('button', { name: 'Umdrehen' }).click();
+  await other.getByRole('button', { name: 'Gewusst', exact: true }).click();
+  await page.locator('#confirm-ok').click();
+  await expect(page.getByText('Gespeicherte Fragen-Statistiken: 2')).toBeVisible();
+  expect(Object.keys((await stored(page)).cards)).toHaveLength(1);
+});
+
+test.describe('iPhone share sheet', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1' });
+
+  test('closing it without saving does not count as a backup', async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.canShare = () => true;
+      navigator.share = async () => {
+        if (window.closeSheet) throw new DOMException('closed', 'AbortError');
+      };
+    });
+    await gotoApp(page, './#/einstellungen');
+    await page.evaluate(() => { window.closeSheet = true; });
+    await page.getByRole('button', { name: 'Fortschritt exportieren' }).click();
+    await page.waitForTimeout(200);
+    await expect(page.locator('#last-backup')).toHaveText('Noch keine Sicherung.');
+    await page.evaluate(() => { window.closeSheet = false; });
+    await page.getByRole('button', { name: 'Fortschritt exportieren' }).click();
+    await expect(page.locator('#last-backup')).toContainText('Letzte Sicherung');
+
+    // Reminder on the start page: stays until the file is really saved.
+    const answers = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`net-${String(i + 1).padStart(4, '0')}`, { attempts: 1, correct: 1, lastAt: '2026-12-01T00:00:00Z' }]));
+    await seed(page, { answers, settings: { job: 'fisi', jobConfirmed: true, onboarded: true } });
+    await page.goto('./#/start');
+    await page.reload();
+    await page.evaluate(() => { window.closeSheet = true; });
+    await page.getByRole('button', { name: 'Jetzt sichern' }).click();
+    await page.waitForTimeout(200);
+    await expect(page.locator('.backup-card')).toBeVisible();
+    await expect(page.getByText('Fortschritt gesichert.')).toHaveCount(0);
+    await page.evaluate(() => { window.closeSheet = false; });
+    await page.getByRole('button', { name: 'Jetzt sichern' }).click();
+    await expect(page.locator('.backup-card')).toHaveCount(0);
+  });
+});

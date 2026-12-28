@@ -121,7 +121,8 @@ export function render(root, ctx) {
     const merged = here ? mergeProgress(ctx.progress, res.state) : null;
     const take = (merge) => {
       try {
-        if (!ctx.replaceProgress(merge ? merged.state : res.state)) return; // already reported
+        // Merged again on the tap: another tab may have saved answers since the preview.
+        if (!ctx.replaceProgress(merge ? mergeProgress(ctx.progress, res.state).state : res.state)) return; // already reported
       } catch {
         return; // no backup possible: already reported, nothing changed
       }
