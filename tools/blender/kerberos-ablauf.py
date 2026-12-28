@@ -26,7 +26,7 @@ def step(a, b, n, text, lp, al='CENTER'):
     label(n + ' ' + text, lp, size=0.04, material=lm, align=al)
 step((-1.13, -0.03, 1.55), (0.62, -0.03, 1.65), '1', 'Anmeldeanfrage (Zeitstempel mit Kennwort-Schlüssel verschlüsselt)', (-0.3, -0.05, 1.68))
 step((0.62, -0.03, 1.42), (-1.13, -0.03, 1.4), '2', 'TGT – Ticket-Granting-Ticket', (-0.3, -0.05, 1.3))
-step((-1.13, -0.03, 1.18), (1.35, -0.03, 1.25), '3', 'TGT + Wunsch „Dateiserver“', (0.1, -0.05, 1.12))
+step((-1.13, -0.12, 1.18), (1.4, -0.12, 1.225), '3', 'TGT + Wunsch „Dateiserver“', (0.1, -0.05, 1.12))
 step((1.35, -0.03, 1.08), (-1.13, -0.03, 1.0), '4', 'Service-Ticket für den Dateiserver', (0.1, -0.05, 0.92))
 step((-1.13, -0.03, 0.8), (0.72, -0.03, 0.4), '5', 'Service-Ticket vorlegen → Zugriff', (-0.4, -0.05, 0.48))
 label('Das Kennwort geht nie über das Netz; Tickets sind zeitlich begrenzt (oft 10 h) und verschlüsselt.', (0, -0.05, -0.05), size=0.042, material=lm, align='CENTER')
