@@ -410,6 +410,25 @@ describe('recordExamResult', () => {
     expect(s1.answers.c).toBeUndefined();
     expect(s0.exams).toEqual([]);
   });
+  it('counts answers on the day the part was handed in, not on the day the app was opened again', () => {
+    const at = (day) => `${day}T19:00:00.000Z`;
+    let s = createDefaultState();
+    for (const day of ['2026-11-17', '2026-11-18']) s = recordAnswer(s, 'q', true, new Date(at(day)));
+    const evaluation = {
+      record: { date: at('2026-11-19'), exam: 'AP2', points: 1, max: 3, percent: 33, grade: 5 },
+      results: [
+        { questionId: 'a', answered: true, correct: false, submittedAt: at('2026-11-16') },
+        { questionId: 'q', answered: true, correct: false, submittedAt: at('2026-11-16') },
+        { questionId: 'b', answered: true, correct: true, submittedAt: at('2026-11-19') },
+      ],
+    };
+    s = recordExamResult(s, evaluation, new Date('2026-11-20T06:00:00Z'));
+    expect(s.daily).toEqual({ '2026-11-16': 2, '2026-11-17': 1, '2026-11-18': 1, '2026-11-19': 1 });
+    expect(s.streak).toEqual({ current: 4, lastDay: '2026-11-19' });
+    expect(s.answers.a).toEqual({ attempts: 1, correct: 0, lastAt: at('2026-11-16'), lastCorrect: false, retry: { step: 0, due: '2026-11-17' } });
+    // Answered again after the exam: the newer answer stays the last one.
+    expect(s.answers.q).toEqual({ attempts: 3, correct: 2, lastAt: at('2026-11-18'), lastCorrect: true });
+  });
   it('keeps the exam history through save and load', () => {
     const store = memoryStorage();
     const s = recordExamResult(createDefaultState(), { record: { date: 'x', exam: 'AP2', points: 1, max: 2, percent: 50, grade: 4 }, results: [] });

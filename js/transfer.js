@@ -5,8 +5,8 @@
 import { SCHEMA_VERSION, STORAGE_KEY } from './config.js';
 import { loadState, normalizeState } from './storage.js';
 import { validateQuestion, validateFlashcard } from './questions.js';
-import { todayInBerlin, addDays, lastReviewDay } from './leitner.js';
-import { pruneDaily } from './stats.js';
+import { todayInBerlin, lastReviewDay } from './leitner.js';
+import { pruneDaily, mergeStreak } from './stats.js';
 import { parseProjectState } from './projectGuide.js';
 
 export const EXPORT_FORMAT = 'prueffit-export';
@@ -91,22 +91,6 @@ function isNewerAnswer(incoming, local) {
   const b = local.lastAt ?? '';
   if (a !== b) return a > b;
   return incoming.attempts > local.attempts;
-}
-
-/**
- * Streak of the joined days, counted back from the last day. A stored streak that ends within this run
- * continues it with its full length (`daily` only covers 90 days), so it never gets shorter.
- */
-function mergeStreak(local, incoming, daily, today) {
-  const stored = [local, incoming].filter((s) => s.lastDay && s.lastDay <= today);
-  const lastDay = stored.map((s) => s.lastDay).sort().at(-1) ?? null;
-  if (!lastDay) return { current: 0, lastDay: null };
-  let current = 0;
-  for (let run = 0, day = lastDay; ; run += 1, day = addDays(day, -1)) {
-    const ending = stored.filter((s) => s.lastDay === day);
-    if (!ending.length && !(daily[day] > 0)) return { current, lastDay };
-    current = Math.max(current, run + 1, ...ending.map((s) => run + s.current));
-  }
 }
 
 /**

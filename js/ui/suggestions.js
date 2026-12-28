@@ -1,6 +1,6 @@
 // "Heute üben" card (CLAUDE.md 6.2), shared by the start page and the statistics.
 
-import { topicStats, practiceSuggestions, mistakeIds, dailyPlan, dailyProgress, dueRetryIds } from '../stats.js';
+import { topicStats, practiceSuggestions, planFocus, mistakeIds, dailyPlan, dailyProgress, dueRetryIds } from '../stats.js';
 import { dueCounts, reviewedToday, todayInBerlin } from '../leitner.js';
 import { filterQuestions } from '../questions.js';
 import { h, formatPercent, trafficDot, plural } from './dom.js';
@@ -46,14 +46,16 @@ export function dailyPlanCard(ctx) {
   const { topics, questions, flashcards = [] } = ctx.catalog;
   const today = todayInBerlin();
   const goal = dailyProgress(ctx.progress.daily, today, ctx.progress.settings.dailyGoal);
-  const [focus] = practiceSuggestions(topicStats(topics, questions, ctx.progress.answers),
-    { count: 1, available: new Set(questions.map((q) => q.topic)) });
   const cardCounts = dueCounts(flashcards, ctx.progress.cards, today);
   const openTasks = questions.filter((q) => q.type === 'text');
   const answeredToday = ({ id }) => {
     const at = new Date(ctx.progress.answers[id]?.lastAt ?? NaN);
     return !Number.isNaN(at.getTime()) && todayInBerlin(at) === today;
   };
+  const perTopic = new Map();
+  for (const q of questions.filter(answeredToday)) perTopic.set(q.topic, (perTopic.get(q.topic) ?? 0) + 1);
+  const focus = planFocus(topicStats(topics, questions, ctx.progress.answers),
+    { answeredToday: perTopic, available: new Set(questions.map((q) => q.topic)) });
   const steps = dailyPlan({
     goal: goal.goal,
     done: goal.done,
@@ -63,7 +65,7 @@ export function dailyPlanCard(ctx) {
     newCards: cardCounts.fresh,
     // Since 2.6: the plan repeats the questions due today (wrong answers after 1, 3, 7 days).
     mistakes: dueRetryIds(questions, ctx.progress.answers, todayInBerlin()).length,
-    focus: focus ?? null,
+    focus,
     openQuestions: questions.filter((q) => !(ctx.progress.answers[q.id]?.correct > 0)).length,
     // One a day: none is offered once one was written today.
     openTasks: openTasks.some(answeredToday) ? 0 : openTasks.filter((q) => !ctx.progress.answers[q.id]?.lastCorrect).length,
@@ -73,9 +75,9 @@ export function dailyPlanCard(ctx) {
       case 'cards': return [`${step.count} fällige ${step.count === 1 ? 'Karteikarte' : 'Karteikarten'} wiederholen`, '#/karten'];
       case 'newCards': return [`${step.count} neue ${step.count === 1 ? 'Karteikarte' : 'Karteikarten'} lernen`, '#/karten'];
       case 'mistakes': return [`${step.count} fällige ${step.count === 1 ? 'Frage' : 'Fragen'} wiederholen`, '#/quiz?faellig=1'];
-      case 'topic': return [`${plural(step.count, 'Frage', 'Fragen')} zu „${step.topic.name}“ ${step.topic.reason === 'weak' ? '(dein schwächstes Thema)' : '(noch nicht geübt)'}`, `#/quiz?thema=${encodeURIComponent(step.topic.id)}`];
+      case 'topic': return [`${plural(step.count, 'Frage', 'Fragen')} zu „${step.topic.name}“ ${step.topic.reason === 'weak' ? '(eines deiner schwächsten Themen)' : '(noch nicht geübt)'}`, `#/quiz?thema=${encodeURIComponent(step.topic.id)}`];
       case 'open': return ['1 offene Aufgabe wie in der Prüfung schreiben und bewerten', '#/quiz?offen=1'];
-      case 'new': return [`${plural(step.count, 'neue Frage', 'neue Fragen')} üben`, '#/quiz'];
+      case 'new': return [`${plural(step.count, 'neue Frage', 'neue Fragen')} üben`, '#/quiz?neu=1'];
       default: return null;
     }
   };

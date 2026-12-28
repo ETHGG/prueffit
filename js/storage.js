@@ -11,7 +11,7 @@ import {
   EXAMS,
 } from './config.js';
 import { reviewCard, todayInBerlin, isValidDay } from './leitner.js';
-import { updateStreak, pruneDaily, nextRetry, isValidRetry, normalizeReadinessHistory } from './stats.js';
+import { updateStreak, mergeStreak, pruneDaily, nextRetry, isValidRetry, isMistake, normalizeReadinessHistory } from './stats.js';
 
 const THEMES = ['auto', 'light', 'dark'];
 const JOB_IDS = JOBS.map((j) => j.id);
@@ -243,11 +243,18 @@ export function saveState(backend, state, key = STORAGE_KEY) {
   }
 }
 
-/** Counts one learning activity (question or card) for `day` (YYYY-MM-DD): daily goal and streak. */
-function recordActivity(state, day) {
-  const daily = { ...(state.daily ?? {}) };
-  daily[day] = (daily[day] ?? 0) + 1;
-  return { ...state, daily: pruneDaily(daily, day), streak: updateStreak(state.streak, day) };
+/**
+ * Counts one learning activity (question or card) for `day` (YYYY-MM-DD): daily goal and streak.
+ * `day` may lie before `today` (exam handed in earlier): the streak is then joined with that day.
+ */
+function recordActivity(state, day, today = day) {
+  const counts = { ...(state.daily ?? {}) };
+  counts[day] = (counts[day] ?? 0) + 1;
+  const daily = pruneDaily(counts, today);
+  const streak = day === today
+    ? updateStreak(state.streak, day)
+    : mergeStreak(state.streak, { current: 1, lastDay: day }, daily, today);
+  return { ...state, daily, streak };
 }
 
 /** Counts a generated calculation task (since 2.13): daily goal and streak only, no statistics. */
@@ -255,11 +262,16 @@ export function recordPractice(state, now = new Date()) {
   return recordActivity(state, todayInBerlin(now));
 }
 
-/** Returns a new state with one more attempt recorded for `questionId`. */
-export function recordAnswer(state, questionId, isCorrect, now = new Date()) {
+/**
+ * Returns a new state with one more attempt recorded for `questionId`, answered at `at`.
+ * If it is recorded later (`now`) and the question was answered again in between, the newer answer
+ * still decides about the last result and the repetition.
+ */
+export function recordAnswer(state, questionId, isCorrect, at = new Date(), now = at) {
   const prev = state.answers[questionId] ?? { attempts: 0, correct: 0, lastAt: null };
-  const today = todayInBerlin(now);
-  const retry = nextRetry(prev.retry, Boolean(isCorrect), today);
+  const day = todayInBerlin(at);
+  const outdated = at < now && Date.parse(prev.lastAt ?? '') > at.getTime();
+  const retry = outdated ? prev.retry : nextRetry(prev.retry, Boolean(isCorrect), day);
   return recordActivity({
     ...state,
     answers: {
@@ -267,22 +279,23 @@ export function recordAnswer(state, questionId, isCorrect, now = new Date()) {
       [questionId]: {
         attempts: prev.attempts + 1,
         correct: prev.correct + (isCorrect ? 1 : 0),
-        lastAt: now.toISOString(),
-        lastCorrect: Boolean(isCorrect),
+        lastAt: outdated ? prev.lastAt : at.toISOString(),
+        lastCorrect: outdated ? !isMistake(prev) : Boolean(isCorrect),
         ...(retry ? { retry } : {}),
       },
     },
-  }, today);
+  }, day, todayInBerlin(now));
 }
 
 /**
  * Stores a finished exam (CLAUDE.md 5.4 `exams`) and counts every answered question
- * as an attempt in the statistics. `evaluation` comes from exam.evaluateExam().
+ * as an attempt in the statistics, on the day its part was handed in (the app may have been closed
+ * until later, AP2 parts may be days apart). `evaluation` comes from exam.evaluateExam().
  */
 export function recordExamResult(state, evaluation, now = new Date()) {
   let next = { ...state, exams: [...state.exams, { ...evaluation.record }] };
   for (const r of evaluation.results) {
-    if (r.answered) next = recordAnswer(next, r.questionId, r.correct, now);
+    if (r.answered) next = recordAnswer(next, r.questionId, r.correct, r.submittedAt ? new Date(r.submittedAt) : now, now);
   }
   return next;
 }

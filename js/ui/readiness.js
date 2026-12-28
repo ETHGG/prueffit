@@ -25,7 +25,12 @@ export function readinessFor(ctx, { potentialCount = 3 } = {}) {
     potentialCount,
   });
   const before = ctx.progress.readinessHistory;
-  const after = recordReadinessSnapshot(before, list, todayInBerlin());
+  const today = todayInBerlin();
+  const { lastDay } = ctx.progress.streak;
+  // Nothing was learned since `lastDay`: this is also the final state of that week, even if the app
+  // was closed right after the last answer.
+  const closed = lastDay && lastDay < today ? recordReadinessSnapshot(before, list, lastDay) : before;
+  const after = recordReadinessSnapshot(closed, list, today);
   if (after !== before && typeof ctx.updateProgress === 'function') {
     ctx.updateProgress((p) => ({ ...p, readinessHistory: after }));
   }

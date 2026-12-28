@@ -112,6 +112,22 @@ export function updateStreak(streak, today) {
   return { current: 1, lastDay: today };
 }
 
+/**
+ * Streak of the joined days, counted back from the last day. A stored streak that ends within this run
+ * continues it with its full length (`daily` only covers 90 days), so it never gets shorter.
+ */
+export function mergeStreak(local, incoming, daily, today) {
+  const stored = [local, incoming].filter((s) => s.lastDay && s.lastDay <= today);
+  const lastDay = stored.map((s) => s.lastDay).sort().at(-1) ?? null;
+  if (!lastDay) return { current: 0, lastDay: null };
+  let current = 0;
+  for (let run = 0, day = lastDay; ; run += 1, day = addDays(day, -1)) {
+    const ending = stored.filter((s) => s.lastDay === day);
+    if (!ending.length && !(daily[day] > 0)) return { current, lastDay };
+    current = Math.max(current, run + 1, ...ending.map((s) => run + s.current));
+  }
+}
+
 /** Streak to display: still valid if the last active day was today or yesterday. */
 export function currentStreak(streak, today) {
   const last = streak?.lastDay;
@@ -244,6 +260,20 @@ export function mistakeIds(questions, answers) {
     .map((q) => q.id);
 }
 
+/** Questions of one topic per day in the daily plan. */
+const PLAN_TOPIC_QUESTIONS = 10;
+
+/**
+ * Topic of the daily plan: the weakest one that is not safe (green) yet and whose share for today is
+ * not done (`answeredToday`: topic id → questions), else an untried one. Otherwise the plan would stay
+ * on the first topic, even with 100 %. Only if nothing is left, the weakest of all topics.
+ */
+export function planFocus(list, { answeredToday = new Map(), available = null } = {}) {
+  const left = list.filter((t) => t.light !== 'green' && (answeredToday.get(t.id) ?? 0) < PLAN_TOPIC_QUESTIONS);
+  const pick = (topics) => practiceSuggestions(topics, { count: 1, available })[0] ?? null;
+  return pick(left) ?? pick(list);
+}
+
 /**
  * Concrete plan for today (2.1): up to four steps that together roughly fill the daily goal.
  * Order: due flashcards (reviews, then new cards – together at most half the goal), mistakes,
@@ -270,7 +300,7 @@ export function dailyPlan({ goal, done = 0, cardsDone = 0, dueCards = 0, newCard
   take('mistakes', Math.min(mistakes, 5));
   // One open task (free text with marking scheme) a day, as long as some are not mastered yet (since 2.2.13).
   take('open', Math.min(openTasks, 1));
-  if (focus) take('topic', 10, { topic: focus });
+  if (focus) take('topic', PLAN_TOPIC_QUESTIONS, { topic: focus });
   take('new', openQuestions);
   return steps.length ? steps : [{ kind: 'done', count: 0 }];
 }

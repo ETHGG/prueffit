@@ -333,7 +333,8 @@ window.addEventListener('hashchange', () => {
 // The home screen app stays in memory overnight: refresh the views that show today's numbers on return.
 document.addEventListener('visibilitychange', () => {
   if (!ready || document.hidden || jobSetup.needsJobSetup(ctx) || renderedDay === todayInBerlin()) return;
-  if (['start', 'karten', 'statistik'].includes(currentRoute())) render();
+  const quizSetup = currentRoute() === 'quiz' && viewEl.querySelector('[name="mode"]'); // never a running question
+  if (quizSetup || ['start', 'karten', 'statistik'].includes(currentRoute())) render();
 });
 
 // Another tab saved something: keep this tab's copy up to date.
