@@ -106,6 +106,8 @@ export function render(root, ctx) {
     setup.keys = allKeys();
   }
   if (!session) session = restoreSession(ctx.sessionStore, questions);
+  // After a load error a stored round may only be missing its questions: keep it until a new round starts.
+  let mayRemove = Boolean(session) || !ctx.catalog.errors?.length;
 
   // Deep link from "Heute üben": #/quiz?thema=<topic id> preselects that topic.
   const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
@@ -201,7 +203,8 @@ export function render(root, ctx) {
     if (!session) drawSetup(root, ctx, draw);
     else if (isFinished(session.quiz)) drawSummary(root, ctx, draw, topicById);
     else drawQuestion(root, ctx, draw, topicById);
-    persistSession(ctx.sessionStore);
+    mayRemove ||= Boolean(session);
+    if (mayRemove) persistSession(ctx.sessionStore);
     window.scrollTo(0, keepScroll ? y : 0);
     if (focus) focusHeading(root);
   };

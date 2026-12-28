@@ -1,5 +1,5 @@
 import { test, expect } from 'playwright/test';
-import { watchProblems, gotoApp } from './helpers.js';
+import { watchProblems, gotoApp, openQuizWith } from './helpers.js';
 
 // Data loss and crashes at the edges: several tabs, full storage, broken links.
 
@@ -212,6 +212,43 @@ test.describe('a question file fails to load', () => {
     await page.goto('./#/quiz');
     await expect(heading(page)).toHaveText(/^Frage 1 von/);
   });
+});
+
+test.describe('a single question file fails to load', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('opening the quiz does not delete the running round', async ({ page }) => {
+    await openQuizWith(page, ['net-0001', 'net-0002']);
+    await page.route('**/questions/netzwerke.json', (r) => r.abort());
+    await page.reload();
+    await expect(heading(page)).toHaveText('Quiz');
+    await page.unroute('**/questions/netzwerke.json');
+    await page.reload();
+    await expect(heading(page)).toHaveText(/^Frage 1 von 2/);
+
+    // Ending the round still removes it for good.
+    await page.getByRole('button', { name: 'Quiz abbrechen' }).click();
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('prueffit.quizSession'))).toBeNull();
+  });
+
+  test('the print view says so instead of printing a different simulation', async ({ page }) => {
+    await page.route('**/questions/hardware.json', (r) => r.abort());
+    await page.goto('./print.html?sim=AP2&teil=ga1&beruf=fisi&seed=123456&blatt=aufgaben');
+    await expect(page.locator('body[data-ready="error"]')).toContainText('Nicht alle Inhalte konnten geladen werden');
+  });
+});
+
+test('the app left open overnight shows the numbers of the new day', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-28T21:00:00+01:00'));
+  await gotoApp(page);
+  await seed(page, { daily: { '2026-12-28': 7 }, settings: { job: 'fisi', jobConfirmed: true, onboarded: true, examTarget: { exam: 'AP1', day: '2027-02-24' } } });
+  await page.reload();
+  await expect(page.locator('.goal-count')).toHaveText('7 / 20');
+  await expect(page.locator('.countdown-days')).toHaveText('58');
+  await page.clock.setFixedTime(new Date('2026-12-29T08:00:00+01:00'));
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await expect(page.locator('.goal-count')).toHaveText('0 / 20');
+  await expect(page.locator('.countdown-days')).toHaveText('57');
 });
 
 test.describe('iPhone share sheet', () => {
