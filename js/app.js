@@ -87,8 +87,11 @@ function syncProgress() {
 function saveProgress() {
   if (storage && !saveState(storage, progress)) {
     toast('Fortschritt konnte nicht gespeichert werden (Speicher voll?).', { type: 'error' });
+    lastStored = readStored();
+    return false;
   }
   lastStored = readStored();
+  return true;
 }
 
 /** Stops before data is replaced without the promised backup. The message of the error is shown by the settings. */
@@ -241,8 +244,8 @@ const ctx = {
     }
     // The apprenticeship is fixed (2.0): an imported backup never changes it.
     progress = applyJobLock(progress, next);
-    saveProgress();
     applyTheme(progress.settings.theme);
+    return saveProgress();
   },
   resetProgress() {
     const { settings } = progress;

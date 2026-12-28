@@ -11,7 +11,8 @@
 
 import { shuffle, optionReview, optionOrder, isOptionOrder } from '../questions.js';
 import { tableCells, tableCellCorrect } from '../grading.js';
-import { h, formatNumber } from './dom.js';
+import { inline } from './questionText.js';
+import { h, formatExact } from './dom.js';
 
 /**
  * Initial UI state: shuffled order (never already correct), shuffled match targets and, since 2.22,
@@ -118,12 +119,12 @@ export function correctAnswerText(q) {
     case 'multi': return q.answer.map((i) => q.options[i]).join(' · ');
     case 'number': {
       const { value, tolerance = 0, unit = '' } = q.answer;
-      return `${formatNumber(value)}${tolerance ? ` (± ${formatNumber(tolerance)})` : ''}${unit ? ` ${unit}` : ''}`;
+      return `${formatExact(value)}${tolerance ? ` (± ${formatExact(tolerance)})` : ''}${unit ? ` ${unit}` : ''}`;
     }
     case 'match': return Object.entries(q.answer).map(([l, r]) => `${l} → ${r}`).join(' · ');
     case 'order': return q.answer.join(' → ');
     case 'text': return q.answer.sample;
-    case 'table': return tableCells(q).map((c) => `${c.label}: ${formatNumber(c.value)}${q.answer.unit ? ` ${q.answer.unit}` : ''}`).join(' · ');
+    case 'table': return tableCells(q).map((c) => `${c.label}: ${formatExact(c.value)}${q.answer.unit ? ` ${q.answer.unit}` : ''}`).join(' · ');
     default: return '';
   }
 }
@@ -186,7 +187,7 @@ function choiceInput(q, { response, locked, reveal, ui, onChange }) {
             type: multi ? 'checkbox' : 'radio', name: 'answer', value: i, disabled: locked, checked: chosen,
             onChange: onChange ? (e) => onChange(readResponse(e.target.form, q)) : null,
           }),
-          h('span', { class: 'grow', text }),
+          h('span', { class: 'grow' }, inline(text)),
           state.mark ? h('span', { class: 'mark', text: state.mark }) : null);
       })));
 }
@@ -314,7 +315,7 @@ function tableInput(q, { response, locked, reveal, onChange }) {
           signCell,
           field,
           unit ? h('span', { class: 'unit', text: unit }) : null),
-        reveal ? h('span', { class: 'mark', text: ok ? '✓' : `✗ richtig: ${formatNumber(row.value)}` }) : null));
+        reveal ? h('span', { class: 'mark', text: ok ? '✓' : `✗ richtig: ${formatExact(row.value)}` }) : null));
   });
   return h('fieldset', {},
     h('legend', { class: 'hint', text: 'Fülle die leeren Felder aus (Zahlen mit Komma oder Punkt, ohne Einheit). Jede richtige Zelle bringt Punkte.' }),
@@ -352,6 +353,6 @@ export function optionReviewBlock(q, response, { open = false, ui = null } = {})
         h('p', { class: 'option-review-head' },
           h('span', { class: `option-review-mark ${r.correct ? 'ok' : 'bad'}`, text: r.correct ? '✓ richtig' : '✗ falsch' }),
           r.chosen ? h('span', { class: 'option-review-chosen', text: 'deine Wahl' }) : null),
-        h('p', { class: 'option-review-option', text: r.text }),
-        r.note ? h('p', { class: 'option-review-note', text: r.note }) : null))));
+        h('p', { class: 'option-review-option' }, inline(r.text)),
+        r.note ? h('p', { class: 'option-review-note' }, inline(r.note)) : null))));
 }

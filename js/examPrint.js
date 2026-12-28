@@ -140,7 +140,7 @@ export function printLayout(questions, seed) {
   return layout;
 }
 
-const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 4 });
+const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 6 });
 const num = (v) => numberFormat.format(v);
 
 /**

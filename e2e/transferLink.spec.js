@@ -157,3 +157,19 @@ test('"Zusammenführen" is the main action and never breaks inside the word (iss
   }
   expect(problems).toEqual([]);
 });
+
+test('no success message if the progress on this device cannot be backed up', async ({ page }) => {
+  await gotoApp(page);
+  await page.evaluate((s) => localStorage.setItem('prueffit.v1', JSON.stringify({ ...s, settings: { ...s.settings, job: 'fisi' } })), kitsState);
+  await page.reload();
+  const link = await makeLink(page, { ...kitsState, answers: {} });
+  await page.goto(link);
+  await expect(page.locator('#transfer-summary')).toBeVisible();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
+  });
+  await page.getByRole('button', { name: 'Zusammenführen' }).click();
+  await expect(page.locator('.toast.error')).toContainText('konnte nicht gesichert werden');
+  await expect(page.getByText('Fortschritt zusammengeführt.')).toHaveCount(0);
+  await expect(page).toHaveURL(/uebertragen/);
+});

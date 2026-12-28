@@ -109,6 +109,7 @@ function merged(variants, search, keyOf, scoreOf = () => 0) {
 }
 
 const cut = (text, max = 160) => (text.length > max ? `${text.slice(0, text.lastIndexOf(' ', max) > 40 ? text.lastIndexOf(' ', max) : max)} …` : text);
+const withoutMarks = (text) => text.replaceAll('`', '');
 const enc = encodeURIComponent;
 
 /**
@@ -159,9 +160,9 @@ export function searchAll(catalog, query) {
   const questions = merged(variants, (v) => searchQuestions(catalog.questions ?? [], v, topicsById), (r) => r.question.id, (r) => r.score)
     .map(({ question, snippet }) => ({
       id: question.id,
-      title: cut(question.question),
+      title: cut(withoutMarks(question.question)),
       meta: [topicName(question.topic), (question.exam ?? []).join('/')].filter(Boolean).join(' · '),
-      snippet,
+      snippet: snippet && withoutMarks(snippet),
       href: `#/quiz?fragen=${enc(question.id)}&von=suche`,
       links: topicsById.has(question.topic)
         ? [{ label: 'Thema üben', href: `#/quiz?thema=${enc(question.topic)}` }]

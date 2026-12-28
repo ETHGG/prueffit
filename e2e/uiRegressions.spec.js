@@ -252,3 +252,58 @@ test('exam overview announces a question as answered right after answering', asy
   await page.locator('.option').first().click();
   await expect(page.locator('.exam-nav-btn[aria-current="step"]')).toHaveAttribute('aria-label', /, beantwortet$/);
 });
+
+test('a note search of spaces shows the list of notes, not search results', async ({ page }) => {
+  await gotoApp(page, './#/lernzettel');
+  const count = page.locator('#notes-count');
+  const all = await count.textContent();
+  await page.getByRole('searchbox').fill('  ');
+  await expect(count).toHaveText(all);
+});
+
+test('code marks are rendered, not shown, in question, options, explanation and summary', async ({ page }) => {
+  await openQuizWith(page, ['hw-0131']);
+  await expect(page.locator('h2.question-text code')).toHaveText('sudo apt update');
+  await page.locator('.option').first().click();
+  await page.getByRole('button', { name: 'Antwort prüfen' }).click();
+  await expect(page.locator('.feedback code').first()).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('`');
+  await page.locator('#next-button').click();
+  await expect(h1(page)).toHaveText('Auswertung');
+  await expect(page.locator('main')).not.toContainText('`');
+});
+
+test('code marks are rendered on the printed solution sheet', async ({ page }) => {
+  await page.route('**/data/questions/*.json', async (route) => {
+    const response = await route.fetch();
+    const list = await response.json();
+    await route.fulfill({ response, json: list.map((q) => ({ ...q, explanation: 'Der Befehl `ls -l` zeigt es.' })) });
+  });
+  await page.goto('./print.html?sim=AP1&teil=ap1&beruf=fisi&seed=7&blatt=loesung');
+  await expect(page.locator('.explanation code').first()).toHaveText('ls -l');
+  await expect(page.locator('#print')).not.toContainText('`');
+});
+
+test('solutions keep their decimals', async ({ page }) => {
+  await openQuizWith(page, ['sec-0087']);
+  for (const cell of await page.locator('input[data-row]').all()) await cell.fill('5');
+  await page.getByRole('button', { name: 'Antwort prüfen' }).click();
+  await expect(page.locator('.fill-table')).toContainText('richtig: 0,997002');
+});
+
+test('an exam open in two tabs is counted once and stays in step', async ({ page, context }) => {
+  await gotoApp(page, './#/pruefung');
+  await page.getByRole('button', { name: 'AP1 starten' }).click();
+  const other = await context.newPage();
+  await gotoApp(other, './#/pruefung');
+  await expect(h1(other)).toHaveText(/^Frage 1 von/);
+  await page.getByRole('button', { name: /abgeben/i }).first().click();
+  await page.locator('#confirm-ok').click();
+  await expect(h1(page)).not.toHaveText(/^Frage/);
+  await expect(h1(other)).toHaveText(await h1(page).textContent());
+  const exams = () => page.evaluate(() => JSON.parse(localStorage.getItem('prueffit.v1')).exams.length);
+  expect(await exams()).toBe(1);
+  await page.getByRole('button', { name: 'Neue Prüfung' }).click();
+  await expect(other.getByRole('button', { name: 'AP1 starten' })).toBeVisible();
+  expect(await exams()).toBe(1);
+});

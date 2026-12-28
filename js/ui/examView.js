@@ -3,7 +3,7 @@
 
 import { EXAMS, JOBS, ALL_JOBS } from '../config.js';
 import { questionFigure } from './figure.js';
-import { questionText } from './questionText.js';
+import { questionText, inline } from './questionText.js';
 import { filterQuestions, issueUrl, seedFromText, createSeededRandom } from '../questions.js';
 import {
   examParts, previewExam, createExam, startPart, remainingMs, isTimeUp, setResponse,
@@ -83,6 +83,11 @@ export function render(root, ctx) {
 
   const update = (next) => {
     exam = next;
+    // The same exam open in a second tab may have recorded its result already.
+    if (exam?.finished && !exam.recorded) {
+      const stored = loadExam(ctx);
+      if (stored?.recorded && stored.parts[0].startedAt === exam.parts[0].startedAt) exam = stored;
+    }
     // Record the result exactly once, at the moment the exam is finished.
     // Open tasks are assessed by the learner first (rubric), then the result is recorded.
     if (exam?.finished && !exam.recorded && !pendingAssessment(exam, questions).length) {
@@ -420,7 +425,7 @@ export function render(root, ctx) {
           h('p', { class: 'own-answer', text: exam.responses[id].text }),
           h('section', { class: 'sample' },
             h('h3', { text: 'Musterlösung' }),
-            h('p', { text: q.answer.sample })),
+            h('p', {}, inline(q.answer.sample))),
           h('fieldset', { class: 'rubric' },
             h('legend', { text: 'Was enthält deine Antwort? (Bewertungsraster)' }),
             h('div', { class: 'check-list' },
@@ -434,7 +439,7 @@ export function render(root, ctx) {
                     updateSum();
                   },
                 }),
-                h('span', { class: 'grow', text: r.criterion }),
+                h('span', { class: 'grow' }, inline(r.criterion)),
                 h('span', { class: 'count-badge', text: `${formatNumber(r.points)} P.` })))),
             sumEl));
       }),
@@ -495,24 +500,24 @@ export function render(root, ctx) {
               h('span', { class: `result-icon ${kind}`, role: 'img', 'aria-label': label, text: icon }),
               h('details', { class: 'grow review' },
                 h('summary', {},
-                  h('span', { text: `${i + 1}. ${q.question.split('\n')[0]}` }),
+                  h('span', {}, `${i + 1}. `, inline(q.question.split('\n')[0])),
                   h('span', { class: 'muted small review-points', text: ` ${formatNumber(r.points)}/${formatNumber(r.maxPoints)} P.` })),
                 q.question.includes('\n') ? questionText(q.question, 'p', { class: 'question-text small' }, 'small') : null,
-                h('p', {}, h('strong', { text: 'Deine Antwort: ' }), formatResponse(q, r.response)),
+                h('p', {}, h('strong', { text: 'Deine Antwort: ' }), q.type === 'text' ? formatResponse(q, r.response) : inline(formatResponse(q, r.response))),
                 q.type === 'text'
                   ? [
-                    h('p', {}, h('strong', { text: 'Musterlösung: ' }), q.answer.sample),
+                    h('p', {}, h('strong', { text: 'Musterlösung: ' }), inline(q.answer.sample)),
                     h('ul', { class: 'keywords rubric-review', 'aria-label': 'Bewertungsraster' },
                       q.answer.rubric.map((c, k) => {
                         const met = (r.response?.criteria ?? []).includes(k);
                         return h('li', { class: met ? 'hit' : 'miss' },
                           h('span', { 'aria-hidden': 'true', text: met ? '✓ ' : '○ ' }),
-                          `${c.criterion} (${formatNumber(c.points)} P.)`,
+                          inline(c.criterion), ` (${formatNumber(c.points)} P.)`,
                           h('span', { class: 'visually-hidden', text: met ? ' (erfüllt)' : ' (nicht erfüllt)' }));
                       })),
                   ]
-                  : !r.correct ? h('p', {}, h('strong', { text: 'Richtige Antwort: ' }), correctAnswerText(q)) : null,
-                h('p', {}, h('strong', { text: 'Erklärung: ' }), q.explanation),
+                  : !r.correct ? h('p', {}, h('strong', { text: 'Richtige Antwort: ' }), inline(correctAnswerText(q))) : null,
+                h('p', {}, h('strong', { text: 'Erklärung: ' }), inline(q.explanation)),
                 optionReviewBlock(q, r.response, { ui: examUi(q) }),
                 h('p', { class: 'report' }, h('a', { href: issueUrl(q), target: '_blank', rel: 'noopener' }, 'Fehler in dieser Frage melden'))));
           }))),
@@ -538,7 +543,18 @@ export function render(root, ctx) {
   const interval = setInterval(onTick, 1000);
   const onVisible = () => { if (document.visibilityState === 'visible') onTick(); };
   document.addEventListener('visibilitychange', onVisible);
+  // The exam went on, ended or was removed in another tab: show that state instead of overwriting it.
+  const onStorage = (e) => {
+    if (e.key !== EXAM_KEY && e.key !== null) return;
+    cancelDialog();
+    const part = exam?.part;
+    exam = loadExam(ctx);
+    if (exam?.part !== part) pos = 0;
+    draw({ keepScroll: true });
+  };
+  window.addEventListener('storage', onStorage);
   return () => {
+    window.removeEventListener('storage', onStorage);
     cancelDialog();
     clearInterval(interval);
     document.removeEventListener('visibilitychange', onVisible);

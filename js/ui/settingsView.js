@@ -84,7 +84,7 @@ export function render(root, ctx) {
       });
       if (!ok) return;
     }
-    ctx.replaceProgress(res.state);
+    if (!ctx.replaceProgress(res.state)) { rerender(); return; } // already reported
     if (res.project) {
       try {
         const project = merge ? mergeProject(parseProjectState(ctx.localStore?.getItem(PROJECT_KEY)), res.project) : res.project;
@@ -142,7 +142,7 @@ export function render(root, ctx) {
       okLabel: 'Zurücksetzen',
     });
     if (!ok) return;
-    ctx.resetProgress();
+    try { ctx.resetProgress(); } catch { return; } // already reported, nothing changed
     ctx.toast('Fortschritt wurde zurückgesetzt.');
     rerender();
   };

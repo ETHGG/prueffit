@@ -11,7 +11,7 @@
 
 import { h, append, formatNumber } from './dom.js';
 import { questionFigure } from './figure.js';
-import { questionText } from './questionText.js';
+import { questionText, inline } from './questionText.js';
 import { APP_VERSION } from '../config.js';
 import { loadCatalog } from '../questions.js';
 import { renderNoteContent } from './notesView.js';
@@ -129,7 +129,7 @@ function answerArea(q, layout) {
     case 'multi':
       // Since 2.22 in the shuffled order of the layout (same letters on the solution sheet).
       return h('ul', { class: 'choice-list' }, (layout?.options ?? q.options.map((_, i) => i))
-        .map((idx, i) => h('li', {}, box(), h('span', { class: 'choice-letter', text: `${optionLetter(i)})` }), h('span', { text: q.options[idx] }))));
+        .map((idx, i) => h('li', {}, box(), h('span', { class: 'choice-letter', text: `${optionLetter(i)})` }), h('span', {}, inline(q.options[idx])))));
     case 'number':
       return h('div', {},
         h('p', { class: 'result-line' }, 'Ergebnis: ', h('span', { class: 'blank', 'aria-hidden': 'true' }), q.answer.unit ? ` ${q.answer.unit}` : ''),
@@ -255,17 +255,17 @@ function renderExamSolution(catalog, px, job, params) {
         return h('article', { class: 'solution-q' },
           h('div', { class: 'q-head' },
             h('span', { class: 'q-number', text: tasks.length > 1 ? `${ti + 1}.${qi + 1}` : `${qi + 1}.` }),
-            h('p', { class: 'q-text short', text: q.question.split('\n')[0] }),
+            h('p', { class: 'q-text short' }, inline(q.question.split('\n')[0])),
             h('span', { class: 'q-points', text: `${q.points} P.` })),
           h('p', { class: 'solution-label', text: q.type === 'text' ? 'Musterlösung' : 'Lösung' }),
-          sol.length > 1 ? h('ul', { class: 'solution-list' }, sol.map((l) => h('li', { text: l }))) : h('p', { class: 'solution', text: sol[0] ?? '' }),
+          sol.length > 1 ? h('ul', { class: 'solution-list' }, sol.map((l) => h('li', {}, inline(l)))) : h('p', { class: 'solution' }, inline(sol[0] ?? '')),
           q.type === 'text' && q.answer.rubric?.length
             ? h('table', { class: 'sheet-table rubric-table' },
               h('thead', {}, h('tr', {}, h('th', { text: 'Bewertungsraster' }), h('th', { class: 'col-letter', text: 'Punkte' }), h('th', { class: 'col-letter', text: 'erreicht' }))),
-              h('tbody', {}, q.answer.rubric.map((r) => h('tr', {}, h('td', { text: r.criterion }), h('td', { class: 'col-letter', text: String(r.points) }), h('td', { class: 'col-letter' })))))
+              h('tbody', {}, q.answer.rubric.map((r) => h('tr', {}, h('td', {}, inline(r.criterion)), h('td', { class: 'col-letter', text: String(r.points) }), h('td', { class: 'col-letter' })))))
             : null,
           q.type !== 'single' && q.type !== 'text' && q.type !== 'order' ? h('p', { class: 'q-hint', text: partialHint(q) }) : null,
-          q.explanation ? h('p', { class: 'explanation' }, h('strong', { text: 'Erklärung: ' }), q.explanation) : null);
+          q.explanation ? h('p', { class: 'explanation' }, h('strong', { text: 'Erklärung: ' }), inline(q.explanation)) : null);
       }))));
 }
 

@@ -45,6 +45,13 @@ export function formatNumber(value) {
   return numberFormat.format(value);
 }
 
+const exactFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 6 });
+
+/** Solution values keep their decimals: 0.997002 -> "0,997002" (formatNumber would show "1"). */
+export function formatExact(value) {
+  return exactFormat.format(value);
+}
+
 /** plural(1, 'Karte', 'Karten') -> "1 Karte"; plural(1200, …) -> "1.200 Karten" */
 export function plural(n, one, many) {
   return `${formatNumber(n)} ${n === 1 ? one : many}`;

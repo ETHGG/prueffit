@@ -120,7 +120,11 @@ export function render(root, ctx) {
     // Since 2.23: a device that already has progress can join both instead of replacing its own.
     const merged = here ? mergeProgress(ctx.progress, res.state) : null;
     const take = (merge) => {
-      ctx.replaceProgress(merge ? merged.state : res.state);
+      try {
+        if (!ctx.replaceProgress(merge ? merged.state : res.state)) return; // already reported
+      } catch {
+        return; // no backup possible: already reported, nothing changed
+      }
       if (res.project) {
         try {
           const project = merge ? mergeProject(parseProjectState(ctx.localStore?.getItem(PROJECT_KEY)), res.project) : res.project;

@@ -2,7 +2,7 @@
 
 import { EXAMS, QUIZ_SIZES, DEFAULT_QUIZ_SIZE, SUPPORTED_QUIZ_TYPES, AREAS } from '../config.js';
 import { questionFigure } from './figure.js';
-import { questionText } from './questionText.js';
+import { questionText, inline } from './questionText.js';
 import { jobById } from '../curriculum.js';
 import { sectionKey, inSelection, catalogSections, examHeading } from '../jobCatalog.js';
 import { filterQuestions, pickFresh, shuffle, issueUrl, questionIdsForImage } from '../questions.js';
@@ -530,7 +530,7 @@ function textInput(q, answered, result, submitSelf, onChange) {
     const hits = keywordHits(text, q.answer.keywords);
     parts.push(h('section', { class: 'sample', 'aria-labelledby': 'sample-title' },
       h('h3', { id: 'sample-title', tabindex: '-1', text: 'Musterlösung' }),
-      h('p', { text: q.answer.sample }),
+      h('p', {}, inline(q.answer.sample)),
       h('p', { class: 'small muted' }, `Schlüsselbegriffe in deiner Antwort: ${hits.length} von ${q.answer.keywords.length}`),
       h('ul', { class: 'keywords' },
         q.answer.keywords.map((k) => h('li', { class: hits.includes(k) ? 'hit' : 'miss' },
@@ -560,7 +560,7 @@ function textInput(q, answered, result, submitSelf, onChange) {
                 onChange();
               },
             }),
-            h('span', { class: 'grow', text: r.criterion }),
+            h('span', { class: 'grow' }, inline(r.criterion)),
             h('span', { class: 'count-badge', text: `${formatNumber(r.points)} P.` })))),
         sumEl,
         answered ? null : h('button', { type: 'button', class: 'button', onClick: () => submitSelf({ criteria: [...ui.criteria] }) }, 'Bewertung übernehmen')));
@@ -627,8 +627,8 @@ function drawQuestion(root, ctx, draw, topicById) {
     feedback = h('section', { class: `feedback ${kind}`, 'aria-labelledby': 'feedback-title' },
       h('h3', { id: 'feedback-title', tabindex: '-1', text: title }),
       h('p', { class: 'small' }, `${formatNumber(result.points)} von ${formatNumber(result.maxPoints)} ${result.maxPoints === 1 ? 'Punkt' : 'Punkten'}`),
-      !result.correct && q.type !== 'text' ? h('p', {}, h('strong', { text: 'Richtige Antwort: ' }), correctAnswerText(q)) : null,
-      h('p', {}, h('strong', { text: 'Erklärung: ' }), q.explanation),
+      !result.correct && q.type !== 'text' ? h('p', {}, h('strong', { text: 'Richtige Antwort: ' }), inline(correctAnswerText(q))) : null,
+      h('p', {}, h('strong', { text: 'Erklärung: ' }), inline(q.explanation)),
       optionReviewBlock(q, result.response, { open: !result.correct, ui: uiFor(q) }),
       noteLink(ctx, q.topic),
       isGeneratedId(q.id) ? null : reportLink(q));
@@ -724,12 +724,12 @@ function drawSummary(root, ctx, draw, topicById) {
       h('details', { class: 'grow review' },
         h('summary', {},
           h('span', { class: 'grow' },
-            h('span', { class: 'review-question', text: q.question.split('\n')[0] }),
+            h('span', { class: 'review-question' }, inline(q.question.split('\n')[0])),
             h('span', { class: 'muted small review-meta', text: `${topicById.get(q.topic)?.name ?? q.topic} · ${formatNumber(r?.points ?? 0)}/${formatNumber(q.points)} Punkte` }))),
         q.question.includes('\n') ? questionText(q.question, 'p', { class: 'question-text small' }, 'small') : null,
-        h('p', {}, h('strong', { text: 'Deine Antwort: ' }), formatResponse(q, r?.response)),
-        r?.correct && q.type !== 'text' ? null : h('p', {}, h('strong', { text: q.type === 'text' ? 'Musterlösung: ' : 'Richtige Antwort: ' }), correctAnswerText(q)),
-        h('p', {}, h('strong', { text: 'Erklärung: ' }), q.explanation),
+        h('p', {}, h('strong', { text: 'Deine Antwort: ' }), q.type === 'text' ? formatResponse(q, r?.response) : inline(formatResponse(q, r?.response))),
+        r?.correct && q.type !== 'text' ? null : h('p', {}, h('strong', { text: q.type === 'text' ? 'Musterlösung: ' : 'Richtige Antwort: ' }), inline(correctAnswerText(q))),
+        h('p', {}, h('strong', { text: 'Erklärung: ' }), inline(q.explanation)),
         optionReviewBlock(q, r?.response, { open: !r?.correct, ui: session?.ui?.[q.id] ?? null })));
   });
 

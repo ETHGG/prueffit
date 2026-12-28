@@ -5,6 +5,7 @@ import {
 } from '../leitner.js';
 import { recordCardReview } from '../storage.js';
 import { issueUrl } from '../questions.js';
+import { inline } from './questionText.js';
 import { h, formatDay, append, plural, focusHeading, keepFocus, ignoreSecondTap } from './dom.js';
 import { glossaryCards } from '../glossary.js';
 import { AREAS, EXAMS } from '../config.js';
@@ -193,11 +194,11 @@ function drawCard(root, ctx, draw, topicById) {
         h('span', { class: 'tag', text: entry ? `Fach ${box}` : 'Fach 1 · neu' })),
       h('div', { class: 'flashcard-front' },
         h('h2', { class: 'visually-hidden', text: 'Vorderseite' }),
-        h('p', { text: card.front })),
+        h('p', {}, inline(card.front))),
       session.flipped
         ? h('div', { class: 'flashcard-back', id: 'card-back', tabindex: '-1' },
           h('h2', { class: 'visually-hidden', text: 'Rückseite' }),
-          h('p', { text: card.back }),
+          h('p', {}, inline(card.back)),
           h('p', { class: 'report' }, h('a', { href: issueUrl(card), target: '_blank', rel: 'noopener' }, 'Fehler in dieser Karte melden')))
         : null),
     session.flipped

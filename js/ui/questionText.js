@@ -1,13 +1,14 @@
 // Question text with ```-code blocks and |-tables (since 2.21.55), without innerHTML.
-// Plain questions keep their single element and look unchanged (white-space: pre-wrap).
+// Plain questions keep their single element (white-space: pre-wrap).
 
 import { parseQuestionText, parseInline } from '../notes.js';
 import { h } from './dom.js';
 
-function inline(text) {
+/** `code` and **bold** in questions, options, solutions and explanations as children for h(). */
+export function inline(text) {
   return parseInline(text).map((span) => {
     if (span.type === 'strong') return h('strong', { text: span.text });
-    if (span.type === 'code') return h('code', { text: span.text });
+    if (span.type === 'code') return h('code', { class: 'inline-code', text: span.text });
     return span.text;
   });
 }
@@ -36,7 +37,7 @@ function block(b) {
  */
 export function questionText(text, tag, attrs = {}, wrapClass = '') {
   const blocks = parseQuestionText(text);
-  if (blocks.length === 1 && blocks[0].type === 'text') return h(tag, { ...attrs, text: blocks[0].text });
+  if (blocks.length === 1 && blocks[0].type === 'text') return h(tag, attrs, inline(blocks[0].text));
   const [first, ...rest] = blocks;
   // The leading text keeps the role of the plain element (heading, focus target); without one a
   // hidden "Aufgabe" takes its place.
