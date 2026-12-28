@@ -5,7 +5,7 @@ cs = [mat('a', (0.1, 0.32, 0.65), rough=0.5), mat('b', (0.04, 0.36, 0.18), rough
 rows = [('10.0.0.0/8', '10.0.0.0 – 10.255.255.255', 'privat (RFC 1918), große Netze', 0),
         ('172.16.0.0/12', '172.16.0.0 – 172.31.255.255', 'privat (RFC 1918)', 1),
         ('192.168.0.0/16', '192.168.0.0 – 192.168.255.255', 'privat (RFC 1918), Heim- und Büronetze', 2),
-        ('169.254.0.0/16', '169.254.0.1 – 169.254.255.254', 'APIPA / Link-Local: kein DHCP erreicht', 3),
+        ('169.254.0.0/16', '169.254.1.0 – 169.254.254.255', 'APIPA / Link-Local, selbst gewählt: kein DHCP erreicht', 3),
         ('127.0.0.0/8', '127.0.0.1 = localhost', 'Loopback: eigener Rechner', 4)]
 label('Besondere IPv4-Bereiche', (0, -0.05, 1.85), size=0.08, material=lm, align='CENTER')
 for i, (p, rng, t, k) in enumerate(rows):

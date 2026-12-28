@@ -7,6 +7,7 @@ green = mat('green', (0.04, 0.4, 0.18), rough=0.5)
 grey = mat('grey', (0.28, 0.32, 0.36), rough=0.6)
 red = mat('red', (0.75, 0.15, 0.12), rough=0.5)
 ln = mat('ln', (0.15, 0.2, 0.22), rough=0.9)
+yellow = mat('yellow', (0.85, 0.65, 0.02), rough=0.5)
 def card(x, z, w, h, m, lines, sizes=(0.06, 0.042)):
     box('c', (w, 0.2, h), (x, 0, z), m, bevel=0.015)
     n = len(lines)
@@ -19,7 +20,7 @@ xs = [-1.4, 0, 1.4]
 # I: housing with earth conductor
 box('g1', (0.8, 0.3, 0.55), (xs[0], 0, 1.35), grey, bevel=0.02)
 leader((xs[0] + 0.4, -0.05, 1.2), (xs[0] + 0.62, -0.05, 0.95), green, r=0.012)
-leader((xs[0] + 0.4, -0.06, 1.2), (xs[0] + 0.62, -0.06, 0.95), orange, r=0.006)
+leader((xs[0] + 0.4, -0.06, 1.2), (xs[0] + 0.62, -0.06, 0.95), yellow, r=0.006)
 label('Schutzleiter (grün-gelb) am Gehäuse', (xs[0], -0.05, 0.85), size=0.04, material=lm, align='CENTER')
 # II: double insulation (two nested frames)
 box('g2o', (0.8, 0.3, 0.55), (xs[1], 0, 1.35), blue, bevel=0.02)

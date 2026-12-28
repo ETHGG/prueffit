@@ -1,8 +1,8 @@
 sc = reset()
 lm = mat('label', (0.02, 0.03, 0.035), rough=1.0)
 case = mat('case', (0.55, 0.58, 0.62), metal=0.6, rough=0.35)
-data = [mat('d1', (0.2, 0.45, 0.85), rough=0.5), mat('d2', (0.2, 0.62, 0.45), rough=0.5), mat('d3', (0.55, 0.35, 0.8), rough=0.5), mat('d4', (0.25, 0.65, 0.75), rough=0.5)]
-par = mat('parity', (0.95, 0.42, 0.05), rough=0.45)
+data = [mat('d1', (0.032, 0.072, 0.136), rough=0.5), mat('d2', (0.032, 0.099, 0.072), rough=0.5), mat('d3', (0.088, 0.056, 0.128), rough=0.5), mat('d4', (0.04, 0.104, 0.12), rough=0.5)]
+par = mat('parity', (0.36, 0.1, 0.0), rough=0.45)
 # rows: stripe A..D; parity position rotates (left-symmetric-like for illustration)
 rows = [['A1', 'A2', 'A3', 'Ap'], ['B1', 'B2', 'Bp', 'B3'], ['C1', 'Cp', 'C2', 'C3'], ['Dp', 'D1', 'D2', 'D3']]
 for d in range(4):

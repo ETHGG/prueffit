@@ -2,7 +2,7 @@ sc = reset()
 lm = mat('label', (0.02, 0.03, 0.035), rough=1.0)
 wl = mat('white', (1, 1, 1), emit=1.0)
 it = mat('it', (0.1, 0.32, 0.65), rough=0.5)
-cool = mat('cool', (0.15, 0.6, 0.75), rough=0.5)
+cool = mat('cool', (0.02, 0.2, 0.28), rough=0.5)
 ups = mat('ups', (0.68, 0.3, 0.02), rough=0.5)
 light = mat('light', (0.85, 0.75, 0.2), rough=0.5)
 S = 3.4 / 1600

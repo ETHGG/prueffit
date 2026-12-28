@@ -12,7 +12,7 @@ def switch(x, z, m, name):
     box('sw', (0.8, 0.3, 0.16), (x, 0, z), m, bevel=0.012)
     for i in range(6):
         box('port', (0.06, 0.02, 0.05), (x - 0.25 + i * 0.1, -0.155, z - 0.02), mat('port', (0.08, 0.08, 0.09), rough=0.6))
-    label(name, (x, -0.17, z + 0.1), size=0.058, material=lm, align='CENTER')
+    label(name, (x, -0.17, z + 0.14), size=0.058, material=lm, align='CENTER')
 
 
 switch(0, 1.35, root, 'Switch A – Root Bridge (niedrigste Bridge-ID)')
@@ -23,7 +23,7 @@ leader((0.3, -0.05, 1.27), (1.0, -0.05, 0.33), fwd, r=0.016)
 leader((-0.8, -0.05, 0.25), (0.8, -0.05, 0.25), blk, r=0.016)
 # blocked port marker (X) at switch C side
 for ang in (45, -45):
-    o = box('x', (0.2, 0.03, 0.035), (0.62, -0.08, 0.25), blk)
+    o = box('x', (0.2, 0.03, 0.035), (0.62, -0.08 - (ang > 0) * 0.002, 0.25), blk)  # bars not coplanar
     o.rotation_euler = (0, math.radians(ang), 0)
 label('blockierter Port', (0.62, -0.1, 0.38), size=0.05, material=lm, align='CENTER')
 label('aktive Verbindungen', (-1.15, -0.1, 0.95), size=0.05, material=lm, align='CENTER')

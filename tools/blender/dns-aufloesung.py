@@ -22,7 +22,8 @@ for i, (f, t, m, txt) in enumerate(steps):
     xf, xt = cols[f][0], cols[t][0]
     s = 1 if xt > xf else -1
     arrow((xf + s * 0.02, -0.03, z), (xt - s * 0.02, -0.03, z), m, r=0.009, head=0.05)
-    label(txt, ((xf + xt) / 2, -0.06, z + 0.04), size=0.047, material=lm, align='CENTER')
+    xl = -0.275 if {f, t} == {'R', 'T'} else (xf + xt) / 2  # keep the text off the root server's lifeline
+    label(txt, (xl, -0.06, z + 0.04), size=0.047, material=lm, align='CENTER')
 label('Rekursiv: der Client stellt eine Anfrage und bekommt die fertige Antwort.  Iterativ: der Resolver fragt Root, TLD und autoritativen Server nacheinander.', (0.05, -0.06, -0.2), size=0.043, material=lm, align='CENTER')
 camera_front((0.05, 0, 0.88), 4.45, tilt=2)
 lights(0.55)

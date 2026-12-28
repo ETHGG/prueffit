@@ -16,7 +16,7 @@ for i, x in enumerate((1.05, 1.6)):
     box('dc', (0.45, 0.15, 0.26), (x, 0, 1.45), dc, bevel=0.012)
     label(f'DC {i + 1}', (x, -0.09, 1.43), size=0.05, material=wl, align='CENTER')
     leader((0.3, -0.02, 1.45), (x - 0.23, -0.02, 1.45), ln, r=0.006)
-for i, (name, items) in enumerate([('OU Vertrieb', ['Benutzer A. Weber', 'PC-VT-01']), ('OU Einkauf', ['Benutzer B. Kaya', 'PC-EK-01']), ('OU IT', ['Benutzer Admin', 'Server-FS01'])]):
+for i, (name, items) in enumerate([('OU Vertrieb', ['Benutzer A. Weber', 'PC-VT-01']), ('OU Einkauf', ['Benutzer C. Lang', 'PC-EK-01']), ('OU IT', ['Benutzer Admin', 'Server-FS01'])]):
     x = -1.4 + i * 1.3
     leader((-0.5, -0.02, 1.32), (x, -0.02, 1.05), ln, r=0.006)
     box('ou', (1.05, 0.15, 0.24), (x, 0, 0.93), ou, bevel=0.06)

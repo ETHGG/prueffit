@@ -22,7 +22,7 @@ box('router', (0.34, 0.2, 0.3), (0, 0, 0.97), rt, bevel=0.01)
 label('Router\n(NAT)', (0, -0.11, 1.0), size=0.05, material=wl, align='CENTER')
 label('innen 192.168.1.1', (-0.02, -0.07, 0.66), size=0.042, material=lm, align='CENTER')
 label('außen 203.0.113.5', (-0.02, -0.07, 0.57), size=0.042, material=lm, align='CENTER')
-leader((0.17, -0.02, 0.97), (1.6, -0.02, 0.97), line, r=0.008)
+leader((0.17, -0.02, 0.97), (1.69, -0.02, 0.97), line, r=0.008)
 box('web', (0.24, 0.16, 0.34), (1.8, 0, 0.97), srv, bevel=0.008)
 label('Webserver\n198.51.100.20:443', (1.8, -0.07, 0.6), size=0.045, material=lm, align='CENTER')
 # NAT table

@@ -17,7 +17,7 @@ def card(x, z, w, h, m, lines, sizes=(0.06, 0.042)):
 label('Dieselben Daten als CSV, JSON und XML', (0, -0.05, 2.12), size=0.08, material=lm, align='CENTER')
 panels = [('CSV', ['name;ip;ports', 'SW-01;10.0.0.2;24', 'SW-02;10.0.0.3;48'], ['Tabelle, Trennzeichen,', 'keine Datentypen'], grey),
           ('JSON', ['[{"name": "SW-01",', '  "ip": "10.0.0.2",', '  "ports": 24}, …]'], ['Schlüssel-Wert-Paare,', 'Web-APIs'], blue),
-          ('XML', ['<switch>', '  <name>SW-01</name>', '  <ports>24</ports>', '</switch>'], ['Tags, verschachtelt,', 'per Schema (XSD) prüfbar'], orange)]
+          ('XML', ['<switch>', '  <name>SW-01</name>', '  <ip>10.0.0.2</ip>', '  <ports>24</ports>', '</switch>'], ['Tags, verschachtelt,', 'per Schema (XSD) prüfbar'], orange)]
 for i, (t, code, notes, m) in enumerate(panels):
     x = -1.42 + i * 1.42
     box('p', (1.32, 0.2, 1.15), (x, 0, 1.15), m, bevel=0.015)

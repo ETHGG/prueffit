@@ -1,5 +1,8 @@
 sc = reset()
 lm = mat('label', (0.02, 0.03, 0.035), rough=1.0)
+to = mat('to', (0.22, 0.07, 0.0), rough=1.0)  # text colours: darker, readable on the background
+tg = mat('tg', (0.005, 0.12, 0.04), rough=1.0)
+tr = mat('tr', (0.3, 0.015, 0.01), rough=1.0)
 wl = mat('white', (1, 1, 1), emit=1.0)
 blue = mat('blue', (0.1, 0.32, 0.65), rough=0.5)
 orange = mat('orange', (0.68, 0.3, 0.02), rough=0.5)
@@ -29,14 +32,14 @@ for d in range(31):
     stock -= 10
 for a, b in zip(pts, pts[1:]):
     leader(a, b, blue, r=0.012)
-for val, name, m in [(80, 'Meldebestand 80 = 10 Stück/Tag × 5 Tage + 30', orange), (30, 'Mindestbestand 30 (Puffer)', red)]:
+for val, name, m, t in [(80, 'Meldebestand 80 = 10 Stück/Tag × 5 Tage + 30', orange, to), (30, 'Mindestbestand 30 (Puffer)', red, tr)]:
     z = z0 + val * sz
     leader((x0, -0.025, z), (x0 + 3.8, -0.025, z), m, r=0.006)
-    label(name, (x0 + 0.08, -0.05, z - 0.11), size=0.055, material=m)
-label('bestellen', (x0 + 11 * sx, -0.05, z0 + 80 * sz + 0.24), size=0.055, material=orange, align='CENTER')
+    label(name, (x0 + 0.08, -0.05, z - 0.11), size=0.055, material=t)
+label('bestellen', (x0 + 11 * sx, -0.05, z0 + 80 * sz + 0.24), size=0.055, material=to, align='CENTER')
 leader((x0 + 11 * sx, -0.03, z0 + 100 * sz), (x0 + 16 * sx, -0.03, z0 + 100 * sz), ln, r=0.004)
 label('5 Tage Lieferzeit', (x0 + 13.5 * sx, -0.05, z0 + 104 * sz), size=0.048, material=lm, align='CENTER')
-label('Lieferung', (x0 + 16 * sx, -0.05, z0 + 194 * sz), size=0.055, material=green, align='CENTER')
+label('Lieferung', (x0 + 16 * sx, -0.05, z0 + 194 * sz), size=0.055, material=tg, align='CENTER')
 label('Meldebestand = Tagesverbrauch × Lieferzeit + Mindestbestand', (0, -0.05, 0.14), size=0.058, material=lm, align='CENTER')
 label('Wird er erreicht, wird bestellt; die Ware kommt, bevor der Puffer angegriffen wird.', (0, -0.05, 0.0), size=0.05, material=lm, align='CENTER')
 cyl('dot', 0.03, 0.02, (x0 + 11 * sx, -0.04, z0 + 80 * sz), orange, rot=(1.5708, 0, 0))

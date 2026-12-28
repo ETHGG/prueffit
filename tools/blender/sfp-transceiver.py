@@ -22,7 +22,7 @@ for i in range(4):
     cyl('led', 0.012, 0.01, (x, -0.015, 0.285), led, rot=(math.radians(90), 0, 0), verts=16)
 label('RJ45-Ports (Kupfer)', (-0.83, 0, 0.62), size=0.06, material=lm, align='CENTER')
 label('SFP-Steckplätze (Käfige)', (0.88, 0, 0.62), size=0.06, material=lm, align='CENTER')
-leader((0.88, 0, 0.6), (0.88, -0.01, 0.25), ln)
+leader((0.88, 0, 0.585), (0.88, -0.01, 0.25), ln)
 # transceiver module lying in front, oriented along x
 Y = -1.4
 box('mod', (0.6, 0.14, 0.085), (0.1, Y, 0), silver, bevel=0.006)
@@ -46,7 +46,7 @@ box('clip', (0.08, 0.06, 0.13), (-0.47, Y, 0), cream, bevel=0.004)
 arrow((-0.62, Y - 0.05, 0.13), (-0.33, Y - 0.05, 0.13), red, r=0.008, head=0.04)
 label('LC-Duplex: Tx und Rx', (-0.6, Y, 0.2), size=0.05, material=lm, align='RIGHT')
 label('Multimode-Faser OM3 (aqua)', (-1.05, Y, -0.17), size=0.05, material=lm, align='CENTER')
-arrow((0.55, Y + 0.05, 0.1), (0.95, -0.1, 0.17), red, r=0.01, head=0.06)
+arrow((0.58, Y, 0.12), (0.96, Y, 0.66), red, r=0.01, head=0.06)  # flat in front of the scene, so the head stays visible
 label('einstecken – im Betrieb', (0.98, -0.75, 0.06), size=0.05, material=lm, align='LEFT')
 label('tauschbar (Hot-Swap)', (0.98, -0.75, -0.01), size=0.05, material=lm, align='LEFT')
 label('SFP 1 Gbit/s  ·  SFP+ 10 Gbit/s  ·  SFP28 25 Gbit/s  ·  QSFP+ 40 Gbit/s  ·  QSFP28 100 Gbit/s', (0, Y, -0.55), size=0.054, material=lm, align='CENTER')

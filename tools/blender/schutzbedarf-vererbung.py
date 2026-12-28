@@ -1,5 +1,6 @@
 sc = reset()
 lm = mat('label', (0.02, 0.03, 0.035), rough=1.0)
+to = mat('to', (0.22, 0.07, 0.0), rough=1.0)  # text colours: darker, readable on the background
 wl = mat('white', (1, 1, 1), emit=1.0)
 blue = mat('blue', (0.1, 0.32, 0.65), rough=0.5)
 orange = mat('orange', (0.68, 0.3, 0.02), rough=0.5)
@@ -15,7 +16,7 @@ def card(x, z, w, h, m, lines, sizes=(0.062, 0.05)):
         dz = (n - 1) * 0.06 - i * 0.12
         label(t, (x, -0.11, z + dz - s / 3), size=s, material=wl, align='CENTER')
 label('Schutzbedarf vererben (BSI-Standard 200-2)', (0, -0.05, 2.2), size=0.075, material=lm, align='CENTER')
-label('Beispiel Vertraulichkeit', (0, -0.05, 2.02), size=0.055, material=grey, align='CENTER')
+label('Beispiel Vertraulichkeit', (0, -0.05, 2.02), size=0.055, material=lm, align='CENTER')
 apps = [(-1.45, 'Lohnbuchhaltung', 'hoch', red), (0, 'E-Mail', 'normal', green), (1.45, 'Intranet', 'normal', green)]
 for x, n, s, m in apps:
     card(x, 1.68, 1.1, 0.4, m, ['Anwendung: ' + n, 'Schutzbedarf ' + s])
@@ -27,7 +28,7 @@ t = [('Maximumprinzip:', 'der höchste Schutzbedarf der Anwendungen bestimmt den
      ('Kumulationseffekt:', 'viele „normale“ Anwendungen auf einem System können zusammen „hoch“ ergeben'),
      ('Verteilungseffekt:', 'ist eine Anwendung redundant verteilt, kann der Bedarf je System sinken (v. a. Verfügbarkeit)')]
 for i, (a, b) in enumerate(t):
-    label(a, (-2.15, -0.05, 0.02 - i * 0.13), size=0.054, material=orange)
+    label(a, (-2.15, -0.05, 0.02 - i * 0.13), size=0.054, material=to)
     label(b, (-1.2, -0.05, 0.02 - i * 0.13), size=0.054, material=lm)
 camera_front((0, 0, 1.0), 4.5, tilt=1)
 lights(0.55)

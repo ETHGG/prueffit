@@ -28,9 +28,11 @@ for x in [-1.4, 0, 1.4]:
 card(-1.4, 0.82, 1.2, 0.46, orange, ['Rücktritt', 'Geld zurück, Ware zurück', 'nicht bei unerheblichem Mangel'])
 card(0, 0.82, 1.2, 0.46, orange, ['Minderung', 'Kaufpreis wird', 'angemessen herabgesetzt'])
 card(1.4, 0.82, 1.2, 0.46, green, ['zusätzlich Schadensersatz', 'wenn der Verkäufer den', 'Mangel zu vertreten hat'])
-t = ['Gewährleistung: 2 Jahre ab Lieferung; beim Verbraucher wird 1 Jahr lang vermutet, dass der Mangel schon da war.',
+t = ['Gewährleistung: 2 Jahre ab Lieferung; beim Verbrauchsgüterkauf nach einer Reparatur einmalig + 12 Monate',
+     '(§ 475e Abs. 5 BGB, Verträge ab 31.07.2026).',
+     'Beim Verbraucher wird 1 Jahr lang vermutet, dass der Mangel schon da war.',
      'Garantie ist eine freiwillige Zusage des Herstellers oder Händlers – zusätzlich zur gesetzlichen Gewährleistung.']
 for i, s in enumerate(t):
-    label(s, (0, -0.05, 0.3 - i * 0.14), size=0.054, material=lm, align='CENTER')
+    label(s, (0, -0.05, 0.32 - i * 0.13), size=0.054, material=lm, align='CENTER')
 camera_front((0, 0, 1.15), 4.6, tilt=1)
 lights(0.55)

@@ -1,5 +1,8 @@
 sc = reset()
 lm = mat('label', (0.02, 0.03, 0.035), rough=1.0)
+tb = mat('tb', (0.01, 0.07, 0.25), rough=1.0)  # text colours: darker, readable on the background
+to = mat('to', (0.22, 0.07, 0.0), rough=1.0)
+tg = mat('tg', (0.005, 0.12, 0.04), rough=1.0)
 wl = mat('white', (1, 1, 1), emit=1.0)
 blue = mat('blue', (0.1, 0.32, 0.65), rough=0.5)
 orange = mat('orange', (0.68, 0.3, 0.02), rough=0.5)
@@ -16,12 +19,12 @@ def card(x, z, w, h, m, lines, sizes=(0.06, 0.042)):
         label(t, (x, -0.11, z + dz - s / 3), size=s, material=wl, align='CENTER')
 label('E-Rechnung im Inland zwischen Unternehmen (B2B): Fristen', (0, -0.05, 2.15), size=0.072, material=lm, align='CENTER')
 arrow((-1.95, -0.02, 1.25), (2.0, -0.02, 1.25), ln, r=0.008, head=0.06)
-pts = [(-1.3, '1.1.2025', blue, ['Alle müssen E-Rechnungen', 'empfangen können', 'Versand: Papier oder PDF', 'noch erlaubt (PDF mit Zustimmung)']),
-       (0.0, '1.1.2027', orange, ['Vorjahresumsatz über 800.000 €:', 'Versand nur noch als E-Rechnung', 'bis 800.000 €: Papier/PDF', 'noch bis Ende 2027']),
-       (1.3, '1.1.2028', green, ['Alle Unternehmen versenden', 'nur noch E-Rechnungen', '(nicht Kleinunternehmer', 'nach § 19 UStG)'])]
-for x, d, m, lines in pts:
+pts = [(-1.3, '1.1.2025', blue, tb, ['Alle müssen E-Rechnungen', 'empfangen können', 'Versand: Papier oder PDF', 'noch erlaubt (PDF mit Zustimmung)']),
+       (0.0, '1.1.2027', orange, to, ['Vorjahresumsatz über 800.000 €:', 'Versand nur noch als E-Rechnung', 'bis 800.000 €: Papier/PDF', 'noch bis Ende 2027']),
+       (1.3, '1.1.2028', green, tg, ['Alle Unternehmen versenden', 'nur noch E-Rechnungen', '(nicht Kleinunternehmer', 'nach § 19 UStG)'])]
+for x, d, m, tm, lines in pts:
     cyl('p', 0.07, 0.05, (x, -0.02, 1.25), m, rot=(1.5708, 0, 0))
-    label(d, (x, -0.05, 1.42), size=0.075, material=m, align='CENTER')
+    label(d, (x, -0.05, 1.42), size=0.075, material=tm, align='CENTER')
     for k, t in enumerate(lines):
         if t:
             label(t, (x, -0.05, 1.0 - k * 0.105), size=0.05, material=lm, align='CENTER')
