@@ -127,7 +127,7 @@
   {
     "abbr": "Argon2",
     "full": "Argon2 (Verfahren zum Hashen von Passwörtern)",
-    "explanation": "Absichtlich langsames, speicherintensives Hashverfahren für Passwörter; Sieger des Password Hashing Competition 2015. Ähnlich: bcrypt.",
+    "explanation": "Absichtlich langsames, speicherintensives Hashverfahren für Passwörter; Sieger der Password Hashing Competition 2015. Ähnlich: bcrypt.",
     "area": "IT-Sicherheit"
   },
   {
@@ -1332,7 +1332,7 @@
   {
     "abbr": "OEM",
     "full": "Original Equipment Manufacturer",
-    "explanation": "OEM-Lizenz: an ein bestimmtes Gerät gebunden",
+    "explanation": "OEM-Lizenz: laut Lizenzbedingungen an ein bestimmtes Gerät gebunden (Weiterverkauf an Dritte nach BGH grundsätzlich erlaubt)",
     "area": "Recht"
   },
   {
