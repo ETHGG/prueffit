@@ -5,7 +5,7 @@ import {
   lab, schedule, criticalPaths, problems, findCycle, reaches, ruleText, diagnose, mark, shownRows, duration, totalCost, allRescues, costOf, FIELDS, MAX_NODES,
 } from '../js/labs/projekt.js';
 import { layout } from '../js/ui/labs/projektView.js';
-import { isSolved, visibleStatus, safeApply } from '../js/labs/engine.js';
+import { isSolved, visibleStatus, safeApply, fillText } from '../js/labs/engine.js';
 import { generateTask } from '../js/generator.js';
 
 const content = JSON.parse(readFileSync(new URL('../data/labs/projekt.json', import.meta.url), 'utf8'));
@@ -434,5 +434,91 @@ describe('drawing', () => {
         expect(l.boxW).toBeGreaterThanOrEqual(98);
       }
     }
+  });
+});
+
+describe('texts fit every variant', () => {
+  const variants = (id, n = 200) => Array.from({ length: n }, (_, seed) => ({ t: task(id), seed, ...lab.create(task(id), seed) }));
+  const texts = (t, r) => [t.brief, ...(t.hints ?? []), ...Object.values(t.debrief ?? {})].map((x) => fillText(x, r.vars));
+
+  it('singular and plural in all orders, messages and goals', () => {
+    const wrong = /(?<![\d.,])1 (Tage|Vorgänge|Felder|weitere|Leute|Personen|Stunden)\b|(?<![\d.,])(?!1 )\d+ Tag\b|(stehen|sind|standen|bringen nur) 1 |[A-Z] und [A-Z] (wartet|braucht)\b|kritische Pfad(:| ist)[^.]* und |[{}]/;
+    for (const t of content.tasks) {
+      for (const r of variants(t.id, 120)) {
+        const all = [...texts(t, r), ...r.state.nodes.map((n) => n.says)];
+        let s = r.state;
+        for (const a of [null, ...r.solution]) {
+          if (a) s = lab.apply(s, a);
+          for (const x of [...lab.status(s, t, r.vars), ...lab.goals(s, t, r.vars)]) all.push(x.text, x.why ?? '');
+        }
+        for (const x of all) expect(x, `${t.id} ${r.seed}`).not.toMatch(wrong);
+      }
+    }
+    // One of two saved days counts; five wrong fields.
+    const base = plan({ A: 5, B: 4, C: 1 }, ['AC', 'BC'], { state: { rescue: true, deadline: 6, budget: 900 } });
+    base.nodes[0].crash = { max: 2, cost: 100 };
+    expect(lab.status(run(base, { type: 'cut', id: 'A', value: 2 }), { mode: 'bauen' }, {}).find((x) => x.id === 'useless-A').text).toContain('bringt nur 1 von 2');
+    let s = plan({ A: 2, B: 3 }, ['AB'], { state: { can: {}, calc: 'self', open: [...FIELDS] } });
+    for (const field of FIELDS.slice(0, 5)) s = run(s, { type: 'entry', id: 'A', field, value: 50 });
+    expect(lab.status(run(s, { type: 'check' }), { mode: 'bauen' }, {}).at(-1).text).toBe('Noch ein weiteres Feld stimmt nicht.');
+  });
+
+  it('pr-b6, pr-b7: the buffer before the delay stays the one of the original plan', () => {
+    for (const id of ['pr-b5', 'pr-b6', 'pr-b7']) {
+      for (const r of variants(id, 100)) {
+        const why = (s) => lab.status(s, r.t, r.vars).find((x) => x.id.startsWith('late-')).why;
+        const first = why(r.state);
+        let s = r.state;
+        for (const a of r.solution) {
+          s = lab.apply(s, a);
+          if (!s.nodes.find((n) => n.late).out) expect(why(s), `${id} ${r.seed}`).toBe(first);
+        }
+      }
+    }
+  });
+
+  it('free mode: own arrows count for the buffer, measures do not', () => {
+    // A2 → C1, B5 → C1: A has 3 days. Delay 4 → end + 1, also after one day was saved.
+    const s = plan({ A: 2, B: 5, C: 1 }, ['AC', 'BC']);
+    s.nodes[0].crash = { max: 1, cost: 100 };
+    const late = run(s, { type: 'late', id: 'A', value: 4 });
+    const why = (x) => lab.status(x, { mode: 'frei' }, {}).find((y) => y.id === 'late-A').why;
+    expect(why(late)).toContain('4 − 3 = 1 Tag');
+    expect(why(run(late, { type: 'cut', id: 'A', value: 1 }))).toBe(why(late));
+  });
+
+  it('pr-r3: the two activities really overlap without the arrow', () => {
+    for (const r of variants('pr-r3')) {
+      const { rows } = schedule({ ...r.state, edges: r.state.needs });
+      const [a, b] = [rows[r.vars.von2], rows[r.vars.nach2]];
+      expect(Math.max(a.faz, b.faz), `seed ${r.seed}`).toBeLessThan(Math.min(a.fez, b.fez));
+    }
+  });
+
+  it('pr-r9: three different teams complain', () => {
+    for (const r of variants('pr-r9')) expect(new Set([r.vars.nach, r.vars.nach2, r.vars.vorgang]).size, `seed ${r.seed}`).toBe(3);
+  });
+
+  it('repair: no goal names the wrong duration as the cause', () => {
+    for (const t of content.tasks.filter((x) => x.mode === 'reparieren')) {
+      const r = lab.create(t, 1);
+      expect(lab.goals(r.state, t, r.vars).map((g) => g.text).join(' '), t.id).not.toMatch(/Dauer|Pfeil|Kreis/);
+    }
+  });
+
+  it('pr-b2: a harmless shortcut is accepted, but mentioned', () => {
+    const r = lab.create(task('pr-b2'), 1);
+    const s = run(r.state, ...r.solution);
+    const ofType = (x) => lab.status(x, task('pr-b2'), r.vars).filter((y) => y.id.startsWith('double'));
+    expect(ofType(s)).toEqual([]);
+    const more = run(s, { type: 'link', from: 'A', to: 'D' });
+    expect(solved(task('pr-b2'), r, more)).toBe(true);
+    expect(ofType(more).map((x) => [x.id, x.kind])).toEqual([['double-A-D', 'ok']]);
+  });
+
+  it('start at another value than 1 is not called "1"', () => {
+    const s = plan({ A: 2, B: 3 }, ['AB'], { state: { can: {}, calc: 'self', open: [...FIELDS] } });
+    expect(diagnose(run(s, { type: 'entry', id: 'A', field: 'faz', value: 4 }), 'A', 'faz')).not.toContain('bei 1');
+    expect(diagnose(run(s, { type: 'entry', id: 'A', field: 'faz', value: 1 }), 'A', 'faz')).toContain('nicht bei 1');
   });
 });

@@ -126,6 +126,8 @@ export function mount(el, api) {
   el.append(controls, h('div', { class: 'projekt-paper' }, stage, gantt), legend(), dock);
 
   const act = (action) => api.act(action);
+  /** While repairing, neither the list nor the calculation may name the circle that has to be found. */
+  const mayTell = () => api.mode !== 'reparieren' || api.isDone;
   const self = () => api.state.calc === 'self';
   const tell = (text) => { note = { text, state: api.state }; };
 
@@ -383,7 +385,7 @@ export function mount(el, api) {
     if (!n) selected = null;
     if (from && !nodeById(state, from)) from = null;
     const prev = n ? predecessors(state.edges, n.id) : [];
-    const key = JSON.stringify([tool === 'link', from, selected, n?.name, n?.out, state.calc, state.open, prev, successors(state.edges, selected), state.nodes.map((x) => x.name), n && Math.min(n.crash?.max ?? 0, n.dur)]);
+    const key = JSON.stringify([mayTell(), tool === 'link', from, selected, n?.name, n?.out, state.calc, state.open, prev, successors(state.edges, selected), state.nodes.map((x) => x.name), n && Math.min(n.crash?.max ?? 0, n.dur)]);
     if (key !== dockKey) {
       dockKey = key;
       syncs = [];
@@ -403,6 +405,7 @@ export function mount(el, api) {
 
   function nodeDetail(state, n, prev) {
     const typing = state.calc !== 'auto';
+    const open = mayTell();
     const field = (f, value) => { syncs.push(() => { const x = nodeById(api.state, n.id); if (x) f.set(value(x)); }); return f.el; };
     const free = state.nodes.filter((x) => x.id !== n.id && !prev.includes(x.id));
     const says = n.says ? h('p', { class: 'projekt-says' }, `„${n.says}“`) : null;
@@ -420,15 +423,15 @@ export function mount(el, api) {
       n.ext ? h('button', { type: 'button', class: `button block ${n.out ? '' : 'secondary'} projekt-ext`, id: 'projekt-ext', 'aria-pressed': String(n.out), onClick: () => act({ type: 'out', id: n.id, on: !n.out }) },
         `${n.out ? '✓ ' : ''}Fremdfirma: ${days(n.ext.dur)}, ${euro(n.ext.cost)}`) : null,
       state.rescue && !n.crash && !n.ext ? h('p', { class: 'small muted' }, 'Dieser Vorgang lässt sich nicht verkürzen.') : null,
-      state.can.dur ? field(numberField({ id: 'projekt-dur', label: 'Dauer', value: n.dur, unit: 'Tage', max: MAX_DUR, onChange: (value) => act({ type: 'dur', id: n.id, value, merge: `dur-${n.id}` }) }), (x) => x.dur) : null,
-      state.can.late ? field(numberField({ id: 'projekt-late', label: 'Verzögerung', value: n.late, unit: 'Tage', max: 30, onChange: (value) => act({ type: 'late', id: n.id, value, merge: `late-${n.id}` }) }), (x) => x.late) : null,
+      state.can.dur ? field(numberField({ id: 'projekt-dur', label: 'Dauer in Tagen', value: n.dur, max: MAX_DUR, onChange: (value) => act({ type: 'dur', id: n.id, value, merge: `dur-${n.id}` }) }), (x) => x.dur) : null,
+      state.can.late ? field(numberField({ id: 'projekt-late', label: 'Verzögerung in Tagen', value: n.late, max: 30, onChange: (value) => act({ type: 'late', id: n.id, value, merge: `late-${n.id}` }) }), (x) => x.late) : null,
       h('div', { class: 'projekt-prev' }, h('span', {}, 'Wartet auf: '), prev.length ? null : 'niemanden',
         prev.map((p) => (state.can.link
           ? h('button', { type: 'button', class: 'projekt-pred', 'data-key': `pred-${p}`, 'aria-label': `Pfeil ${p} nach ${n.id} lösen`, onClick: () => { act({ type: 'unlink', from: p, to: n.id }); } }, `${p} ✕`)
           : h('b', {}, `${p} `)))),
       state.can.link && free.length ? selectField({
         id: 'projekt-pred', label: 'Vorgänger hinzufügen', value: '',
-        options: [{ value: '', label: 'Auswählen …' }, ...free.map((x) => ({ value: x.id, label: `${x.id} ${x.name}${reaches(state.edges, n.id, x.id) ? ' (ergibt einen Kreis)' : ''}` }))],
+        options: [{ value: '', label: 'Auswählen …' }, ...free.map((x) => ({ value: x.id, label: `${x.id} ${x.name}${open && reaches(state.edges, n.id, x.id) ? ' (ergibt einen Kreis)' : ''}` }))],
         onChange: (value) => { if (value) act({ type: 'link', from: value, to: n.id }); },
       }) : null,
       typing ? says : null,
@@ -449,7 +452,7 @@ export function mount(el, api) {
       const { state } = api;
       if (!nodeById(state, n.id)) return;
       const plan = schedule(state);
-      if (plan.end === null) list.replaceChildren(h('li', {}, 'Solange der Plan einen Kreis hat, lässt sich nicht alles berechnen.'));
+      if (plan.end === null) list.replaceChildren(h('li', {}, mayTell() ? 'Solange der Plan einen Kreis hat, lässt sich nicht alles berechnen.' : 'Mit diesem Plan lässt sich nicht alles berechnen.'));
       else list.replaceChildren(...FIELDS.map((f) => h('li', {}, ruleText(state, n.id, f, typing ? null : plan.rows))));
     });
     return h('details', { class: 'projekt-fold', open: rulesOpen, onToggle: (e) => { rulesOpen = e.currentTarget.open; } }, h('summary', {}, typing ? 'So wird gerechnet' : 'Rechenweg'), list);
