@@ -580,6 +580,8 @@ function setsWhy(st) {
   return 'Jede Vollsicherung enthält alles.';
 }
 
+const DRILL_OPEN = ['Der Probealarm steht noch aus.', 'Ob sich die Daten wirklich retten lassen, zeigt erst der Ernstfall.'];
+
 function backupStatus(st) {
   const out = [];
   const add = (id, kind, text, why = null) => out.push({ id, kind, text, why });
@@ -602,9 +604,15 @@ function backupStatus(st) {
     if (st.lockTargets) return out;
     if (!st.targets.length) add('no-target', 'bad', 'Die Sicherungen haben noch kein Ziel.', 'Solange kein Ziel gewählt ist, gibt es nur das Original auf dem Server.');
     else {
+      if (st.want.copies && p.copies < 3) add('copies', 'warn', 'Es gibt nur zwei Kopien: das Original und eine Sicherung.', 'Geht das Original verloren und lässt sich die eine Sicherung nicht lesen, ist alles weg.');
+      if (st.want.media && p.media < 2) {
+        const both = st.targets.length > 1;
+        add('media', 'warn', 'Alle Kopien liegen auf Festplatten.', `${both ? 'NAS und USB-Platte speichern beide' : st.targets[0] === 'nas' ? 'Das NAS speichert' : 'Die USB-Platte speichert'} auf Festplatten, genau wie der Server. Das ist ein einziges Medium, auch wenn die Geräte verschieden sind.`);
+      }
       if (!p.safe) add('online', 'warn', 'Alle Sicherungen hängen dauerhaft am Netz.', 'Ransomware verschlüsselt alles, was sie erreicht, auch dauerhaft verbundene Sicherungen.');
       if (!p.offsite) add('onsite', 'warn', 'Alle Kopien liegen im selben Haus.', 'Brand, Wasser oder Einbruch treffen dann Original und Sicherung zusammen.');
     }
+    if (st.want.alarm) add('alarm', 'warn', ...DRILL_OPEN);
     return out;
   }
   if (st.phase === 'run') {
@@ -615,6 +623,7 @@ function backupStatus(st) {
       add('run', 'ok', `${timeText(st.now)}: ${st.backups.length === 1 ? 'eine Sicherung' : `${st.backups.length} Sicherungen`} vorhanden, die letzte von ${timeText(last.t)}.`);
       if (last.auto) add('auto', 'ok', 'Die erste Sicherung war automatisch eine Vollsicherung.', 'Ohne Grundlage kann die Software keine Änderungen sichern.');
     }
+    if (st.want.alarm) add('alarm', 'warn', ...DRILL_OPEN);
     return out;
   }
   const { type, t } = st.incident;

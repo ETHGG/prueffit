@@ -726,6 +726,58 @@ describe('messages never contradict the state', () => {
     return out;
   }
 
+  /** Messages that give the reason for an open goal of a backup building task; one of them has to be there. */
+  const PLAN = ['no-sets', 'no-full'];
+  const LOST = ['incident', 'empty', 'mixed', 'hopeless'];
+  const REASONS = {
+    gap: [...PLAN, 'overflow', 'gap'], store: [...PLAN, 'overflow', 'store'], runs: [...PLAN, 'overflow'], sets: [...PLAN, 'overflow', 'sets'],
+    copies: [...PLAN, 'no-target', 'copies'], media: [...PLAN, 'no-target', 'media'], offsite: [...PLAN, 'no-target', 'onsite'], ransom: [...PLAN, 'no-target', 'online'],
+    alarm: [...PLAN, 'alarm'], clean: [...PLAN, 'alarm', ...LOST], data: [...PLAN, 'alarm', ...LOST], loss: [...PLAN, 'alarm', ...LOST, 'stand'],
+  };
+  /** Open goals nobody explains. The untouched empty bench (no message at all) is the only exception. */
+  function unexplained(st, t) {
+    if (st.kind !== 'backup' || t.mode !== 'bauen') return [];
+    const said = lab.status(st, t).filter((x) => x.kind !== 'ok' && x.why).map((x) => x.id);
+    if (!said.length && !st.targets.length && !st.cells.some(Boolean)) return [];
+    return lab.goals(st, t).filter((g) => !g.ok && !REASONS[g.id].some((id) => said.includes(id))).map((g) => g.id);
+  }
+
+  it('backup building tasks: every open goal has a message with the reason, for all targets and many plans', () => {
+    const plans = [[], [cell(0, 'voll')], fill('voll'), fill('inkr'), fill('diff'), [fill('inkr'), cell(0, 'voll')], [fill('diff'), cell(0, 'voll')],
+      [{ type: 'fill', slot: 0, kind: 'inkr' }, fill('diff'), cell(0, 'voll')], [{ type: 'fill', slot: 0, kind: 'inkr' }, fill('inkr'), cell(0, 'voll')], [cell(0, 'voll'), cell(3, 'inkr')]];
+    for (const t of content.tasks.filter((x) => x.mode === 'bauen' && /^sp-backup/.test(x.id))) {
+      for (let seed = 1; seed <= 10; seed += 1) {
+        const { state } = lab.create(t, seed);
+        for (const plan of plans) {
+          for (let mask = 0; mask < 16; mask += 1) {
+            const st = run(state, plan, ['nas', 'usb', 'band', 'cloud'].map((id, i) => ({ ...target(id), on: Boolean(mask & (1 << i)) })));
+            const weeks = st.events.length ? [st, run(st, { type: 'start' }), run(st, { type: 'start' }, ticks(3)), run(st, { type: 'start' }, ticks(3), { type: 'event', event: 'ransom' })] : [st];
+            for (const x of weeks) expect(unexplained(x, t), `${t.id} ${seed} ${x.phase} ${JSON.stringify([x.cells, x.targets])}`).toEqual([]);
+          }
+        }
+      }
+    }
+  });
+
+  it.each(['sp-backup-321', 'sp-backup-profi'])('%s: NAS and USB disk are one medium, and the message says so without naming the missing one', (id) => {
+    const with3 = (...list) => {
+      const { state, solution } = lab.create(task(id), 4);
+      return run(state, solution, ['nas', 'usb', 'band', 'cloud'].map((x) => ({ ...target(x), on: list.includes(x) })));
+    };
+    const both = with3('nas', 'usb');
+    expect(goal(both, id, 'media')).toBe(false);
+    const { kind, text, why } = entry(both, 'media');
+    expect(kind).toBe('warn');
+    expect(why).toMatch(/NAS und USB-Platte/);
+    expect(`${text} ${why}`).toMatch(/Festplatte/);
+    expect(lab.status(both).map((x) => `${x.text} ${x.why}`).join(' ')).not.toMatch(/\bBand|Cloud/);
+    expect(entry(with3('nas'), 'media').why).not.toContain('USB');
+    expect(entry(with3('usb'), 'media').why).not.toContain('NAS');
+    expect(ids(with3('nas'))).toContain('copies');
+    expect(ids(both)).not.toContain('copies');
+    for (const x of ['band', 'cloud']) for (const gone of ['media', 'copies']) expect(ids(with3('nas', x))).not.toContain(gone);
+  });
+
   it('number of backups to restore: explained for the kinds in the plan', () => {
     const why = (...kinds) => {
       const { state } = lab.create(task('sp-backup-profi'), 1);
@@ -848,6 +900,7 @@ describe('messages never contradict the state', () => {
         for (const id of ids(api.state)) seen.add(id);
         expect(wrongPraise(api.state, t), where).toEqual([]);
         if (t.mode === 'bauen') expect(spoilers(api.state, t, begin.vars), where).toEqual([]);
+        expect(unexplained(api.state, t), where).toEqual([]);
         if (!lab.status(api.state, t).length) expect(api.state.kind === 'raid' ? api.state.bays : api.state.cells, where).toEqual(api.state.kind === 'raid' ? begin.state.bays : begin.state.cells); // back at the empty bench
         if (t.mode === 'reparieren' && isSolved(lab.goals(api.state, t))) expect(leftOver(begin.state, api.state, t), where).toEqual([]);
       }
