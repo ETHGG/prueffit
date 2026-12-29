@@ -1,0 +1,265 @@
+{
+  "lab": "netzwerk",
+  "simplifications": [
+    "Nur IPv4. Firewalls gibt es hier nicht. In echt blockieren viele Firewalls und auch Windows selbst Pings, dann heißt „keine Antwort“ nicht automatisch „kaputt“.",
+    "Bei einer doppelten IP-Adresse antworten hier beide Geräte abwechselnd. Windows bemerkt den Konflikt oft selbst, meldet ihn und legt eine der Adressen still.",
+    "Der DHCP-Server überspringt Adressen, die in seinem Netz schon jemand benutzt. Ein DHCP-Relay gibt es nicht: Jedes Netz mit DHCP braucht einen eigenen Bereich am Router oder Server.",
+    "Ein Trunk-Port lässt immer alle VLANs durch. VLAN 1 läuft darauf ohne Tag (Native VLAN), alle anderen mit Tag.",
+    "Router kennen nur ihre eigenen Netze und die Standardroute ins Internet. Weitere statische Routen gibt es nicht. NAT ist immer eingeschaltet.",
+    "Neue Einstellungen wirken sofort. DHCP-Leases, ARP- und DNS-Cache laufen nicht ab.",
+    "Windows trägt auch ein Gateway außerhalb des eigenen Netzes nach einer Warnung ein. Hier ist es dann nie erreichbar.",
+    "Im Internet gibt es nur 9.9.9.9 (DNS) und www.beispiel.de. Die Laufzeiten im Ping sind fest."
+  ],
+  "tasks": [
+    {
+      "id": "netz-b1", "mode": "bauen", "level": 1, "topic": "netzwerke.osi", "scene": "start",
+      "title": "Der erste Ping",
+      "brief": "**{firma}** hat einen neuen Rechner. Er heißt {pc2} und soll {pc1} erreichen.\n\n1. Tippe auf **Kabel**, dann auf {pc2}, dann auf den Switch.\n2. Tippe auf **Einstellen**, dann auf {pc2}. Trage die IP-Adresse `{ip2}` und die Maske `{mask}` ein und tippe auf **Übernehmen**.\n3. Tippe auf **Ping** und dann auf beide PCs. Schau dem Paket zu.",
+      "hints": [
+        "Ein Netzwerk braucht zwei Dinge: eine Verbindung (Schicht 1, das Kabel) und eine passende Adresse (Schicht 3, die IP-Adresse).",
+        "Leuchtet die Lampe am Kabel von {pc2}? Dann fehlt nur noch die Adresse. Sie muss im selben Netz liegen wie `{ip1}`. Gateway und DNS dürfen leer bleiben.",
+        "Verbinde {pc2} mit dem Switch. Trage bei {pc2} die Adresse `{ip2}` mit der Maske `{mask}` ein. Beide PCs liegen dann im selben Netz und finden sich direkt über den Switch, ohne Router."
+      ],
+      "debrief": {
+        "problem": "{pc2} hatte weder ein Kabel noch eine IP-Adresse. Ohne Kabel fehlt Schicht 1, ohne Adresse fehlt Schicht 3.",
+        "why": "Mit `{mask}` gehören die ersten drei Zahlen zum Netz. `{ip1}` und deine Adresse liegen im selben Netz. Der PC fragt per ARP nach der MAC-Adresse des anderen und schickt ihm das Paket direkt über den Switch.",
+        "exam": "Typisch ist: „Ordnen Sie Kabel, Switch und IP-Adresse den OSI-Schichten zu.“ Kabel ist Schicht 1, ein klassischer Switch arbeitet auf Schicht 2, IP und Router gehören zu Schicht 3."
+      }
+    },
+    {
+      "id": "netz-b2", "mode": "bauen", "level": 1, "topic": "netzwerke.routing", "scene": "neu",
+      "title": "Neuer PC ans Internet",
+      "brief": "Bei **{firma}** steckt {pc} schon am Switch, ist aber noch nicht eingestellt. Der Netzplan:\n\n- Netz `{net}`, Maske `{mask}`\n- Router (Standardgateway) `{gw}`\n- DNS-Server `{dns}` (unser Server)\n- Schon vergeben: {used}\n\nGib {pc} eine freie feste Adresse. Er soll alles erreichen: Server, Drucker und Internet.",
+      "hints": [
+        "Vier Angaben braucht ein PC: IP-Adresse, Maske, Gateway und DNS. Überlege bei jeder, wofür sie da ist.",
+        "Die IP-Adresse suchst du selbst aus: gleiches Netz, aber nicht aus der Liste der vergebenen. Als Gateway kommt die Adresse des Routers hinein, als DNS die des Servers.",
+        "Eine mögliche Lösung für {pc}: IP `{free}`, Maske `{mask}`, Gateway `{gw}`, DNS `{dns}`. Das Gateway bringt Pakete in fremde Netze, der DNS-Server übersetzt Namen in Adressen."
+      ],
+      "debrief": {
+        "problem": "{pc} war zwar verkabelt, hatte aber keine IP-Konfiguration.",
+        "why": "Liegt das Ziel im eigenen Netz, schickt der PC das Paket direkt. Sonst geht es an das Standardgateway `{gw}`. Für Namen fragt er vorher den DNS-Server `{dns}`. Der kennt die internen Namen und fragt für alle anderen im Internet nach.",
+        "exam": "Oft sollst du eine IP-Konfiguration ergänzen oder Fehler darin finden. Prüfe immer: Adresse frei und im richtigen Netz? Maske gleich wie bei den anderen? Gateway im eigenen Netz?"
+      }
+    },
+    {
+      "id": "netz-b3", "mode": "bauen", "level": 2, "topic": "netzwerke.dienste", "scene": "dhcp",
+      "title": "Kleines Büro mit DHCP",
+      "brief": "**{firma}** zieht um. Der Router hängt schon am Internet und hat die Adresse `{gw}/24`. Der Drucker hat fest `{printer}`.\n\nStelle einen Switch auf und verkabele alles. Schalte am Router (Anschluss LAN 1) den DHCP-Dienst ein. Der Bereich soll mindestens **{min} Adressen** haben und die Adresse des Druckers nicht enthalten. Als DNS-Server gibst du `9.9.9.9` mit.",
+      "hints": [
+        "Ein PC hat nur eine Netzwerkbuchse. Welches Gerät verbindet viele Geräte miteinander? Und wer soll danach die Adressen verteilen?",
+        "Unter **+ Gerät** findest du den Switch. Verbinde ihn mit Router, Drucker und beiden PCs. Die PCs stehen schon auf DHCP. Beim Bereich zählt die erste Adresse mit: letzte minus erste plus 1.",
+        "Switch aufstellen und mit Router, {pc1}, {pc2} und Drucker verbinden. Dann am Router bei LAN 1 DHCP einschalten, zum Beispiel von `{from}` bis `{to}` mit DNS `9.9.9.9`. Das sind genau {min} Adressen, und `{printer}` liegt nicht darin."
+      ],
+      "debrief": {
+        "problem": "Den PCs fehlte die Verbindung und jemand, der ihnen Adressen gibt.",
+        "why": "Ein PC ohne feste Adresse ruft per Broadcast nach einem DHCP-Server (Discover). Der Server bietet eine Adresse an (Offer), der PC fordert sie an (Request), der Server bestätigt (Acknowledge). Dabei kommen auch Maske, Gateway und DNS mit. Feste Adressen gehören nicht in den Bereich, sonst droht ein Adresskonflikt.",
+        "exam": "Gern gefragt: die vier Schritte **DORA** in der richtigen Reihenfolge, was der DHCP-Server alles mitschickt, und warum Drucker und Server feste Adressen außerhalb des Bereichs haben."
+      }
+    },
+    {
+      "id": "netz-b4", "mode": "bauen", "level": 2, "topic": "netzwerke.vlan", "scene": "gaeste",
+      "title": "Gäste weg vom Bürodrucker",
+      "brief": "Bei **{firma}** hängen Gäste und Büro am selben Switch. Gestern hat ein Gast 80 Seiten auf dem Bürodrucker gedruckt.\n\nTrenne die beiden Gruppen am Switch: Büro in **VLAN {va}**, Gäste in **VLAN {vb}**. Innerhalb jeder Gruppe soll weiter alles gehen. Einen zweiten Switch gibt es nicht.",
+      "hints": [
+        "Im Moment liegen alle Ports in VLAN 1. Das ist eine einzige Broadcast-Domäne. Ein VLAN macht aus einem Switch mehrere getrennte Netze.",
+        "Tippe den Switch an. Dort siehst du, welches Gerät an welchem Port hängt. Endgeräte gehören an Access-Ports, also an Ports mit genau einem VLAN.",
+        "Stelle Port {portsA} auf VLAN {va} und Port {portsB} auf VLAN {vb}. Der Switch leitet Frames nur zwischen Ports desselben VLANs weiter. Die Gruppen sehen sich dann nicht mehr."
+      ],
+      "debrief": {
+        "problem": "Alle Geräte lagen in derselben Broadcast-Domäne. Jeder Gast konnte den Drucker direkt ansprechen.",
+        "why": "Ein Access-Port gehört zu genau einem VLAN. Frames aus VLAN {vb} kommen nie an einen Port in VLAN {va}, auch nicht als Broadcast. In der Praxis bekommt jedes VLAN noch ein eigenes IP-Netz, damit ein Router gezielt dazwischen vermitteln kann.",
+        "exam": "Typisch: „Nennen Sie zwei Vorteile von VLANs“ (Trennung und Sicherheit, kleinere Broadcast-Domänen, unabhängig vom Standort) und der Unterschied zwischen Access- und Trunk-Port."
+      }
+    },
+    {
+      "id": "netz-b5", "mode": "bauen", "level": 3, "topic": "netzwerke.subnetting", "scene": "teilnetze",
+      "title": "Ein Netz für zwei Abteilungen",
+      "brief": "**{firma}** hat das Netz `{net}/24`. Daraus sollen zwei gleich große Teilnetze werden:\n\n- {dep1}: **erstes** Teilnetz (ab `{net}`), am Router LAN 1\n- {dep2}: **zweites** Teilnetz (direkt dahinter), am Router LAN 2\n\nJede Abteilung braucht **{hosts} nutzbare Adressen** (Router mitgezählt). Wähle die **kleinsten** passenden Teilnetze. Stelle Router und PCs fest ein, DNS ist `{dns}`. Beide PCs sollen sich erreichen und ins Internet kommen.",
+      "hints": [
+        "Rechne zuerst, dann stelle ein. Wie viele Hostbits brauchst du, damit {hosts} Geräte hineinpassen? Denk an Netz- und Broadcastadresse.",
+        "Mit {bits} Hostbits gibt es 2^{bits} = {block} Adressen, davon {usable} nutzbar. Mit einem Bit weniger wären es nur {less}. Das Präfix ist 32 − {bits}. Das zweite Teilnetz beginnt bei `{net2}`. Jeder PC braucht als Gateway die Router-Adresse aus seinem eigenen Teilnetz.",
+        "Maske `{mask}` (/{prefix}).\n\n| | {dep1} | {dep2} |\n|---|---|---|\n| Netz | {net1} | {net2} |\n| Router | {gw1} | {gw2} |\n| PC | {host1} | {host2} |\n| Broadcast | {end1} | {end2} |\n\nTrage am PC jeweils den Router aus seiner Spalte als Gateway ein und `{dns}` als DNS. Andere freie Adressen aus demselben Teilnetz gehen genauso."
+      ],
+      "debrief": {
+        "problem": "Das Netz `{net}/24` musste in passende Teilnetze geteilt werden. Für {hosts} Adressen ist /{prefix} die kleinste Größe.",
+        "why": "/{prefix} hat {block} Adressen, nutzbar sind {usable}. Die Teilnetze beginnen bei Vielfachen von {block}: `{net1}` und `{net2}`. Zwischen ihnen vermittelt der Router. Er hat in jedem Teilnetz eine eigene Adresse, und die ist dort das Gateway.",
+        "exam": "Eine klassische Rechenaufgabe: Präfix, Maske, Netzadresse, erste und letzte Hostadresse und Broadcast in eine Tabelle eintragen. Schreib den Rechenweg 2^Hostbits − 2 dazu."
+      }
+    },
+    {
+      "id": "netz-b6", "mode": "bauen", "level": 3, "topic": "netzwerke.vlan", "scene": "stick",
+      "title": "Zwei VLANs, ein Router-Kabel",
+      "brief": "**{firma}** will zwei getrennte VLANs, die nur über den Router miteinander sprechen. Zum Router führt nur **ein** Kabel.\n\n- {pc1}: **VLAN {va}**, Netz `{net1}`, Gateway `{gw1}`\n- {pc2}: **VLAN {vb}**, Netz `{net2}`, Gateway `{gw2}`\n\nDie PCs sind schon fertig eingestellt. Richte Switch und Router ein. Beide PCs sollen sich erreichen und ins Internet kommen.",
+      "hints": [
+        "Über ein Kabel sollen Frames aus zwei VLANs laufen. Woran erkennt der Router, zu welchem VLAN ein Frame gehört?",
+        "Der Port zum Router wird ein **Trunk**, die Ports der PCs werden Access-Ports. Am Router legst du unter **+ VLAN** für jedes VLAN eine eigene Schnittstelle an LAN 1 an. Sie bekommt die Gateway-Adresse dieses VLANs.",
+        "Switch: Port 1 (Router) auf Trunk, Port 2 ({pc1}) auf VLAN {va}, Port 3 ({pc2}) auf VLAN {vb}. Router an LAN 1: Schnittstelle VLAN {va} mit `{gw1}` und Schnittstelle VLAN {vb} mit `{gw2}`, beide mit der Maske 255.255.255.0. Der Trunk schickt die VLAN-Nummer als Tag mit, und der Router ordnet jeden Frame der richtigen Schnittstelle zu."
+      ],
+      "debrief": {
+        "problem": "Zwei VLANs sind auf Schicht 2 getrennt. Damit sie miteinander sprechen können, braucht es einen Router oder einen Layer-3-Switch.",
+        "why": "Der Trunk überträgt die Frames mit einem 802.1Q-Tag. Der Router hat für jedes VLAN eine logische Schnittstelle (Subinterface) und leitet zwischen ihnen weiter. Diese Bauform heißt „Router on a Stick“.",
+        "exam": "Gefragt wird zum Beispiel, warum zwei VLANs einen Router brauchen, was ein Trunk ist und wie lang die VLAN-ID im 802.1Q-Tag ist (12 Bit, nutzbar 1 bis 4094)."
+      }
+    },
+    {
+      "id": "netz-r1", "mode": "reparieren", "level": 1, "topic": "netzwerke.osi", "scene": "kabel",
+      "title": "Bei mir geht gar nichts",
+      "brief": "Ein Anruf von **{firma}**: An einem Arbeitsplatz geht gar nichts mehr. Gestern Abend wurde dort geputzt und Möbel gerückt.\n\nFinde heraus, wen es trifft und woran es liegt. Tippe die Geräte an, nutze **Ping** und die Konsole der PCs.",
+      "hints": [
+        "Such von unten nach oben: erst Schicht 1 (Kabel und Lampe), dann Adressen, dann Namen. Was sagt `ipconfig` an den PCs?",
+        "Bei {pc} meldet `ipconfig` „Medium getrennt“ und die Link-Lampe ist aus. Dabei steckt ein Kabel.",
+        "Das Kabel an {pc} ist defekt. Tippe auf **Kabel**, dann auf {pc} und den Switch: Das alte Kabel ist weg. Tippe die beiden noch einmal an und du steckst ein neues. Die Lampe geht an, und die Adresse stimmte die ganze Zeit."
+      ],
+      "debrief": {
+        "problem": "Das Netzwerkkabel zwischen {pc} und dem Switch war defekt.",
+        "why": "Ohne Link auf Schicht 1 kann keine höhere Schicht arbeiten. Die IP-Einstellungen waren in Ordnung, darum reichte ein neues Kabel. Steckt am Gerät selbst kein funktionierendes Kabel, meldet Windows „Medium getrennt“ und keine 169.254-Adresse.",
+        "exam": "Oft sollst du eine sinnvolle Reihenfolge für die Fehlersuche nennen: Link-LED und Kabel, dann `ipconfig`, dann Ping zum Gateway, dann Ping ins Internet, dann DNS."
+      }
+    },
+    {
+      "id": "netz-r2", "mode": "reparieren", "level": 1, "topic": "netzwerke.dienste", "scene": "dns",
+      "title": "Internet kaputt? Oder nur der Name?",
+      "brief": "Bei **{firma}** öffnet ein PC keine Internetseite mehr. Die Kollegin nebenan surft ganz normal.\n\nTeste an beiden PCs: Kommst du mit der IP-Adresse `9.9.9.9` durch? Und mit dem Namen `www.beispiel.de`?",
+      "hints": [
+        "Vergleiche zwei Pings am selben PC: einmal auf eine IP-Adresse und einmal auf einen Namen. Was sagt dir der Unterschied?",
+        "An {pc} klappt der Ping auf `9.9.9.9`, aber kein Name wird gefunden. Also stimmen Kabel, Adresse und Gateway. Vergleiche mit `ipconfig /all`, welchen DNS-Server die beiden PCs benutzen.",
+        "An {pc} steht als DNS-Server `{wrong}`. Dort läuft kein DNS-Dienst. Trage `{right}` ein, das ist der Server der Firma. Er kennt auch die internen Namen wie `drucker.firma.internal`."
+      ],
+      "debrief": {
+        "problem": "Bei {pc} war mit `{wrong}` ein falscher DNS-Server eingetragen.",
+        "why": "Ping auf die IP-Adresse ging, Ping auf den Namen nicht. Das ist das typische Zeichen für ein DNS-Problem. `{right}` beantwortet die internen Namen selbst und fragt für alle anderen im Internet nach. Mit `9.9.9.9` gingen zwar Internetseiten, aber interne Namen wären dort unbekannt.",
+        "exam": "Beliebte Situation: „Ping auf 9.9.9.9 klappt, die Webseite lädt nicht. Nennen Sie die Ursache und einen Befehl zur Prüfung.“ Antwort: Namensauflösung, prüfen mit `nslookup`."
+      }
+    },
+    {
+      "id": "netz-r3", "mode": "reparieren", "level": 2, "topic": "netzwerke.routing", "scene": "gateway",
+      "title": "Drucken ja, Surfen nein",
+      "brief": "Bei **{firma}** hat ein Praktikant einen PC neu eingerichtet. Drucker und Server gehen dort, das Internet nicht. Alle anderen PCs laufen.\n\nFinde den falschen Wert und stelle ihn richtig.",
+      "hints": [
+        "Im eigenen Netz geht alles, nach draußen nichts. Welche Einstellung braucht ein PC nur für Ziele in fremden Netzen?",
+        "Lies an {pc} mit `ipconfig` das Standardgateway ab. Vergleiche es mit der Adresse des Routers oder mit einem PC, der funktioniert.",
+        "An {pc} steht das Gateway `{wrong}`. Der Router hat aber `{right}`. Trage `{right}` als Gateway ein."
+      ],
+      "debrief": {
+        "problem": "Bei {pc} war als Standardgateway `{wrong}` eingetragen, der Router hat aber `{right}`.",
+        "why": "Für Ziele im eigenen Netz braucht der PC kein Gateway, darum gingen Drucker und Server. Alles andere schickt er an das Gateway. Unter `{wrong}` steht kein Router, also bleiben die Pakete liegen.",
+        "exam": "Du bekommst eine `ipconfig`-Ausgabe und einen Netzplan und sollst den Fehler benennen. Merke: Das Gateway muss im eigenen Netz liegen **und** die Adresse des Routers sein."
+      }
+    },
+    {
+      "id": "netz-r4", "mode": "reparieren", "level": 2, "topic": "netzwerke.osi", "scene": "doppelt",
+      "title": "Mal geht es, mal nicht",
+      "brief": "Bei **{firma}** hakt das Netz seit heute früh. Verbindungen klappen mal und brechen dann wieder ab. Gestern Abend wurde noch ein PC neu angeschlossen.\n\nFinde die Ursache. Danach müssen alle wieder stabil arbeiten, auch das Drucken über `drucker.firma.internal`.",
+      "hints": [
+        "Wenn jede zweite Antwort fehlt, ist selten das Kabel schuld. Schreib dir die IP-Adressen aller Geräte auf und vergleiche sie.",
+        "Zwei Geräte haben dieselbe Adresse `{dup}`. Tippe alle PCs und den Drucker an, dann siehst du, welche. Das neue Gerät braucht eine freie Adresse.",
+        "{pc} hat dieselbe Adresse wie {twin}: `{dup}`. Gib {pc} eine freie Adresse, zum Beispiel `{free}`. Maske, Gateway und DNS bleiben gleich."
+      ],
+      "debrief": {
+        "problem": "{pc} und {twin} hatten beide die Adresse `{dup}`.",
+        "why": "Andere Geräte fragen per ARP: „Wer hat `{dup}`?“ Zwei Geräte antworten, und der Eintrag in der ARP-Tabelle wechselt hin und her. Mal landet das Paket richtig, mal beim falschen Gerät. Mit eindeutigen Adressen ist der Eintrag wieder fest.",
+        "exam": "Gefragt wird, wie man einen Adresskonflikt erkennt (`arp -a` zeigt wechselnde MAC-Adressen, Windows meldet einen Konflikt) und wie man ihn vermeidet: Adressen dokumentieren und feste Adressen nicht in den DHCP-Bereich legen."
+      }
+    },
+    {
+      "id": "netz-r5", "mode": "reparieren", "level": 2, "topic": "netzwerke.vlan", "scene": "vlan",
+      "title": "Die neue Dose",
+      "brief": "Bei **{firma}** ist jemand an einen anderen Platz gezogen. Seitdem geht dort nichts mehr. Das Kabel ist neu und die Lampe leuchtet.\n\nAlle Büro-Geräte sollen im selben VLAN liegen. Finde den Fehler.",
+      "hints": [
+        "Die Lampe leuchtet, also ist Schicht 1 in Ordnung. Stimmen die IP-Einstellungen am PC? Wenn ja, liegt der Fehler dazwischen, auf Schicht 2.",
+        "Sieh dir am Switch die Ports an. Zu welchem VLAN gehört der Port von {pc}, zu welchem die anderen?",
+        "{pc} hängt an Port {port}, und der steht in VLAN {wrong}. Alle anderen sind in VLAN {right}. Stelle Port {port} auf VLAN {right}."
+      ],
+      "debrief": {
+        "problem": "Port {port} am Switch gehörte zu VLAN {wrong} statt zu VLAN {right}.",
+        "why": "Der Switch leitet Frames nur innerhalb eines VLANs weiter. Die ARP-Anfragen von {pc} kamen nie bei Router, Server und Drucker an. Am PC selbst sah alles richtig aus, denn ein Endgerät merkt von seinem VLAN nichts.",
+        "exam": "Typische Fehlersuche: richtige IP-Daten, Link vorhanden, trotzdem „Zielhost nicht erreichbar“. Eine gute Antwort nennt das falsche VLAN am Switch-Port."
+      }
+    },
+    {
+      "id": "netz-r6", "mode": "reparieren", "level": 2, "topic": "netzwerke.dienste", "scene": "dhcp",
+      "title": "Seltsame Adresse 169.254",
+      "brief": "**{firma}** meldet Netzwerkprobleme. Alle PCs sollen ihre Adresse automatisch vom Server bekommen. Bei mindestens einem PC steht eine Adresse, die mit 169.254 beginnt.\n\nFinde heraus, warum, und sorge dafür, dass alle drei PCs wieder per DHCP versorgt werden.",
+      "hints": [
+        "169.254.x.x gibt sich Windows selbst, wenn es keine Adresse vom DHCP-Server bekommt. Der Fehler muss also nicht am PC liegen. Betroffen: {betroffen}.",
+        "Geh zu dem Gerät, das die Adressen verteilt. {tipp}",
+        "{loesung} Danach bekommen alle PCs eine Adresse."
+      ],
+      "debrief": {
+        "problem": "Der Fehler lag am Server und nicht an den PCs. {ursache}",
+        "why": "Ein PC mit DHCP ruft per Broadcast nach einem Server. Bekommt er kein Angebot, gibt er sich selbst eine Adresse aus 169.254.0.0/16 (APIPA). Damit erreicht er weder Gateway noch Internet. Sobald der Server wieder genug Adressen anbietet, läuft alles von allein.",
+        "exam": "Fast schon ein Klassiker: „Ein Client hat die Adresse 169.254.12.7. Nennen Sie die Ursache und zwei Schritte zur Fehlersuche.“ Gute Schritte: Läuft der DHCP-Dienst, sind noch Adressen frei, stimmen Kabel und VLAN auf dem Weg zum Server?"
+      }
+    },
+    {
+      "id": "netz-r7", "mode": "reparieren", "level": 2, "topic": "netzwerke.dienste", "scene": "eintrag",
+      "title": "Der Drucker ist umgezogen",
+      "brief": "Bei **{firma}** hat der Drucker letzte Woche eine neue IP-Adresse bekommen. Seitdem kann niemand mehr drucken. Alle PCs drucken über den Namen `drucker.firma.internal`.\n\nBringe das Drucken wieder in Gang.",
+      "hints": [
+        "Ist der Drucker selbst erreichbar? Teste an einem PC einen Ping auf seine IP-Adresse und einen auf seinen Namen.",
+        "Der Drucker antwortet unter `{right}`. Frage mit `nslookup drucker.firma.internal` nach, welche Adresse der DNS-Server für den Namen nennt.",
+        "Der DNS-Eintrag zeigt noch auf die alte Adresse `{old}`. Tippe auf den Server, dann auf **DNS**, und setze `{name}` auf `{right}`."
+      ],
+      "debrief": {
+        "problem": "Der A-Eintrag für `{name}` zeigte noch auf die alte Adresse `{old}`. Der Drucker hat jetzt `{right}`.",
+        "why": "Der DNS-Server lief und antwortete, nur eben mit einer veralteten Adresse. Die PCs suchten den Drucker dort, wo er nicht mehr ist. Mit dem neuen Eintrag stimmt es für alle gleichzeitig. Genau dafür nutzt man Namen statt Adressen.",
+        "exam": "Du solltest die Eintragstypen kennen: **A** für IPv4, **AAAA** für IPv6, **CNAME** als Alias, **MX** für Mail. Und den Unterschied: DNS-Server antwortet nicht, Name unbekannt oder Name zeigt auf die falsche Adresse."
+      }
+    },
+    {
+      "id": "netz-r8", "mode": "reparieren", "level": 3, "topic": "netzwerke.subnetting", "scene": "maske",
+      "title": "Ein PC sieht nur das halbe Netz",
+      "brief": "**{firma}** nutzt laut Netzplan das Netz `{net}/{prefix}`. Router und Server haben Adressen weit oben im Netz, PCs und Drucker weit unten.\n\nEin PC erreicht zwar den Drucker, aber weder Server noch Internet. Bringe ihn wieder auf den Stand des Netzplans.",
+      "hints": [
+        "Manche Geräte im selben Netz sind erreichbar, andere nicht. Womit entscheidet ein PC, ob ein Ziel zu seinem eigenen Netz gehört?",
+        "Rechne die Maske zum Präfix /{prefix} aus: Es gibt {block} Adressen je Netz, also ist die letzte Zahl der Maske 256 − {block}. Vergleiche das mit der Maske an {pc}.",
+        "{pc} hat die Maske `{wrong}` (/{wrongPrefix}). Damit endet sein Netz schon bei `{wrongEnd}`, und das Gateway `{gw}` liegt außerhalb. Richtig ist `{right}` (/{prefix})."
+      ],
+      "debrief": {
+        "problem": "{pc} rechnete mit /{wrongPrefix} statt mit /{prefix}. Für ihn war das eigene Netz nur `{wrongNet}`.",
+        "why": "Der PC vergleicht jedes Ziel mit seiner eigenen Maske. Der Drucker lag noch in seinem halben Netz. Server und Gateway hielt er für fremd. Und weil auch das Gateway außerhalb lag, konnte er gar nichts dorthin schicken. Mit `{right}` umfasst sein Netz wieder alle {block} Adressen.",
+        "exam": "Eine Rechenaufgabe mit Fehlersuche: Netzadresse und Broadcast einmal mit der falschen und einmal mit der richtigen Maske bestimmen und dann begründen, welche Geräte erreichbar sind."
+      }
+    },
+    {
+      "id": "netz-r9", "mode": "reparieren", "level": 3, "topic": "netzwerke.routing", "scene": "rueckweg",
+      "title": "Hin ja, zurück nein",
+      "brief": "**{firma}** hat zwei Netze: `{netA}` an LAN 1 und `{netB}` an LAN 2. Der Server `{srv}` steht im zweiten Netz.\n\n{pc2} arbeitet mit dem Server ohne Probleme. {pc1} bekommt keine Antwort, obwohl das Internet dort geht. Beobachte genau, wie weit das Paket kommt.",
+      "hints": [
+        "Ein Ping besteht aus zwei Wegen: Anfrage und Antwort. Schau im Ping-Modus, wo das Paket hängen bleibt. Liegt der Fehler wirklich bei {pc1}?",
+        "Die Anfrage kommt beim Server an, aber die Antwort findet nicht zurück. {pc2} liegt im selben Netz wie der Server, {pc1} nicht. Prüfe die IP-Einstellungen am Server: Maske und Gateway.",
+        "{ursache} {loesung} Dann schickt der Server Antworten für `{netA}` an den Router, und der bringt sie zu {pc1}."
+      ],
+      "debrief": {
+        "problem": "Der Fehler lag am Server und nicht bei {pc1}. {ursache}",
+        "why": "Auch der Server entscheidet mit seiner eigenen Maske, ob ein Ziel lokal ist. Für fremde Netze braucht er das richtige Gateway. {pc2} war davon nicht betroffen, weil er im selben Netz liegt. Bei {pc1} kam deshalb nur „Zeitüberschreitung der Anforderung“: Die Anfrage kam an, die Antwort ging verloren.",
+        "exam": "Prüfungsfalle: Der Fehler sitzt nicht beim Gerät, das ihn meldet. „Zeitüberschreitung“ heißt, dass keine Antwort kam. „Zielhost nicht erreichbar“ heißt, dass ein Gerät auf dem Weg das Ziel oder das Gateway nicht findet."
+      }
+    },
+    {
+      "id": "netz-r10", "mode": "reparieren", "level": 3, "topic": "netzwerke.vlan", "scene": "trunk",
+      "title": "Zwei Etagen, halbe Verbindung",
+      "brief": "**{firma}** hat je einen Switch im Erdgeschoss (EG) und im Obergeschoss (OG). Auf beiden Etagen gibt es das Büro (VLAN {va}) und die Gäste (VLAN {vb}). Zwischen den Switches liegt ein Kabel.\n\nDie Büro-PCs sehen sich über die Etagen hinweg, die Gäste-PCs nicht. Büro und Gäste müssen getrennt bleiben.",
+      "hints": [
+        "Beide VLANs müssen über dasselbe Kabel zwischen den Switches. Was für ein Port kann mehrere VLANs transportieren?",
+        "Sieh dir an beiden Switches Port 1 an, das ist die Leitung zum anderen Switch. Dort ist ein normaler Access-Port eingestellt.",
+        "Port 1 steht an beiden Switches auf VLAN {va}. Stelle ihn an **beiden** Switches auf **Trunk**. Dann laufen VLAN {va} und VLAN {vb} mit Tag über das Kabel und bleiben trotzdem getrennt."
+      ],
+      "debrief": {
+        "problem": "Die Verbindung der Switches war auf beiden Seiten ein Access-Port in VLAN {va}. Für VLAN {vb} gab es keinen Weg.",
+        "why": "Ein Trunk hängt an jeden Frame ein 802.1Q-Tag mit der VLAN-Nummer. Der andere Switch weiß dadurch, in welches VLAN der Frame gehört. Beide Enden müssen gleich eingestellt sein, sonst verwirft der Access-Port die Frames mit Tag.",
+        "exam": "Typisch: „Erklären Sie, warum zwischen zwei Switches ein Trunk nötig ist.“ Nenne den Transport mehrerer VLANs über eine Leitung und die Kennzeichnung mit IEEE 802.1Q."
+      }
+    },
+    {
+      "id": "netz-f1", "mode": "frei", "topic": "netzwerke.subnetting", "scene": "leer",
+      "title": "Leerer Tisch",
+      "brief": "Hier steht nur ein Router am Internet. Baue, was du willst. Ein paar Ideen:\n\n- Stelle einen Switch und zwei PCs auf. Welche Adressen bekommen sie?\n- Gib einem PC eine feste Adresse mit einer falschen Maske. Was geht noch, was nicht?\n- Baue an LAN 2 ein zweites Netz mit einem Server und einem eigenen DNS-Eintrag."
+    },
+    {
+      "id": "netz-f2", "mode": "frei", "topic": "netzwerke.vlan", "scene": "firma",
+      "title": "Fertige Firma zum Kaputtmachen",
+      "brief": "**{company}** hat ein laufendes Netz mit Büro (VLAN 10) und Gästen (VLAN 20). Alles funktioniert. Noch.\n\n- Zieh das Kabel zum Router. Wer merkt es, wer nicht?\n- Schalte am Server DHCP aus und sieh dir die Adressen an.\n- Stelle den Trunk zum Router auf Access um.\n- Vergib eine Adresse doppelt und pinge sie an."
+    }
+  ]
+}
