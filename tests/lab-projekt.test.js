@@ -67,6 +67,7 @@ describe('forward and backward pass', () => {
     expect(isMilestone(n)).toBe(true);
     expect(isMilestone({ ...n, dur: 4 })).toBe(false);
     expect(isMilestone({ ...n, late: 2 })).toBe(false);
+    expect(isMilestone({ ...n, dur: 2, cut: 2 })).toBe(false);
     expect(isMilestone({ ...n, effort: { people: 2, hours: 8, total: 32 } })).toBe(false); // still to be worked out
   });
 

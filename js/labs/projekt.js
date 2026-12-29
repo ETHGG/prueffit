@@ -45,9 +45,9 @@ export const successors = (edges, id) => edges.filter(([a]) => a === id).map(([,
 const hasEdge = (edges, a, b) => edges.some(([x, y]) => x === a && y === b);
 
 /** Duration that counts: contractor, or planned days plus delay minus days saved by extra people. */
-/** Not for activities whose duration still has to be worked out. */
-export const isMilestone = (n) => duration(n) === 0 && !n.effort;
 export const duration = (n) => (n.out ? n.ext.dur : Math.max(0, n.dur + n.late - n.cut));
+/** No real work: activities shortened to 0 or whose duration still has to be worked out are none. */
+export const isMilestone = (n) => duration(n) === 0 && !n.cut && !n.effort;
 export const costOf = (n) => (n.out ? n.ext.cost : n.cut * (n.crash?.cost ?? 0));
 export const totalCost = (state) => state.nodes.reduce((sum, n) => sum + costOf(n), 0);
 
@@ -616,7 +616,7 @@ function drawPlan(task, rnd) {
     const effort = people ? { people, hours: 8, total: dur * people * 8 } : null;
     return makeNode({
       ...spec, dur, effort,
-      crash: spec.crash ? { max: draw(rnd, spec.crash.max), cost: drawCost(rnd, spec.crash.cost) } : null,
+      crash: spec.crash && dur > 1 ? { max: Math.min(draw(rnd, spec.crash.max), dur - 1), cost: drawCost(rnd, spec.crash.cost) } : null, // no work takes 0 days
       ext: spec.ext ? { dur: draw(rnd, spec.ext.dur), cost: drawCost(rnd, spec.ext.cost) } : null,
       says: effort ? `${spec.says} Das sind ${effort.total} Stunden Arbeit. Wir sind zu ${['', '', 'zweit', 'dritt', 'viert'][people]}, jeder schafft 8 Stunden am Tag.`
         : `${spec.says}${dur ? ` Dauer: ${days(dur)}.` : ''}`.trim(),
