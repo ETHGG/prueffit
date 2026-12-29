@@ -4,7 +4,7 @@
 import { h, append } from '../dom.js';
 import { s, redraw, numberField, selectField, choiceField } from './kit.js';
 import {
-  EVENTS, FIELDS, FIELD_LABELS, MAX_DUR, MAX_LATE, MAX_NAME, MAX_NODES, countEntries, days, diagnose, duration, euro, isCritical, isMilestone, isCriticalEdge,
+  EVENTS, FIELDS, FIELD_LABELS, MAX_DUR, MAX_LATE, MAX_NAME, MAX_NODES, countEntries, days, diagnose, duration, euro, isCritical, isMilestone, isCriticalEdge, maxCut,
   mark, nodeById, predecessors, reaches, ruleText, schedule, shownRows, successors, totalCost,
 } from '../../labs/projekt.js';
 
@@ -505,12 +505,12 @@ export function mount(el, api) {
         h('button', { type: 'button', class: 'icon-button', id: 'projekt-next', 'aria-label': 'Nächster Vorgang', onClick: () => step(1) }, '›'),
         h('button', { type: 'button', class: 'icon-button', id: 'projekt-close', 'aria-label': 'Schließen', onClick: () => { select(null); focusNode(n.id); } }, '✕')),
       typing ? entryBox(state, n) : says,
-      n.crash ? dayField('cut', (x) => x.cut, {
-        label: `Mehr Leute: jeder gesparte Tag kostet ${euro(n.crash.cost)}`, unit: `von ${Math.min(n.crash.max, n.dur)}`, max: Math.min(n.crash.max, n.dur),
+      maxCut(n) ? dayField('cut', (x) => x.cut, {
+        label: `Mehr Leute: jeder gesparte Tag kostet ${euro(n.crash.cost)}`, unit: `von ${maxCut(n)}`, max: maxCut(n),
       }) : null,
       n.ext ? h('button', { type: 'button', class: `button block ${n.out ? '' : 'secondary'} projekt-ext`, id: 'projekt-ext', 'aria-pressed': String(n.out), onClick: () => act({ type: 'out', id: n.id, on: !n.out }) },
         `${n.out ? '✓ ' : ''}Fremdfirma: ${days(n.ext.dur)}, ${euro(n.ext.cost)}`) : null,
-      state.rescue && !n.crash && !n.ext ? h('p', { class: 'small muted' }, 'Dieser Vorgang lässt sich nicht verkürzen.') : null,
+      state.rescue && !maxCut(n) && !n.ext ? h('p', { class: 'small muted' }, 'Dieser Vorgang lässt sich nicht verkürzen.') : null,
       state.can.dur ? dayField('dur', (x) => x.dur, { label: 'Dauer in Tagen', max: MAX_DUR }) : null,
       state.can.late ? dayField('late', (x) => x.late, { label: 'Verzögerung in Tagen', max: MAX_LATE }) : null,
       h('div', { class: 'projekt-prev' }, h('span', {}, 'Wartet auf: '), prev.length ? null : 'niemanden',

@@ -71,6 +71,15 @@ describe('forward and backward pass', () => {
     expect(isMilestone({ ...n, effort: { people: 2, hours: 8, total: 32 } })).toBe(false); // still to be worked out
   });
 
+  it('extra people never shorten real work to 0 days, not even after a changed duration', () => {
+    const { state } = lab.create(task('pr-f2'), 3);
+    const { id, crash } = state.nodes.find((n) => n.crash);
+    const dur = (value) => run(state, { type: 'dur', id, value });
+    expect(run(dur(1), { type: 'cut', id, value: 1 }).nodes.find((n) => n.id === id).cut).toBe(0);
+    const most = run(dur(crash.max + 1), { type: 'cut', id, value: crash.max });
+    expect(duration(most.nodes.find((n) => n.id === id))).toBe(1);
+  });
+
   it('handles milestones, a single activity and an unconnected one', () => {
     const p = schedule(plan({ A: 3, M: 0 }, ['AM']));
     expect(row(p, 'M')).toEqual([3, 3, 3, 3, 0, 0]);
@@ -110,7 +119,7 @@ describe('forward and backward pass', () => {
     expect(ruleText(notes, 'B', 'fez', rows)).toBe('FEZ = FAZ 2 + Dauer 3 = 5.');
     expect(ruleText(notes, 'A', 'sez', rows)).toBe('SEZ = kleinster SAZ der Nachfolger (B 3, C 2) = 2.');
     expect(ruleText(notes, 'B', 'gp', rows)).toBe('Gesamtpuffer = SAZ − FAZ = 3 − 2 = 1.');
-    expect(ruleText(notes, 'D', 'fp', rows)).toBe('Freier Puffer = kleinster FAZ der Nachfolger E − FEZ = 7 − 6 = 1.');
+    expect(ruleText(notes, 'D', 'fp', rows)).toBe('Freier Puffer = FAZ des Nachfolgers E − FEZ = 7 − 6 = 1.');
     expect(ruleText(notes, 'E', 'fp', rows)).toContain('Projektende − FEZ = 10 − 10 = 0');
   });
 });

@@ -469,7 +469,7 @@ describe('people agree only if nothing that was agreed is violated', () => {
             const text = JSON.stringify(status);
             const where = `${id} ${seed} ${dir} ${text}`;
             if (papers?.ok) expect(text.includes('sobald alle Angaben stimmen'), where).toBe(false);
-            if (status.some((x) => x.id === 'limit')) expect(status.some((x) => x.id === 'gewinn' && x.level === 'ok'), where).toBe(false);
+            if (status.some((x) => x.id === 'limit')) expect(status.some((x) => x.id === 'gewinn' && x.kind === 'ok'), where).toBe(false);
             if (text.includes('unter deinem Limit')) cheaper += 1;
           }
         }

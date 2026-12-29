@@ -48,6 +48,8 @@ const hasEdge = (edges, a, b) => edges.some(([x, y]) => x === a && y === b);
 export const duration = (n) => (n.out ? n.ext.dur : Math.max(0, n.dur + n.late - n.cut));
 /** No real work: activities shortened to 0 or whose duration still has to be worked out are none. */
 export const isMilestone = (n) => duration(n) === 0 && !n.cut && !n.effort;
+/** Days that extra people can save: real work takes at least one day. */
+export const maxCut = (n) => (n.crash ? Math.min(n.crash.max, Math.max(0, n.dur - 1)) : 0);
 export const costOf = (n) => (n.out ? n.ext.cost : n.cut * (n.crash?.cost ?? 0));
 export const totalCost = (state) => state.nodes.reduce((sum, n) => sum + costOf(n), 0);
 
@@ -251,7 +253,7 @@ const ACTIONS = {
   },
   cut(state, { id, value }) {
     const n = nodeById(state, id);
-    if (!n?.crash || !isInt(value, 0, n.crash.max) || value > n.dur || (n.cut === value && !n.out)) return state;
+    if (!n?.crash || !isInt(value, 0, maxCut(n)) || (n.cut === value && !n.out)) return state;
     return withNode(state, id, { cut: value, out: false });
   },
   out(state, { id, on }) {
@@ -726,7 +728,7 @@ export function allRescues(state) {
   let list = [{ durs: state.nodes.map(duration), actions: [], cost: 0 }];
   state.nodes.forEach((n, i) => {
     const options = [];
-    for (let k = 1; k <= Math.min(n.crash?.max ?? 0, n.dur); k += 1) options.push([{ type: 'cut', id: n.id, value: k }, { ...n, cut: k }]);
+    for (let k = 1; k <= maxCut(n); k += 1) options.push([{ type: 'cut', id: n.id, value: k }, { ...n, cut: k }]);
     if (n.ext) options.push([{ type: 'out', id: n.id, on: true }, { ...n, out: true }]);
     list = [...list, ...options.flatMap(([action, changed]) => {
       const dur = duration(changed);
