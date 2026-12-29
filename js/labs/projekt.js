@@ -257,7 +257,7 @@ const ACTIONS = {
   },
   rename(state, { id, name }) {
     const n = nodeById(state, id);
-    const text = typeof name === 'string' ? name.trim().slice(0, MAX_NAME) : '';
+    const text = typeof name === 'string' ? name.trim().slice(0, MAX_NAME).replace(/[\uD800-\uDBFF]$/, '').trim() : '' // never half an emoji;
     if (!state.can.nodes || !n || !text || n.name === text) return state;
     return withNode(state, id, { name: text });
   },
@@ -271,6 +271,9 @@ const ACTIONS = {
     const old = state.entries[id] ?? {};
     if (state.calc === 'sheet') {
       if (value === null || schedule(state, state.entries).rows[id][field] === value) return state;
+      // The value the sheet computes by itself: no longer overwritten, so it follows later corrections.
+      const others = { ...state.entries, [id]: Object.fromEntries(Object.entries(old).filter(([f]) => f !== field)) };
+      if (schedule(state, others).rows[id][field] === value) return { ...state, entries: others };
     } else if ((old[field] ?? null) === value) return state;
     const row = { ...old, [field]: value };
     if (value === null) delete row[field];
@@ -555,7 +558,7 @@ function drawPlan(task, rnd) {
       crash: spec.crash ? { max: draw(rnd, spec.crash.max), cost: drawCost(rnd, spec.crash.cost) } : null,
       ext: spec.ext ? { dur: draw(rnd, spec.ext.dur), cost: drawCost(rnd, spec.ext.cost) } : null,
       says: effort ? `${spec.says} Das sind ${effort.total} Stunden Arbeit. Wir sind zu ${['', '', 'zweit', 'dritt', 'viert'][people]}, jeder schafft 8 Stunden am Tag.`
-        : `${spec.says}${dur ? ` Dauer: ${days(dur)}.` : ''}`,
+        : `${spec.says}${dur ? ` Dauer: ${days(dur)}.` : ''}`.trim(),
     });
   });
   const needs = task.plan.needs.map((e) => [...e]);

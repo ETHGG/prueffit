@@ -142,6 +142,8 @@ export function mount(el, api) {
     if (id) reveal(id);
   }
 
+  const focusNode = (id) => (tool === 'gantt' ? gantt.querySelector(`[data-key="bar-${id}"]`) : boxes.get(id))?.focus({ preventScroll: true });
+
   /** The dock scrolls inside: say so as long as something is hidden below. */
   function cue() {
     more.hidden = detail.scrollHeight - detail.clientHeight - detail.scrollTop < 8;
@@ -172,8 +174,7 @@ export function mount(el, api) {
     from = null;
     if (a !== id) {
       const known = api.state.edges.some(([x, y]) => x === a && y === id);
-      act({ type: known ? 'unlink' : 'link', from: a, to: id });
-      tell(known ? `Pfeil ${a} → ${id} gelöst.` : `Pfeil ${a} → ${id} gezeichnet.`);
+      if (act({ type: known ? 'unlink' : 'link', from: a, to: id })) tell(known ? `Pfeil ${a} → ${id} gelöst.` : `Pfeil ${a} → ${id} gezeichnet.`);
     }
     update();
   }
@@ -281,9 +282,11 @@ export function mount(el, api) {
     const { rows, end } = schedule(state, state.calc === 'sheet' ? state.entries : {});
     const known = state.calc === 'auto';
     const plan = { rows, end };
-    const last = Math.max(1, state.deadline ?? 0, ...state.nodes.map((n) => Math.max(rows[n.id].fez ?? 0, rows[n.id].sez ?? 0)));
+    const last = Math.max(1, state.deadline ?? 0, ...state.nodes.map((n) => Math.max(rows[n.id].faz ?? 0, rows[n.id].fez ?? 0, rows[n.id].sez ?? 0)));
     const step = [1, 2, 5, 10, 20, 50, 100].find((x) => last / x <= 8) ?? 200;
     const at = (v) => `${(Math.max(0, v) / last) * 100}%`;
+    // Typed values may be negative or the wrong way round: nothing leaves the axis.
+    const span = (a, b) => `left:${at(a)};width:${at(Math.max(0, b) - Math.max(0, a))}`;
     const ticks = Array.from({ length: Math.floor(last / step) + 1 }, (_, i) => i * step);
     redraw(gantt,
       h('div', { class: 'projekt-axis', 'aria-hidden': 'true' }, ticks.map((t) => h('span', { style: `left:${at(t)}` }, String(t)))),
@@ -294,11 +297,11 @@ export function mount(el, api) {
           const { faz, fez, sez } = rows[n.id];
           const crit = known && isCritical(plan, n.id);
           return h('button', { type: 'button', class: `projekt-row${selected === n.id ? ' is-selected' : ''}`, 'data-key': `bar-${n.id}`, 'aria-pressed': String(selected === n.id), 'aria-label': boxLabel(state, n, rows[n.id], crit), onClick: () => press(n.id) },
-            h('span', { class: 'projekt-row-name' }, h('b', {}, `${crit ? '⚑ ' : ''}${n.id}`), ` ${n.name}`, faz === null ? ' (kann nicht beginnen)' : n.milestone ? ` (Tag ${faz})` : ` (${faz} bis ${fez})`),
+            h('span', { class: 'projekt-row-name' }, h('b', {}, `${crit ? '⚑ ' : ''}${n.id}`), ` ${n.name}`, faz === null ? ' (kann nicht beginnen)' : n.milestone ? ` (Tag ${show(faz)})` : ` (${show(faz)} bis ${show(fez)})`),
             h('span', { class: 'projekt-track' },
               faz === null ? null : [
-                sez > fez ? h('span', { class: 'projekt-float', style: `left:${at(fez)};width:${at(sez - fez)}` }) : null,
-                fez === faz ? h('span', { class: `projekt-diamond${crit ? ' is-critical' : ''}`, style: `left:${at(faz)}` }) : h('span', { class: `projekt-work${crit ? ' is-critical' : ''}`, style: `left:${at(faz)};width:${at(fez - faz)}` }),
+                sez > fez ? h('span', { class: 'projekt-float', style: span(fez, sez) }) : null,
+                fez === faz ? h('span', { class: `projekt-diamond${crit ? ' is-critical' : ''}`, style: `left:${at(faz)}` }) : h('span', { class: `projekt-work${crit ? ' is-critical' : ''}`, style: span(faz, fez) }),
               ]));
         })),
       h('p', { class: 'small projekt-key' }, 'Gestrichelt: Gesamtpuffer. Schraffiert und ⚑: kritisch.', state.deadline === null ? '' : ` Senkrechte Linie: Termin Tag ${state.deadline}.`));
@@ -328,7 +331,8 @@ export function mount(el, api) {
   }
 
   function check() {
-    act({ type: 'check' });
+    const { state } = api;
+    if (!act({ type: 'check' }) && countEntries(state) && JSON.stringify(state.entries) !== JSON.stringify(state.checked)) return; // no room for another step
     const marks = api.state.nodes.flatMap((n) => api.state.open.map((f) => mark(api.state, n.id, f)));
     const wrong = marks.filter((m) => m === 'wrong').length;
     const text = !countEntries(api.state) ? 'Trag zuerst etwas ein.' : wrong ? `${wrong} ${wrong === 1 ? 'Feld stimmt' : 'Felder stimmen'} noch nicht (✗).` : 'Alles richtig, was du bisher eingetragen hast.';
@@ -398,7 +402,8 @@ export function mount(el, api) {
     if (!n) selected = null;
     if (from && !nodeById(state, from)) from = null;
     const prev = n ? predecessors(state.edges, n.id) : [];
-    const key = JSON.stringify([mayTell(), tool === 'link', from, selected, n?.name, n?.out, state.calc, state.open, prev, successors(state.edges, selected), state.nodes.map((x) => x.name), n && Math.min(n.crash?.max ?? 0, n.dur)]);
+    // The own name is not part of it: a rebuild on leaving the name field would swallow the tap that left it.
+    const key = JSON.stringify([mayTell(), tool === 'link', from, selected, n?.out, state.calc, state.open, prev, successors(state.edges, selected), state.nodes.filter((x) => x !== n).map((x) => x.name), n && Math.min(n.crash?.max ?? 0, n.dur)]);
     if (key !== dockKey) {
       dockKey = key;
       syncs = [];
@@ -412,7 +417,7 @@ export function mount(el, api) {
   function hintLine(state) {
     if (tool === 'link') {
       return [h('p', { class: 'projekt-tip-line' }, from ? h('span', {}, h('b', {}, from), ' ist zuerst fertig. Tippe jetzt an, was danach kommt.') : 'Tippe den Vorgang an, der zuerst fertig sein muss. Derselbe Pfeil noch einmal löst ihn wieder.'),
-        from ? h('button', { type: 'button', class: 'link-button', id: 'projekt-cancel', onClick: () => { from = null; update(); } }, 'Abbrechen') : null];
+        from ? h('button', { type: 'button', class: 'link-button', id: 'projekt-cancel', onClick: () => { const first = from; from = null; update(); focusNode(first); } }, 'Abbrechen') : null];
     }
     const what = state.calc !== 'auto' ? 'um Zahlen einzutragen' : state.rescue ? 'um Maßnahmen zu sehen' : 'um mehr zu erfahren';
     return h('p', { class: 'projekt-tip-line' }, `Tippe einen Vorgang an, ${what}.`);
@@ -421,25 +426,49 @@ export function mount(el, api) {
   function nodeDetail(state, n, prev) {
     const typing = state.calc !== 'auto';
     const open = mayTell();
-    const field = (f, value) => { syncs.push(() => { const x = nodeById(api.state, n.id); if (x) f.set(value(x)); }); return f.el; };
+    /** Number field for a value of the activity; after a refused input it shows the real value again. */
+    const dayField = (type, value, options) => {
+      const sync = () => { const x = nodeById(api.state, n.id); if (x) f.set(value(x)); };
+      const f = numberField({
+        ...options, id: `projekt-${type}`, value: value(n),
+        onChange: (v) => {
+          if (act({ type, id: n.id, value: v, merge: `${type}-${n.id}` })) return;
+          if (!Number.isInteger(v)) api.toast('Hier zählen nur ganze Tage.');
+          sync();
+        },
+      });
+      syncs.push(sync);
+      return f.el;
+    };
     const free = state.nodes.filter((x) => x.id !== n.id && !prev.includes(x.id));
+    const at = state.nodes.indexOf(n);
+    const nextTo = state.nodes[at + 1] ?? state.nodes[at - 1];
+    const title = h('h3', { tabindex: '-1' });
+    const rename = h('input', {
+      id: 'projekt-rename', type: 'text', maxlength: MAX_NAME, autocomplete: 'off',
+      onChange: () => { act({ type: 'rename', id: n.id, name: rename.value }); rename.value = nodeById(api.state, n.id).name; },
+    });
+    syncs.push(() => {
+      const { name } = nodeById(api.state, n.id) ?? n;
+      title.textContent = `${n.id} · ${name}`;
+      if (rename !== document.activeElement) rename.value = name;
+    });
     const says = n.says ? h('p', { class: 'projekt-says' }, `„${n.says}“`) : null;
     return [
       h('div', { class: 'projekt-head' },
         h('button', { type: 'button', class: 'icon-button', id: 'projekt-prev', 'aria-label': 'Vorheriger Vorgang', onClick: () => step(-1) }, '‹'),
-        h('h3', {}, `${n.id} · ${n.name}`),
+        title,
         h('button', { type: 'button', class: 'icon-button', id: 'projekt-next', 'aria-label': 'Nächster Vorgang', onClick: () => step(1) }, '›'),
-        h('button', { type: 'button', class: 'icon-button', id: 'projekt-close', 'aria-label': 'Schließen', onClick: () => { const box = boxes.get(selected); select(null); box?.focus({ preventScroll: true }); } }, '✕')),
+        h('button', { type: 'button', class: 'icon-button', id: 'projekt-close', 'aria-label': 'Schließen', onClick: () => { select(null); focusNode(n.id); } }, '✕')),
       typing ? entryBox(state, n) : says,
-      n.crash ? field(numberField({
-        id: 'projekt-cut', label: `Mehr Leute: jeder gesparte Tag kostet ${euro(n.crash.cost)}`, value: n.cut, unit: `von ${Math.min(n.crash.max, n.dur)}`, max: Math.min(n.crash.max, n.dur),
-        onChange: (value) => act({ type: 'cut', id: n.id, value, merge: `cut-${n.id}` }),
-      }), (x) => x.cut) : null,
+      n.crash ? dayField('cut', (x) => x.cut, {
+        label: `Mehr Leute: jeder gesparte Tag kostet ${euro(n.crash.cost)}`, unit: `von ${Math.min(n.crash.max, n.dur)}`, max: Math.min(n.crash.max, n.dur),
+      }) : null,
       n.ext ? h('button', { type: 'button', class: `button block ${n.out ? '' : 'secondary'} projekt-ext`, id: 'projekt-ext', 'aria-pressed': String(n.out), onClick: () => act({ type: 'out', id: n.id, on: !n.out }) },
         `${n.out ? '✓ ' : ''}Fremdfirma: ${days(n.ext.dur)}, ${euro(n.ext.cost)}`) : null,
       state.rescue && !n.crash && !n.ext ? h('p', { class: 'small muted' }, 'Dieser Vorgang lässt sich nicht verkürzen.') : null,
-      state.can.dur ? field(numberField({ id: 'projekt-dur', label: 'Dauer in Tagen', value: n.dur, max: MAX_DUR, onChange: (value) => act({ type: 'dur', id: n.id, value, merge: `dur-${n.id}` }) }), (x) => x.dur) : null,
-      state.can.late ? field(numberField({ id: 'projekt-late', label: 'Verzögerung in Tagen', value: n.late, max: 30, onChange: (value) => act({ type: 'late', id: n.id, value, merge: `late-${n.id}` }) }), (x) => x.late) : null,
+      state.can.dur ? dayField('dur', (x) => x.dur, { label: 'Dauer in Tagen', max: MAX_DUR }) : null,
+      state.can.late ? dayField('late', (x) => x.late, { label: 'Verzögerung in Tagen', max: 30 }) : null,
       h('div', { class: 'projekt-prev' }, h('span', {}, 'Wartet auf: '), prev.length ? null : 'niemanden',
         prev.map((p) => (state.can.link
           ? h('button', { type: 'button', class: 'projekt-pred', 'data-key': `pred-${p}`, 'aria-label': `Pfeil ${p} nach ${n.id} lösen`, onClick: () => { act({ type: 'unlink', from: p, to: n.id }); } }, `${p} ✕`)
@@ -447,14 +476,13 @@ export function mount(el, api) {
       state.can.link && free.length ? selectField({
         id: 'projekt-pred', label: 'Vorgänger hinzufügen', value: '',
         options: [{ value: '', label: 'Auswählen …' }, ...free.map((x) => ({ value: x.id, label: `${x.id} ${x.name}${open && reaches(state.edges, n.id, x.id) ? ' (ergibt einen Kreis)' : ''}` }))],
-        onChange: (value) => { if (value) act({ type: 'link', from: value, to: n.id }); },
+        onChange: (value) => { if (value && !act({ type: 'link', from: value, to: n.id })) detail.querySelector('#projekt-pred').value = ''; },
       }) : null,
       typing ? says : null,
       fold(n, typing),
       state.can.nodes ? [
-        h('div', { class: 'lab-field' }, h('label', { for: 'projekt-rename' }, 'Name'),
-          h('input', { id: 'projekt-rename', type: 'text', maxlength: MAX_NAME, value: n.name, autocomplete: 'off', onChange: (e) => { if (!act({ type: 'rename', id: n.id, name: e.target.value })) e.target.value = n.name; } })),
-        state.nodes.length > 1 ? h('button', { type: 'button', class: 'button secondary block', id: 'projekt-remove', onClick: () => { act({ type: 'remove', id: n.id }); } }, `Vorgang ${n.id} löschen`) : null,
+        h('div', { class: 'lab-field' }, h('label', { for: 'projekt-rename' }, 'Name'), rename),
+        state.nodes.length > 1 ? h('button', { type: 'button', class: 'button secondary block', id: 'projekt-remove', onClick: () => { act({ type: 'remove', id: n.id }); focusNode(nextTo.id); } }, `Vorgang ${n.id} löschen`) : null,
       ] : null,
     ];
   }
@@ -487,6 +515,7 @@ export function mount(el, api) {
   }
 
   function update() {
+    const held = el.contains(document.activeElement);
     drawControls();
     const bars = tool === 'gantt';
     stage.hidden = bars;
@@ -495,6 +524,11 @@ export function mount(el, api) {
     if (bars) drawGantt(); else drawNet();
     drawSummary();
     cue();
+    // The control that was used is gone (arrow removed, last choice taken): stay in the dock.
+    if (held && !el.contains(document.activeElement)) {
+      detail.scrollTop = 0;
+      detail.querySelector('h3')?.focus({ preventScroll: true });
+    }
   }
 
   // The width is known only after the lab is in the page; it changes when the phone is turned.
