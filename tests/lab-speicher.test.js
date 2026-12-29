@@ -127,6 +127,16 @@ describe('RAID: failures', () => {
     expect(run(st, pull(2)).array.lost).toBe(true);
   });
 
+  it('RAID 10: with one disk missing or rebuilding, no further arbitrary disk may fail', () => {
+    const full = build(10, FOUR);
+    expect(remainingSafe(full)).toBe(1);
+    const missing = run(full, pull(0));
+    expect(remainingSafe(missing)).toBe(0);
+    const building = run(missing, insert('p5', 0), ticks(3));
+    expect(remainingSafe(building)).toBe(0);
+    expect(remainingSafe(run(building, tick))).toBe(1);
+  });
+
   it('a pulled disk has to be rebuilt even if the same one comes back', () => {
     const st = run(build(1, ['p1', 'p2']), pull(0), insert('p1', 0));
     expect(st.array.members[0]).toEqual({ disk: 'p1', rows: 0 });
@@ -528,6 +538,7 @@ describe('expert review: messages match what really happened', () => {
   });
   it('every refused RAID plan gets its own reason', () => {
     const plan = (level, disks) => entry(run(freeRaid(), disks.map((d, i) => insert(d, i)), { type: 'level', level }), 'plan').why;
+    expect(entry(run(freeRaid(), insert('p1', 0)), 'plan').why).toContain('Level');
     expect(plan(0, ['p1'])).toContain('Striping');
     expect(plan(5, ['p1', 'p2'])).toContain('Parität');
     expect(plan(10, [...FOUR, 'p5'])).toContain('Spiegelpartner');
@@ -572,7 +583,7 @@ describe('nonsense actions return the same state and never throw', () => {
           const action = { type, ...Object.fromEntries(keys.map((k) => [k, v])) };
           const next = lab.apply(st, action);
           if (!free.has(type) && !(type === 'fill' && v === null) && !(type === 'cell' && v === null) && !(type === 'restore' && st.kind === 'raid')) expect(next, `${type} ${String(v)}`).toBe(st);
-          lab.status(next);
+          for (const s of lab.status(next)) if (s.kind !== 'ok') expect(s.why, s.text).toBeTruthy();
         }
       }
       expect(JSON.stringify(st)).toBe(before);
