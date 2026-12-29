@@ -954,6 +954,19 @@ describe('no message contradicts the network', () => {
     expect(lab.goals(twin, b1, n.vars).find((g) => g.id === 'addr')).toMatchObject({ ok: false, text: expect.stringContaining('eigene Adresse') });
   });
 
+  it('way back: a broken DHCP service or trunk of your own keeps the order open', () => {
+    const t = tasks.find((x) => x.id === 'netz-r9');
+    const m = lab.create(t, 3710);
+    const link = run(m.state, plug('sw1', 'sw2'));
+    const cable = link.cables.at(-1);
+    const port = cable.a.n === 'sw1' ? cable.a : cable.b;
+    for (const s of [run(m.state, { type: 'pool', node: 'server', pool: pool('192.168.1.10', '192.168.1.20') }), run(link, trunk('sw1', port.p))]) {
+      const end = m.solution.reduce(lab.apply, s);
+      expect(lab.status(end, t, m.vars).some((x) => x.kind === 'bad')).toBe(true);
+      expect(solvedIn(end, t, m.vars)).toBe(false);
+    }
+  });
+
   it('no order counts as solved while a red message stands', () => {
     const wrong = [];
     let solved = 0;

@@ -342,3 +342,16 @@ test('Netzwerk-Labor: no feedback outlives the state it was about', async ({ pag
   await expect(page.locator('#netzwerk-result')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
+
+test('Netzwerk-Labor: the longest addresses stay apart on the smallest phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openTask(page, 'netz-f1');
+  await tool(page, 'Gerät');
+  for (let x = 0; x < 3; x += 1) await page.locator(`[data-cell="${x}-2"]`).click();
+  const ids = await page.locator('[data-node]').evaluateAll((all) => all.slice(-3).map((n) => n.dataset.node));
+  for (const [i, id] of ids.entries()) await setAddress(page, id, { ip: `192.168.200.${201 + i}`, mask: '/24' });
+  const boxes = await page.locator('.netzwerk-addr', { hasText: '192.168.200.' }).evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]).sort((a, b) => a[0] - b[0]));
+  expect(boxes).toHaveLength(3);
+  for (const i of [1, 2]) expect(boxes[i][0] - boxes[i - 1][1]).toBeGreaterThan(5);
+  await expectNoHorizontalOverflow(page);
+});

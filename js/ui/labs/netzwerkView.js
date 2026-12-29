@@ -507,7 +507,8 @@ export function mount(el, api) {
     box(-CELL_W / 2 + 3, -ICON_Y + 3, CELL_W - 6, CELL_H - 6, 'netzwerk-hit', 12),
     s('g', { class: `netzwerk-dev is-${n.kind}` }, ICONS[n.kind]()),
     s('text', { y: 38, class: 'netzwerk-name', 'text-anchor': 'middle', text: n.name }),
-    ip ? s('text', { y: 53, class: 'netzwerk-addr', 'text-anchor': 'middle', text: ip }) : null,
+    // The longest addresses would be as wide as the cell and run into the one next to them.
+    ip ? s('text', { y: 53, class: 'netzwerk-addr', 'text-anchor': 'middle', ...(ip.length > 14 ? { textLength: 110, lengthAdjust: 'spacingAndGlyphs' } : {}), text: ip }) : null,
     badge ? s('g', { transform: 'translate(29 -20)', class: 'netzwerk-badge' }, s('circle', { r: 9 }), s('text', { y: 5, 'text-anchor': 'middle', text: '!' })) : null);
   }
 
