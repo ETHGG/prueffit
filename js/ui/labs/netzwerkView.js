@@ -5,7 +5,7 @@ import { h } from '../dom.js';
 import { s, svgButton, redraw, choiceField, selectField } from './kit.js';
 import {
   KINDS, COLS, WAN, PUBLIC_NAME, nodeById, cablesOf, cableBetween, cableProblem, portName, maskText, parseMask, checkHost, checkPool, hostError,
-  isName, toNum, addressOf, pingNodes, consoleTargets, runCommand, problems,
+  isName, toNum, addressOf, pingNodes, consoleTargets, runCommand, problems, ownProblems, healed,
 } from '../../labs/netzwerk.js';
 
 const CELL_W = 120;
@@ -49,7 +49,7 @@ export function mount(el, api) {
   const showWhy = () => !repair || api.isDone;
   const node = (id) => nodeById(api.state, id);
   /** Problems the learner may see: in a repair task not the ones built in at the start. */
-  const visible = () => problems(api.state).filter((p) => !repair || api.isDone || !api.state.given.includes(p.id));
+  const visible = () => (showWhy() ? problems : ownProblems)(api.state);
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------------------------------------------------------------- forms
@@ -106,7 +106,7 @@ export function mount(el, api) {
     const all = mask.error ? [{ field: 'mask', hard: true, text: mask.error }] : errors(mask.prefix);
     const hard = all.filter((e) => e.hard);
     if (hard.length) {
-      d.errors = all;
+      d.errors = showWhy() ? all : hard; // a soft hint could name the fault that is searched
       saved.id = null;
       draw();
       el.querySelector(`#netzwerk-${id}-${hard[0].field}`)?.focus({ preventScroll: true });
@@ -119,7 +119,9 @@ export function mount(el, api) {
     const changed = api.act(action(mask.prefix));
     // A field warning about the gateway already says what the problem would say.
     const fresh = visible().filter((p) => !before.has(p.id) && !(all.length && p.id.startsWith('gw-')));
-    saved = { id, text: changed ? `✓ ${done}` : 'Das war schon so eingestellt.', warn: changed ? [...all, ...fresh].map((x) => x.text) : [] };
+    // A gateway outside the network can be the mask the learner is looking for: only warn about an own mistake.
+    const soft = showWhy() || problems(healed(api.state)).some((p) => p.id === `gw-${selected}`) ? all : [];
+    saved = { id, text: changed ? `✓ ${done}` : 'Das war schon so eingestellt.', warn: changed ? [...soft, ...fresh].map((x) => x.text) : [] };
     draw();
     api.say([saved.text, ...saved.warn].join(' '));
   }
@@ -305,7 +307,7 @@ export function mount(el, api) {
         input, h('button', { type: 'submit', class: 'button' }, 'Los')),
       last?.where || why ? h('p', { class: 'small netzwerk-explain', id: 'netzwerk-explain' }, last.where ? h('strong', { text: last.where }) : null, why ? ` ${why}` : null) : null,
       h('div', { class: 'netzwerk-chips', role: 'group', 'aria-label': 'Befehl' },
-        ['ipconfig', 'ipconfig /all'].map((cmd) => chip(cmd, () => run(cmd), { 'data-key': `run-${cmd}` })),
+        ['ipconfig', 'ipconfig /all', 'arp -a'].map((cmd) => chip(cmd, () => run(cmd), { 'data-key': `run-${cmd}` })),
         ['ping', 'tracert', 'nslookup'].map((cmd) => chip(`${cmd} …`, () => { c.cmd = cmd; draw(); }, { 'aria-pressed': String(c.cmd === cmd), 'data-key': `cmd-${cmd}` }))),
       h('p', { class: 'small netzwerk-to', text: c.cmd === 'nslookup' ? 'Welchen Namen soll nslookup nachschlagen?' : `${c.cmd} wohin?` }),
       h('div', { class: 'netzwerk-chips', role: 'group', 'aria-label': `Ziel für ${c.cmd}` },
