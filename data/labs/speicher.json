@@ -84,7 +84,7 @@
         "Baue alle {n} Platten ein und lege ein **RAID 6** an: ({n} − 2) × {k} TB = {net6} TB. Es übersteht zwei Ausfälle, egal welche Platten es trifft."
       ],
       "debrief": {
-        "problem": "Gesucht war ein RAID aus {n} Platten, das den Ausfall von zwei beliebigen Platten sicher übersteht.",
+        "problem": "Mit {n} Platten sollte ein RAID entstehen, das den Ausfall von zwei beliebigen Platten sicher übersteht.",
         "why": "RAID 6 speichert zwei verschiedene Paritäten und kann damit zwei fehlende Blöcke berechnen. RAID 10 übersteht zwei Ausfälle nur in verschiedenen Spiegeln, sicher ist dort nur einer. Dafür schreibt RAID 10 schneller.",
         "exam": "Oft sollst du RAID 6 und RAID 10 bei gleicher Plattenzahl vergleichen: Kapazität, erlaubte Ausfälle, Schreibleistung."
       }
@@ -142,7 +142,7 @@
       ],
       "debrief": {
         "problem": "Inkrementelle Ketten sind sparsam, aber beim Zurückspielen braucht man jedes einzelne Glied.",
-        "why": "Eine differenzielle Sicherung enthält alle Änderungen seit der letzten Vollsicherung. Sie wächst jeden Tag, am Ende der Woche auf {last} GB. Dafür genügen zwei Sicherungen, und die Wiederherstellung geht schneller.",
+        "why": "Eine differenzielle Sicherung enthält alle Änderungen seit der letzten Vollsicherung. Sie wächst jeden Tag: Bei nur einer Vollsicherung in der Woche sind es am Ende {last} GB. Dafür genügen zwei Sicherungen, und die Wiederherstellung geht schneller.",
         "exam": "Gern gefragt: Speicherbedarf und Zahl der nötigen Sicherungen für beide Verfahren in einer Tabelle vergleichen."
       }
     },
@@ -161,7 +161,7 @@
       ],
       "debrief": {
         "problem": "Der Plan musste gleichzeitig einen kleinen Datenverlust, wenig Platz und eine kurze Wiederherstellung schaffen.",
-        "why": "Die inkrementelle Sicherung am Vormittag enthält nur einen halben Tag. Die differenzielle am Abend fasst alles seit Sonntag zusammen und macht die Kette wieder kurz. Band ist offline, die Cloud hier unveränderbar. Beides kann Ransomware nicht verschlüsseln.",
+        "why": "Eine inkrementelle Sicherung enthält hier nur einen halben Tag und spart Platz. Eine differenzielle fasst alles seit der Vollsicherung zusammen und macht die Kette wieder kurz. Band ist offline, die Cloud hier unveränderbar. Beides kann Ransomware nicht verschlüsseln.",
         "exam": "In größeren Aufgaben leitest du aus dem RPO den Abstand der Sicherungen ab und begründest danach Verfahren, Medien und Aufbewahrungsort."
       }
     },
@@ -180,7 +180,7 @@
       ],
       "debrief": {
         "problem": "Ein Sicherungsplan ist erst etwas wert, wenn die Wiederherstellung wirklich klappt. Genau das hat der Probealarm geprüft.",
-        "why": "Das NAS war erreichbar und wurde mitverschlüsselt, die getrennte Kopie nicht. Weil die Schadsoftware schon einen Tag vorher da war, zählt nicht die letzte Sicherung, sondern die letzte saubere.",
+        "why": "Ein NAS ist für die Schadsoftware erreichbar und wird mitverschlüsselt, eine getrennte Kopie nicht. Weil die Schadsoftware schon einen Tag vorher da war, zählt die letzte saubere Sicherung und nicht einfach die letzte.",
         "exam": "Oft sollst du die Schritte nach einem Ransomware-Befall in die richtige Reihenfolge bringen: trennen, Ursache beseitigen, saubere Sicherung wählen, zurückspielen, prüfen."
       }
     },

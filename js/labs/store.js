@@ -15,8 +15,8 @@ export const MAX_RUNS = 200;
 const MAX_RUNS_CHARS = 1_000_000;
 const MAX_ACTION_CHARS = 1000;
 const MAX_SOLVED = 1000;
-// shortcut: an open copy comes back if more variants than this were solved since; raise it if someone notices
-const MAX_SEEDS = 5;
+// shortcut: older values than these may count again, no real use gets there; raise it if someone notices
+export const MAX_SEEDS = 50;
 export const MAX_SEED = 2 ** 31 - 1;
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -104,8 +104,11 @@ export function writeLabs(store, labs) {
   }
 }
 
+/** After a reset in another tab: what this tab could not store is gone, too. */
+export function dropUnsaved() { unsaved = null; }
+
 export function clearLabs(store) {
-  unsaved = null;
+  dropUnsaved();
   try { store?.removeItem(LABS_KEY); } catch { /* storage blocked: nothing was stored either */ }
 }
 

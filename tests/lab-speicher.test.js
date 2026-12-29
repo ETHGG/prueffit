@@ -5,7 +5,7 @@ import {
   lab, blocksOf, raidPreview, raidFigures, remainingSafe, rebuildHours, usableSpare, planInfo, chainOf, bestStand, fileIn, OLD_VERSION, timeText, lossText,
 } from '../js/labs/speicher.js';
 import { generateTask } from '../js/generator.js';
-import { isSolved, visibleStatus } from '../js/labs/engine.js';
+import { fillText, isSolved, visibleStatus } from '../js/labs/engine.js';
 import { createSeededRandom } from '../js/questions.js';
 import { mount } from '../js/ui/labs/speicherView.js';
 
@@ -645,6 +645,98 @@ describe('messages never contradict the state', () => {
     for (const st of [with2(1), run(with2(1), { type: 'create' })]) expect(lab.status(st, t).map((x) => x.kind)).toEqual(['ok']);
   });
 
+  /** Sentences of the explanation that are only true for some ways to solve the task, and when they are true. */
+  const CLAIMS = [
+    [/NAS (war|wurde|hing)/, (st) => st.targets?.includes('nas')],
+    [/USB-Platte (war|wurde)/, (st) => st.targets?.includes('usb')],
+    [/(Band|Cloud) (war|wurde)/, (st) => st.targets?.some((x) => ['band', 'cloud'].includes(x))],
+    [/inkrementelle Sicherung am Vormittag/, (st) => st.cells.every((kind, i) => i % 2 || kind === 'inkr' || !kind)],
+    [/differenzielle am Abend/, (st) => st.cells.every((kind, i) => !(i % 2) || kind !== 'inkr')],
+    [/Sie wächst jeden Tag, am Ende der Woche auf/, (st) => st.cells.filter((kind) => kind === 'voll').length === 1 && st.cells.includes('diff')],
+    [/ein RAID aus \d Platten/, (st, text) => st.array.members.length === Number(/ein RAID aus (\d) Platten/.exec(text)[1])],
+    [/das RAID 5|bleiben \d für das RAID 5|RAID 5 legt/, (st) => st.array.level === 5],
+    [/RAID 1 spiegelt/, (st) => st.array.level === 1],
+  ];
+
+  it('the explanation is true for every way to solve a building task', () => {
+    const rnd = createSeededRandom(5);
+    const any = (list) => list[Math.floor(rnd() * list.length)];
+    for (const t of content.tasks.filter((x) => x.mode === 'bauen')) {
+      const ways = new Set();
+      for (let i = 0; i < 1500; i += 1) {
+        const { state, vars, solution } = lab.create(t, 1 + (i % 25));
+        let st = state;
+        if (state.kind === 'raid') {
+          const disks = state.disks.filter(() => rnd() < 0.85).slice(0, state.bays.length);
+          st = run(st, disks.map((d, bay) => insert(d.id, bay)), rnd() < 0.5 ? { type: 'spare', bay: Math.floor(rnd() * disks.length), on: true } : [], { type: 'level', level: any([1, 5, 6, 10]) }, { type: 'create' });
+        } else {
+          if (!state.lockPlan) {
+            const kinds = any([['inkr'], ['diff'], ['inkr', 'diff'], ['voll', 'inkr', 'diff']]);
+            st = run(st, [0, 1].filter((slot) => state.slots.includes([10, 22][slot])).map((slot) => ({ type: 'fill', slot, kind: any(kinds) })), Array.from({ length: any([1, 2, 3]) }, () => ({ type: 'cell', i: 1 + 2 * Math.floor(rnd() * 7), kind: any(['voll', 'voll', ...kinds]) })));
+          }
+          if (!state.lockTargets) for (const id of ['nas', 'usb', 'band', 'cloud']) st = lab.apply(st, { ...target(id), on: rnd() < 0.5 });
+          if (state.events.length) {
+            st = run(st, { type: 'start' }, ticks(4), { type: 'event', event: 'ransom' }, { type: 'step', step: 'isolate' }, { type: 'step', step: 'clean' });
+            for (const b of st.phase === 'crisis' ? st.backups : []) {
+              const next = Object.keys(b.on).map((from) => lab.apply(st, restore(b.id, from))).find((x) => x.server.data === 'ok' && x.server.stand === b.t);
+              if (next && next.server.stand <= bestStand(st)) st = next;
+            }
+          }
+        }
+        if (i < 25) st = run(state, solution);
+        if (!isSolved(lab.goals(st, t))) continue;
+        ways.add(JSON.stringify([st.cells, st.targets, st.array?.level, st.array?.members.length]));
+        const text = fillText(`${t.debrief.problem} ${t.debrief.why}`, vars);
+        for (const [claim, holds] of CLAIMS) if (claim.test(text)) expect(Boolean(holds(st, text)), `${t.id} ${claim} ${JSON.stringify([st.cells, st.targets])}`).toBe(true);
+      }
+      if (/sp-backup/.test(t.id)) expect(ways.size, t.id).toBeGreaterThan(3); // the search really finds other ways
+    }
+  });
+
+  it('the explanation of a repair names the loss that is really there', () => {
+    for (const t of content.tasks.filter((x) => x.mode === 'reparieren' && /\{loss\}/.test(x.debrief.why))) {
+      for (let seed = 1; seed <= 60; seed += 1) {
+        const { state, vars, solution } = lab.create(t, seed);
+        const st = run(state, solution);
+        expect(vars.loss, `${t.id} ${seed}`).toBe(lossText(st.incident.t - st.server.stand));
+      }
+    }
+  });
+
+  /** Answers that a message gives away while somebody is still building: only their own plan and what the order says may be named. */
+  const num = (x) => x.toLocaleString('de-DE');
+  function spoilers(st, t, vars) {
+    const list = lab.status(st, t).filter((x) => !x.id.startsWith('msg-') && x.id !== 'no-full'); // „no-full“ names both kinds alike
+    const text = list.map((x) => `${x.text} ${x.why ?? ''}`).join(' | ');
+    const amounts = (x) => [...x.matchAll(/([\d.,]*\d)\s(?:TB|GB)/g)].map((m) => m[1]);
+    const out = [];
+    const given = amounts(`${fillText(t.brief, vars)} ${lab.goals(st, t).map((g) => g.text).join(' ')}`);
+    if (st.kind === 'raid') {
+      const f = raidFigures(st);
+      const mine = [f.k, f.net, f.raw, f.unused, st.array?.k, ...st.disks.map((d) => d.size)].filter((x) => x !== undefined).map(num);
+      out.push(...amounts(text).filter((x) => ![...given, ...mine].includes(x)));
+      const level = String(st.array?.level ?? st.level);
+      out.push(...[...text.matchAll(/RAID (\d+)/g)].map((m) => m[1]).filter((x) => x !== level).map((x) => `RAID ${x}`));
+    } else if (st.phase === 'plan') {
+      const p = planInfo(st);
+      out.push(...amounts(text).filter((x) => ![...given, num(st.full), num(st.change), num(st.limit), num(p.store ?? 0)].includes(x)));
+      if (/[Ii]nkrementell/.test(text) && !st.cells.includes('inkr')) out.push('inkrementell');
+      if (/[Dd]ifferenziell/.test(text) && !st.cells.includes('diff')) out.push('differenziell');
+    } else if (st.server?.data === 'empty' && /Vollsicherung zuerst/.test(text)) out.push('order');
+    return out;
+  }
+
+  it('number of backups to restore: explained for the kinds in the plan', () => {
+    const why = (...kinds) => {
+      const { state } = lab.create(task('sp-backup-profi'), 1);
+      return entry(run(state, { type: 'cell', i: 1, kind: 'voll' }, kinds.map((kind, x) => ({ type: 'cell', i: 3 + 2 * x, kind }))), 'sets').why;
+    };
+    expect(why('inkr')).toContain('alle danach');
+    expect(why('diff')).toContain('nur die letzte');
+    expect(why('diff', 'inkr')).toContain('die letzte differenzielle und alle inkrementellen danach');
+    expect(why()).toContain('enthält alles');
+  });
+
   it('every first tap gets a message', () => {
     for (const t of content.tasks) {
       for (const seed of [1, 2, 3]) {
@@ -755,6 +847,7 @@ describe('messages never contradict the state', () => {
         expect(contradictions(api.state, t), where).toEqual([]);
         for (const id of ids(api.state)) seen.add(id);
         expect(wrongPraise(api.state, t), where).toEqual([]);
+        if (t.mode === 'bauen') expect(spoilers(api.state, t, begin.vars), where).toEqual([]);
         if (!lab.status(api.state, t).length) expect(api.state.kind === 'raid' ? api.state.bays : api.state.cells, where).toEqual(api.state.kind === 'raid' ? begin.state.bays : begin.state.cells); // back at the empty bench
         if (t.mode === 'reparieren' && isSolved(lab.goals(api.state, t))) expect(leftOver(begin.state, api.state, t), where).toEqual([]);
       }

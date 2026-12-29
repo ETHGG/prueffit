@@ -268,6 +268,21 @@ test('everything is reset in another tab: the open task starts again and writes 
   expect((await stored(page)).runs['stub-b1'].log).toHaveLength(1);
 });
 
+test('the same values solved on another device and merged in another tab count once', async ({ page }) => {
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.evaluate(() => { // what the other tab stores when it merges the backup of the other device
+    const { seed } = JSON.parse(localStorage.getItem('prueffit.labs')).runs['stub-b1'];
+    const labs = JSON.stringify({ v: 1, solved: { 'stub-b1': { count: 1, help: 0, last: new Date().toISOString(), seeds: { [seed]: Date.now() } } }, runs: {} });
+    localStorage.setItem('prueffit.labs', labs);
+    dispatchEvent(new StorageEvent('storage', { key: 'prueffit.labs', newValue: labs }));
+  });
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  expect((await stored(page)).solved['stub-b1'].count).toBe(1);
+  expect((await stored(page, 'prueffit.v1'))?.daily ?? {}).toEqual({});
+});
+
 test('help opened after solving does not change the result; setting the value back by hand starts over', async ({ page }) => {
   await gotoApp(page, TASK);
   await page.locator('#stub-plus').click();

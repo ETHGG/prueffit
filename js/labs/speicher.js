@@ -571,6 +571,15 @@ function tooMany(st) {
   return st.server.used > chainOf(st.backups, st.backups.find((b) => b.t === st.server.stand)).length;
 }
 
+/** Explains the number for the kinds that are in the plan; naming the others would give the answer away. */
+function setsWhy(st) {
+  const [diff, inkr] = ['diff', 'inkr'].map((kind) => st.cells.includes(kind));
+  if (diff && inkr) return 'Du brauchst die Vollsicherung, die letzte differenzielle und alle inkrementellen danach.';
+  if (diff) return 'Eine differenzielle Sicherung enthält alles seit der Vollsicherung. Du brauchst also Voll und nur die letzte.';
+  if (inkr) return 'Eine inkrementelle Sicherung enthält nur die Änderungen seit der Sicherung davor. Du brauchst also Voll und alle danach.';
+  return 'Jede Vollsicherung enthält alles.';
+}
+
 function backupStatus(st) {
   const out = [];
   const add = (id, kind, text, why = null) => out.push({ id, kind, text, why });
@@ -587,8 +596,8 @@ function backupStatus(st) {
           `Eine Woche braucht ${num(p.store)} GB, auf jedes Ziel passen aber nur ${num(st.limit)} GB. Ist das Ziel voll, wird nichts mehr gesichert.`);
       }
       if (p.gap !== null) add('gap', p.gap <= (st.want.gap ?? 24) ? 'ok' : 'warn', `Längste Zeit ohne Sicherung: ${lossText(p.gap)}.`, 'Fällt der Server kurz vor der nächsten Sicherung aus, ist diese Arbeit weg. Das ist der größte mögliche Datenverlust, und er darf nicht über dem RPO liegen.');
-      if (p.failsAt === null) add('sets', st.want.sets && p.sets > st.want.sets ? 'warn' : 'ok', p.sets === 1 ? 'Zum Wiederherstellen genügt immer eine Sicherung.' : `Zum Wiederherstellen brauchst du im ungünstigsten Fall ${p.sets} Sicherungen.`, 'Inkrementell heißt: Voll und alle danach. Differenziell heißt: Voll und nur die letzte.');
-      if (p.failsAt === null) add('store', st.want.store && p.store > st.want.store ? 'warn' : 'ok', `Eine Woche braucht ${num(p.store)} GB je Ziel.`, `Voll: ${num(st.full)} GB. Dazu kommen die Änderungen, etwa ${num(st.change)} GB am Tag. Differenzielle Sicherungen wachsen von Tag zu Tag.`);
+      if (p.failsAt === null) add('sets', st.want.sets && p.sets > st.want.sets ? 'warn' : 'ok', p.sets === 1 ? 'Zum Wiederherstellen genügt immer eine Sicherung.' : `Zum Wiederherstellen brauchst du im ungünstigsten Fall ${p.sets} Sicherungen.`, setsWhy(st));
+      if (p.failsAt === null) add('store', st.want.store && p.store > st.want.store ? 'warn' : 'ok', `Eine Woche braucht ${num(p.store)} GB je Ziel.`, `Voll: ${num(st.full)} GB. Dazu kommen die Änderungen, etwa ${num(st.change)} GB am Tag.${st.cells.includes('diff') ? ' Differenzielle Sicherungen wachsen von Tag zu Tag.' : ''}`);
     }
     if (st.lockTargets) return out;
     if (!st.targets.length) add('no-target', 'bad', 'Die Sicherungen haben noch kein Ziel.', 'Solange kein Ziel gewählt ist, gibt es nur das Original auf dem Server.');
@@ -616,7 +625,7 @@ function backupStatus(st) {
       st.backups.some((b) => fileIn(st, b) === st.file.changed && Object.values(b.on).includes('ok')) ? 'Diese Fassung steckt in einer späteren Sicherung.' : 'Diese Fassung wurde nie gesichert, sie ist verloren.'}`);
     else add('file-ok', 'ok', 'Die Datei ist in der letzten Fassung zurück.');
     if (data === 'ok') add('others', 'bad', `Der ganze Server steht wieder auf ${timeText(stand)}. Alle anderen haben ihre neue Arbeit verloren.`, `Du hast den kompletten Server zurückgesetzt. Für eine einzelne Datei genügt es, nur diese Datei zurückzuholen. ${FILE_UNDO}`);
-  } else if (data === 'empty') add('empty', 'warn', 'Der Server läuft wieder, ist aber noch leer.', bestStand(st) === null ? 'Zurückspielen lässt sich nichts, keine Sicherung ist brauchbar.' : 'Jetzt kannst du die Sicherungen zurückspielen, die Vollsicherung zuerst.');
+  } else if (data === 'empty') add('empty', 'warn', 'Der Server läuft wieder, ist aber noch leer.', bestStand(st) === null ? 'Zurückspielen lässt sich nichts, keine Sicherung ist brauchbar.' : 'Jetzt kannst du die Sicherungen zurückspielen.');
   else if (data === 'down' || data === 'crypt') add('incident', 'bad', ...INCIDENT[type]);
   if (type === 'ransom' && st.targets.some((x) => !TARGETS[x].safe) && data !== 'ok') add('net-copy', 'warn', 'Die Sicherungen auf dem NAS lassen sich auch nicht öffnen.', 'Das NAS war dauerhaft verbunden. Für die Schadsoftware war es nur ein weiteres Laufwerk.');
   if (data === 'mixed') add('mixed', 'bad', 'Der Server startet, aber viele Dateien sind durcheinander.', `Die Sicherungen wurden in falscher Auswahl oder Reihenfolge eingespielt. ${type === 'file' ? FILE_UNDO : 'Eine Vollsicherung bringt wieder eine saubere Grundlage.'}`);
@@ -627,7 +636,7 @@ function backupStatus(st) {
       best && late ? `Neuer geht es mit den vorhandenen Sicherungen nicht. Erlaubt sind hier aber höchstens ${st.want.loss} Stunden. Geh zurück zum Plan und sichere öfter.` : best ? 'Neuer geht es mit den vorhandenen Sicherungen nicht. Was nach der letzten brauchbaren Sicherung entstand, ist weg.' : 'Es gibt noch neuere brauchbare Sicherungen.');
   }
   if (type !== 'file' && bestStand(st) === null) add('hopeless', 'bad', 'Keine einzige Sicherung ist noch brauchbar.', st.backups.some((b) => isClean(st, b))
-    ? 'Alle Kopien waren erreichbar oder zerstört. Mit einer getrennten Kopie außer Haus wäre das nicht passiert. Geh zurück zum Plan und versuch es noch einmal.'
+    ? `Alle Kopien waren erreichbar oder zerstört. Mit einer ${type === 'fire' ? 'Kopie außer Haus' : 'getrennten Kopie'} wäre das nicht passiert. Geh zurück zum Plan und versuch es noch einmal.`
     : 'Alle Sicherungen entstanden erst nach dem Befall, es fehlt ein älterer Stand. Geh zurück zum Plan und lass vor dem Ernstfall mehr Zeit vergehen.');
   if (tooMany(st)) add('too-many', 'warn', `Du hast ${st.server.used} Sicherungen eingespielt. Es wäre mit weniger gegangen.`, 'Jede überflüssige Sicherung verlängert den Ausfall. Schau dir an, was jede enthält. Mit der Vollsicherung kannst du neu anfangen.');
   if (st.msg) add(`msg-${st.msg}`, 'warn', MESSAGES[st.msg][0], messageWhy(st));
