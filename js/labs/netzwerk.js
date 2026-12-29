@@ -104,6 +104,8 @@ const PUBLIC_DNS = '9.9.9.9';
 export const PUBLIC_NAME = 'www.beispiel.de';
 const PUBLIC_IP = '203.0.113.10';
 const PROVIDER_IP = '198.51.100.1';
+/** The domain that a DNS server of the company answers for itself. */
+const ZONE = 'firma.internal';
 const PUBLIC = [{ name: PUBLIC_NAME, ip: PUBLIC_IP }, { name: 'dns9.quad9.net', ip: PUBLIC_DNS }];
 
 const noPool = () => ({ on: false, from: '', to: '', gw: '', dns: '' });
@@ -283,7 +285,7 @@ function world(state) {
       for (const f of n.ifs) ifaces.set(key(n.id, f.port, f.vlan), { node: n.id, port: f.port, vlan: f.vlan, via: 'static', ip: toNum(f.ip), prefix: f.prefix, gw: null, dns: null, pool: f.pool });
     }
   }
-  const w = { state, nodes, links, ifaces, segments: new Map() };
+  const w = { state, nodes, links, ifaces, segments: new Map(), trips: new Map(), problems: null };
   worlds.set(state, w);
   for (const i of ifaces.values()) if (i.dhcp) lease(w, i);
   return w;
@@ -408,6 +410,12 @@ function route(w, id, dst, { path, routers, dup }) {
  * (`by` reports it), timeout.
  */
 function roundtrip(w, id, dst) {
+  const trip = `${id} ${dst}`;
+  if (!w.trips.has(trip)) w.trips.set(trip, measure(w, id, dst));
+  return w.trips.get(trip);
+}
+
+function measure(w, id, dst) {
   if (Math.floor(dst / 2 ** 24) === 127) { // loopback needs neither a cable nor an address
     const self = { ok: true, node: id, path: [id], routers: [], dup: null };
     return { from: id, dst, srcIp: dst, there: self, back: self, by: null, ok: true, kind: 'ok' };
@@ -455,6 +463,7 @@ function resolve(w, id, name, server = undefined) {
   if (node.kind !== 'server' || !node.dns.on) return { error: 'noservice', dns, node: node.id };
   const mine = known(node.dns.records);
   if (mine) return { dns, ip: toNum(mine), open: false };
+  if (n.endsWith(`.${ZONE}`)) return { error: 'unknown', dns };
   // Not its own zone: the server asks the DNS server on the internet.
   if (!roundtrip(w, node.id, toNum(PUBLIC_DNS)).ok) return { error: 'servfail', dns, node: node.id };
   return open ? { dns, ip: toNum(known(PUBLIC)), open } : { error: 'unknown', dns };
@@ -507,7 +516,7 @@ function explain(w, r) {
 function explainName(w, id, name, r) {
   const server = r.dns === null ? '' : toIp(r.dns);
   switch (r.error) {
-    case 'nodns': return `${at(w, id, 'B')} ist kein DNS-Server eingetragen. Niemand übersetzt ${name} in eine IP-Adresse.`;
+    case 'nodns': return `${at(w, id, 'B')} ist kein DNS-Server eingetragen. ${toNum(name) === null ? `Niemand übersetzt ${name} in eine IP-Adresse` : `Niemand sucht den Namen zu ${name}`}.`;
     case 'timeout': return `Der eingetragene DNS-Server ${server} antwortet nicht. ${explain(w, r.trip).why}`;
     case 'noservice': return w.nodes.get(r.node).kind === 'internet' ? `Unter ${server} läuft kein DNS-Dienst.` : `${server} gehört ${zu(w, r.node)}. Dort läuft kein DNS-Dienst.`;
     case 'servfail': return `${nameOf(w, r.node)} kennt ${name} nicht selbst und erreicht keinen DNS-Server im Internet.`;
@@ -677,17 +686,21 @@ function tracert(w, id, target) {
   return done([stars(n), stars(n + 1), '    … so geht es bis Hop 30 weiter.']);
 }
 
-function nslookup(w, id, name, server) {
+function nslookup(w, id, asked, server) {
   const dns = server === undefined ? undefined : toNum(server);
   if (dns === null) return { lines: [`*** ${server} ist keine IP-Adresse eines DNS-Servers.`] };
+  // An IP address is looked up the other way round. Only the DNS server on the internet has such an entry here.
+  const reverse = toNum(asked) !== null;
+  const name = reverse && toNum(asked) === toNum(PUBLIC_DNS) ? 'dns9.quad9.net' : asked;
   const r = resolve(w, id, name, dns);
-  if (r.error === 'nodns') return { lines: ['*** Es ist kein DNS-Server eingetragen.'], note: explainName(w, id, name, r) };
+  const note = r.error && explainName(w, id, asked, r);
+  if (r.error === 'nodns') return { lines: ['*** Es ist kein DNS-Server eingetragen.'], note };
   const label = r.dns === toNum(PUBLIC_DNS) && r.error !== 'timeout' ? 'dns9.quad9.net' : 'UnKnown';
   const head = [`Server:  ${label}`, `Address:  ${toIp(r.dns)}`, ''];
   const slow = ['DNS request timed out.', '    timeout was 2 seconds.'];
-  if (r.error === 'timeout' || r.error === 'noservice') return { lines: [...slow, ...head, ...slow, `*** Zeitüberschreitung bei Anforderung an ${label}.`], where: `Von ${toIp(r.dns)} kommt keine DNS-Antwort.`, note: explainName(w, id, name, r) };
-  if (r.error) return { lines: [...head, `*** ${name} wurde von ${label} nicht gefunden: ${r.error === 'servfail' ? 'Server failed' : 'Non-existent domain'}.`], where: 'Der DNS-Server antwortet, kann den Namen aber nicht auflösen.', note: explainName(w, id, name, r) };
-  return { lines: [...head, r.open ? 'Nicht autorisierende Antwort:' : null, `Name:    ${name}`, `Address:  ${toIp(r.ip)}`].filter((l) => l !== null) };
+  if (r.error === 'timeout' || r.error === 'noservice') return { lines: [...slow, ...head, ...slow, `*** Zeitüberschreitung bei Anforderung an ${label}.`], where: `Von ${toIp(r.dns)} kommt keine DNS-Antwort.`, note };
+  if (r.error) return { lines: [...head, `*** ${asked} wurde von ${label} nicht gefunden: ${r.error === 'servfail' ? 'Server failed' : 'Non-existent domain'}.`], where: reverse ? 'Der DNS-Server antwortet, findet zu dieser IP-Adresse aber keinen Namen.' : 'Der DNS-Server antwortet, kann den Namen aber nicht auflösen.', note };
+  return { lines: [...head, r.open && !reverse ? 'Nicht autorisierende Antwort:' : null, `Name:    ${name}`, `Address:  ${toIp(r.ip)}`].filter((l) => l !== null) };
 }
 
 /**
@@ -739,6 +752,12 @@ export function runCommand(state, id, line) {
 /** Everything that is wrong in the network right now: [{ id, kind, text, why, nodes }]. */
 export function problems(state) {
   const w = world(state);
+  w.problems ??= findProblems(w);
+  return w.problems;
+}
+
+function findProblems(w) {
+  const { state } = w;
   const out = [];
   const add = (id, kind, nodes, text, why) => { if (!out.some((p) => p.id === id)) out.push({ id, kind, nodes, text, why }); };
   const hosts = state.nodes.filter(isHost);
@@ -864,12 +883,15 @@ const CHECKS = {
     if (r.ok) return `Unter ${toIp(dst)} antwortet ${nameOf(w, r.there.node, 'n')} und nicht ${nameOf(w, to, 'n')}.`;
     return `${name ? `Der Name ${name} zeigt auf ${toIp(dst)}. ` : ''}${explain(w, r).why}`;
   },
-  /** An interface of the device in this network; `port` and `ip` say which one and which address if the order does. */
-  net(w, { node, net, prefix, port, ip }) {
+  /**
+   * An interface of the device in this network; `port` and `ip` say which one and which address if the order does.
+   * `sought` says which subnet it is where the learner has to calculate network and mask.
+   */
+  net(w, { node, net, prefix, port, ip, sought }) {
     const fits = (i) => i.ip !== null && i.prefix === prefix && netOf(i.ip, prefix) === toNum(net)
       && (port === undefined || i.port === port) && (ip === undefined || i.ip === toNum(ip));
     const which = port !== undefined ? `, LAN ${port + 1},` : '';
-    return ifacesOf(w, node).some(fits) || `${nameOf(w, node)}${which} ${ip ? `hat nicht die Adresse ${ip} mit der Maske /${prefix}` : `liegt nicht im Netz ${net}/${prefix}`}.`;
+    return ifacesOf(w, node).some(fits) || `${nameOf(w, node)}${which} ${sought ? `liegt noch nicht im ${sought} Teilnetz mit der passenden Maske` : ip ? `hat nicht die Adresse ${ip} mit der Maske /${prefix}` : `liegt nicht im Netz ${net}/${prefix}`}.`;
   },
   gw: (w, { node, ip }) => ifacesOf(w, node)[0].gw === toNum(ip) || `${nameOf(w, node)} hat nicht ${ip} als Gateway.`,
   dns: (w, { node, ip }) => ifacesOf(w, node)[0].dns === toNum(ip) || `${nameOf(w, node)} hat nicht ${ip} als DNS-Server.`,
@@ -899,7 +921,6 @@ const CHECKS = {
   fixed: (w, { node }) => ifacesOf(w, node)[0].via === 'static' || `${nameOf(w, node)} hat keine feste Adresse.`,
   own: (w, { node }) => problems(w.state).find((p) => p.id.startsWith('dup-') && p.nodes.includes(node))?.why ?? true,
   sent: (w) => w.state.sent === true || 'Noch ist kein Ping angekommen.',
-  /** Everything answers, but something is still wrong: not finished. */
   /** No red message, and of the yellow ones none that would break a real network although it runs here. */
   clean: (w) => problems(w.state).find((p) => p.kind === 'bad' || /^(access|dhcp2)-/.test(p.id))?.why ?? true,
   // What people claim in a report (`holds`); only whether it is true counts, nobody reads the reason.
@@ -1000,7 +1021,6 @@ class Plan {
 const fix = (ip, prefix, gw = '', dns = '') => ({ cfg: { dhcp: false, ip, prefix, gw, dns } });
 const setIp = (node, cfg, change = {}) => ({ type: 'ip', node, dhcp: false, ip: cfg.ip, prefix: cfg.prefix, gw: cfg.gw, dns: cfg.dns, ...change });
 const lan = (ip, prefix, pool = {}) => ({ ip, prefix, pool: { ...noPool(), ...pool } });
-const ZONE = 'firma.internal';
 const PRINTER_NAME = `drucker.${ZONE}`;
 const SERVER_NAME = `server.${ZONE}`;
 
@@ -1397,8 +1417,8 @@ const BUILD = {
         end1: a(block - 1), end2: a(2 * block - 1), gw1: a(1), gw2: a(block + 1), host1: a(10), host2: a(block + 10), dns: PUBLIC_DNS,
       },
       goals: [
-        { id: 'net1', text: `${p1} und LAN 1 des Routers liegen fest eingestellt im ersten Teilnetz, mit der passenden Maske.`, checks: [{ t: 'net', node: 'pc1', net: nets[0], prefix }, { t: 'fixed', node: 'pc1' }, { t: 'net', node: 'router', net: nets[0], prefix, port: 0 }] },
-        { id: 'net2', text: `${p2} und LAN 2 des Routers liegen fest eingestellt im zweiten Teilnetz, mit der passenden Maske.`, checks: [{ t: 'net', node: 'pc2', net: nets[1], prefix }, { t: 'fixed', node: 'pc2' }, { t: 'net', node: 'router', net: nets[1], prefix, port: 1 }] },
+        { id: 'net1', text: `${p1} und LAN 1 des Routers liegen fest eingestellt im ersten Teilnetz, mit der passenden Maske.`, checks: [{ t: 'net', node: 'pc1', net: nets[0], prefix, sought: 'ersten' }, { t: 'fixed', node: 'pc1' }, { t: 'net', node: 'router', net: nets[0], prefix, port: 0, sought: 'ersten' }] },
+        { id: 'net2', text: `${p2} und LAN 2 des Routers liegen fest eingestellt im zweiten Teilnetz, mit der passenden Maske.`, checks: [{ t: 'net', node: 'pc2', net: nets[1], prefix, sought: 'zweiten' }, { t: 'fixed', node: 'pc2' }, { t: 'net', node: 'router', net: nets[1], prefix, port: 1, sought: 'zweiten' }] },
         { id: 'route', text: 'Die beiden PCs erreichen sich über den Router.', checks: [{ t: 'ping', from: 'pc1', to: 'pc2' }] },
         { id: 'www', text: `Beide PCs nutzen den DNS-Server ${PUBLIC_DNS} und öffnen ${PUBLIC_NAME}, und es bleibt kein Fehler zurück.`, checks: [...['pc1', 'pc2'].flatMap((from) => [{ t: 'dns', node: from, ip: PUBLIC_DNS }, { t: 'ping', from, to: 'net', name: PUBLIC_NAME }]), CLEAN] },
       ],

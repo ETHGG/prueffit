@@ -140,7 +140,8 @@ export function mount(el, api) {
     const fresh = visible().filter((p) => !before.has(p.id) && !(all.length && p.id.startsWith('gw-')));
     // A gateway outside the network can be the mask the learner is looking for: only warn about an own mistake.
     const soft = showWhy() || problems(healed(api.state)).some((p) => p.id === `gw-${selected}`) ? all : [];
-    saved = { id, text: changed ? `✓ ${done}` : 'Das war schon so eingestellt.', warn: changed ? [...soft, ...fresh].map((x) => x.text) : [] };
+    // A second Enter changes nothing: the confirmation of the first one stays.
+    if (changed || saved.id !== id) saved = { id, text: changed ? `✓ ${done}` : 'Das war schon so eingestellt.', warn: changed ? [...soft, ...fresh].map((x) => x.text) : [] };
     draw();
     [...el.querySelectorAll('.netzwerk-saved')].at(-1)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
     api.say([saved.text, ...saved.warn].join(' '));
