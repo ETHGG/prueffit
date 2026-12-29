@@ -268,7 +268,8 @@ test('the undo of a restart goes away with the next step', async ({ page }) => {
 test('undo after the solution was shown: the hint to the explanation goes away with it', async ({ page }) => {
   await gotoApp(page, TASK);
   for (let i = 0; i < 3; i += 1) await page.locator('#lab-hint-next').click();
-  await page.locator('#lab-demo').click();
+  // Double tap: „Neu starten“ may be below the finger now.
+  await page.locator('#lab-demo').evaluate((b) => { b.click(); document.querySelector('#lab-restart').click(); });
   await expect(page.locator('#lab-debrief-title')).toBeVisible();
   await expect(page.locator('.toast')).toHaveText(/So sieht die Lösung aus/);
   while (await page.locator('#lab-undo').isEnabled()) await page.locator('#lab-undo').click();

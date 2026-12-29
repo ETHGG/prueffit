@@ -419,9 +419,13 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   function demo() {
     setLog(model.solution);
     finish(true);
+    // The page has moved: the second tap of a double tap must not hit „Neu starten“.
+    restartButton.disabled = true;
+    setTimeout(() => { restartButton.disabled = !run.log.length; }, 400);
   }
 
   function open() {
+    closeToast?.(); // the state it speaks of may be gone
     view?.destroy?.();
     knownBad = new Set();
     knownGoals = new Set();

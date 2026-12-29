@@ -201,7 +201,7 @@ export function mount(el, api) {
       array
         ? button('destroy', 'RAID auflösen', () => act({ type: 'destroy' }), 'button secondary block spaced')
         : h('div', { class: 'speicher-level' },
-          choiceField({ name: 'speicher-level', label: 'RAID-Level', value: st.level, options: LEVELS.map((v) => ({ value: v, label: String(v) })), onChange: (v) => { act({ type: 'level', level: v }); api.say(`RAID ${v} ${LEVEL_TEXT[v]} ${lab.status(api.state).find((x) => x.id === 'plan')?.text ?? ''}`); } }),
+          choiceField({ name: 'speicher-level', label: 'RAID-Level', value: st.level, options: LEVELS.map((v) => ({ value: v, label: String(v) })), onChange: (v) => { if (!act({ type: 'level', level: v })) { draw(); return; } api.say(`RAID ${v} ${LEVEL_TEXT[v]} ${lab.status(api.state).find((x) => x.id === 'plan')?.text ?? ''}`); } }),
           h('p', { class: 'speicher-hint speicher-leveltext' }, st.level === null ? 'Tippe ein Level an, dann steht hier, wie es arbeitet.' : `RAID ${st.level} ${LEVEL_TEXT[st.level]}`),
           h('button', { type: 'button', class: 'button block', 'data-key': 'create', disabled: Boolean(f.error), onClick: () => { ui.bay = null; ui.back = 'bay-0'; act({ type: 'create' }); } }, 'RAID anlegen'),
           f.error ? h('p', { class: 'speicher-hint', text: f.error }) : null));
