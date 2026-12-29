@@ -522,3 +522,59 @@ describe('texts fit every variant', () => {
     expect(diagnose(run(s, { type: 'entry', id: 'A', field: 'faz', value: 1 }), 'A', 'faz')).toContain('nicht bei 1');
   });
 });
+
+describe('no display gives the answer away', () => {
+  const said = (s, t, r) => lab.status(s, t, r.vars).map((x) => `${x.text} ${x.why ?? ''}`).join(' ');
+
+  it('pr-b2: the missing or wrong duration is never told, only the formula', () => {
+    for (let seed = 0; seed < 100; seed += 1) {
+      const t = task('pr-b2');
+      const r = lab.create(t, seed);
+      const effort = r.state.nodes.filter((n) => n.effort);
+      const linked = run(r.state, ...r.solution.filter((a) => a.type === 'link'));
+      const tooLong = run(linked, ...effort.map((n) => ({ type: 'dur', id: n.id, value: n.real + 3 })));
+      const tooShort = run(linked, ...effort.filter((n) => n.real > 1).map((n) => ({ type: 'dur', id: n.id, value: n.real - 1 })));
+      for (const s of [r.state, linked, tooLong, tooShort]) {
+        const list = lab.status(s, t, r.vars).filter((x) => x.id.startsWith('dur-'));
+        expect(list.length).toBeGreaterThan(0);
+        for (const x of list) {
+          expect(`${x.text} ${x.why}`, `seed ${seed}`).not.toMatch(/\d/);
+          expect(x.why).toContain('Aufwand ÷ (Personen × Stunden pro Tag)');
+        }
+      }
+    }
+  });
+
+  it('half a network: no message names the missing predecessor', () => {
+    for (const id of ['pr-b2', 'pr-r5', 'pr-b6']) {
+      const t = task(id);
+      const r = lab.create(t, 3);
+      const full = run(r.state, ...r.solution);
+      for (const [a, b] of full.needs) {
+        const s = run(full, { type: 'unlink', from: a, to: b });
+        const x = lab.status(s, t, r.vars).find((y) => y.id === `missing-${a}-${b}`);
+        if (!x) continue; // the activity has no arrow at all now
+        expect(`${x.text} ${x.why}`.match(/\b[A-H]\b/g).every((c) => c === b), `${id} ${a}${b}: ${x.why}`).toBe(true);
+        expect(x.why).toContain(`Lies bei ${b} nach`);
+      }
+    }
+  });
+
+  it('pr-b3 gives neither late dates nor buffers, pr-b4 only the forward pass', () => {
+    for (const [id, given] of [['pr-b3', []], ['pr-b4', ['faz', 'fez']]]) {
+      const { state } = lab.create(task(id), 5);
+      for (const row of Object.values(shownRows(state))) expect(FIELDS.filter((f) => row[f] !== null)).toEqual(given);
+    }
+  });
+
+  it('calculating: no "all right" for empty or unchecked fields', () => {
+    const t = task('pr-b3');
+    const r = lab.create(t, 5);
+    expect(lab.status(r.state, t, r.vars)).toEqual([]);
+    const one = run(r.state, { type: 'entry', id: 'A', field: 'faz', value: 7 });
+    expect(lab.status(one, t, r.vars).map((x) => [x.id, x.kind])).toEqual([['filled', 'warn']]);
+    expect(lab.status(run(one, { type: 'check' }), t, r.vars).map((x) => x.kind)).toEqual(['bad']);
+    const good = run(r.state, { type: 'entry', id: 'A', field: 'faz', value: 0 }, { type: 'check' });
+    expect(said(good, t, r)).toContain('1 von 10 Feldern geprüft und richtig');
+  });
+});

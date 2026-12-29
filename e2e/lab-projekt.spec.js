@@ -143,3 +143,49 @@ test('free building with the keyboard only', async ({ page }) => {
   await expectNoHorizontalOverflow(page);
   expect(problems).toEqual([]);
 });
+
+test('calculating and building: neither boxes nor labels show the answer', async ({ page }) => {
+  const problems = watchProblems(page);
+  await open(page, 'pr-b3');
+  for (const id of ['A', 'B', 'C', 'D', 'E']) {
+    await expect(box(page, id)).toHaveAttribute('aria-label', /Dauer/);
+    await expect(box(page, id)).not.toHaveAttribute('aria-label', /FAZ|FEZ|SAZ|SEZ|uffer|kritisch/);
+    await expect(box(page, id)).not.toContainText('⚑');
+  }
+  await expect(page.locator('#projekt-tool-gantt')).toHaveCount(0);
+  await box(page, 'B').click();
+  await page.locator('.projekt-fold:not(.projekt-legend) summary').click();
+  await expect(page.locator('.projekt-rules')).toContainText('FEZ = FAZ + Dauer.');
+  await expect(page.locator('.projekt-rules')).not.toContainText(/= \d/);
+  await open(page, 'pr-b2');
+  await expect(page.locator('#lab-status [data-status="dur-C"]')).not.toContainText(/\d/);
+  expect(problems).toEqual([]);
+});
+
+test('the dock says that it continues below, until the end is reached', async ({ page }) => {
+  await open(page, 'pr-f1');
+  await box(page, 'B').click();
+  const more = page.locator('.projekt-more');
+  await expect(more).toBeVisible();
+  await page.locator('.projekt-detail').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await expect(more).toBeHidden();
+  await expect(page.locator('#projekt-remove')).toBeInViewport({ ratio: 1 });
+  await page.locator('#projekt-next').click();
+  await expect(more).toBeVisible();
+});
+
+test('phone in landscape: dock beside the plan, between header and tab bar', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  for (const [task, id, seen] of [['pr-b4', 'A', '#projekt-check'], ['pr-b2', 'A', '.projekt-summary'], ['pr-b5', 'D', '.projekt-summary']]) {
+    await open(page, task);
+    await box(page, id).click();
+    await expect(page.locator(seen)).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => page.evaluate(([sel, boxId]) => {
+      const rect = (q) => document.querySelector(q).getBoundingClientRect();
+      const [head, tabs, target, plan, dock] = [rect('.app-header'), rect('.tabbar'), rect(sel), rect(`[data-key="box-${boxId}"]`), rect('.projekt-dock')];
+      const free = (r) => r.top >= head.bottom - 1 && r.bottom <= tabs.top + 1;
+      return free(target) && free(plan) && dock.left >= plan.right;
+    }, [seen, id])).toBe(true);
+    await expectNoHorizontalOverflow(page);
+  }
+});

@@ -112,6 +112,7 @@ export function mount(el, api) {
   let from = null; // first activity of a new arrow
   let controlsKey = null;
   let dockKey = null;
+  let shown = null; // activity in the dock
   let note = null; // { text, state }: message in the dock until the next change
   let syncs = []; // keep the fields of the dock up to date without rebuilding them
   const boxes = new Map();
@@ -121,8 +122,10 @@ export function mount(el, api) {
   const stage = h('div', { class: 'projekt-stage' }, svg);
   const gantt = h('div', { class: 'projekt-gantt', hidden: true });
   const summary = h('div', { class: 'projekt-summary' });
-  const detail = h('div', { class: 'projekt-detail' });
-  const dock = h('section', { class: 'projekt-dock', 'aria-label': 'Werkzeugleiste' }, summary, detail);
+  const detail = h('div', { class: 'projekt-detail', onScroll: () => cue() });
+  const more = h('p', { class: 'projekt-more', 'aria-hidden': 'true', hidden: true }, '▾ Hier geht es weiter: wischen');
+  const dock = h('section', { class: 'projekt-dock', 'aria-label': 'Werkzeugleiste' }, summary, detail, more);
+  el.classList.add('projekt-bench');
   el.append(controls, h('div', { class: 'projekt-paper' }, stage, gantt), legend(), dock);
 
   const act = (action) => api.act(action);
@@ -139,9 +142,18 @@ export function mount(el, api) {
     if (id) reveal(id);
   }
 
+  /** The dock scrolls inside: say so as long as something is hidden below. */
+  function cue() {
+    more.hidden = detail.scrollHeight - detail.clientHeight - detail.scrollTop < 8;
+  }
+
   /** The dock must not cover the activity it is about. */
   function reveal(id) {
     const target = tool === 'gantt' ? gantt.querySelector(`[data-key="bar-${id}"]`) : boxes.get(id);
+    if (target && dock.getBoundingClientRect().left >= target.getBoundingClientRect().right) { // landscape: side by side
+      target.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+      return;
+    }
     // Where the dock comes to rest: it may still be below its sticky position.
     const rest = window.innerHeight - parseFloat(getComputedStyle(dock).bottom) - dock.offsetHeight;
     const over = target ? target.getBoundingClientRect().bottom + 12 - Math.min(rest, dock.getBoundingClientRect().top) : 0;
@@ -242,9 +254,9 @@ export function mount(el, api) {
       const cell = (f) => {
         const m = mark(state, n.id, f);
         const empty = self() && row[f] === null;
-        return h('span', { class: `projekt-cell${m ? ` is-${m}` : ''}${empty ? ' is-empty' : ''}` }, empty ? '?' : `${m === 'wrong' && String(row[f]).length < 2 ? '✗' : ''}${show(row[f])}`);
+        return h('span', { class: `projekt-cell${m ? ` is-${m}` : ''}${empty ? ' is-empty' : ''}` }, empty ? (state.open.includes(f) ? '?' : '') : `${m === 'wrong' && String(row[f]).length < 2 ? '✗' : ''}${show(row[f])}`);
       };
-      const buffers = [cell('gp'), h('span', { class: 'projekt-bar' }, '|'), cell('fp')];
+      const buffers = [cell('gp'), h('span', { class: 'projekt-bar' }, row.gp === null && !state.open.includes('gp') && self() ? '' : '|'), cell('fp')];
       box.replaceChildren(
         h('span', { class: 'projekt-line' }, cell('faz'), h('span', { class: 'projekt-cell projekt-dur' }, String(duration(n))), cell('fez')),
         h('span', { class: 'projekt-name' }, h('span', {}, h('b', {}, `${crit ? '⚑ ' : ''}${n.milestone ? '◆ ' : ''}${n.id}`), ` ${n.name}`)),
@@ -369,9 +381,10 @@ export function mount(el, api) {
       const bad = api.state.open.filter((f) => mark(api.state, n.id, f) === 'wrong');
       wrong.replaceChildren(...bad.map((f) => h('p', { class: 'small' }, h('b', {}, `✗ ${SHORT[f]}: `), diagnose(api.state, n.id, f))));
     });
+    const late = shownRows(state)[n.id].saz !== null || state.open.includes('saz'); // not part of a pure forward pass
     return [h('div', { class: 'projekt-entry' },
       cell('faz'), h('div', { class: 'projekt-field' }, h('span', { class: 'projekt-field-label' }, 'Dauer'), h('b', {}, String(duration(n)))), cell('fez'),
-      cell('saz'), h('div', { class: 'projekt-pair' }, cell('gp'), cell('fp')), cell('sez')), wrong];
+      late ? [cell('saz'), h('div', { class: 'projekt-pair' }, cell('gp'), cell('fp')), cell('sez')] : null), wrong];
   }
 
   function step(by) {
@@ -390,6 +403,8 @@ export function mount(el, api) {
       dockKey = key;
       syncs = [];
       redraw(detail, n ? nodeDetail(state, n, prev) : hintLine(state));
+      if (shown !== selected) detail.scrollTop = 0;
+      shown = selected;
     }
     syncs.forEach((f) => f());
   }
@@ -455,7 +470,7 @@ export function mount(el, api) {
       if (plan.end === null) list.replaceChildren(h('li', {}, mayTell() ? 'Solange der Plan einen Kreis hat, lässt sich nicht alles berechnen.' : 'Mit diesem Plan lässt sich nicht alles berechnen.'));
       else list.replaceChildren(...FIELDS.map((f) => h('li', {}, ruleText(state, n.id, f, typing ? null : plan.rows))));
     });
-    return h('details', { class: 'projekt-fold', open: rulesOpen, onToggle: (e) => { rulesOpen = e.currentTarget.open; } }, h('summary', {}, typing ? 'So wird gerechnet' : 'Rechenweg'), list);
+    return h('details', { class: 'projekt-fold', open: rulesOpen, onToggle: (e) => { rulesOpen = e.currentTarget.open; cue(); } }, h('summary', {}, typing ? 'So wird gerechnet' : 'Rechenweg'), list);
   }
 
   function legend() {
@@ -479,6 +494,7 @@ export function mount(el, api) {
     drawDetail(); // drops a selection that no longer exists
     if (bars) drawGantt(); else drawNet();
     drawSummary();
+    cue();
   }
 
   // The width is known only after the lab is in the page; it changes when the phone is turned.
@@ -486,6 +502,7 @@ export function mount(el, api) {
   const watcher = new ResizeObserver(() => {
     const now = stage.clientWidth;
     if (now && now !== width) { width = now; drawNet(); }
+    cue();
   });
   watcher.observe(stage);
   update();

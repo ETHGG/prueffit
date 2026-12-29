@@ -71,8 +71,12 @@
 /* Dock: stays above the tab bar while the plan is on the screen. */
 .projekt-dock {
   position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 6px); z-index: 5; margin-top: .5rem; padding: .5rem .75rem;
-  max-height: max(19.5rem, min(46vh, 25rem)); overflow-y: auto; background: var(--surface); border: 2px solid var(--primary); border-radius: var(--radius); box-shadow: 0 -4px 18px rgb(0 0 0 / 18%);
+  display: flex; flex-direction: column; max-height: max(19.5rem, min(46vh, 25rem)); background: var(--surface); border: 2px solid var(--primary); border-radius: var(--radius); box-shadow: 0 -4px 18px rgb(0 0 0 / 18%);
 }
+.projekt-summary, .projekt-more { flex: none; }
+.projekt-detail { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -.4rem; padding: 0 .4rem; }
+.projekt-more { margin: 0 -.75rem -.5rem; padding: .1rem; border-top: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); background: var(--surface-2); color: var(--primary); font-size: .8rem; font-weight: 600; text-align: center; }
+.projekt-more[hidden] { display: none; }
 .projekt-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; font-size: .9rem; font-variant-numeric: tabular-nums; }
 .projekt-chip.is-ok b { color: var(--ok); }
 .projekt-chip.is-bad b { color: var(--bad); }
@@ -100,5 +104,17 @@
 .projekt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; min-width: 0; }
 .projekt-wrong p { margin: 0 0 .4rem; }
 .projekt-wrong b { color: var(--bad); }
+
+/* Phone in landscape: dock beside the plan, both between header and tab bar. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .projekt-bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: .75rem; align-items: start; }
+  .projekt-bench > * { grid-column: 1; min-width: 0; }
+  .projekt-bench > .projekt-controls { grid-column: 1 / -1; }
+  .projekt-bench > .projekt-dock {
+    grid-column: 2; grid-row: 2 / span 2; margin: 0; top: calc(53px + var(--safe-top) + 6px); bottom: auto;
+    max-height: calc(100vh - 53px - var(--safe-top) - var(--tabbar-h) - var(--safe-bottom) - 12px);
+  }
+  .projekt-box { scroll-margin: 1rem 0; }
+}
 
 @media (prefers-reduced-motion: reduce) { .projekt-box { transition: none; } }
