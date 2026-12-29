@@ -497,7 +497,7 @@
       "title": "Die Schwelle liegt zu niedrig",
       "scene": "be",
       "fault": "teiler",
-      "brief": "Laut Plan sollte **{paket}** schon mit wenigen Kunden Gewinn bringen. Der Probemonat zeigt ein ganz anderes Bild. Beträge und Kostenarten hast du schon mit den Unterlagen verglichen, sie stimmen.\n\nUntersuche den Plan, bis du den Fehler gefunden hast, und lege ihn neu vor.",
+      "brief": "Laut Plan sollte **{paket}** schon mit wenigen Kunden Gewinn bringen. Der Probemonat zeigt etwas anderes. Beträge und Kostenarten hast du schon mit den Unterlagen verglichen, sie stimmen.\n\nUntersuche den Plan, bis du den Fehler gefunden hast, und lege ihn neu vor.",
       "hints": [
         "Überlege, wie viel Geld von einem Vertrag wirklich für Miete und Leasing übrig bleibt. Ist das der ganze Preis?",
         "Öffne die Zeile **Gewinnschwelle**. Durch welchen Betrag werden die Fixkosten geteilt?",

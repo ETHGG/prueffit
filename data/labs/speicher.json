@@ -238,7 +238,7 @@
       "debrief": {
         "problem": "Die Platten im Server waren defekt. Gesichert war mit einer Vollsicherung und differenziellen Sicherungen.",
         "why": "Die letzte differenzielle Sicherung enthält {days} × {change} GB = {size} GB, also alle Änderungen seit Sonntag. Es genügen zwei Sicherungen. Verloren ist nur die Zeit seit der letzten Sicherung: {loss}.",
-        "exam": "Frage nach den nötigen Sicherungen: differenziell immer zwei (Voll und letzte), inkrementell Voll und alle danach."
+        "exam": "Frage nach den nötigen Sicherungen: differenziell höchstens zwei (Voll und letzte differenzielle), inkrementell Voll und alle danach."
       }
     },
     {

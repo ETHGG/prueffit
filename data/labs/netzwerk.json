@@ -2,10 +2,10 @@
   "lab": "netzwerk",
   "simplifications": [
     "Nur IPv4. Firewalls gibt es hier nicht. In echt blockieren viele Firewalls und auch Windows selbst Pings, dann heißt „keine Antwort“ nicht automatisch „kaputt“.",
-    "Bei einer doppelten IP-Adresse antworten hier beide Geräte abwechselnd. Windows bemerkt den Konflikt oft selbst, meldet ihn und legt eine der Adressen still. Der Befehl arp -a zeigt hier alle Geräte, die im eigenen Netz antworten, bei einer doppelten Adresse beide MAC-Adressen. In echt steht dort nur eine, und sie wechselt.",
+    "Bei einer doppelten IP-Adresse antworten hier beide Geräte abwechselnd, und jede zweite Antwort geht verloren. In echt kann ein Ping auf die Adresse trotzdem durchlaufen, weil immer eines der Geräte antwortet. Windows bemerkt den Konflikt oft selbst, meldet ihn und legt eine der Adressen still. Der Befehl arp -a zeigt hier alle Geräte, die im eigenen Netz antworten, bei einer doppelten Adresse beide MAC-Adressen. In echt steht dort nur eine, und sie wechselt.",
     "Der DHCP-Server überspringt Adressen, die in seinem Netz schon jemand benutzt. Ein DHCP-Relay gibt es nicht: Jedes Netz mit DHCP braucht einen eigenen Bereich am Router oder Server.",
-    "Ein Trunk-Port lässt immer alle VLANs durch. VLAN 1 läuft darauf ohne Tag (Native VLAN), alle anderen mit Tag.",
-    "Router kennen nur ihre eigenen Netze und die Standardroute ins Internet. Weitere statische Routen gibt es nicht. NAT ist immer eingeschaltet.",
+    "Zwischen zwei Geräten steckt höchstens ein Kabel. Ein Trunk-Port lässt immer alle VLANs durch. VLAN 1 läuft darauf ohne Tag (Native VLAN), alle anderen mit Tag.",
+    "Router kennen nur ihre eigenen Netze und die Standardroute ins Internet. Weitere statische Routen gibt es nicht. NAT ist immer eingeschaltet, Proxy-ARP nie. Manche echten Router beantworten damit ARP-Anfragen für andere Netze.",
     "Der Router leitet hier keine DNS-Anfragen weiter. Viele echte Router können das und tragen sich per DHCP selbst als DNS-Server ein.",
     "Neue Einstellungen wirken sofort. DHCP-Leases, ARP- und DNS-Cache laufen nicht ab.",
     "Windows trägt auch ein Gateway außerhalb des eigenen Netzes nach einer Warnung ein. Hier ist es dann nie erreichbar.",

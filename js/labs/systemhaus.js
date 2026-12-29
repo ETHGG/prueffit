@@ -625,9 +625,10 @@ function beStatus(state, repair) {
   if (!repair) {
     const n = contracts(real.menge + usedCapacity(state) - demandAt(state), 'Verträgen');
     const why = `Erlöse ${eur(real.revenue + (state.extras ?? []).reduce((s, x) => s + (x.on ? x.n * x.price : 0), 0))}, davon gehen variable und fixe Kosten ab.`;
+    const short = real.result < state.target ? ` Deine Chefin will mindestens ${eur(state.target)}.` : '';
     if (real.result < 0) out.push(entry('ergebnis', 'bad', `${source}Bei ${n} machst du im Monat ${eur(-real.result)} Verlust.`, why));
-    else if (real.result === 0) out.push(entry('ergebnis', 'ok', `${source}Bei ${n} machst du im Monat weder Gewinn noch Verlust.${real.be === real.menge && !state.extras?.some((x) => x.on) ? ' Das ist genau die Gewinnschwelle.' : ''}`, why));
-    else out.push(entry('ergebnis', 'ok', `${source}Bei ${n} machst du im Monat ${eur(real.result)} Gewinn.`, why));
+    else if (real.result === 0) out.push(entry('ergebnis', short ? 'warn' : 'ok', `${source}Bei ${n} machst du im Monat weder Gewinn noch Verlust.${real.be === real.menge && !state.extras?.some((x) => x.on) ? ' Das ist genau die Gewinnschwelle.' : ''}${short}`, why));
+    else out.push(entry('ergebnis', short ? 'warn' : 'ok', `${source}Bei ${n} machst du im Monat ${eur(real.result)} Gewinn.${short}`, why));
   }
   return out;
 }

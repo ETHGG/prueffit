@@ -874,12 +874,12 @@ describe('texts match the numbers', () => {
     const s = run(lab.create(t, 1).state, [{ type: 'set', field: 'preis', value: 95 }]);
     const text = (state) => lab.status(state, t, {}).find((x) => x.id === 'ergebnis').text;
     expect(realPlan(s).result).toBe(0);
-    expect(text(s)).toMatch(/weder Gewinn noch Verlust\. Das ist genau die Gewinnschwelle\.$/);
+    expect(text(s)).toMatch(/weder Gewinn noch Verlust\. Das ist genau die Gewinnschwelle\. Deine Chefin will mindestens [\d.,]+\s€\.$/);
     // Zero only because of an extra order: not the break-even point of the package.
     const { variable, menge } = realPlan(s); // no demand curve in b4
     const mixed = { ...s, price: s.price + 100, extras: [{ name: 'X', n: menge, price: variable - 100, on: true }], };
     expect(realPlan(mixed).result).toBe(0);
-    expect(text(mixed)).toMatch(/weder Gewinn noch Verlust\.$/);
+    expect(text(mixed)).toMatch(/weder Gewinn noch Verlust\. Deine Chefin will mindestens [\d.,]+\s€\.$/);
   });
 
   it('f3: the plan with a losing extra order is only approved with a reservation', () => {
