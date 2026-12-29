@@ -202,7 +202,7 @@
         "Der DNS-Eintrag zeigt noch auf die alte Adresse `{old}`. Tippe auf den Server, dann auf **DNS**, und setze `{name}` auf `{right}`."
       ],
       "debrief": {
-        "problem": "Der A-Eintrag für `{name}` zeigte noch auf die alte Adresse `{old}`. Der Drucker hat jetzt `{right}`.",
+        "problem": "Der A-Eintrag für `{name}` zeigte noch auf die alte Adresse `{old}`. Der Drucker war inzwischen auf `{right}` umgezogen.",
         "why": "Der DNS-Server lief und antwortete, nur eben mit einer veralteten Adresse. Die PCs suchten den Drucker dort, wo er nicht mehr ist. Mit dem neuen Eintrag stimmt es für alle gleichzeitig. Genau dafür nutzt man Namen statt Adressen.",
         "exam": "Du solltest die Eintragstypen kennen: **A** für IPv4, **AAAA** für IPv6, **CNAME** als Alias, **MX** für Mail. Und den Unterschied: DNS-Server antwortet nicht, Name unbekannt oder Name zeigt auf die falsche Adresse."
       }

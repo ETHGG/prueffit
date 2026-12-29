@@ -456,6 +456,15 @@ describe('orders: other solutions count, lookalikes do not', () => {
     expect(lab.apply(end, { type: 'ping', a: 'pc2', b: 'printer' })).toBe(end);
   });
 
+  it('new PC: an address from DHCP is not the fixed one of the order', () => {
+    each('neu', ({ state, vars }, t) => {
+      const at = (n) => vars.gw.replace(/\d+$/, String(n));
+      const s = run(state, { type: 'pool', node: 'server', pool: pool(at(200), at(210), { gw: vars.gw, dns: vars.dns }) }, { type: 'ip', node: 'pc2', dhcp: true });
+      expect(addressOf(s, 'pc2').via).toBe('dhcp');
+      expect(lab.goals(s, t, vars).filter((g) => !g.ok).map((g) => g.id)).toEqual(['local']);
+    });
+  });
+
   it('wrong DNS server: 9.9.9.9 is not enough, internal names are missing', () => {
     each('dns', ({ state, solution: [fix], vars }, t) => {
       expect(solvedIn(run(state, { ...fix, dns: '9.9.9.9' }), t, vars)).toBe(false);
@@ -536,6 +545,10 @@ describe('orders: other solutions count, lookalikes do not', () => {
     each('trunk', ({ state, vars }, t) => {
       expect(solvedIn(run(state, vlan('sw1', 0, vars.vb), vlan('sw2', 0, vars.vb)), t, vars)).toBe(false);
       expect(solvedIn(run(state, trunk('sw1', 0)), t, vars)).toBe(false);
+      const other = run(state, trunk('sw1', 0), trunk('sw2', 0), vlan('sw1', 2, 99), vlan('sw2', 2, 99));
+      expect(pingNodes(other, 'tel1', 'tel2').ok).toBe(true);
+      expect(lab.goals(other, t, vars).filter((g) => !g.ok).map((g) => g.id)).toEqual(['guest']); // not the VLAN of the order
+      expect(lab.status(other, t, vars).some((x) => x.kind === 'bad')).toBe(true);
       const flat = ['sw1', 'sw2'].reduce((s, id) => [0, 1, 2].reduce((x, i) => lab.apply(x, vlan(id, i, 1)), s), state);
       expect(solvedIn(flat, t, vars)).toBe(false); // everything in one VLAN: not separated
     });
@@ -718,7 +731,7 @@ describe('expert review: orders', () => {
       const m = lab.create(r2, seed);
       expect(reports(m.state, r2, m.vars)[0]).toMatch(/keine Internetseite/);
       const half = lab.apply(m.state, { ...m.solution[0], dns: '9.9.9.9' });
-      expect(reports(half, r2, m.vars)).toEqual([expect.stringMatching(/„Server und Drucker gehen bei mir noch nicht\.“/)]);
+      expect(reports(half, r2, m.vars)).toEqual([expect.stringMatching(/„Server und Drucker gehen bei mir gerade nicht richtig\.“/)]);
       expect(lab.goals(half, r2, m.vars).map((g) => g.ok)).toEqual([true, false]);
 
       const r6 = byId('netz-r6');
@@ -727,7 +740,180 @@ describe('expert review: orders', () => {
       const { pool: good } = d.solution[0];
       const small = lab.apply(d.state, { type: 'pool', node: 'server', pool: { ...good, to: good.from } });
       const pcs = ['pc2', 'pc3'].map((id) => nodeById(small, id).name);
-      expect(reports(small, r6, d.vars)[0]).toContain(`${pcs.join(' und ')} haben noch keine Adresse vom Server.`);
+      expect(reports(small, r6, d.vars)[0]).toContain(`${pcs.join(' und ')} bekommen keine Adresse vom Server.`);
     }
   });
+});
+
+describe('no message contradicts the network', () => {
+  const WWW = 'www.beispiel.de';
+  const NAMES = { Internet: ['net', WWW], Server: ['server', 'server.firma.internal'], Drucker: ['printer', 'drucker.firma.internal'] };
+
+  /** What a user sees: 'ok', 'flaky' or 'dead', measured with the ping tool or, for a name, in the console. */
+  const byIp = (s, from, to) => {
+    const r = pingNodes(s, from, to);
+    if (r.kind === 'flaky' && runCommand(s, from, `ping ${r.ip}`).answered) return 'dead'; // always another device answers
+    return r.ok ? 'ok' : r.kind === 'flaky' ? 'flaky' : 'dead';
+  };
+  const byName = (s, from, [to, name]) => {
+    const r = runCommand(s, from, `ping ${name}`);
+    return r.answered === to ? 'ok' : r.lines.some((l) => l.includes('Empfangen = 2')) ? 'flaky' : 'dead';
+  };
+  const gone = (s, from, what) => what.every((k) => byIp(s, from, NAMES[k][0]) === 'dead' && byName(s, from, NAMES[k]) === 'dead');
+  const bad = (s, from, k) => byName(s, from, NAMES[k]) !== 'ok';
+  const flaky = (s, from) => s.nodes.some((n) => n.id !== from && n.kind !== 'switch' && byIp(s, from, n.id) === 'flaky');
+  const list = (x) => x.split(/, | und /);
+  const ALL = Object.keys(NAMES);
+
+  /** Every sentence of a complaint with the test of its claim; `c` = { s, hurt, pcs, id(name), base }. */
+  const CLAIMS = [
+    [/Bei mir geht gar nichts\. Kein Drucker, kein Server, kein Internet\./, (c) => gone(c.s, c.hurt, ALL)],
+    [/Bei mir öffnet sich keine Internetseite und der Drucker wird nicht gefunden\./, (c) => byName(c.s, c.hurt, NAMES.Internet) === 'dead' && !/Name:/.test(lines(c.s, c.hurt, 'nslookup drucker.firma.internal'))],
+    [/Drucken geht, der Server auch\. Nur ins Internet komme ich nicht\./, (c) => !bad(c.s, c.hurt, 'Drucker') && !bad(c.s, c.hurt, 'Server') && gone(c.s, c.hurt, ['Internet'])],
+    [/Mal geht das Netz, mal nicht\. Seit gestern Abend steht hier mein neuer PC\./, (c) => flaky(c.s, c.hurt)],
+    [/Bei uns im Netz hakt es auch ständig\./, (c) => c.pcs.some((p) => p !== c.hurt && flaky(c.s, p))],
+    [/Bei uns geht gerade auch nicht alles richtig\./, (c) => c.pcs.some((p) => p !== c.hurt && ALL.some((k) => bad(c.s, p, k)))],
+    [/Seit dem Umzug an die neue Dose geht nichts mehr\. Das Kabel steckt und die Lampe leuchtet\./, (c) => gone(c.s, c.hurt, ALL) && addressOf(c.s, c.hurt).up],
+    [/Den Drucker kann ich anpingen, aber Server und Internet sind weg\./, (c) => byIp(c.s, c.hurt, 'printer') === 'ok' && gone(c.s, c.hurt, ['Server', 'Internet'])],
+    [/\(PC .*Der Server ist für mich tot\. Internet geht\./, (c) => byIp(c.s, 'pc1', 'server') === 'dead' && !bad(c.s, 'pc1', 'Internet')],
+    [/Jetzt ist der Server bei mir auch weg!/, (c) => ['pc1', 'pc2'].every((p) => byIp(c.s, p, 'server') === 'dead')],
+    [/Den Server erreiche ich gerade nicht richtig\./, (c) => byIp(c.s, 'pc2', 'server') !== 'ok'],
+    [/„(.+) (?:geht|gehen) bei mir gerade nicht richtig\./, (c, m) => list(m[1]).every((k) => (c.base.server2 && k === 'Server' ? byIp(c.s, c.hurt, 'server') !== 'ok' : bad(c.s, c.hurt, k)))],
+    [/Seit dem Neustart des Servers kommt keiner mehr ins Netz\./, (c) => c.pcs.every((p) => gone(c.s, p, ALL))],
+    [/Zwei PCs laufen, nur (.+) bekommt keine Verbindung\./, (c, m) => c.pcs.every((p) => (p === c.id(m[1]) ? gone(c.s, p, ALL) : ALL.every((k) => !bad(c.s, p, k))))],
+    [/„(.+) (?:bekommt|bekommen) keine Adresse vom Server\./, (c, m) => list(m[1]).every((x) => addressOf(c.s, c.id(x)).via !== 'dhcp')],
+    [/Internet und Drucker gehen bei uns allen nicht\./, (c) => c.pcs.every((p) => gone(c.s, p, ['Internet', 'Drucker']))],
+    [/Internet und Drucker gehen an (.+) nicht\./, (c, m) => gone(c.s, c.id(m[1]), ['Internet', 'Drucker'])],
+    [/An (.+) geht gerade nicht alles richtig\./, (c, m) => list(m[1]).every((x) => ALL.some((k) => bad(c.s, c.id(x), k)))],
+    [/Seit der Drucker umgezogen ist, klappt das Drucken nicht mehr\. Er ist aber an\./, (c) => c.pcs.every((p) => byName(c.s, p, NAMES.Drucker) === 'dead')],
+    [/An (.+) klappt das Drucken gerade nicht richtig\./, (c, m) => list(m[1]).every((x) => bad(c.s, c.id(x), 'Drucker'))],
+    [/Die Gäste-PCs im Erdgeschoss und im Obergeschoss finden sich nicht\./, (c) => byIp(c.s, 'tel1', 'tel2') === 'dead'],
+    [/Jetzt sehen sich die Büro-PCs nicht mehr!/, (c) => byIp(c.s, 'pc1', 'pc2') === 'dead'],
+    [/Verbindung zwischen den Gäste-PCs hakt ständig/, (c) => byIp(c.s, 'tel1', 'tel2') === 'flaky'],
+    [/Verbindung zwischen den Büro-PCs hakt ständig/, (c) => byIp(c.s, 'pc1', 'pc2') === 'flaky'],
+    [/Gäste hängen im selben Netz wie das Büro!/, (c) => ['pc1', 'pc2'].some((p) => ['tel1', 'tel2'].some((g) => sameLan(c.s, p, g)))],
+    // Said about the start, where it was true (checked below): something of it is broken now.
+    [/Bei mir ging es vorhin noch!/, (c) => c.pcs.some((p) => p !== c.hurt && ALL.some((k) => bad(c.s, p, k)))],
+    [/Internet und Server gingen vorhin noch!/, (c) => c.pcs.some((p) => bad(c.s, p, 'Internet') || bad(c.s, p, 'Server'))],
+    [/Internet und die Verbindung zwischen den PCs gingen vorhin noch!/, (c) => bad(c.s, 'pc2', 'Internet') || byIp(c.s, 'pc1', 'pc2') !== 'ok'],
+    [/Bitte alles genau nach dem Netzplan einstellen\./, (c) => c.pcs.some((p) => { const a = addressOf(c.s, p); return a.prefix !== c.vars.prefix || a.ip === null || toIp(netOf(toNum(a.ip), a.prefix)) !== c.vars.net; })],
+    [/Es passen noch nicht alle Einstellungen zusammen\./, (c) => !solvedIn(c.s, c.t, c.vars)],
+    // Messages of the simulation itself
+    [/^(.+) hat keine Netzwerkverbindung\. Die Link-Lampe ist aus\.$/, (c, m) => !addressOf(c.s, c.id(m[1])).up],
+    [/^(.+) hat nur die Notadresse (169\.254\.\S+)\.$/, (c, m) => addressOf(c.s, c.id(m[1])).ip === m[2]],
+    [/^(.+) erreicht keine anderen Netze\.$/, (c, m) => !c.s.nodes.some((n) => n.kind === 'internet') || byIp(c.s, c.id(m[1]), 'net') === 'dead'],
+    [/^(.+) kann keine Namen auflösen\.$/, (c, m) => c.id(m[1]) === 'printer' || byName(c.s, c.id(m[1]), NAMES.Internet) === 'dead'],
+    [/^Ins Internet kommen: (.+)\.$/, (c, m) => m[1].split(', ').every((x) => c.id(x) === 'printer' || !bad(c.s, c.id(x), 'Internet'))],
+  ];
+
+  /** Same broadcast domain, tested with two addresses of their own: they answer each other only without a router. */
+  function sameLan(s, a, b) {
+    const t = [[a, '172.31.255.1'], [b, '172.31.255.2']].reduce((x, [n, address]) => lab.apply(x, ip(n, address, 30)), s);
+    return pingNodes(t, a, b).ok;
+  }
+
+  const random = (seed) => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+
+  /** A mistake or half a repair that a learner could make here. */
+  function step(s, rnd, solution) {
+    const any = (l) => l[Math.floor(rnd() * l.length)];
+    const hosts = s.nodes.filter((n) => n.cfg);
+    const n = any(hosts);
+    const used = [...hosts.map((h) => h.cfg.ip), ...(nodeById(s, 'router')?.ifs ?? []).map((f) => f.ip)].filter(Boolean);
+    const near = any(used)?.replace(/\d+$/, String(2 + Math.floor(rnd() * 250))) ?? '';
+    const server = nodeById(s, 'server');
+    const sw = any(s.nodes.filter((x) => x.kind === 'switch')) ?? { id: 'none' };
+    const set = (change) => ({ type: 'ip', node: n.id, ...n.cfg, dhcp: false, ...change });
+    return any([
+      () => any(solution), () => any(solution),
+      () => ({ type: 'disconnect', cable: any(s.cables)?.id }),
+      () => plug(n.id, sw.id), () => plug(n.id, sw.id), () => plug('router', sw.id),
+      () => set({ ip: any([...used, near]) }), () => set({ gw: any([...used, near, '']) }), () => set({ dns: any([...used, near, '', '9.9.9.9']) }),
+      () => set({ prefix: any([16, 23, 24, 25, 26, 27, 28]) }), () => ({ type: 'ip', node: n.id, dhcp: true }),
+      () => (used.length ? set({ ip: near, prefix: 24, gw: nodeById(s, 'router')?.ifs[0].ip ?? '', dns: server?.cfg.ip ?? '' }) : null),
+      () => vlan(sw.id, Math.floor(rnd() * 5), any([1, 10, 20, 30, 40, 50, 99])), () => trunk(sw.id, Math.floor(rnd() * 5)),
+      () => (server ? { type: 'pool', node: 'server', pool: { ...server.pool, on: rnd() < 0.5, to: any([server.pool.from, server.pool.to, near]) } } : null),
+      () => (server?.dns.records.length ? { type: 'record', node: 'server', name: any(server.dns.records).name, ip: any([...used, near, '']) } : null),
+      () => (server ? { type: 'dns', node: 'server', on: rnd() < 0.5 } : null),
+    ])();
+  }
+
+  const walk = (t, seeds, visit) => {
+    for (let seed = 1; seed <= seeds; seed += 1) {
+      const m = lab.create(t, seed);
+      const rnd = random(seed * 7919);
+      visit(m.state, m, `${t.id} ${seed} start`);
+      for (const from of [m.state, m.solution.reduce(lab.apply, m.state)]) {
+        let s = from;
+        const log = [from === m.state ? 'start' : 'solved'];
+        for (let i = 0; i < 12; i += 1) {
+          if (i % 4 === 0) s = from; // short ways keep near the order
+          const a = step(s, rnd, m.solution);
+          const next = lab.apply(s, a);
+          if (next === s) continue;
+          s = next;
+          log.push(JSON.stringify(a));
+          visit(s, m, `${t.id} ${seed} ${log.slice(-4).join(' ')}`);
+        }
+      }
+    }
+  };
+
+  it('repairs: every sentence of every complaint is true in thousands of states', () => {
+    const wrong = [];
+    const seen = new Set();
+    let states = 0;
+    for (const t of tasks.filter((x) => x.mode === 'reparieren')) {
+      const check = (s, m, at) => {
+        states += 1;
+        const id = (name) => s.nodes.find((n) => n.name === name.replace(/^(Der|Das|der|das) /, ''))?.id;
+        const pcs = s.nodes.filter((n) => n.kind === 'pc').map((n) => n.id);
+        const c = { s, t, vars: m.vars, id, pcs, hurt: t.scene === 'rueckweg' ? 'pc1' : id(m.vars.pc ?? '') ?? 'pc3', base: { server2: t.scene === 'rueckweg' } };
+        for (const { text, kind } of lab.status(s, t, m.vars)) {
+          const claim = CLAIMS.findIndex(([re]) => re.test(text));
+          if (claim < 0) { if (/„|meldet/.test(text)) wrong.push(`no test for: ${text}`); continue; }
+          seen.add(claim);
+          const [re, holds] = CLAIMS[claim];
+          if (!holds(c, text.match(re))) wrong.push(`${text} (${kind}) – ${at}`);
+        }
+      };
+      walk(t, 60, check);
+      if (t.scene === 'trunk') { // too rare by chance: a double address inside one VLAN
+        for (const [from, to] of [['pc1', 'tel1'], ['tel1', 'pc1']]) {
+          const m = lab.create(t, 1);
+          const s = m.solution.reduce(lab.apply, m.state);
+          const [cable] = cablesOf(s, from);
+          const end = cable.a.n === from ? cable.b : cable.a;
+          check(run(s, vlan(end.n, end.p, m.vars[to === 'tel1' ? 'vb' : 'va']), ip(from, addressOf(s, to).ip)), m, 'double');
+        }
+      }
+    }
+    expect(wrong.slice(0, 12)).toEqual([]);
+    expect(states).toBeGreaterThan(5000);
+    expect(CLAIMS.filter((_, i) => !seen.has(i)).map(([re]) => String(re))).toEqual([]); // every sentence really came up
+  }, 60000);
+
+  it('repairs: at the start the complaint has its own words, and what worked then did work', () => {
+    for (const t of tasks.filter((x) => x.mode === 'reparieren')) {
+      for (let seed = 1; seed <= 60; seed += 1) {
+        const m = lab.create(t, seed);
+        const list = lab.status(m.state, t, m.vars).map((x) => x.text);
+        expect(list.filter((x) => /gerade|vorhin|hakt ständig|keine Adresse vom Server|Jetzt/.test(x)), `${t.id} ${seed}`).toEqual([]);
+      }
+    }
+  });
+
+  it('no order counts as solved while a red message stands', () => {
+    const wrong = [];
+    let solved = 0;
+    for (const t of tasks.filter((x) => x.mode !== 'frei')) {
+      walk(t, 60, (s, m, at) => {
+        if (!solvedIn(s, t, m.vars)) return;
+        solved += 1;
+        for (const x of lab.status(s, t, m.vars)) if (x.kind === 'bad') wrong.push(`${x.text} – ${at}`);
+      });
+    }
+    expect(wrong.slice(0, 12)).toEqual([]);
+    expect(solved).toBeGreaterThan(300);
+  }, 60000);
 });
