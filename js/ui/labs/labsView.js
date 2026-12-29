@@ -352,7 +352,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     save((labs) => (demoed ? labs : withSolved(labs, task.id, run.help)));
     // Counts for the daily goal and the streak only; never stored under `answers`.
     if (!demoed) ctx.updateProgress((p) => recordPractice(p));
-    drawState(); // causes may be shown now
+    refresh(); // causes may be shown now
     drawHelp();
     drawDebrief();
     const show = () => {
