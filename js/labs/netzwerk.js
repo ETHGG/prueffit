@@ -584,7 +584,8 @@ export function consoleTargets(state, id) {
 // ---------------------------------------------------------------- Windows console
 
 const MAX_PINGS = 20;
-const dots = (label) => `   ${label}${Array.from({ length: 23 - label.length }, (_, i) => ((label.length + i) % 2 ? '.' : ' ')).join('')}: `;
+/** Shorter than in Windows, so that a long mask still fits into the line on a phone. */
+const dots = (label) => `   ${label}${Array.from({ length: 19 - label.length }, (_, i) => ((label.length + i) % 2 ? '.' : ' ')).join('')}: `;
 
 function ipconfig(w, id, arg) {
   const [i] = ifacesOf(w, id);

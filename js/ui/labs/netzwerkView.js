@@ -107,7 +107,7 @@ export function mount(el, api) {
       },
     }, by < 0 ? '−' : '+');
     return h('div', { class: 'lab-field' }, h('label', { for: fieldId }, label),
-      mask ? h('div', { class: 'lab-field-row' }, step(-1, 'Ein Netzbit weniger'), input, prefix, step(1, 'Ein Netzbit mehr')) : input,
+      mask ? h('div', { class: 'lab-field-row netzwerk-mask' }, input, h('div', { class: 'lab-field-row' }, step(-1, 'Ein Netzbit weniger'), prefix, step(1, 'Ein Netzbit mehr'))) : input,
       error || hint ? h('p', { id: `${fieldId}-text`, class: `small netzwerk-field-note${error ? ' is-error' : ''}`, text: error ? `${error.hard ? '✗' : '!'} ${error.text}` : hint }) : null);
   }
 
@@ -535,9 +535,10 @@ export function mount(el, api) {
     }, () => tap(n.id),
     box(-CELL_W / 2 + 3, -ICON_Y + 3, CELL_W - 6, CELL_H - 6, 'netzwerk-hit', 12),
     s('g', { class: `netzwerk-dev is-${n.kind}` }, ICONS[n.kind]()),
-    s('text', { y: 38, class: 'netzwerk-name', 'text-anchor': 'middle', text: n.name }),
     // The longest addresses would be as wide as the cell and run into the one next to them.
-    ip ? s('text', { y: 53, class: 'netzwerk-addr', 'text-anchor': 'middle', ...(ip.length > 14 ? { textLength: 110, lengthAdjust: 'spacingAndGlyphs' } : {}), text: ip }) : null,
+    ip ? s('text', { y: 54, class: 'netzwerk-addr', 'text-anchor': 'middle', ...(ip.length > 14 ? { textLength: 110, lengthAdjust: 'spacingAndGlyphs' } : {}), text: ip }) : null,
+    // After the address: its border would cover the tail of a „g“ in the name.
+    s('text', { y: 38, class: 'netzwerk-name', 'text-anchor': 'middle', text: n.name }),
     badge ? s('g', { transform: 'translate(29 -20)', class: 'netzwerk-badge' }, s('circle', { r: 9 }), s('text', { y: 5, 'text-anchor': 'middle', text: '!' })) : null);
   }
 

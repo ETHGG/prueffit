@@ -73,6 +73,9 @@
 .netzwerk-head h2, .netzwerk-head p { margin: 0; }
 .netzwerk-good { color: var(--ok); }
 .netzwerk-fail { color: var(--bad); }
+/* The whole mask stays readable: without enough room the buttons go below the field. */
+.netzwerk-mask { flex-wrap: wrap; }
+.netzwerk-mask input { flex: 1 1 10rem; }
 .netzwerk-prefix { min-width: 2.2rem; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .netzwerk-field-note { margin: 0; color: var(--muted); }
 .netzwerk-field-note.is-error { color: var(--bad); font-weight: 600; }
