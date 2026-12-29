@@ -348,7 +348,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
 
   // Whether this variant is entered as solved. It is not (or no longer) if the storage was full or another tab replaced
   // everything: then the run is open again, and solving it counts, whichever way the learner gets there.
-  const isEntered = () => Boolean(ctx.localStore ? readLabs(ctx.localStore).solved[task.id]?.seeds?.[run.seed] : run.counted);
+  const isEntered = () => Boolean(readLabs(ctx.localStore).solved[task.id]?.seeds?.[run.seed]);
 
   function finish(demoed) {
     // The same values count once, also after a restart or if they were solved on another device or in another tab.

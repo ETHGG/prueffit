@@ -483,9 +483,15 @@ test('blocked storage: solved tasks stay until the app is closed, are exported a
   await expect(page.locator('#lab-debrief-title')).toHaveText(/^Gelöst/);
   await page.goto('./#/werkstatt/netzwerk');
   await expect(page.locator('[data-task="stub-b1"]')).toContainText('gelöst');
+  await page.goto(TASK); // the same variant once more: it counts only once, as with storage
+  await page.locator('#stub-plus').click();
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('#lab-debrief-title')).toHaveText(/^Gelöst/);
   await page.goto('./#/einstellungen');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Fortschritt exportieren' }).click()]);
-  expect(JSON.parse(readFileSync(await download.path(), 'utf8')).labs.solved['stub-b1'].count).toBe(1);
+  const { labs, data } = JSON.parse(readFileSync(await download.path(), 'utf8'));
+  expect(labs.solved['stub-b1'].count).toBe(1);
+  expect(Object.values(data.daily)).toEqual([1]);
   await page.getByRole('button', { name: /zurücksetzen/i }).first().click();
   await page.locator('#confirm-dialog').getByRole('button', { name: /zurücksetzen|löschen/i }).first().click();
   await expect(page.locator('.toast', { hasText: 'zurückgesetzt' })).toBeVisible();
