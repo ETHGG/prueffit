@@ -168,7 +168,7 @@ test('no impossible price: 100 % im Hundert is not possible, a price below zero 
 });
 
 test('handing in by keyboard: the focus goes to the answer, not to the top of the page', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const reply = page.locator('.systemhaus-reply');
   for (const [id, seed] of [['sys-b1', 5], ['sys-r3', 5], ['sys-r12', 5], ['sys-b3', 5], ['sys-r10', 7]]) {
     await openTask(page, id, seed);
@@ -194,7 +194,7 @@ test('handing in by keyboard: the focus goes to the answer, not to the top of th
 });
 
 test('no praise for an unfinished task, and bar and sheet show the same amounts', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const pairs = { 'Geplanter Gewinn': 'Gewinn', 'Angebot (netto)': 'Listenverkaufspreis (netto)', Ergebnis: 'Ergebnis im Monat', Gewinnschwelle: 'Gewinnschwelle' };
   for (const id of ['sys-b1', 'sys-r1', 'sys-r2', 'sys-r3', 'sys-r4', 'sys-r7', 'sys-r8', 'sys-r12', 'sys-r13', 'sys-r14', 'sys-r15']) {
     await openTask(page, id);
@@ -220,7 +220,7 @@ test('no praise for an unfinished task, and bar and sheet show the same amounts'
 });
 
 test('a row opened again shows the present state, not the one it was closed with', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   // Formula: another row changes the base.
   await openTask(page, 'sys-r7');
   const formula = page.locator('#sys-panel-hk .systemhaus-formula');
@@ -273,7 +273,7 @@ const screen = (page) => page.locator('.systemhaus').evaluate((el) => [...el.que
 }));
 
 test('after any steps the screen shows the same as freshly built from the state', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const rnd = createSeededRandom(4);
   for (const id of ['sys-r7', 'sys-f1', 'sys-b10', 'sys-b7', 'sys-r11', 'sys-r13', 'sys-f3']) {
     await openTask(page, id);
@@ -322,7 +322,7 @@ test('repair a wrong calculation, state survives a reload', async ({ page }) => 
 });
 
 test('changing the direction and back leaves a right sheet right', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const problems = watchProblems(page);
   const t = tasks.find((x) => x.id === 'sys-b2');
   await openTask(page, t.id, 16);

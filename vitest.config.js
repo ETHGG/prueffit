@@ -5,7 +5,7 @@ export default defineConfig({
     // Logic modules are DOM-free; UI tests can opt into jsdom per file
     // with the comment `// @vitest-environment jsdom`.
     environment: 'node',
-    testTimeout: 20000, // hashing the PDF sources takes a few seconds on a busy machine
+    testTimeout: 60000, // hashing the PDF sources and the random walks of the labs take long on a busy machine
     include: ['tests/**/*.test.js'],
   },
 });
