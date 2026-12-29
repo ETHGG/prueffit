@@ -84,13 +84,16 @@ test('the answer stands in the bar, never covers the button and goes with the ne
   await openRow(page, 'gewinn');
   await type(page, 'gewinn', 1);
   await page.click('#sys-send');
-  await expect(reply).toContainText('Abgemacht');
+  // Too little profit: the boss speaks, not the customer.
+  await expect(reply).toContainText('Chefin: „Halt');
+  await expect(page.locator('.systemhaus-who')).toHaveText('Deine Chefin');
   await expect(page.locator('.toast')).toHaveCount(0);
   await type(page, 'gewinn', 40);
   await expect(reply).toBeHidden();
+  await expect(page.locator('.systemhaus-who')).not.toHaveText('Deine Chefin');
   await page.click('#sys-send');
   await expect(reply).toContainText('Zu teuer!');
-  await expect(reply).not.toContainText('Abgemacht');
+  await expect(reply).not.toContainText('Halt');
   const free = await page.locator('#sys-send').evaluate((b) => {
     const { left, top, width, height } = b.getBoundingClientRect();
     return [0.1, 0.5, 0.9].every((x) => document.elementFromPoint(left + width * x, top + height / 2) === b);

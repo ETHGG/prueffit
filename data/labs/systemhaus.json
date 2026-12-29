@@ -117,11 +117,11 @@
       "title": "Der Marktpreis steht schon fest",
       "scene": "kalk",
       "variant": "rueck",
-      "brief": "**{kunde}** hat im Netz verglichen: **{ware}** gibt es dort für {markt} netto. Mehr zahlt {wer} nicht.\n\nJetzt rechnest du **rückwärts**: Wie viel darf das Gerät im Einkauf höchstens kosten? Die Einkaufskonditionen stehen schon im Blatt. Trage den Marktpreis, die Nachlässe für den Kunden und deinen Gewinn ein. Dein Ergebnis ist das Limit für den Einkauf.",
+      "brief": "**{kunde}** hat im Netz verglichen: **{ware}** gibt es dort für {markt} netto. Mehr zahlt {wer} nicht, etwas weniger natürlich gern.\n\nJetzt rechnest du **rückwärts**: Wie viel darf das Gerät im Einkauf höchstens kosten? Die Einkaufskonditionen stehen schon im Blatt. Trage den Verkaufspreis (höchstens den Marktpreis), die Nachlässe für den Kunden und deinen Gewinn ein. Dein Ergebnis ist das Limit für den Einkauf.",
       "hints": [
         "Starte ganz unten im Blatt. Vom Listenverkaufspreis gehen erst die Nachlässe weg, dann dein Gewinn und deine Kosten. Was bleibt für den Lieferanten?",
         "Setze den Listenverkaufspreis auf {markt}. Dann {krabatt} Kundenrabatt, {kskonto} Kundenskonto und {gewinn} Gewinn eintragen.",
-        "Mit {markt}, {krabatt} Rabatt, {kskonto} Skonto und {gewinn} Gewinn darf der Listeneinkaufspreis höchstens {grenze} sein. Unter {boden} verkauft aber niemand. Alles dazwischen funktioniert, du könntest also auch ein kleines bisschen mehr Gewinn einplanen."
+        "Mit {markt}, {krabatt} Rabatt, {kskonto} Skonto und {gewinn} Gewinn darf der Listeneinkaufspreis höchstens {grenze} sein. Unter {boden} verkauft aber niemand. Alles dazwischen funktioniert, du könntest also auch ein kleines bisschen mehr Gewinn einplanen oder mit dem Verkaufspreis etwas heruntergehen."
       ],
       "debrief": {
         "problem": "Der Verkaufspreis war vorgegeben. Ein Aufschlag von unten nach oben hilft dann nicht weiter, weil der Markt den Preis bestimmt.",

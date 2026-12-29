@@ -93,9 +93,9 @@ describe('Handelskalkulation', () => {
     const good = run(state, solution);
     expect(outcome(good).kind).toBe('gut');
     expect(account(good) - state.konto).toBe(calculate(good).gewinn);
-    // Without profit the customer is happy, but the task is not solved and nothing is earned.
+    // Without profit the boss does not let the offer out, nothing is earned.
     const cheap = run(state, [SEND]);
-    expect(outcome(cheap)).toMatchObject({ kind: 'gut', money: 0 });
+    expect(outcome(cheap)).toMatchObject({ kind: 'schlecht', wer: 'Chefin', money: 0 });
     expect(solved(cheap, t)).toBe(false);
     const dear = run(state, [{ type: 'set', field: 'gewinn', value: 50 }, SEND]);
     expect(outcome(dear)).toMatchObject({ kind: 'schlecht', money: 0 });
@@ -327,6 +327,162 @@ describe('several ways lead to the goal, tricks do not', () => {
         if (state.scene === 'be') for (const value of [state.price / 100 + 5, state.lim.price[1] / 100]) tries.push([{ type: 'set', field: 'preis', value }, SEND]);
         for (const a of tries) expect(solved(run(state, a), t), `${t.id} ${seed} ${JSON.stringify(a)}`).toBe(false);
       }
+    }
+  });
+});
+
+describe('people agree only if nothing that was agreed is violated', () => {
+  const within = (x, [lo, hi]) => (lo === null || x >= lo) && (hi === null || x <= hi);
+  /** Everything a task demands, read from its facts and calculated here without the answers of the lab. */
+  const violated = {
+    kalk(s) {
+      const r = calculate(s);
+      const right = calculate({ ...s, m: rightMethods(s.dir) });
+      const real = calculate({ dir: 'diff', v: { ...s.v, list: r.list, vk: r.lvp }, m: rightMethods('diff') });
+      const out = Object.entries(s.facts).filter(([f, fact]) => (f === 'gewinn' ? s.dir !== 'diff' && fact[1] !== null : true) && !within({ list: r.list, vk: r.lvp }[f] ?? s.v[f], fact)).map(([f]) => f);
+      if (Object.keys(right).some((x) => right[x] !== r[x])) out.push('rechenweg');
+      if (real.gewinn < divRound(real.sk * s.facts.gewinn[0], 10000) - 2) out.push('mindestgewinn');
+      if (['list', 'ziel', 'bar', 'ep', 'sk', 'bvp', 'zvp', 'lvp'].some((x) => r[x] < 0)) out.push('unter null');
+      if (s.suppliers) {
+        const ep = (x) => calculate({ dir: 'vor', v: { ...s.v, list: x.list, rabatt: x.rabatt, skonto: x.skonto, bezug: x.bezug }, m: rightMethods('vor') }).ep;
+        const mine = s.suppliers[s.supplier];
+        if (mine.tage > s.tage) out.push('frist');
+        if (s.suppliers.some((x) => x.tage <= s.tage && ep(x) < ep(mine))) out.push('lieferant');
+      }
+      return out;
+    },
+    nutz(s) {
+      const totals = s.offers.map((_, i) => s.crit.reduce((sum, c, k) => sum + c.w * scorePoints(s.offers.map((o) => o.raw[k]), c.truth)[i], 0));
+      const best = Math.max(...totals.filter((_, i) => s.offers[i].muss));
+      return [
+        s.crit.reduce((sum, c) => sum + c.w, 0) !== 100 && 'summe', s.crit.some((c) => c.want && !within(c.w, c.want)) && 'gewicht', s.crit.some((c) => c.less !== c.truth) && 'richtung',
+        s.offers.some((o) => o.out === o.muss) && 'muss', !(s.offers[s.order].muss && totals[s.order] === best) && 'zuschlag',
+      ].filter(Boolean);
+    },
+    be(s) {
+      const n = s.demand ? Math.max(0, Math.floor(s.demand.n - (s.demand.per * (s.price - s.demand.at)) / 100)) : s.menge;
+      const sum = (kind) => s.items.reduce((x, i) => x + (i.truth === kind ? i.v : 0), 0);
+      const extras = (s.extras ?? []).filter((x) => x.on);
+      const result = n * (s.price - sum('var')) - sum('fix') + extras.reduce((x, e) => x + e.n * (e.price - sum('var')), 0);
+      return [
+        s.facts.price && !within(s.price, s.facts.price) && 'preis', s.facts.menge && !within(s.menge, s.facts.menge) && 'menge', s.items.some((i) => i.fact && !within(i.v, i.fact)) && 'kosten',
+        s.items.some((i) => i.kind !== i.truth) && 'art', (s.teiler !== 'db' || s.runden !== 'auf') && 'schwelle', result < s.target && 'ziel',
+        s.capacity && n + extras.reduce((x, e) => x + e.n, 0) > s.capacity && 'kapazitaet',
+      ].filter(Boolean);
+    },
+  };
+
+  /** Any step the learner can take; values mostly close to the present one, so that many states nearly fit. */
+  function step(s, rnd) {
+    const draw = (list) => list[Math.floor(rnd() * list.length)];
+    const near = (x, [min, max, by]) => (rnd() < 0.15 ? draw([min, max]) : Math.min(max, Math.max(min, x + Math.floor(rnd() * 7 - 3) * by)));
+    if (s.scene === 'kalk') {
+      const rows = Object.keys(rightMethods(s.dir));
+      const row = draw(rows);
+      const field = draw(['list', 'rabatt', 'skonto', 'bezug', 'hk', 'gewinn', 'kskonto', 'krabatt', 'vk'].filter((f) => limits(s, f)));
+      return draw([
+        { type: 'set', field, value: near(s.v[field], limits(s, field)) / 100 }, { type: 'set', field, value: near(s.v[field], limits(s, field)) / 100 },
+        { type: 'weg', row, base: draw(basesFor(s.dir, row)), how: draw(['vom', 'im', 'auf']) }, { type: 'richtung', dir: draw(['vor', 'rueck', 'diff']) }, { type: 'lieferant', nr: Math.floor(rnd() * 3) },
+      ]);
+    }
+    const nr = Math.floor(rnd() * 4);
+    if (s.scene === 'nutz') return draw([{ type: 'gewicht', nr, value: near(s.crit[nr].w, [0, 100, 5]) }, { type: 'punkte', nr, less: rnd() < 0.5 }, { type: 'raus', nr: nr % 3, out: rnd() < 0.5 }]);
+    const field = draw(['preis', 'menge', 'k0', 'k1', 'k2', 'k3'].filter((f) => limits(s, f)));
+    const now = field === 'preis' ? s.price : field === 'menge' ? s.menge : s.items[field[1]].v;
+    return draw([
+      { type: 'set', field, value: near(now, limits(s, field)) / (field === 'menge' ? 1 : 100) }, { type: 'art', nr, kind: draw(['fix', 'var']) },
+      { type: 'schwelle', teiler: draw(['db', 'preis']), runden: draw(['auf', 'ab']) }, { type: 'extra', nr, on: rnd() < 0.5 },
+    ]);
+  }
+
+  it.each(tasks.filter((t) => t.id !== 'sys-b7').map((t) => [t.id, t]))('%s: agreement if and only if nothing is violated', (_, t) => {
+    const rnd = createSeededRandom(11);
+    const seen = { gut: 0, schlecht: 0 };
+    const bad = [];
+    for (let seed = 1; seed <= 25; seed += 1) {
+      const { state, vars, solution } = lab.create(t, seed);
+      for (let i = 0; i < 60; i += 1) {
+        // From the start, from the solved task or from a solution with one step missing, then 0 to 3 steps.
+        let s = run(state, [[], solution, solution, solution.filter((_a, k) => k !== i % (solution.length || 1))][i % 4]);
+        for (let n = Math.floor(rnd() * 4); n > 0; n -= 1) s = lab.apply(s, step(s, rnd));
+        if (s.scene === 'nutz') for (const nr of [utility(s).winners[0], i % 3]) s = lab.apply(s, { type: 'zuschlag', nr });
+        else s = lab.apply(s, SEND);
+        if (!s.sent) continue; // every offer is out
+        const said = outcome(s);
+        const list = violated[s.scene](s);
+        seen[said.kind] += 1;
+        const entries = lab.status(s, t, vars);
+        const wrong = (said.kind === 'gut') !== (list.length === 0)
+          // Whoever agrees has nothing left to complain about; the goals say the same.
+          || (said.kind === 'gut' && entries.some((x) => x.kind === 'bad'))
+          || (t.mode !== 'frei' && lab.goals(s, t).every((g) => g.ok) !== (said.kind === 'gut'));
+        if (wrong) bad.push(`${seed}/${i} ${said.kind} „${said.text}“ ${list} | ${lab.goals(s, t).filter((g) => !g.ok).map((g) => g.id)}`);
+      }
+    }
+    expect(bad.slice(0, 5)).toEqual([]);
+    expect(Math.min(seen.gut, seen.schlecht)).toBeGreaterThan(20);
+  });
+
+  it('b7: a what-if calculation has no order to give', () => {
+    const { state, solution } = lab.create(task('b7'), 5);
+    expect(lab.apply(state, { type: 'zuschlag', nr: 0 })).toBe(state);
+    expect(solved(run(state, solution), task('b7'))).toBe(true);
+  });
+
+  it.each(tasks.filter((t) => t.mode === 'reparieren' && t.scene !== 'nutz').map((t) => [t.id, t]))('%s: handing in the faulty sheet is refused without naming the fault', (_, t) => {
+    for (const seed of SEEDS) {
+      const { state } = lab.create(t, seed);
+      expect(state.given.length).toBeGreaterThan(0);
+      const said = outcome(run(state, [SEND]));
+      expect(said.kind).toBe('schlecht');
+      expect(said.text).toMatch(/noch einmal nach|^Zu teuer!|^Ihr könnt nicht liefern/);
+    }
+  });
+
+  it('b10: a supplier who is too slow is refused and named', () => {
+    const t = task('b10');
+    const { state, solution } = lab.create(t, 5);
+    const nr = state.suppliers.findIndex((x) => x.tage > state.tage);
+    const s = run(state, [...solution, { type: 'lieferant', nr }, SEND]);
+    expect(outcome(s)).toMatchObject({ kind: 'schlecht', text: expect.stringContaining('zu lange') });
+    expect(lab.status(s, t).find((x) => x.id === 'frist').text).toContain(state.suppliers[nr].name);
+  });
+
+  it('r6: the market price is fixed, b5: less is allowed', () => {
+    expect(task('b5').brief).toContain('etwas weniger');
+    expect(task('r6').brief).toContain('das steht fest');
+    for (const seed of SEEDS) {
+      for (const [id, ok] of [['r6', false], ['b5', true]]) {
+        const { state, solution } = lab.create(task(id), seed);
+        const s = run(state, solution);
+        expect(solved(s, task(id))).toBe(true);
+        const less = run(s, [{ type: 'set', field: 'vk', value: s.v.vk / 100 - 1 }, SEND]);
+        expect(solved(less, task(id)), `${id} ${seed}`).toBe(ok);
+        expect(lab.status(less, task(id)).some((x) => x.id === 'wert-vk')).toBe(!ok);
+      }
+    }
+  });
+
+  it('a contribution margin of exactly zero is no loss per contract', () => {
+    for (const id of ['b4', 'f4']) {
+      const { state } = lab.create(task(id), 5);
+      const variable = breakEven(state).variable / 100;
+      const text = (value) => lab.status(run(state, [{ type: 'set', field: 'preis', value }]), task(id)).find((x) => x.id === 'db')?.text;
+      expect(text(variable)).toBe('Von jedem Vertrag bleibt nichts für die Fixkosten übrig.');
+      expect(text(variable - 1)).toBe('Jeder verkaufte Vertrag kostet dich 1,00\u00a0€ extra.');
+      expect(text(variable + 1)).toBeUndefined();
+    }
+    expect(eur(-0)).toBe('0,00\u00a0€');
+  });
+
+  it('the trial month stays as it was, whatever the plan says', () => {
+    for (const id of ['r12', 'r13', 'r14', 'r15']) {
+      const t = task(id);
+      const { state, vars } = lab.create(t, 5);
+      const month = (actions) => lab.status(run(state, actions), t, vars).find((x) => x.id === 'plan')?.text.match(/Im Probemonat gab es (.*?), und .*?(es fehlten|das Geld hat) (?:trotzdem )?(.*)$/)?.slice(1);
+      const before = month([]);
+      expect(before).toHaveLength(3);
+      for (const a of [{ type: 'schwelle', teiler: 'preis', runden: 'ab' }, { type: 'set', field: 'k2', value: 0 }, { type: 'set', field: 'preis', value: 0 }]) expect(month([a]), `${id} ${JSON.stringify(a)}`).toEqual(before);
     }
   });
 });
