@@ -306,23 +306,26 @@ test('the same values solved on another device and merged in another tab count o
   expect((await stored(page, 'prueffit.v1'))?.daily ?? {}).toEqual({});
 });
 
-test('solved, then replaced by a backup in another tab: solving it again counts', async ({ page }) => {
-  await gotoApp(page, TASK);
-  await page.locator('#stub-plus').click();
-  await page.locator('#stub-plus').click();
-  await expect(page.locator('#lab-debrief-title')).toBeVisible();
-  await page.evaluate(() => {
-    const labs = JSON.stringify({ v: 1, solved: {}, runs: {} });
-    localStorage.setItem('prueffit.labs', labs);
-    localStorage.removeItem('prueffit.v1');
-    dispatchEvent(new StorageEvent('storage', { key: 'prueffit.labs', newValue: labs }));
+for (const back of ['lab-restart', 'lab-undo']) {
+  test(`solved, then replaced by a backup in another tab: solving it again counts (${back === 'lab-undo' ? 'one step back' : 'restart'})`, async ({ page }) => {
+    await gotoApp(page, TASK);
+    await page.locator('#stub-plus').click();
+    await page.locator('#stub-plus').click();
+    await expect(page.locator('#lab-debrief-title')).toBeVisible();
+    await page.evaluate(() => {
+      const labs = JSON.stringify({ v: 1, solved: {}, runs: {} });
+      localStorage.setItem('prueffit.labs', labs);
+      localStorage.removeItem('prueffit.v1');
+      dispatchEvent(new StorageEvent('storage', { key: 'prueffit.labs', newValue: labs }));
+    });
+    await page.locator(`#${back}`).click();
+    await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
+    if (back === 'lab-restart') await page.locator('#stub-plus').click();
+    await page.locator('#stub-plus').click();
+    await expect(page.locator('#lab-debrief-title')).toBeVisible();
+    expect((await stored(page)).solved['stub-b1'].count).toBe(1);
   });
-  await page.locator('#lab-restart').click();
-  await page.locator('#stub-plus').click();
-  await page.locator('#stub-plus').click();
-  await expect(page.locator('#lab-debrief-title')).toBeVisible();
-  expect((await stored(page)).solved['stub-b1'].count).toBe(1);
-});
+}
 
 for (const full of ['prueffit.labs', 'prueffit.v1']) {
   test(`no room for ${full} at the solution: result and daily count are stored together or not at all`, async ({ page }) => {
@@ -342,7 +345,10 @@ for (const full of ['prueffit.labs', 'prueffit.v1']) {
     await expect(page.locator('.toast', { hasText: 'zählt dieser Auftrag nicht' })).toBeVisible();
     expect(await counted()).toEqual([0, 0]);
     await page.evaluate(() => { window.fullKey = null; });
-    if (full === 'prueffit.v1') { // one step back is enough to solve it again
+    if (full === 'prueffit.v1') { // one step back is enough to solve it again, also after playing on and a reload
+      await page.locator('#stub-break').click();
+      await page.reload();
+      await page.locator('#lab-undo').click();
       await page.locator('#lab-undo').click();
       await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
     } else {

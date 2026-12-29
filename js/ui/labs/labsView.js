@@ -355,7 +355,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     // Counts for the daily goal and the streak only; never stored under `answers`. Result and count are stored together
     // or not at all: with only one of them the task would count again or never. Without any storage both stay in memory.
     if (counts && ctx.localStore && !(saved && ctx.updateProgress((p) => recordPractice(p), { orNothing: true }))) {
-      run = { ...run, counted: false };
+      run = { ...run, counted: undefined };
       writeLabs(ctx.localStore, before);
       ctx.toast('Der Speicher ist voll, deshalb zählt dieser Auftrag nicht. Löse ihn noch einmal, wenn wieder Platz ist.', { type: 'error', duration: 6000 });
     } else if (counts && !ctx.localStore) ctx.updateProgress((p) => recordPractice(p));
@@ -405,8 +405,12 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     drawDebrief();
   }
   // Back at the start: the causes are hidden again and it can be solved (again), also after the demonstration.
-  // A solution that could not be stored (counted: false) can be repeated from any step.
-  const setLog = (log) => setRun({ ...run, log, ...(log.length && run.counted !== false ? {} : { done: false, demo: false }) });
+  // A solution that is not (or no longer) in the stored list, because the storage was full or another tab replaced
+  // everything, can be repeated from any step.
+  function setLog(log) {
+    const recorded = run.demo || Boolean(readLabs(ctx.localStore).solved[task.id]?.seeds?.[run.seed]);
+    setRun({ ...run, log, ...(log.length && recorded ? {} : { done: false, demo: false }), ...(recorded ? {} : { counted: undefined }) });
+  }
 
   function undo() {
     if (run.log.length) setLog(run.log.slice(0, -1));
