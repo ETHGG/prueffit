@@ -138,6 +138,15 @@ const sheet = (dir, v) => ({ dir, v, m: rightMethods(dir) });
 /** A price below zero: more was taken off than there is. */
 const impossible = (r) => PRICES.some((p) => r[p] < 0);
 
+/** Cents by which a purchase price calculated back from the sales price may miss the papers: every step is rounded. */
+const ROUNDING = 2;
+/** Lowest purchase price anybody delivers for, null if it is open. */
+function lowestList({ dir, facts }) {
+  if (!facts.list) return null;
+  const [lo, hi] = facts.list;
+  return dir === 'rueck' && lo === hi ? lo - ROUNDING : lo;
+}
+
 /** What happens to the money: costs and discounts as agreed, calculated the right way. */
 export function kalkReality(state) {
   const r = calculate(state);
@@ -147,7 +156,7 @@ export function kalkReality(state) {
   v.list = clamp(r.list, state.facts.list);
   v.vk = r.lvp;
   // A right sheet is what happens; calculating it back from the price could differ by a cent.
-  const exact = kalkDeviations(state).length === 0;
+  const exact = kalkDeviations(state).length === 0 && Math.abs(r.list - v.list) <= ROUNDING;
   const real = exact ? r : calculate(sheet('diff', v));
   const goal = state.facts.gewinn?.[0] ?? 0;
   return {
@@ -163,7 +172,9 @@ function wrongValues(state) {
   return VALUES.filter((f) => {
     const fact = state.facts[f];
     if (!fact || (f === 'vk' && fact[0] === null) || (f === 'list' && fact[1] === null) || (f === 'gewinn' && (fact[1] === null || state.dir === 'diff'))) return false;
-    return !inRange({ list: r.list, vk: r.lvp }[f] ?? state.v[f], fact);
+    // Backwards the result is the highest price you may pay: an offer below it is fine.
+    if (f === 'list') return r.list < lowestList(state) || (state.dir !== 'rueck' && r.list > fact[1]);
+    return !inRange(f === 'vk' ? r.lvp : state.v[f], fact);
   });
 }
 
@@ -346,7 +357,25 @@ export function limits(state, field) {
   return null;
 }
 
-const changed = (state, part) => ({ ...state, sent: false, ...part });
+const changed = (state, part) => ({ ...state, sent: false, ...(state.scene === 'kalk' ? { seen: {} } : {}), ...part });
+
+/**
+ * Values for another direction. The purchase and the sales price stay as the papers or the learner set them
+ * (`own`); one that was only a result so far starts with the amount on the sheet.
+ */
+function valuesFor(state, dir, m) {
+  const r = calculate(state);
+  const v = { ...state.v };
+  if (!state.own.vk) v.vk = clamp(r.lvp, state.lim.vk);
+  if (!state.own.list && dir !== 'rueck') {
+    const list = clamp(r.list, state.lim.list);
+    // Calculated forwards again, rounding must not lift the sales price by a cent.
+    const way = dir === 'vor' ? m : rightMethods('vor');
+    const fits = [0, 1, 2, 3].find((k) => calculate({ dir: 'vor', v: { ...v, list: list - k }, m: way }).lvp <= r.lvp) ?? 0;
+    v.list = Math.max(0, list - fits);
+  }
+  return v;
+}
 
 const ACTIONS = {
   /** { field, value } value as shown (12.5) */
@@ -356,7 +385,7 @@ const ACTIONS = {
     const whole = state.scene === 'be' && field === 'menge';
     const n = range ? toHundredths(value, range, whole) : null;
     if (n === null) return state;
-    if (state.scene === 'kalk') return state.v[field] === n ? state : changed(state, { v: { ...state.v, [field]: n } });
+    if (state.scene === 'kalk') return state.v[field] === n ? state : changed(state, { v: { ...state.v, [field]: n }, own: { ...state.own, [field]: true } });
     if (whole) return state.menge === n ? state : changed(state, { menge: n });
     if (field === 'preis') return state.price === n ? state : changed(state, { price: n });
     const k = Number(field.slice(1));
@@ -370,9 +399,11 @@ const ACTIONS = {
   },
   richtung(state, { dir }) {
     if (state.scene !== 'kalk' || state.fixed || state.short || !DIRS.includes(dir) || dir === state.dir) return state;
-    const r = calculate(state);
-    const v = { ...state.v, list: clamp(r.list, state.lim.list), vk: clamp(r.lvp, state.lim.vk), gewinn: clamp(state.dir === 'diff' ? r.gewinnPct ?? 0 : state.v.gewinn, PERCENT_LIMITS.gewinn) };
-    return changed(state, sheet(dir, v));
+    // `ways`: the way of calculating per direction; `seen`: the sheets since the last change, so switching back shows the same one.
+    const ways = { ...state.ways, [state.dir]: state.m };
+    const seen = { ...state.seen, [state.dir]: { v: state.v, sent: state.sent } };
+    const m = ways[dir] ?? rightMethods(dir);
+    return { ...state, sent: false, ...(seen[dir] ?? { v: valuesFor(state, dir, m) }), dir, m, ways, seen };
   },
   /** Another supplier: his conditions apply from now on. */
   lieferant(state, { nr }) {
@@ -444,7 +475,7 @@ function kalkAnswer(state) {
   const real = kalkReality(state);
   const [, budget] = state.facts.vk;
   if (budget !== null && r.lvp > budget) return no(`Zu teuer! Mehr als ${eur(budget)} zahle ich nicht. Ich kaufe woanders.`);
-  if (state.facts.list && r.list < (state.facts.list[0] ?? 0)) return no('Ihr könnt nicht liefern? Schade, dann frage ich woanders.');
+  if (r.list < (lowestList(state) ?? 0) && state.facts.list) return no('Ihr könnt nicht liefern? Schade, dann frage ich woanders.');
   if (impossible(r)) return no('Ein Preis unter 0\u00a0€? Da stimmt etwas nicht. So unterschreibe ich nichts.');
   for (const f of ['krabatt', 'kskonto']) {
     const fact = state.facts[f];
@@ -455,7 +486,7 @@ function kalkAnswer(state) {
   if (state.suppliers && !cheapest(state)) return boss('Halt, das geht so nicht raus. Ein anderer Lieferant ist pünktlich und im Bezugspreis günstiger.');
   const [first] = kalkDeviations(state);
   if (first) return boss(`Halt, das geht so nicht raus. ${first.text}`);
-  if (!real.ok) return boss(real.profit < 0 ? `Halt, das geht so nicht raus. Am Ende fehlen uns ${eur(-real.profit)}.` : `Halt, das geht so nicht raus. Nur ${eur(real.profit)} Gewinn? Ich will mindestens ${eur(real.goal)}.`);
+  if (!real.ok) return boss(real.profit < 0 ? `Halt, das geht so nicht raus. Am Ende fehlen uns ${eur(-real.profit)}.` : `Halt, das geht so nicht raus. ${real.exact ? `Nur ${eur(real.profit)} Gewinn?` : `Am Ende bleiben nur ${eur(real.profit)} übrig.`} Ich will mindestens ${eur(real.goal)}.`);
   return yes('Abgemacht, ich nehme das Angebot an.', real.profit);
 }
 
@@ -506,7 +537,7 @@ function kalkStatus(state, repair) {
   const r = calculate(state);
   const real = kalkReality(state);
   const [, budget] = state.facts.vk;
-  const floor = state.facts.list?.[0] ?? null;
+  const floor = lowestList(state);
   const out = [];
   const supplier = state.suppliers?.[state.supplier];
   if (supplier && supplier.tage > state.tage) out.push(entry('frist', 'bad', `${supplier.name} liefert erst in ${days(supplier.tage, 'Tagen')}. ${state.kunde} braucht es in höchstens ${days(state.tage, 'Tagen')}.`, 'Der Liefertermin ist ein Muss. Wer ihn nicht schafft, scheidet aus, auch mit dem niedrigsten Bezugspreis.'));
@@ -516,7 +547,7 @@ function kalkStatus(state, repair) {
       : entry('negativ', 'bad', 'Auf dem Blatt steht ein Preis unter 0\u00a0€.', 'An einer Stelle wird mehr abgezogen, als überhaupt da ist.')];
   }
   if (floor !== null && r.list < floor) {
-    out.push(entry('limit', 'bad', `Der Einkauf findet niemanden: Für ${eur(r.list)} liefert kein Distributor.`, `Unter ${eur(floor)} Listenpreis verkauft keiner. Je mehr du für Kosten, Gewinn und Nachlässe einplanst, desto weniger bleibt für den Einkauf.`));
+    out.push(entry('limit', 'bad', `Der Einkauf findet niemanden: Für ${eur(r.list)} liefert kein Distributor.`, `Unter ${eur(state.facts.list[0])} Listenpreis verkauft keiner. Je mehr du für Kosten, Gewinn und Nachlässe einplanst, desto weniger bleibt für den Einkauf.`));
   }
   if (budget !== null && r.lvp > budget) out.push(entry('teuer', 'bad', `${state.kunde}: „Das ist ${eur(r.lvp - budget)} teurer, als ich zahlen will.“`, `Die Grenze liegt bei ${eur(budget)}. Jeder Zuschlag im Schema landet am Ende im Preis.`));
   const after = real.income === r.lvp ? 'Am Ende' : 'Nach Rabatt und Skonto';
@@ -537,7 +568,7 @@ function nutzStatus(state, repair) {
   const names = u.winners.map((i) => state.offers[i].name);
   const out = [];
   if (!names.length) out.push(entry('leer', 'bad', 'Kein Angebot ist mehr im Rennen.', 'Alle Angebote sind ausgeschieden. Nimm mindestens eines wieder auf.'));
-  else if (names.length > 1) out.push(entry('gleich', 'warn', `Gleichstand: ${listed(names)} haben denselben Nutzwert.`, 'Bei Gleichstand entscheiden weitere Kriterien, oder du prüfst die Gewichte noch einmal.'));
+  else if (names.length > 1) out.push(entry('gleich', 'warn', `Gleichstand: ${listed(names)} haben denselben Nutzwert.`, repair ? 'Bei Gleichstand gibt es keinen klaren Sieger.' : 'Bei Gleichstand entscheiden weitere Kriterien, oder du prüfst die Gewichte noch einmal.'));
   else out.push(entry('vorn', 'ok', `${names[0]} liegt mit ${points(u.totals[u.winners[0]])} Punkten vorn.`, null));
   if (repair) {
     const right = trueUtility(state).winners;
@@ -555,7 +586,9 @@ function beStatus(state, repair) {
   const real = realPlan(state);
   const out = [];
   // Results always come from the agreed costs. If the sheet shows other figures, the message says so.
-  const source = ['variable', 'fix', 'menge', 'result'].every((x) => plan[x] === real[x]) ? '' : 'Mit den Werten aus den Unterlagen: ';
+  const source = ['variable', 'fix', 'menge', 'result'].every((x) => plan[x] === real[x]) ? ''
+    : state.docs.length ? 'Mit den Werten aus den Unterlagen: '
+      : `In Wirklichkeit (${state.items.filter((x) => x.kind !== x.truth).map((x) => `${x.name}: ${x.truth === 'fix' ? 'fix' : 'variabel'}`).join(', ')}): `; // free scenes have no papers
   const cap = state.facts.price?.[1] ?? null;
   if (cap !== null && state.price > cap && state.facts.price[0] === null) out.push(entry('teuer', 'bad', `Für ${eur(state.price)} kauft das niemand.`, `Bei der Konkurrenz kostet das Gleiche ${eur(cap)}.`));
   if (real.db === 0) out.push(entry('db', 'bad', `${source}Von jedem Vertrag bleibt nichts für die Fixkosten übrig.`, 'Der Preis deckt genau die variablen Kosten, der Deckungsbeitrag ist 0\u00a0€. Das ist die kurzfristige Preisuntergrenze. Mehr Absatz hilft hier nicht.'));
@@ -713,7 +746,7 @@ function kalkState(p, dir, v, facts, more = {}) {
   const top = forward({ ...v, list: facts.list?.[0] || v.list, gewinn: facts.gewinn?.[0] ?? v.gewinn });
   return {
     scene: 'kalk', ...p, wish: 'Was kostet mich das?', ...sheet(dir, v), facts, lim: euroLimits(facts.list?.[0] || v.list, Math.max(top.lvp, facts.vk[1] ?? 0)),
-    docs: [], given: [], fixed: false, short: false, sent: false, ...more,
+    docs: [], given: [], fixed: false, short: false, sent: false, own: { list: dir !== 'rueck', vk: dir !== 'vor' }, ways: {}, seen: {}, ...more,
   };
 }
 
