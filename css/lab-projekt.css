@@ -28,16 +28,16 @@
 .projekt-box.is-milestone { border-style: double; border-width: 4px; }
 .projekt-box.is-selected { box-shadow: 0 0 0 4px var(--primary); }
 .projekt-box.is-from { box-shadow: 0 0 0 4px var(--focus); }
-.projekt-line { display: grid; grid-template-columns: 1fr 1.35fr 1fr; align-items: stretch; min-width: 0; font-variant-numeric: tabular-nums; }
+.projekt-line { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: stretch; min-width: 0; font-variant-numeric: tabular-nums; }
 .projekt-line > * { display: grid; place-items: center; min-width: 0; white-space: nowrap; }
 .projekt-line > * + * { border-left: 1px solid var(--border); }
 .projekt-dur { font-weight: 700; }
-.projekt-buffers { display: flex; align-items: center; justify-content: center; gap: .2rem; }
+.projekt-buffers { display: flex; align-items: center; justify-content: center; gap: .15rem; }
 .projekt-bar { color: var(--muted); }
 .projekt-name { display: grid; place-items: center; min-width: 0; overflow: hidden; padding: 0 .15rem; background: var(--surface-2); border: solid var(--border); border-width: 1px 0; hyphens: auto; font-size: .75rem; }
 .projekt-cell.is-empty { color: var(--muted); }
 .projekt-cell.is-ok { color: var(--ok); font-weight: 700; }
-.projekt-cell.is-wrong { color: var(--bad); font-weight: 700; }
+.projekt-cell.is-wrong { color: var(--bad); font-weight: 700; text-decoration: underline wavy; }
 .projekt-pill { position: absolute; right: -8px; padding: .1rem .3rem; border-radius: 999px; font-size: .72rem; font-weight: 700; line-height: 1.1; border: 1px solid currentcolor; }
 .projekt-pill.is-late { top: -17px; color: var(--partial); background: var(--partial-bg); }
 .projekt-pill.is-cut { bottom: -17px; color: var(--ok); background: var(--ok-bg); }
@@ -52,7 +52,7 @@
 /* Gantt chart */
 .projekt-gantt { padding: .75rem 1rem; }
 .projekt-axis { position: relative; height: 1.2rem; font-size: .75rem; color: var(--muted); }
-.projekt-axis span { position: absolute; transform: translateX(-50%); }
+.projekt-axis span { position: absolute; white-space: nowrap; transform: translateX(-50%); }
 .projekt-rows { position: relative; }
 .projekt-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); }
 .projekt-deadline { position: absolute; top: 0; bottom: 0; border-left: 3px dashed var(--primary); margin-left: -1.5px; pointer-events: none; }

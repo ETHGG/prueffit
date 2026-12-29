@@ -109,7 +109,11 @@ test('free building with the keyboard only', async ({ page }) => {
   await open(page, 'pr-f1');
   await page.locator('#projekt-add').focus();
   await page.keyboard.press('Enter');
-  await expect(box(page, 'D')).toBeVisible();
+  // The dock must leave the new box visible.
+  await expect.poll(async () => {
+    const [a, b] = [await box(page, 'D').boundingBox(), await page.locator('.projekt-dock').boundingBox()];
+    return a.y + a.height <= b.y && a.y > 0;
+  }).toBe(true);
   await page.locator('#projekt-pred').selectOption('B');
   await expect(page.locator('[data-edge="B-D"]')).toBeAttached();
   await page.locator('#projekt-rename').fill('Abnahme');

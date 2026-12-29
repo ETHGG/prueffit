@@ -140,7 +140,9 @@ export function mount(el, api) {
   /** The dock must not cover the activity it is about. */
   function reveal(id) {
     const target = tool === 'gantt' ? gantt.querySelector(`[data-key="bar-${id}"]`) : boxes.get(id);
-    const over = target ? target.getBoundingClientRect().bottom + 12 - dock.getBoundingClientRect().top : 0;
+    // Where the dock comes to rest: it may still be below its sticky position.
+    const rest = window.innerHeight - parseFloat(getComputedStyle(dock).bottom) - dock.offsetHeight;
+    const over = target ? target.getBoundingClientRect().bottom + 12 - Math.min(rest, dock.getBoundingClientRect().top) : 0;
     if (over > 0) window.scrollBy({ top: over, behavior: reduced() ? 'auto' : 'smooth' });
   }
 
@@ -238,7 +240,7 @@ export function mount(el, api) {
       const cell = (f) => {
         const m = mark(state, n.id, f);
         const empty = self() && row[f] === null;
-        return h('span', { class: `projekt-cell${m ? ` is-${m}` : ''}${empty ? ' is-empty' : ''}` }, empty ? '?' : `${m === 'wrong' ? '✗' : ''}${show(row[f])}`);
+        return h('span', { class: `projekt-cell${m ? ` is-${m}` : ''}${empty ? ' is-empty' : ''}` }, empty ? '?' : `${m === 'wrong' && String(row[f]).length < 2 ? '✗' : ''}${show(row[f])}`);
       };
       const buffers = [cell('gp'), h('span', { class: 'projekt-bar' }, '|'), cell('fp')];
       box.replaceChildren(
