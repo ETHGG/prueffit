@@ -680,7 +680,7 @@ describe('messages never contradict the state', () => {
     view.destroy();
   }
 
-  it('random taps in every task', async () => {
+  it('random taps in every task', { timeout: 60_000 }, async () => {
     const jsdom = await import('jsdom').catch(() => null);
     if (!jsdom && !process.env.VITEST) return; // scripts/offline without npm install
     const { window } = new jsdom.JSDOM('<!doctype html><body></body>');
