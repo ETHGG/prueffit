@@ -398,7 +398,7 @@ function ratios(rnd) {
 
 // RAID (since 2.21): net capacity, rebuild time, write IOPS and a capacity table. The topic is
 // AP2 only, so the tasks are marked AP2.
-const RAID_NET = {
+export const RAID_NET = {
   0: (n) => n, 1: () => 1, 5: (n) => n - 1, 6: (n) => n - 2, 10: (n) => n / 2,
 };
 const RAID_FORMULA = { 0: 'n × K', 1: 'K (alle Platten tragen dieselben Daten)', 5: '(n − 1) × K', 6: '(n − 2) × K', 10: 'n/2 × K' };

@@ -5,7 +5,7 @@
 // (disks) and GB (backups), decimal like the note `note-raid`.
 
 import { createSeededRandom } from '../questions.js';
-import { int, pick, shuffle, de } from '../generator.js';
+import { int, pick, shuffle, de, RAID_NET } from '../generator.js';
 
 const num = (v) => de(v, Number.isInteger(v) ? 0 : 1);
 /** Copy of `list` with one entry replaced (Array.prototype.with needs iOS 16). */
@@ -16,11 +16,11 @@ const has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 
 /** min: fewest disks, net: usable disks, safe: failures that are survived whatever disks they hit. */
 export const RAID_RULES = Object.freeze({
-  0: { min: 2, net: (n) => n, safe: () => 0 },
-  1: { min: 2, net: () => 1, safe: (n) => n - 1 },
-  5: { min: 3, net: (n) => n - 1, safe: () => 1 },
-  6: { min: 4, net: (n) => n - 2, safe: () => 2 },
-  10: { min: 4, net: (n) => n / 2, safe: () => 1 },
+  0: { min: 2, net: RAID_NET[0], safe: () => 0 },
+  1: { min: 2, net: RAID_NET[1], safe: (n) => n - 1 },
+  5: { min: 3, net: RAID_NET[5], safe: () => 1 },
+  6: { min: 4, net: RAID_NET[6], safe: () => 2 },
+  10: { min: 4, net: RAID_NET[10], safe: () => 1 },
 });
 export const LEVELS = [0, 1, 5, 6, 10];
 /** Rows of blocks shown on every disk; one step of the rebuild restores one row. */
