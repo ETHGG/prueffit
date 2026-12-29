@@ -413,7 +413,10 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   }
 
   function undo() {
-    if (run.log.length) setLog(run.log.slice(0, -1));
+    if (run.log.length) {
+      setLog(run.log.slice(0, -1));
+      if (!run.done && !free && run.log.length && isSolved(lab.goals(model.state, task, model.vars))) finish(false); // one of several solved steps
+    }
     if (undoButton.disabled) benchEl.focus({ preventScroll: true }); // a disabled button loses the focus
   }
 

@@ -327,6 +327,25 @@ for (const back of ['lab-restart', 'lab-undo']) {
   });
 }
 
+test('solved, replaced in another tab, one step on and back: solved again with its result', async ({ page }) => {
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.locator('#stub-plus').click();
+  await page.evaluate(() => {
+    const labs = JSON.stringify({ v: 1, solved: {}, runs: {} });
+    localStorage.setItem('prueffit.labs', labs);
+    dispatchEvent(new StorageEvent('storage', { key: 'prueffit.labs', newValue: labs }));
+  });
+  await page.locator('#stub-plus').click();
+  await page.locator('#lab-undo').click();
+  await expect(page.locator('#stub-n')).toHaveText('2');
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  expect((await stored(page)).solved['stub-b1'].count).toBe(1);
+  await page.reload();
+  await expect(page.locator('#stub-n')).toHaveText('2');
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+});
+
 for (const full of ['prueffit.labs', 'prueffit.v1']) {
   test(`no room for ${full} at the solution: result and daily count are stored together or not at all`, async ({ page }) => {
     await page.addInitScript(() => {
@@ -345,12 +364,12 @@ for (const full of ['prueffit.labs', 'prueffit.v1']) {
     await expect(page.locator('.toast', { hasText: 'zählt dieser Auftrag nicht' })).toBeVisible();
     expect(await counted()).toEqual([0, 0]);
     await page.evaluate(() => { window.fullKey = null; });
-    if (full === 'prueffit.v1') { // one step back is enough to solve it again, also after playing on and a reload
+    if (full === 'prueffit.v1') { // back on the solution it counts now, also after playing on and a reload
       await page.locator('#stub-break').click();
       await page.reload();
       await page.locator('#lab-undo').click();
-      await page.locator('#lab-undo').click();
-      await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
+      await expect(page.locator('#lab-debrief-title')).toBeVisible();
+      expect(await counted()).toEqual([1, 1]);
     } else {
       await page.locator('#lab-restart').click();
       await page.locator('#stub-plus').click();
