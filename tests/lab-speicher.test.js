@@ -492,6 +492,8 @@ describe('expert review: messages match what really happened', () => {
     const none = run({ ...freeBackup(), limit: 400 }, fill('voll')); // not even one fits
     expect(planInfo(none).gap).toBe(null);
     expect(ids(none)).toEqual(['overflow', 'no-target']);
+    const first = run(lab.create(task('sp-backup-start'), 5).state, fill('voll'));
+    expect(lab.status(first).filter((s) => s.kind === 'ok')).toEqual([]);
     const profi = run(lab.create(task('sp-backup-schnell'), 3).state, fill('voll'));
     expect(goal(profi, 'sp-backup-schnell', 'sets')).toBe(false);
   });

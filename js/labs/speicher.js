@@ -298,8 +298,8 @@ export const KINDS = { voll: 'Voll', diff: 'Differenziell', inkr: 'Inkrementell'
 export const SLOT_HOURS = [10, 22];
 /** safe: ransomware on the server cannot change this copy (offline or immutable). */
 export const TARGETS = Object.freeze({
-  nas: { name: 'NAS', place: 'im Serverraum, immer verbunden', medium: 'Festplatte', offsite: false, safe: false },
-  usb: { name: 'USB-Platte', place: 'im Büroschrank, abgezogen', medium: 'Festplatte', offsite: false, safe: true },
+  nas: { name: 'NAS', place: 'im Server\u00adraum, immer verbunden', medium: 'Festplatte', offsite: false, safe: false },
+  usb: { name: 'USB-Platte', place: 'im Büro\u00adschrank, abgezogen', medium: 'Festplatte', offsite: false, safe: true },
   band: { name: 'Band', place: 'im Bank\u00adschließ\u00adfach', medium: 'Band', offsite: true, safe: true },
   cloud: { name: 'Cloud', place: 'im Rechen\u00adzentrum, unveränderbar', medium: 'Cloud', offsite: true, safe: true },
 });
