@@ -1,0 +1,610 @@
+{
+  "lab": "projekt",
+  "simplifications": [
+    "Alle Zeiten sind ganze Arbeitstage. Wochenenden, Feiertage und Urlaub gibt es hier nicht.",
+    "Das Projekt beginnt bei 0. „Ende an Tag 14“ heißt: Es sind 14 Arbeitstage vergangen.",
+    "Es gibt nur eine Art von Abhängigkeit: Der Nachfolger beginnt, wenn der Vorgänger fertig ist (Ende-Anfang-Beziehung) und ohne Wartezeit dazwischen.",
+    "Vorgänge ohne Nachfolger rechnen beim SEZ und beim freien Puffer mit dem Projektende.",
+    "Personal ist immer frei. In echten Projekten können zwei Vorgänge nicht gleichzeitig laufen, wenn dieselbe Person beide machen soll.",
+    "Zusätzliche Leute sparen hier immer volle Tage zu einem festen Preis. In Wirklichkeit kosten Einarbeitung und Absprachen Zeit, mehr Leute machen ein Projekt nicht beliebig schneller.",
+    "Fremdvergabe klappt hier sofort. Echte Angebote, Verträge und die Kontrolle der Fremdfirma brauchen eigene Zeit."
+  ],
+  "tasks": [
+    {
+      "id": "pr-b1",
+      "mode": "bauen",
+      "level": 1,
+      "topic": "projekt.planung",
+      "title": "Dein erster Netzplan",
+      "brief": "Die Zahnarztpraxis Lindner bekommt neues WLAN. Vier Vorgänge stehen schon im Plan, aber die Reihenfolge fehlt noch fast ganz.\n\n1. Tippe auf **Verbinden**.\n2. Tippe **A** an und danach **C**. Der Pfeil heißt: Erst wenn A fertig ist, beginnt C.\n3. Verbinde genauso **B** mit **D** und **C** mit **D**.\n\nDanach siehst du, wann das Projekt endet und welcher Weg der längste ist.",
+      "hints": [
+        "Ein Pfeil zeigt immer vom Vorgang, der zuerst fertig sein muss, zu dem Vorgang, der darauf wartet. Wer wartet hier auf wen?",
+        "Es fehlen drei Pfeile. Der Router (C) braucht die gelieferten Geräte (A). Der WLAN-Test (D) braucht die Kabel (B) und den Router (C).",
+        "{loesung} B und C dürfen gleichzeitig laufen, denn beide warten nur auf A. D wartet auf beide."
+      ],
+      "debrief": {"problem": "Ohne Pfeile dachte der Plan, alle könnten an Tag 0 gleichzeitig anfangen. Das WLAN wäre getestet worden, bevor überhaupt ein Router da ist.", "why": "Jetzt kennt der Plan die Abhängigkeiten. D beginnt erst, wenn der spätere der beiden Vorgänger fertig ist. Der längste Weg **{pfad}** bestimmt das Ende: Tag {ende}. Das ist der kritische Pfad.", "exam": "Du bekommst eine Vorgangsliste mit Dauer und Vorgängern und sollst den Netzplan zeichnen. Achte auf Vorgänge mit zwei Vorgängern: Sie bekommen auch zwei Pfeile."},
+      "plan": {
+        "can": {"link": true},
+        "build": {"edges": [["A", "B"]]},
+        "nodes": [
+          {"id": "A", "name": "Geräte bestellen", "dur": [2, 4], "says": "Wir bestellen Router, Access Points und Kabel. Damit können wir sofort anfangen."},
+          {"id": "B", "name": "Kabel verlegen", "dur": [3, 4], "says": "Wir brauchen nur die bestellten Kabel (A)."},
+          {"id": "C", "name": "Router einrichten", "dur": [1, 2], "says": "Wir brauchen die gelieferten Geräte (A)."},
+          {"id": "D", "name": "WLAN testen", "dur": [1, 2], "says": "Dafür müssen die Kabel liegen (B) und der Router eingerichtet sein (C)."}
+        ],
+        "needs": [
+          ["A", "B", "Es gibt noch keine Kabel."],
+          ["A", "C", "Es ist noch kein Router geliefert."],
+          ["B", "D", "Die Kabel liegen noch nicht."],
+          ["C", "D", "Der Router ist noch nicht eingerichtet."]
+        ]
+      }
+    },
+    {
+      "id": "pr-b2",
+      "mode": "bauen",
+      "level": 2,
+      "topic": "projekt.planung",
+      "title": "Neue Kassen für die Buchhandlung",
+      "brief": "Die Buchhandlung Seitenweise bekommt neue Kassen. Die Teams haben dir gesagt, was sie brauchen. Mach daraus einen Netzplan.\n\n- Tippe im Modus **Ansehen** einen Vorgang an und lies, was das Team sagt.\n- Verbinde jeden Vorgang mit allem, worauf er direkt wartet.\n- Bei **C** und **F** fehlt die Dauer. Rechne sie aus dem Aufwand aus.\n\nG ist ein Meilenstein. Er dauert 0 Tage.",
+      "hints": [
+        "Geh die Vorgänge der Reihe nach durch und frag jedes Mal: Was muss fertig sein, damit dieses Team anfangen kann? Zeichne nur diese Pfeile, keinen auf Verdacht.",
+        "B und C warten beide nur auf A. E wartet auf zwei Vorgänge, G auch. Für die Dauer gilt: Aufwand ÷ (Personen × Stunden pro Tag). Bei C sind das {hC} ÷ ({pC} × 8).",
+        "{loesung} Rechnung für C: {hC} ÷ ({pC} × 8) = {dC}. Rechnung für F: {hF} ÷ ({pF} × 8) = {dF}."
+      ],
+      "debrief": {"problem": "Aus Gesprächen musste ein Plan werden. Dafür brauchst du zu jedem Vorgang die Dauer und die direkten Vorgänger.", "why": "Vorgänge ohne gemeinsame Abhängigkeit laufen gleichzeitig, das spart Zeit. Der kritische Pfad ist **{pfad}**, das Projekt endet an Tag {ende}. Zwei Leute schaffen am Tag 16 Stunden, deshalb teilst du den Aufwand durch Personen mal Stunden.", "exam": "Oft steht die Dauer nicht direkt da, sondern als Aufwand in Personenstunden. Rechne erst die Dauer aus, dann den Netzplan. Ein Meilenstein hat Dauer 0, also FAZ = FEZ."},
+      "plan": {
+        "can": {"link": true, "dur": true},
+        "build": {"edges": []},
+        "nodes": [
+          {"id": "A", "name": "Ist-Analyse", "dur": [1, 3], "says": "Wir schauen uns den Laden an und können sofort anfangen."},
+          {"id": "B", "name": "Kassen liefern", "dur": [4, 7], "says": "Bestellt wird nach der Ist-Analyse (A), dann läuft die Lieferzeit."},
+          {"id": "C", "name": "Netzwerk verlegen", "dur": [2, 4], "says": "Nach der Ist-Analyse (A) wissen wir, wo die Dosen hinkommen.", "people": [2, 3]},
+          {"id": "D", "name": "Software einrichten", "dur": [1, 3], "says": "Die Kassensoftware kommt direkt auf die gelieferten Kassen (B)."},
+          {"id": "E", "name": "Kassen anschließen", "dur": [1, 2], "says": "Die Netzwerkdosen müssen da sein (C) und die Software muss laufen (D)."},
+          {"id": "F", "name": "Personal schulen", "dur": [2, 3], "says": "Wir üben an Kassen mit fertiger Software (D). Angeschlossen sein müssen sie dafür nicht.", "people": [2, 2]},
+          {"id": "G", "name": "Übergabe", "dur": 0, "says": "Der Meilenstein ist erreicht, wenn die Kassen angeschlossen sind (E) und das Personal geschult ist (F)."}
+        ],
+        "needs": [
+          ["A", "B", "Niemand weiß, welche Kassen bestellt werden sollen."],
+          ["A", "C", "Niemand weiß, wo die Dosen hinkommen."],
+          ["B", "D", "Es sind noch keine Kassen da."],
+          ["C", "E", "Es gibt noch keine Netzwerkdosen."],
+          ["D", "E", "Auf den Kassen läuft noch keine Software."],
+          ["D", "F", "Es gibt noch keine Software zum Üben."],
+          ["E", "G", "Die Kassen sind noch nicht angeschlossen."],
+          ["F", "G", "Das Personal ist noch nicht geschult."]
+        ]
+      }
+    },
+    {
+      "id": "pr-b3",
+      "mode": "bauen",
+      "level": 2,
+      "topic": "projekt.planung",
+      "title": "Vorwärts rechnen",
+      "brief": "Die Tischlerei Holzhelden bekommt einen neuen Server. Der Netzplan steht, aber die Zeiten fehlen.\n\nRechne vorwärts und trage in jeden Kasten **FAZ** (oben links) und **FEZ** (oben rechts) ein. Der erste Vorgang beginnt bei 0. Mit **Prüfen** erfährst du, welche Felder stimmen und was bei den anderen schiefging.",
+      "hints": [
+        "Fang bei A an und folge den Pfeilen. FEZ ist immer FAZ plus Dauer. Was gilt, wenn ein Vorgang mehrere Vorgänger hat?",
+        "Bei mehreren Vorgängern zählt der größte FEZ, denn erst dann sind alle fertig. Das betrifft hier Vorgang E mit den Vorgängern C und D.",
+        "FAZ = größter FEZ der Vorgänger, FEZ = FAZ + Dauer. Das ergibt: {werte}."
+      ],
+      "debrief": {"problem": "Ohne FAZ und FEZ weiß kein Team, wann es frühestens dran ist.", "why": "Vorwärts bekommst du die frühesten Zeitpunkte. Der größte FEZ im ganzen Plan ist die Projektdauer, hier {ende}. Bei E entscheidet der spätere der beiden Vorgänger.", "exam": "Die Vorwärtsrechnung bringt sichere Punkte. Häufige Fehler: bei 1 statt bei 0 anfangen oder bei zwei Vorgängern den kleineren FEZ nehmen."},
+      "plan": {
+        "open": ["faz", "fez"],
+        "nodes": [
+          {"id": "A", "name": "Bedarf klären", "dur": [1, 4], "says": "Wir sprechen mit der Werkstatt und können sofort anfangen."},
+          {"id": "B", "name": "Server bestellen", "dur": [3, 7], "says": "Erst muss der Bedarf klar sein (A)."},
+          {"id": "C", "name": "Raum vorbereiten", "dur": [2, 6], "says": "Erst muss der Bedarf klar sein (A)."},
+          {"id": "D", "name": "Server einrichten", "dur": [2, 5], "says": "Dafür muss der Server da sein (B)."},
+          {"id": "E", "name": "Umzug der Daten", "dur": [1, 3], "says": "Der Raum muss bereit (C) und der Server eingerichtet sein (D)."}
+        ],
+        "needs": [
+          ["A", "B", "Der Bedarf ist noch unklar."],
+          ["A", "C", "Der Bedarf ist noch unklar."],
+          ["B", "D", "Der Server ist noch nicht da."],
+          ["C", "E", "Der Raum ist noch nicht bereit."],
+          ["D", "E", "Der Server ist noch nicht eingerichtet."]
+        ]
+      }
+    },
+    {
+      "id": "pr-b4",
+      "mode": "bauen",
+      "level": 3,
+      "topic": "projekt.planung",
+      "title": "Rückwärts rechnen und Puffer finden",
+      "brief": "Die Stadtwerke Birkental führen ein Ticketsystem ein. Vorwärts ist schon gerechnet.\n\nRechne jetzt rückwärts: erst **SEZ** und **SAZ**, dann den **Gesamtpuffer** (GP) und den **freien Puffer** (FP). Achtung: Der Plan hat zwei Endvorgänge, D und E.",
+      "hints": [
+        "Starte am Ende. Für jeden Vorgang ohne Nachfolger ist der SEZ das Projektende, also der größte FEZ im ganzen Plan. Dann gehst du gegen die Pfeile zurück.",
+        "Bei mehreren Nachfolgern zählt der kleinste SAZ. Das betrifft A und C. Gesamtpuffer = SAZ − FAZ. Freier Puffer = kleinster FAZ der Nachfolger − FEZ, bei D und E ist es Projektende − FEZ.",
+        "SEZ = kleinster SAZ der Nachfolger, SAZ = SEZ − Dauer, GP = SAZ − FAZ, FP = kleinster FAZ der Nachfolger − FEZ. Das ergibt: {werte}."
+      ],
+      "debrief": {"problem": "Vorwärts weißt du nur, wann es frühestens losgeht. Wer sich wie viel Verspätung leisten kann, zeigt erst die Rückwärtsrechnung.", "why": "Vorgänge mit Gesamtpuffer 0 bilden den kritischen Pfad **{pfad}**. Der Gesamtpuffer schützt das Projektende, der freie Puffer schützt den direkten Nachfolger. Deshalb ist der freie Puffer nie größer als der Gesamtpuffer.", "exam": "Gefragt wird oft: „Um wie viele Tage darf sich Vorgang X verzögern, ohne das Projektende zu gefährden?“ Das ist der Gesamtpuffer. Fragt die Aufgabe nach dem Nachfolger, ist der freie Puffer gemeint."},
+      "plan": {
+        "open": ["sez", "saz", "gp", "fp"],
+        "nodes": [
+          {"id": "A", "name": "Anforderungen", "dur": [2, 4], "says": "Wir sammeln die Wünsche und können sofort anfangen."},
+          {"id": "B", "name": "Server aufsetzen", "dur": [2, 6], "says": "Wir müssen wissen, was gebraucht wird (A)."},
+          {"id": "C", "name": "Software anpassen", "dur": [2, 6], "says": "Wir müssen wissen, was gebraucht wird (A)."},
+          {"id": "D", "name": "Testbetrieb", "dur": [2, 5], "says": "Dafür brauchen wir den Server (B) und die angepasste Software (C)."},
+          {"id": "E", "name": "Handbuch schreiben", "dur": [1, 6], "says": "Wir beschreiben die angepasste Software (C)."}
+        ],
+        "needs": [
+          ["A", "B", "Die Anforderungen fehlen."],
+          ["A", "C", "Die Anforderungen fehlen."],
+          ["B", "D", "Es gibt noch keinen Server."],
+          ["C", "D", "Die Software ist noch nicht angepasst."],
+          ["C", "E", "Die Software ist noch nicht angepasst."]
+        ]
+      }
+    },
+    {
+      "id": "pr-b5",
+      "mode": "bauen",
+      "level": 2,
+      "topic": "projekt.risiko",
+      "title": "Der Server kommt zu spät",
+      "brief": "Das Autohaus Krämer wartet auf einen neuen Server. Jetzt meldet der Lieferant: **{tage} später**. Das Projekt würde erst an Tag {start} enden, versprochen ist Tag **{termin}**.\n\nRette den Termin mit höchstens **{budget}** Mehrkosten. Tippe einen Vorgang an und setze zusätzliche Leute ein. Verkürzen kannst du C, D und E.",
+      "hints": [
+        "Zusätzliche Leute helfen nur dort, wo kein Puffer ist. Welche Vorgänge sind im Plan als kritisch markiert?",
+        "Du musst {zuspaet} aufholen. Der kritische Pfad ist {pfad}. Vergleiche bei den Vorgängen darauf, was ein eingesparter Tag kostet. C liegt nicht darauf.",
+        "{loesung} Dann endet das Projekt an Tag {ende} und kostet {kosten} mehr."
+      ],
+      "debrief": {"problem": "Der Server liegt auf dem kritischen Pfad. Er hat keinen Puffer, deshalb verschiebt jeder Tag Lieferverzug das Projektende.", "why": "Aufholen lässt sich Zeit nur auf dem kritischen Pfad, und dort nimmst du zuerst die günstigsten Tage. Schnellere Arbeit im Serverraum (C) kostet Geld, aber das Team wartet danach trotzdem auf den Server.", "exam": "Typisch ist: „Ein Vorgang verzögert sich um x Tage. Welche Folgen hat das und welche Maßnahme schlägst du vor?“ Rechne Verzögerung minus Gesamtpuffer und begründe mit dem kritischen Pfad."},
+      "plan": {
+        "rescue": {"events": [{"id": "B", "days": [2, 4], "text": "Der Lieferant hat Probleme."}], "slack": [0, 100]},
+        "nodes": [
+          {"id": "A", "name": "Planung", "dur": [1, 3], "says": "Wir können sofort anfangen. Schneller geht es nicht."},
+          {"id": "B", "name": "Server liefern", "dur": [3, 6], "says": "Bestellt wird nach der Planung (A). Auf die Lieferzeit haben wir keinen Einfluss."},
+          {"id": "C", "name": "Raum vorbereiten", "dur": [2, 3], "says": "Wir brauchen nur die Planung (A).", "crash": {"max": 2, "cost": [100, 250]}},
+          {"id": "D", "name": "Server einrichten", "dur": [4, 7], "says": "Dafür brauchen wir den Server (B) und den Raum (C).", "crash": {"max": 3, "cost": [250, 500]}},
+          {"id": "E", "name": "Daten übernehmen", "dur": [3, 6], "says": "Das geht erst auf dem fertigen Server (D).", "crash": {"max": 2, "cost": [200, 450]}},
+          {"id": "F", "name": "Abnahme", "dur": 1, "says": "Die Daten müssen vollständig übernommen sein (E)."}
+        ],
+        "needs": [
+          ["A", "B", "Es ist noch nicht klar, welcher Server gebraucht wird."],
+          ["A", "C", "Es ist noch nicht geplant, wo der Server steht."],
+          ["B", "D", "Der Server ist noch nicht da."],
+          ["C", "D", "Der Raum ist noch nicht fertig."],
+          ["D", "E", "Der Server ist noch nicht eingerichtet."],
+          ["E", "F", "Die Daten sind noch nicht da."]
+        ]
+      }
+    },
+    {
+      "id": "pr-b6",
+      "mode": "bauen",
+      "level": 3,
+      "topic": "projekt.risiko",
+      "title": "Go-live in Gefahr",
+      "brief": "Die Spedition Rollwerk stellt ihre Lagersoftware um. Mitten im Projekt passiert es: Vorgang {vorgang} dauert **{tage} länger**. Das Ende rutscht auf Tag {start}, der Go-live ist aber für Tag **{termin}** fest zugesagt.\n\nDu hast **{budget}** zur Verfügung. Möglich sind zusätzliche Leute und eine Fremdfirma. Prüfe auch, ob wirklich jeder Pfeil im Plan nötig ist: Was gleichzeitig laufen kann, kostet nichts.",
+      "hints": [
+        "Schau nach jeder Maßnahme neu auf den kritischen Pfad. Sobald ein Weg kürzer ist, kann ein anderer der längste sein.",
+        "Der kritische Pfad ist am Anfang {pfad}, du musst {zuspaet} aufholen. Lies bei G nach, was das Schulungsteam wirklich braucht. Eine einzelne Maßnahme reicht nicht.",
+        "{loesung} Der kritische Pfad ist danach {pfadNeu}. Das Projekt endet an Tag {ende} und kostet {kosten} mehr."
+      ],
+      "debrief": {"problem": "Die Verzögerung bei {vorgang} war größer als sein Gesamtpuffer, deshalb rutschte das Projektende. Außerdem stand im Plan ein Pfeil von F nach G, den es fachlich nicht braucht: Die Schulung musste ohne Grund auf den Testlauf warten.", "why": "Erst parallel arbeiten, dann Geld ausgeben: Das Lösen des Pfeils ist kostenlos. Danach ist ein anderer Weg der längste ({pfadNeu}). Nur wer den kritischen Pfad nach jedem Schritt neu bestimmt, gibt sein Geld an der richtigen Stelle aus.", "exam": "Auf Prüfungsniveau sollst du Maßnahmen vergleichen: Überstunden, mehr Personal, Fremdvergabe oder parallel arbeiten. Nenne zu jeder Maßnahme auch den Preis, zum Beispiel Kosten, Abstimmungsaufwand oder Qualitätsrisiko."},
+      "plan": {
+        "can": {"link": true},
+        "soft": [["F", "G"]],
+        "rescue": {"steps": 2, "switches": true, "slack": [0, 100], "events": [{"id": "C", "days": [3, 5], "text": "Eine Entwicklerin ist krank."}, {"id": "D", "days": [3, 5], "text": "Die Administratorrechte fehlen noch."}, {"id": "F", "days": [2, 4], "text": "Der Testlauf bricht immer wieder ab."}]},
+        "nodes": [
+          {"id": "A", "name": "Analyse", "dur": [1, 3], "says": "Wir können sofort anfangen."},
+          {"id": "B", "name": "Hardware liefern", "dur": [3, 5], "says": "Bestellt wird nach der Analyse (A)."},
+          {"id": "C", "name": "Software anpassen", "dur": [4, 8], "says": "Wir brauchen nur die Analyse (A).", "crash": {"max": 2, "cost": [300, 500]}, "ext": {"dur": [4, 6], "cost": [1200, 2000]}},
+          {"id": "D", "name": "Server aufbauen", "dur": [2, 4], "says": "Dafür muss die Hardware da sein (B).", "crash": {"max": 2, "cost": [200, 400]}},
+          {"id": "E", "name": "Daten bereinigen", "dur": [3, 6], "says": "Wir brauchen nur die Analyse (A).", "crash": {"max": 2, "cost": [100, 250]}},
+          {"id": "F", "name": "Testlauf", "dur": [2, 4], "says": "Wir brauchen die Software (C), den Server (D) und saubere Daten (E).", "crash": {"max": 1, "cost": [400, 600]}},
+          {"id": "G", "name": "Lagerteam schulen", "dur": [3, 6], "says": "Wir brauchen nur die angepasste Software (C). Auf den Testlauf müssen wir nicht warten.", "crash": {"max": 2, "cost": [250, 450]}},
+          {"id": "H", "name": "Go-live", "dur": 0, "says": "Dafür muss der Testlauf bestanden (F) und das Lagerteam geschult sein (G)."}
+        ],
+        "needs": [
+          ["A", "B", "Es ist noch offen, welche Hardware gebraucht wird."],
+          ["A", "C", "Es ist noch offen, was angepasst werden soll."],
+          ["A", "E", "Es ist noch offen, welche Daten umziehen."],
+          ["B", "D", "Die Hardware ist noch nicht da."],
+          ["C", "F", "Die Software ist noch nicht angepasst."],
+          ["D", "F", "Der Server steht noch nicht."],
+          ["E", "F", "Die Daten sind noch nicht bereinigt."],
+          ["C", "G", "Es gibt noch keine Software zum Üben."],
+          ["F", "H", "Der Testlauf ist noch nicht bestanden."],
+          ["G", "H", "Das Lagerteam ist noch nicht geschult."]
+        ]
+      }
+    },
+    {
+      "id": "pr-b7",
+      "mode": "bauen",
+      "level": 3,
+      "topic": "projekt.risiko",
+      "title": "Strafe zahlen oder schneller werden?",
+      "brief": "Der Gartenmarkt Grünfink bekommt einen Onlineshop. Durch eine Panne dauert Vorgang {vorgang} **{tage} länger**, das Projekt endet erst an Tag {start} statt an Tag **{termin}**.\n\nIm Vertrag steht: Jeder Tag Verspätung kostet **{strafe}** Vertragsstrafe. Zusätzliche Leute kosten auch Geld. Finde den günstigsten Mittelweg: Mehrkosten und Strafe zusammen höchstens **{limit}**.",
+      "hints": [
+        "Vergleiche immer zwei Zahlen: Was kostet es, einen Tag einzusparen? Was kostet es, einen Tag zu spät zu sein?",
+        "Der kritische Pfad ist {pfad}. Ein eingesparter Tag darauf lohnt sich nur, wenn er weniger als {strafe} kostet. Du musst den Termin nicht unbedingt halten.",
+        "{loesung} Das kostet {kosten}. Verspätung danach: {rest}, also {restStrafe} Strafe. Zusammen sind das {limit}."
+      ],
+      "debrief": {"problem": "Nur die Strafe zu zahlen ist zu teuer. Jeden möglichen Tag einzusparen aber auch, denn manche Tage kosten mehr als die Strafe.", "why": "Eine Maßnahme lohnt sich, wenn sie den Schaden stärker senkt, als sie kostet. Du kürzt also nur auf dem kritischen Pfad und nur so lange, wie ein Tag günstiger ist als {strafe} Strafe. Der Rest des Risikos wird bewusst akzeptiert.", "exam": "Im Risikomanagement heißt das vermindern und akzeptieren. Gefragt wird oft eine Begründung mit Zahlen. Nenne auch, was die Rechnung nicht zeigt, zum Beispiel verärgerte Kunden."},
+      "plan": {
+        "rescue": {"penalty": [300, 450], "events": [{"id": "B", "days": [4, 6], "text": "Die Grafikerin ist krank."}, {"id": "D", "days": [4, 6], "text": "Eine Schnittstelle macht Ärger."}]},
+        "nodes": [
+          {"id": "A", "name": "Konzept", "dur": [2, 3], "says": "Wir können sofort anfangen."},
+          {"id": "B", "name": "Design gestalten", "dur": [4, 6], "says": "Wir brauchen nur das Konzept (A).", "crash": {"max": 2, "cost": [150, 500]}},
+          {"id": "C", "name": "Produktdaten sammeln", "dur": [2, 5], "says": "Wir brauchen nur das Konzept (A).", "crash": {"max": 2, "cost": [50, 200]}},
+          {"id": "D", "name": "Shop programmieren", "dur": [5, 8], "says": "Dafür muss das Design fertig sein (B).", "crash": {"max": 3, "cost": [200, 600]}},
+          {"id": "E", "name": "Texte schreiben", "dur": [2, 4], "says": "Wir brauchen die Produktdaten (C).", "crash": {"max": 1, "cost": [50, 200]}},
+          {"id": "F", "name": "Testen", "dur": [2, 4], "says": "Shop (D) und Texte (E) müssen fertig sein.", "crash": {"max": 1, "cost": [400, 800]}}
+        ],
+        "needs": [
+          ["A", "B", "Es gibt noch kein Konzept."],
+          ["A", "C", "Es gibt noch kein Konzept."],
+          ["B", "D", "Das Design ist noch nicht fertig."],
+          ["C", "E", "Die Produktdaten fehlen."],
+          ["D", "F", "Der Shop läuft noch nicht."],
+          ["E", "F", "Die Texte fehlen."]
+        ]
+      }
+    },
+    {
+      "id": "pr-r1",
+      "mode": "reparieren",
+      "level": 1,
+      "topic": "projekt.planung",
+      "title": "Keiner fängt an",
+      "brief": "Bei der Bäckerei Mehlwurm sollen Bestellterminals aufgebaut werden. Der Plan hängt seit gestern an der Wand, aber die Arbeit kommt nicht in Gang.\n\nFinde heraus warum, und bring den Plan in Ordnung. Was jedes Team wirklich braucht, liest du, wenn du seinen Vorgang antippst.",
+      "hints": [
+        "Folge den Pfeilen mit dem Finger. Kommst du irgendwann wieder dort an, wo du losgelaufen bist?",
+        "Die Pfeile laufen im Kreis: {kreis}. Einer davon zeigt zurück und passt nicht zu dem, was die Teams sagen.",
+        "{loesung} {nach} braucht nichts von {von}, es ist genau umgekehrt: {von} kommt erst später an die Reihe."
+      ],
+      "debrief": {"problem": "Im Plan war ein Kreis: {kreis}. Jeder Vorgang darin wartete am Ende auf sich selbst.", "why": "Ohne den Pfeil {von} → {nach} gibt es wieder einen klaren Anfang und ein Ende. Erst dann lassen sich FAZ und FEZ berechnen, denn dafür muss jeder Vorgänger einen festen Wert haben.", "exam": "Ein Netzplan darf keine Schleifen enthalten. Kommst du beim Rechnen nicht weiter, weil dir immer ein FEZ fehlt, prüfe zuerst die Richtung deiner Pfeile."},
+      "plan": {
+        "can": {"link": true, "dur": true},
+        "faults": ["cycle"],
+        "nodes": [
+          {"id": "A", "name": "Aufbauplan zeichnen", "dur": [1, 3], "says": "Wir können sofort anfangen."},
+          {"id": "B", "name": "Terminals liefern", "dur": [3, 6], "says": "Bestellt wird nach dem Aufbauplan (A)."},
+          {"id": "C", "name": "Strom legen", "dur": [1, 4], "says": "Der Aufbauplan zeigt uns, wo Strom hinmuss (A)."},
+          {"id": "D", "name": "Terminals aufstellen", "dur": [1, 3], "says": "Wir brauchen die Terminals (B) und den Strom (C)."},
+          {"id": "E", "name": "Probebetrieb", "dur": [1, 3], "says": "Dafür müssen die Terminals stehen (D)."}
+        ],
+        "needs": [
+          ["A", "B", "Niemand weiß, was bestellt werden soll."],
+          ["A", "C", "Niemand weiß, wo Strom hinmuss."],
+          ["B", "D", "Die Terminals sind noch nicht da."],
+          ["C", "D", "Es gibt noch keinen Strom."],
+          ["D", "E", "Die Terminals stehen noch nicht."]
+        ]
+      }
+    },
+    {
+      "id": "pr-r2",
+      "mode": "reparieren",
+      "level": 1,
+      "topic": "projekt.planung",
+      "title": "Zu früh auf der Baustelle",
+      "brief": "Die Tierklinik Pfotenglück bekommt einen neuen Server. Ein Team ist umsonst angereist und hat sich beschwert.\n\nLies die Meldung unten, finde den Fehler im Plan und behebe ihn. Alles andere soll so bleiben, wie es ist.",
+      "hints": [
+        "Lies die Meldung genau: Was hat dem Team gefehlt? Wer hätte es liefern müssen?",
+        "Tippe {nach} an und lies, was das Team braucht. Vergleiche das mit den Pfeilen, die bei {nach} ankommen.",
+        "{loesung} Dann weiß der Plan, dass „{nachName}“ erst nach „{vonName}“ beginnen kann."
+      ],
+      "debrief": {"problem": "Im Plan fehlte der Pfeil {von} → {nach}. Für die Terminrechnung hatten die beiden Vorgänge nichts miteinander zu tun.", "why": "Der Plan weiß nur, was als Pfeil eingetragen ist. Mit dem Pfeil zählt der FEZ von {von} beim FAZ von {nach} mit, und das Team kommt erst, wenn die Vorarbeit fertig ist.", "exam": "Prüfe nach dem Zeichnen jede Zeile der Vorgangsliste: Hat der Vorgang so viele ankommende Pfeile, wie Vorgänger in der Tabelle stehen?"},
+      "plan": {
+        "can": {"link": true, "dur": true},
+        "faults": ["missing"],
+        "nodes": [
+          {"id": "A", "name": "Server liefern", "dur": [3, 5], "says": "Der Server ist schon bestellt, wir liefern sofort."},
+          {"id": "B", "name": "Serverraum kühlen", "dur": [2, 4], "says": "Wir bauen die Klimaanlage ein und können sofort anfangen."},
+          {"id": "C", "name": "Server einbauen", "dur": [1, 3], "says": "Wir brauchen den Server (A) und einen gekühlten Raum (B)."},
+          {"id": "D", "name": "Software installieren", "dur": [2, 4], "says": "Dafür muss der Server eingebaut sein (C)."},
+          {"id": "E", "name": "Netzwerk umstellen", "dur": [3, 5], "says": "Wir brauchen nur den eingebauten Server (C)."},
+          {"id": "F", "name": "Übergabe", "dur": 1, "says": "Die Software muss laufen (D) und das Netzwerk umgestellt sein (E)."}
+        ],
+        "needs": [
+          ["A", "C", "Der Server ist noch gar nicht geliefert."],
+          ["B", "C", "Im Raum sind es 35 Grad, die Kühlung fehlt noch."],
+          ["C", "D", "Es gibt noch keinen Server, auf den die Software kann."],
+          ["C", "E", "Der Server hängt noch nicht im Schrank."],
+          ["D", "F", "Auf dem Server läuft noch keine Software."],
+          ["E", "F", "Das Netzwerk ist noch nicht umgestellt."]
+        ]
+      }
+    },
+    {
+      "id": "pr-r3",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "projekt.planung",
+      "title": "Warum dauert das so lange?",
+      "brief": "Das Hotel Seeblick bekommt neue Schließkarten. Zugesagt ist die Übergabe an Tag **{soll}**, der Plan endet aber erst an Tag **{ist}**.\n\nAlle Dauern sind mit den Teams abgestimmt. Trotzdem stimmt etwas nicht. Finde den Fehler.",
+      "hints": [
+        "Ein Team langweilt sich. Worauf wartet es laut Plan, und braucht es das wirklich?",
+        "Tippe {nach2} an. Lies, was das Team braucht, und vergleiche es mit der Liste „Wartet auf“.",
+        "{loesung} {nach2} braucht nichts von {von2}. Danach endet der Plan an Tag {soll}."
+      ],
+      "debrief": {"problem": "Der Pfeil {zuviel} hatte keinen fachlichen Grund. Trotzdem musste {nach2} warten, bis {von2} fertig war.", "why": "Jeder Pfeil ist ein Zwang. Ohne den überflüssigen Pfeil laufen {von2} und {nach2} gleichzeitig, und das Projekt endet an Tag {soll} statt {ist}.", "exam": "Beliebt ist die Frage, wie sich ein Projekt ohne Mehrkosten verkürzen lässt. Eine gute Antwort: prüfen, welche Vorgänge fachlich unabhängig sind, und sie gleichzeitig ausführen, wenn genug Personal da ist."},
+      "plan": {
+        "can": {"link": true, "dur": true},
+        "faults": ["extra"],
+        "deadline": true,
+        "nodes": [
+          {"id": "A", "name": "Türen aufnehmen", "dur": [1, 3], "says": "Wir zählen die Türen und können sofort anfangen."},
+          {"id": "B", "name": "Schlösser liefern", "dur": [3, 6], "says": "Wir müssen nur wissen, welche Türen es gibt (A)."},
+          {"id": "C", "name": "Kartenserver aufsetzen", "dur": [2, 5], "says": "Wir brauchen nur die Türliste (A)."},
+          {"id": "D", "name": "Schlösser einbauen", "dur": [3, 6], "says": "Wir brauchen nur die Schlösser (B)."},
+          {"id": "E", "name": "Empfang schulen", "dur": [1, 4], "says": "Wir brauchen nur den Kartenserver (C)."},
+          {"id": "F", "name": "Übergabe", "dur": 1, "says": "Die Schlösser müssen eingebaut (D) und der Empfang geschult sein (E)."}
+        ],
+        "needs": [
+          ["A", "B", "Es gibt noch keine Türliste."],
+          ["A", "C", "Es gibt noch keine Türliste."],
+          ["B", "D", "Es sind noch keine Schlösser da."],
+          ["C", "E", "Der Kartenserver läuft noch nicht."],
+          ["D", "F", "Die Schlösser sind noch nicht eingebaut."],
+          ["E", "F", "Der Empfang ist noch nicht geschult."]
+        ]
+      }
+    },
+    {
+      "id": "pr-r4",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "projekt.planung",
+      "title": "Fertig, aber niemand kommt",
+      "brief": "Die Musikschule Tonart bekommt neue Computerräume. Ein Team war viel früher fertig als geplant und stand dann tagelang herum.\n\nDer Plan endet erst nach dem zugesagten Tag **{ende}**. Die Pfeile hat schon jemand geprüft, sie stimmen. Suche weiter.",
+      "hints": [
+        "Aufwand und Dauer sind nicht dasselbe. Wie viele Leute arbeiten gleichzeitig?",
+        "Schau dir {vorgang} an. Das Team nennt den Aufwand in Stunden und sagt, wie viele Leute es sind. Dauer = Aufwand ÷ (Personen × Stunden pro Tag).",
+        "{loesung} Rechnung: {aufwand} ÷ ({personen} × 8) = {richtig}. Im Plan standen {falsch}, als würde eine Person alles allein machen."
+      ],
+      "debrief": {"problem": "Bei „{name}“ stand als Dauer {falsch}. Das wäre richtig, wenn eine Person allein arbeitet. Es sind aber {personen} Personen.", "why": "{aufwand} Stunden ÷ ({personen} Personen × 8 Stunden) = {richtig}. Mit der richtigen Dauer beginnen die Nachfolger pünktlich, und der Plan endet an Tag {ende}.", "exam": "Die Umrechnung von Personenstunden in Tage kommt oft als erster Aufgabenteil. Vorsicht: In der Praxis halbiert doppelt so viel Personal die Zeit selten genau, weil Absprachen dazukommen."},
+      "plan": {
+        "can": {"link": true, "dur": true},
+        "faults": ["dur"],
+        "deadline": true,
+        "nodes": [
+          {"id": "A", "name": "Räume planen", "dur": [1, 3], "says": "Wir können sofort anfangen."},
+          {"id": "B", "name": "Tische aufbauen", "dur": [1, 3], "says": "Wir brauchen den Raumplan (A).", "people": [2, 4]},
+          {"id": "C", "name": "Rechner vorbereiten", "dur": [2, 4], "says": "Wir spielen die Software in unserer Werkstatt auf und brauchen nur den Raumplan (A).", "people": [2, 4]},
+          {"id": "D", "name": "Rechner anschließen", "dur": [1, 3], "says": "Wir brauchen die Tische (B) und die fertigen Rechner (C).", "people": [2, 3]},
+          {"id": "E", "name": "Drucker einrichten", "dur": [1, 3], "says": "Die Rechner müssen angeschlossen sein (D)."},
+          {"id": "F", "name": "Abnahme", "dur": 1, "says": "Zum Schluss, wenn auch die Drucker laufen (E)."}
+        ],
+        "needs": [
+          ["A", "B", "Es gibt noch keinen Raumplan."],
+          ["A", "C", "Es gibt noch keinen Raumplan."],
+          ["B", "D", "Es stehen noch keine Tische."],
+          ["C", "D", "Die Rechner sind noch nicht vorbereitet."],
+          ["D", "E", "Die Rechner sind noch nicht angeschlossen."],
+          ["E", "F", "Die Drucker laufen noch nicht."]
+        ]
+      }
+    },
+    {
+      "id": "pr-r5",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "projekt.planung",
+      "title": "Der vergessene Vorgang",
+      "brief": "Der Sportverein Blitz 09 bekommt ein neues Mitgliederportal. Ein Team weiß überhaupt nicht, wann es dran ist.\n\nBring den Plan in Ordnung. Auch danach muss jeder Vorgang zu dem passen, was die Teams sagen.",
+      "hints": [
+        "Suche den Kasten, der mit nichts verbunden ist. Wer muss vorher fertig sein? Und wer wartet auf sein Ergebnis?",
+        "Es geht um {vorgang}. Lies dort nach, was das Team braucht. Lies danach bei den anderen, wer etwas von {vorgang} braucht.",
+        "{loesung} Vorgänger von {vorgang}: {vorher}. Nachfolger: {nachher}."
+      ],
+      "debrief": {"problem": "„{name}“ hing in der Luft: kein Vorgänger, kein Nachfolger. Der Plan setzte den Vorgang einfach auf Tag 0.", "why": "Mit Pfeilen in beide Richtungen ist {vorgang} richtig eingeordnet. Er beginnt nach {vorher}, und {nachher} wartet auf das Ergebnis. Nur eine Seite zu verbinden reicht nicht.", "exam": "Jeder Vorgang außer Start und Ende braucht mindestens einen Vorgänger und einen Nachfolger. Ein Kasten ohne Pfeile ist in der Prüfung fast immer ein Zeichenfehler."},
+      "plan": {
+        "can": {"link": true, "dur": true},
+        "faults": ["loose"],
+        "nodes": [
+          {"id": "A", "name": "Wünsche sammeln", "dur": [1, 3], "says": "Wir fragen den Vorstand und können sofort anfangen."},
+          {"id": "B", "name": "Webspace mieten", "dur": [1, 2], "says": "Wir brauchen die Wunschliste (A)."},
+          {"id": "C", "name": "Portal einrichten", "dur": [3, 6], "says": "Wir brauchen den Webspace (B)."},
+          {"id": "D", "name": "Datenschutz prüfen", "dur": [1, 3], "says": "Wir brauchen die Wunschliste (A)."},
+          {"id": "E", "name": "Mitglieder einladen", "dur": [1, 3], "says": "Das Portal muss laufen (C) und der Datenschutz geprüft sein (D)."},
+          {"id": "F", "name": "Trainer schulen", "dur": [1, 3], "says": "Wir üben am laufenden Portal (C) und achten auf die Hinweise aus der Datenschutzprüfung (D)."},
+          {"id": "G", "name": "Start", "dur": 0, "says": "Der Meilenstein ist erreicht, wenn die Mitglieder eingeladen (E) und die Trainer geschult sind (F)."}
+        ],
+        "needs": [
+          ["A", "B", "Die Wunschliste fehlt."],
+          ["A", "D", "Die Wunschliste fehlt."],
+          ["B", "C", "Es gibt noch keinen Webspace."],
+          ["C", "E", "Das Portal läuft noch nicht."],
+          ["D", "E", "Der Datenschutz ist noch nicht geprüft."],
+          ["C", "F", "Das Portal läuft noch nicht."],
+          ["D", "F", "Die Hinweise zum Datenschutz fehlen."],
+          ["E", "G", "Die Mitglieder sind noch nicht eingeladen."],
+          ["F", "G", "Die Trainer sind noch nicht geschult."]
+        ]
+      }
+    },
+    {
+      "id": "pr-r6",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "projekt.planung",
+      "title": "Umsonst angereist",
+      "brief": "Der Azubi der Druckerei Farbklecks hat den Netzplan in einer Tabelle gerechnet. **Ein einziges Feld** hat er von Hand überschrieben, alle anderen rechnen damit weiter. Seitdem stimmen die Termine nicht mehr.\n\nPfeile und Dauern sind richtig. Finde das falsche Feld und trage den richtigen Wert ein.",
+      "hints": [
+        "Rechne vorwärts nach, Kasten für Kasten. Der erste Wert, der nicht passt, ist die Ursache. Alles dahinter ist nur die Folge.",
+        "Sieh dir {vorgang} an. Dort kommen mehrere Pfeile an ({vorher}). Welcher Vorgänger ist zuletzt fertig?",
+        "{loesung} {rechnung} Alle anderen Felder rechnen sich danach von selbst neu aus."
+      ],
+      "debrief": {"problem": "Beim FAZ von {vorgang} stand {falsch}. Das ist der kleinste FEZ der Vorgänger. Zu diesem Zeitpunkt war erst einer von ihnen fertig.", "why": "Ein Vorgang kann erst beginnen, wenn **alle** Vorgänger fertig sind. Deshalb zählt der größte FEZ: {rechnung} Der Fehler hatte sich bis zum Projektende durchgezogen.", "exam": "Verrechnest du dich einmal, werden Folgewerte falsch. Meist gibt es dafür trotzdem Punkte, wenn der Rechenweg stimmt. Schreib ihn deshalb immer hin."},
+      "plan": {
+        "faults": ["boxFaz"],
+        "nodes": [
+          {"id": "A", "name": "Auftrag klären", "dur": [1, 3], "says": "Wir können sofort anfangen."},
+          {"id": "B", "name": "Drucker liefern", "dur": [3, 6], "says": "Erst nach dem Auftrag (A)."},
+          {"id": "C", "name": "Netzwerk ausbauen", "dur": [2, 5], "says": "Erst nach dem Auftrag (A)."},
+          {"id": "D", "name": "Drucker anschließen", "dur": [1, 3], "says": "Wir brauchen die Drucker (B) und das Netzwerk (C)."},
+          {"id": "E", "name": "Farbprofile anlegen", "dur": [2, 5], "says": "Wir brauchen nur die gelieferten Drucker (B)."},
+          {"id": "F", "name": "Probedruck", "dur": [1, 2], "says": "Alles muss angeschlossen (D) und die Farbprofile angelegt sein (E)."}
+        ],
+        "needs": [
+          ["A", "B", "Der Auftrag ist unklar."],
+          ["A", "C", "Der Auftrag ist unklar."],
+          ["B", "D", "Die Drucker fehlen."],
+          ["C", "D", "Das Netzwerk fehlt."],
+          ["B", "E", "Die Drucker fehlen."],
+          ["D", "F", "Die Drucker sind nicht angeschlossen."],
+          ["E", "F", "Die Farbprofile fehlen."]
+        ]
+      }
+    },
+    {
+      "id": "pr-r7",
+      "mode": "reparieren",
+      "level": 3,
+      "topic": "projekt.planung",
+      "title": "Pünktlich und trotzdem zu spät",
+      "brief": "Bei der Käserei Almglück hat sich ein Team genau an den Plan gehalten. Trotzdem wird das Projekt zu spät fertig.\n\n**Ein Feld** in der Tabelle wurde von Hand überschrieben, alle anderen rechnen damit weiter. Pfeile und Dauern sind richtig. Finde das Feld und trage den richtigen Wert ein.",
+      "hints": [
+        "Das Team hat sich nach dem spätesten Ende gerichtet. Späteste Zeiten entstehen bei der Rückwärtsrechnung. Fang also am Projektende an.",
+        "Sieh dir {vorgang} an. Danach geht es an mehreren Stellen weiter ({nachher}). Welcher Nachfolger muss zuerst loslegen?",
+        "{loesung} {rechnung} SAZ, Gesamtpuffer und die Vorgänge davor rechnen sich danach von selbst richtig aus."
+      ],
+      "debrief": {"problem": "Beim SEZ von {vorgang} stand {falsch}. Das ist der größte SAZ der Nachfolger. Der andere Nachfolger hätte da längst begonnen haben müssen.", "why": "Rückwärts gilt das Gegenstück zur Vorwärtsrechnung: Der **kleinste** SAZ der Nachfolger zählt. {rechnung} Nur so kommt kein Nachfolger zu spät dran.", "exam": "Merke dir das Paar: vorwärts der größte FEZ der Vorgänger, rückwärts der kleinste SAZ der Nachfolger. Zur Kontrolle: Der erste Vorgang auf dem kritischen Pfad muss am Ende SAZ 0 haben."},
+      "plan": {
+        "faults": ["boxSez"],
+        "nodes": [
+          {"id": "A", "name": "Bestand aufnehmen", "dur": [1, 3], "says": "Wir können sofort anfangen."},
+          {"id": "B", "name": "Sensoren liefern", "dur": [2, 5], "says": "Erst nach der Bestandsaufnahme (A)."},
+          {"id": "C", "name": "Server aufsetzen", "dur": [2, 4], "says": "Erst nach der Bestandsaufnahme (A)."},
+          {"id": "D", "name": "Sensoren montieren", "dur": [2, 5], "says": "Wir brauchen die Sensoren (B)."},
+          {"id": "E", "name": "Anzeige einrichten", "dur": [1, 4], "says": "Wir brauchen die Daten der Sensoren (B) und den Server (C)."},
+          {"id": "F", "name": "Alarm testen", "dur": [1, 3], "says": "Die Sensoren müssen montiert (D) und die Anzeige fertig sein (E)."}
+        ],
+        "needs": [
+          ["A", "B", "Der Bestand ist unklar."],
+          ["A", "C", "Der Bestand ist unklar."],
+          ["B", "D", "Die Sensoren fehlen."],
+          ["B", "E", "Die Sensoren fehlen."],
+          ["C", "E", "Der Server fehlt."],
+          ["D", "F", "Die Sensoren hängen noch nicht."],
+          ["E", "F", "Die Anzeige fehlt."]
+        ]
+      }
+    },
+    {
+      "id": "pr-r8",
+      "mode": "reparieren",
+      "level": 3,
+      "topic": "projekt.risiko",
+      "title": "Der Puffer, der keiner war",
+      "brief": "Beim Reisebüro Fernweh hat sich ein Team mehr Zeit genommen, weil im Kasten genug freier Puffer stand. Prompt konnte der nächste Vorgang nicht pünktlich beginnen.\n\n**Ein Feld** in der Tabelle wurde von Hand falsch überschrieben. Pfeile und Dauern sind richtig. Finde das Feld und trage den richtigen Wert ein.",
+      "hints": [
+        "Es gibt zwei Arten von Puffer. Welcher schützt nur das Projektende, welcher schützt den direkten Nachfolger?",
+        "Sieh dir {vorgang} an und rechne den freien Puffer nach: kleinster FAZ der Nachfolger ({nachher}) minus FEZ von {vorgang}.",
+        "{loesung} {rechnung} Der Wert {falsch} war der Gesamtpuffer."
+      ],
+      "debrief": {"problem": "Im Kasten {vorgang} stand als freier Puffer {falsch}. Das ist aber der Gesamtpuffer. Der freie Puffer ist nur {richtig}.", "why": "Den Gesamtpuffer teilen sich alle Vorgänge auf demselben Weg. Verbraucht {vorgang} mehr als den freien Puffer, verschiebt sich der Nachfolger, auch wenn das Projektende noch hält. {rechnung}", "exam": "Lies genau, wonach gefragt ist. „Ohne das Projektende zu verschieben“ meint den Gesamtpuffer. „Ohne den Nachfolger zu verschieben“ meint den freien Puffer."},
+      "plan": {
+        "faults": ["boxFp"],
+        "nodes": [
+          {"id": "A", "name": "Angebot prüfen", "dur": [1, 3], "says": "Wir können sofort anfangen."},
+          {"id": "B", "name": "Laptops liefern", "dur": [2, 7], "says": "Erst nach der Angebotsprüfung (A)."},
+          {"id": "C", "name": "Konten anlegen", "dur": [1, 6], "says": "Erst nach der Angebotsprüfung (A)."},
+          {"id": "D", "name": "Laptops erfassen", "dur": [1, 3], "says": "Wir kleben Inventarnummern auf und brauchen nur die Laptops (B)."},
+          {"id": "E", "name": "Rechte vergeben", "dur": [1, 3], "says": "Wir brauchen nur die Konten (C)."},
+          {"id": "F", "name": "Laptops einrichten", "dur": [2, 4], "says": "Wir brauchen die erfassten Laptops (D) und die Rechte (E)."},
+          {"id": "G", "name": "Ausgabe", "dur": 1, "says": "Die Laptops müssen eingerichtet sein (F)."}
+        ],
+        "needs": [
+          ["A", "B", "Das Angebot ist nicht geprüft."],
+          ["A", "C", "Das Angebot ist nicht geprüft."],
+          ["B", "D", "Die Laptops fehlen."],
+          ["C", "E", "Die Konten fehlen."],
+          ["D", "F", "Die Laptops sind noch nicht erfasst."],
+          ["E", "F", "Die Rechte fehlen."],
+          ["F", "G", "Die Laptops sind nicht eingerichtet."]
+        ]
+      }
+    },
+    {
+      "id": "pr-r9",
+      "mode": "reparieren",
+      "level": 3,
+      "topic": "projekt.planung",
+      "title": "Drei Beschwerden auf einmal",
+      "brief": "Das Theater Kulisse bekommt eine neue Ticketkasse. Der Plan wurde in Eile gezeichnet, und jetzt beschweren sich gleich **drei Teams**.\n\nBehebe alle Fehler. Der Plan soll danach an Tag **{ende}** enden.",
+      "hints": [
+        "Nimm dir eine Beschwerde nach der anderen vor. Ein Team kam zu früh, eines wartet ohne Grund und eines war schneller fertig als geplant.",
+        "Zu früh: Bei {nach} fehlt ein Pfeil. Ohne Grund gewartet: Prüfe, worauf {nach2} laut Plan wartet. Schneller fertig: Rechne die Dauer von {vorgang} aus dem Aufwand nach.",
+        "{loesung} Die Dauer kommt aus {aufwand} ÷ ({personen} × 8) = {richtig}. Danach endet der Plan an Tag {ende}."
+      ],
+      "debrief": {"problem": "Im Plan steckten drei Fehler: Der Pfeil {von} → {nach} fehlte, der Pfeil {zuviel} war überflüssig, und bei {vorgang} stand die Dauer {falsch} statt {richtig}.", "why": "Fehlende Pfeile lassen Teams zu früh kommen, überflüssige Pfeile lassen sie grundlos warten, falsche Dauern verschieben alles dahinter. Erst wenn alle drei behoben sind, stimmt auch der kritische Pfad: {pfad}.", "exam": "In der Prüfung findest du solche Fehler, indem du deinen Netzplan Zeile für Zeile mit der Vorgangsliste vergleichst: Dauer, Vorgänger, Richtung der Pfeile."},
+      "plan": {
+        "can": {"link": true, "dur": true},
+        "faults": ["missing", "extra", "dur"],
+        "nodes": [
+          {"id": "A", "name": "Saalplan erfassen", "dur": [1, 3], "says": "Wir können sofort anfangen."},
+          {"id": "B", "name": "Kassentechnik liefern", "dur": [3, 5], "says": "Die Bestellung ist schon raus, wir brauchen nichts von den anderen."},
+          {"id": "C", "name": "Shop einrichten", "dur": [2, 3], "says": "Wir brauchen nur den Saalplan (A).", "people": [2, 3]},
+          {"id": "D", "name": "Kasse aufbauen", "dur": [1, 3], "says": "Wir brauchen nur die Kassentechnik (B)."},
+          {"id": "E", "name": "Kartenverkauf testen", "dur": [2, 3], "says": "Der Shop (C) und die Kasse (D) müssen fertig sein.", "people": [2, 3]},
+          {"id": "F", "name": "Personal schulen", "dur": [1, 3], "says": "Wir brauchen nur die aufgebaute Kasse (D)."},
+          {"id": "G", "name": "Premiere", "dur": 0, "says": "Der Meilenstein ist erreicht, wenn der Kartenverkauf getestet (E) und das Personal geschult ist (F)."}
+        ],
+        "needs": [
+          ["A", "C", "Der Saalplan fehlt."],
+          ["B", "D", "Die Kassentechnik ist noch nicht da."],
+          ["C", "E", "Der Shop ist noch nicht fertig."],
+          ["D", "E", "Die Kasse steht noch nicht."],
+          ["D", "F", "Die Kasse steht noch nicht."],
+          ["E", "G", "Der Kartenverkauf ist noch nicht getestet."],
+          ["F", "G", "Das Personal ist noch nicht geschult."]
+        ]
+      }
+    },
+    {
+      "id": "pr-f1",
+      "mode": "frei",
+      "topic": "projekt.planung",
+      "title": "Leeres Blatt: dein eigener Netzplan",
+      "brief": "Hier baust du einen beliebigen Netzplan, zum Beispiel aus deinem Betrieb oder aus einer Übungsaufgabe.\n\n- Füge Vorgänge hinzu, benenne sie und stelle die Dauer ein. Dauer 0 ist ein Meilenstein.\n- Verbinde sie. Probier ruhig aus, was bei einem Kreis passiert.\n- Schalte auf **Selbst rechnen** und lass deine Werte prüfen.",
+      "plan": {
+        "can": {"link": true, "dur": true, "late": true, "nodes": true, "calc": true},
+        "soft": [["A", "B"], ["A", "C"]],
+        "nodes": [
+          {"id": "A", "name": "Start", "dur": 2, "says": "", "real": null},
+          {"id": "B", "name": "Vorgang B", "dur": 3, "says": "", "real": null},
+          {"id": "C", "name": "Vorgang C", "dur": 5, "says": "", "real": null}
+        ],
+        "needs": []
+      }
+    },
+    {
+      "id": "pr-f2",
+      "mode": "frei",
+      "topic": "projekt.risiko",
+      "title": "Das Pannen-Projekt",
+      "brief": "Die Firma Nordlicht zieht mit ihrer IT um. Hier darfst du alles schiefgehen lassen.\n\n- Lass den Lieferanten zu spät kommen oder jemanden krank werden. Ab wann trifft es das Projektende?\n- Hol die Zeit mit zusätzlichen Leuten oder einer Fremdfirma wieder herein.\n- Lösche Pfeile und schau, wer sich beschwert.",
+      "plan": {
+        "can": {"link": true, "dur": true, "late": true, "nodes": true, "calc": true},
+        "deadline": true,
+        "nodes": [
+          {"id": "A", "name": "Umzug planen", "dur": [2, 3], "says": "Wir können sofort anfangen."},
+          {"id": "B", "name": "Leitung schalten", "dur": [4, 6], "says": "Der Anbieter braucht den Umzugsplan (A).", "ext": {"dur": 2, "cost": 1200}},
+          {"id": "C", "name": "Räume verkabeln", "dur": [2, 4], "says": "Wir brauchen den Umzugsplan (A).", "crash": {"max": 1, "cost": 200}},
+          {"id": "D", "name": "Server umziehen", "dur": [1, 2], "says": "Die Räume müssen verkabelt sein (C).", "crash": {"max": 1, "cost": 400}},
+          {"id": "E", "name": "Netz in Betrieb nehmen", "dur": [2, 3], "says": "Wir brauchen die Leitung (B) und den Server (D).", "crash": {"max": 1, "cost": 300}},
+          {"id": "F", "name": "Arbeitsplätze umziehen", "dur": [2, 4], "says": "Die Räume müssen verkabelt sein (C).", "crash": {"max": 2, "cost": 250}},
+          {"id": "G", "name": "Erster Arbeitstag", "dur": 0, "says": "Das Netz muss laufen (E) und die Arbeitsplätze müssen stehen (F)."}
+        ],
+        "needs": [
+          ["A", "B", "Der Anbieter kennt die neue Adresse nicht."],
+          ["A", "C", "Es gibt noch keinen Umzugsplan."],
+          ["C", "D", "Es liegen noch keine Kabel."],
+          ["B", "E", "Die Leitung ist noch tot."],
+          ["D", "E", "Der Server ist noch nicht da."],
+          ["C", "F", "Es liegen noch keine Kabel."],
+          ["E", "G", "Es gibt noch kein Netz."],
+          ["F", "G", "Es stehen noch keine Tische."]
+        ]
+      }
+    }
+  ]
+}
