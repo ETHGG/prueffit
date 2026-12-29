@@ -609,6 +609,14 @@ describe('names', () => {
     expect(named(`${'x'.repeat(27)}🎉`)).toBe('x'.repeat(27));
     expect(named(`${'x'.repeat(26)}🎉`)).toBe(`${'x'.repeat(26)}🎉`);
     expect(named(`${'x'.repeat(26)} 🎉`)).toBe('x'.repeat(26));
+    const family = '👨‍👩‍👧‍👦'; // joined from four emojis
+    expect(named(`${'x'.repeat(20)}${family}`)).toBe('x'.repeat(20));
+    expect(named(`${'x'.repeat(17)}${family}`)).toBe(`${'x'.repeat(17)}${family}`);
+    const { Segmenter } = Intl;
+    try {
+      Intl.Segmenter = undefined; // older browsers
+      expect(named(`${'x'.repeat(27)}🎉`)).toBe('x'.repeat(27));
+    } finally { Intl.Segmenter = Segmenter; }
   });
 });
 
@@ -683,6 +691,53 @@ describe('several mishaps', () => {
           expect(of(s, 'late-all').text, `${seed} ${a}${b}`).toContain(now > end ? `von Tag ${end} auf Tag ${now}.` : 'das Projektende nicht.');
         }
       }
+    }
+  });
+});
+
+describe('layout of boxes and arrows', () => {
+  it('an arrow back to the first row stays inside the drawing', () => {
+    for (const width of [288, 356]) {
+      const l = layout(...((s) => [s.nodes, s.edges])(plan({ A: 1, B: 1, C: 1 }, ['AC', 'BC', 'CA'])), width);
+      const [, high] = l.paths.find((p) => p.a === 'C').d.match(/V[\d.]+H[\d.]+V(-?[\d.]+)H/);
+      expect(Number(high)).toBeGreaterThanOrEqual(3);
+      expect(l.pos.A.y - Number(high)).toBeGreaterThanOrEqual(15); // room for the tip
+    }
+  });
+  it('larger text: higher boxes, fewer in a row, nothing beside the page', () => {
+    const { nodes, edges } = plan({ A: 1, B: 1, C: 1, D: 1 }, ['AB', 'AC', 'AD']);
+    const inRow = (l) => new Set(['B', 'C', 'D'].map((id) => l.pos[id].row)).size;
+    expect([1, 1.3, 2.2].map((scale) => inRow(layout(nodes, edges, 356, scale)))).toEqual([1, 2, 3]);
+    for (const scale of [1, 1.3, 2.2]) {
+      const l = layout(nodes, edges, 356, scale, 10);
+      expect(l.boxH).toBe(Math.round(88 * scale) + 10);
+      expect(l.pos.B.y - l.pos.A.y).toBeGreaterThan(l.boxH);
+      for (const p of Object.values(l.pos)) expect(p.x + l.boxW).toBeLessThanOrEqual(356);
+    }
+  });
+});
+
+describe('free scene: a new activity is not the removed one', () => {
+  it('gets a letter no team talks about, so nothing of the old one applies to it', () => {
+    const t = task('pr-f2');
+    const start = lab.create(t, 5).state;
+    for (const { id } of start.nodes) {
+      const removed = run(start, { type: 'late', id, value: 2 }, { type: 'remove', id });
+      const added = run(removed, { type: 'add' });
+      const own = added.nodes.at(-1);
+      expect(start.nodes.map((n) => n.id)).not.toContain(own.id);
+      expect(own).toMatchObject({ real: null, late: 0, crash: null, ext: null, says: '' });
+      // Every arrow to or from the own activity: no message claims to know what it needs.
+      for (const n of removed.nodes) {
+        for (const [from, to] of [[own.id, n.id], [n.id, own.id]]) {
+          const s = run(added, { type: 'link', from, to });
+          expect(ids(lab.status(s, t, {})).filter((x) => /^(missing|extra|dur)-/.test(x) && x.includes(`-${own.id}`)), `${id} ${from}${to}`).toEqual([]);
+        }
+      }
+      // Removed again: the letter of an own activity is free, but nothing is left of it.
+      const again = run(added, { type: 'late', id: own.id, value: 3 }, { type: 'remove', id: own.id }, { type: 'add' });
+      expect(again.nodes.at(-1)).toEqual(own);
+      expect(again.edges.flat()).not.toContain(own.id);
     }
   });
 });

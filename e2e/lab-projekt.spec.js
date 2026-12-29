@@ -286,3 +286,29 @@ test('Gantt chart: impossible values stay inside the page', async ({ page }) => 
     return x.classList.contains('projekt-diamond') || (a.left >= b.left - 2 && a.right <= b.right + 2);
   }))).toBe(true);
 });
+
+test('names of the activities are never cut off, also with larger text', async ({ page }) => {
+  for (const [width, size] of [[375, 100], [390, 120], [390, 130], [320, 130], [390, 200]]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const task of ['pr-b2', 'pr-b7', 'pr-f2']) {
+      await gotoApp(page, './#/start');
+      await page.evaluate((x) => { document.documentElement.style.fontSize = `${x}%`; }, size);
+      await page.evaluate((x) => { location.hash = `#/werkstatt/projekt/${x}?seed=5`; }, task);
+      await expect(box(page, 'A')).toBeVisible();
+      expect(await page.locator('.projekt-stage .projekt-name').evaluateAll((list) => list.filter((x) => {
+        const [a, b] = [x.firstChild.getBoundingClientRect(), x.getBoundingClientRect()];
+        return a.height > b.height + 0.5 || a.width > b.width + 0.5;
+      }).map((x) => x.textContent)), `${task} ${width} ${size}`).toEqual([]);
+      await expectNoHorizontalOverflow(page);
+    }
+  }
+});
+
+test('a circle back to the first box is drawn completely', async ({ page }) => {
+  await open(page, 'pr-b1', 5);
+  await page.locator('#projekt-tool-link').check();
+  await connect(page, 'A', 'C');
+  await connect(page, 'C', 'A');
+  await expect(page.locator('[data-edge="C-A"]')).toBeAttached();
+  expect(await page.locator('[data-edge="C-A"]').evaluate((x) => x.getBBox().y)).toBeGreaterThanOrEqual(3);
+});

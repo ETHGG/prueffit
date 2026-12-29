@@ -18,10 +18,12 @@ const SHORT = { ...FIELD_LABELS, gp: 'GP', fp: 'FP' };
 /**
  * Positions of the boxes and paths of the arrows. Every activity stands below its predecessors; arrows over
  * several rows run through the gaps between the boxes, arrows that lead back up run along the right edge.
+ * `scale`: font size of the page relative to 16 px; `extra`: more height for names with many lines.
  */
-export function layout(nodes, edges, width) {
-  const perRow = width >= 340 ? 3 : 2;
-  const boxW = Math.min(MAX_BOX, Math.floor((width - 2 * PAD - (perRow - 1) * GAP_X) / perRow));
+export function layout(nodes, edges, width, scale = 1, extra = 0) {
+  const boxH = Math.round(BOX_H * scale) + extra;
+  const perRow = width >= 340 * scale ? 3 : width >= 160 * scale + 2 * PAD + GAP_X ? 2 : 1;
+  const boxW = Math.min(MAX_BOX * scale, Math.floor((width - 2 * PAD - (perRow - 1) * GAP_X) / perRow));
   // Arrows that close a circle do not count for the rows.
   const back = new Set();
   const done = new Set();
@@ -40,6 +42,8 @@ export function layout(nodes, edges, width) {
     return rank.get(id);
   };
   nodes.forEach((n) => rankOf(n.id));
+  // An arrow back to the first row needs room above it.
+  const top = edges.some(([a, b]) => back.has(`${a}-${b}`) && rank.get(b) === 0) ? 2 * PAD : PAD;
 
   const rows = [];
   const pos = {};
@@ -52,7 +56,7 @@ export function layout(nodes, edges, width) {
     if (r) ids.sort((a, b) => mean(a) - mean(b));
     for (let i = 0; i < ids.length; i += perRow) {
       const row = ids.slice(i, i + perRow);
-      const y = PAD + rows.length * (BOX_H + GAP_Y);
+      const y = top + rows.length * (boxH + GAP_Y);
       row.forEach((id, k) => { pos[id] = { x: Math.round(PAD + ((width - 2 * PAD) * (2 * k + 1)) / (2 * row.length) - boxW / 2), y, row: rows.length }; });
       rows.push(row);
     }
@@ -67,7 +71,7 @@ export function layout(nodes, edges, width) {
     const ins = predecessors(edges, b).sort(byX);
     const x1 = pos[a].x + boxW / 2 + port(outs, outs.indexOf(b));
     const x2 = pos[b].x + boxW / 2 + port(ins, ins.indexOf(a));
-    const y1 = pos[a].y + BOX_H;
+    const y1 = pos[a].y + boxH;
     const y2 = pos[b].y - 3;
     if (pos[b].row <= pos[a].row) {
       const side = width - 5;
@@ -94,13 +98,13 @@ export function layout(nodes, edges, width) {
       const shift = [0, 5, -5, 10, -10][n % 5];
       const x = Math.min(width - 3, Math.max(3, best.x + shift));
       to(x, pos[rows[r][0]].y - 4);
-      d += `V${pos[rows[r][0]].y + BOX_H + 4}`;
-      from = [x, pos[rows[r][0]].y + BOX_H + 4];
+      d += `V${pos[rows[r][0]].y + boxH + 4}`;
+      from = [x, pos[rows[r][0]].y + boxH + 4];
     }
     to(x2, y2);
     return { a, b, d };
   });
-  return { boxW, pos, paths, height: PAD * 2 + rows.length * (BOX_H + GAP_Y) - GAP_Y };
+  return { boxW, pos, paths, boxH, height: top + PAD + rows.length * (boxH + GAP_Y) - GAP_Y };
 }
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -222,22 +226,13 @@ export function mount(el, api) {
     const { state } = api;
     const width = stage.clientWidth;
     if (!width) return;
-    const { boxW, pos, paths, height } = layout(state.nodes, state.edges, width);
+    const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
     const plan = schedule(state);
     const rows = shownRows(state);
     const known = state.calc === 'auto';
     // In self mode a box counts as critical when the learner's own buffer says so.
     const critical = (id) => (known ? isCritical(plan, id) : rows[id].gp === 0);
-
-    stage.style.height = `${height}px`;
-    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    const arrow = (id, cls) => s('marker', { id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto' }, s('path', { d: 'M0 0L10 5L0 10z', class: cls }));
-    svg.replaceChildren(s('defs', {}, arrow('projekt-tip', 'projekt-tip'), arrow('projekt-tip-crit', 'projekt-tip-crit'), arrow('projekt-tip-near', 'projekt-tip-near')),
-      ...paths.map(({ a, b, d }) => {
-        const crit = known && isCriticalEdge(plan, a, b);
-        const near = selected === a || selected === b;
-        return s('path', { d, 'data-edge': `${a}-${b}`, class: `projekt-arrow${crit ? ' is-critical' : ''}${near ? ' is-near' : ''}`, 'marker-end': `url(#projekt-tip${crit ? '-crit' : near ? '-near' : ''})` });
-      }));
+    const plain = layout(state.nodes, state.edges, width, scale);
 
     for (const [id, box] of boxes) if (!nodeById(state, id)) { box.remove(); boxes.delete(id); }
     for (const n of state.nodes) {
@@ -251,7 +246,7 @@ export function mount(el, api) {
       box.className = ['projekt-box', crit && 'is-critical', selected === n.id && 'is-selected', from === n.id && 'is-from', n.milestone && 'is-milestone'].filter(Boolean).join(' ');
       box.setAttribute('aria-pressed', String(selected === n.id || from === n.id));
       box.setAttribute('aria-label', boxLabel(state, n, row, crit));
-      Object.assign(box.style, { left: `${pos[n.id].x}px`, top: `${pos[n.id].y}px`, width: `${boxW}px`, height: `${BOX_H}px` });
+      Object.assign(box.style, { width: `${plain.boxW}px`, height: `${plain.boxH}px` });
       const cell = (f) => {
         const m = mark(state, n.id, f);
         const empty = self() && row[f] === null;
@@ -268,6 +263,20 @@ export function mount(el, api) {
         n.out ? h('span', { class: 'projekt-pill is-cut' }, 'extern') : null);
       if (!box.isConnected) stage.append(box);
     }
+
+    // Names that need more lines than the box has room for: all boxes grow.
+    const extra = Math.max(0, ...[...stage.querySelectorAll('.projekt-name')].map((x) => x.firstChild.offsetHeight - x.clientHeight));
+    const { boxH, pos, paths, height } = extra ? layout(state.nodes, state.edges, width, scale, extra) : plain;
+    for (const [id, box] of boxes) Object.assign(box.style, { left: `${pos[id].x}px`, top: `${pos[id].y}px`, height: `${boxH}px` });
+    stage.style.height = `${height}px`;
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    const arrow = (id, cls) => s('marker', { id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto' }, s('path', { d: 'M0 0L10 5L0 10z', class: cls }));
+    svg.replaceChildren(s('defs', {}, arrow('projekt-tip', 'projekt-tip'), arrow('projekt-tip-crit', 'projekt-tip-crit'), arrow('projekt-tip-near', 'projekt-tip-near')),
+      ...paths.map(({ a, b, d }) => {
+        const crit = known && isCriticalEdge(plan, a, b);
+        const near = selected === a || selected === b;
+        return s('path', { d, 'data-edge': `${a}-${b}`, class: `projekt-arrow${crit ? ' is-critical' : ''}${near ? ' is-near' : ''}`, 'marker-end': `url(#projekt-tip${crit ? '-crit' : near ? '-near' : ''})` });
+      }));
   }
 
   function boxLabel(state, n, row, crit) {
