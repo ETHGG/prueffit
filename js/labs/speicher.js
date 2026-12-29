@@ -323,7 +323,7 @@ export const TARGETS = Object.freeze({
 });
 export const EVENTS = { disk: 'Platten defekt', file: 'Datei gelöscht', ransom: 'Ransomware', fire: 'Brand im Serverraum' };
 /** What the people notice; used in repairs, where the cause has to be found. */
-export const SYMPTOMS = { disk: 'Server ausgefallen', file: 'Datei verschwunden', ransom: 'Lösegeldforderung' };
+export const SYMPTOMS = { disk: 'Server ausgefallen', file: 'Verlust bemerkt', ransom: 'Lösegeldforderung' };
 /** Repairs start in the middle of the incident, so there is no event to trigger. */
 export const isRepair = (st) => !st.events.length;
 const CELLS = 14; // seven days with two times each

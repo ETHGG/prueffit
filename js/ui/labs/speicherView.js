@@ -39,6 +39,7 @@ function serverPicture(state) {
     bad: s('path', { d: 'M53 29l10 10m0-10l-10 10', class: 'sign' }),
     lock: [s('rect', { x: 52, y: 33, width: 13, height: 10, rx: 2, class: 'sign-fill' }), s('path', { d: 'M54.5 33v-3a4 4 0 0 1 8 0v3', class: 'sign' })],
     empty: s('path', { d: 'M52 35h13', class: 'sign' }),
+    warn: s('path', { d: 'M58 28v8m0 5v.5', class: 'sign' }),
   }[state];
   return s('svg', { viewBox: '0 0 72 52', class: `speicher-server is-${state}`, 'aria-hidden': 'true', focusable: 'false' },
     [4, 19, 34].map((y) => [
@@ -213,6 +214,8 @@ export function mount(el, api) {
     const running = Boolean(st.array) && !st.array.lost;
     const content = { ok: 'alle Daten, Stand letzte Nacht', deleted: 'Ordner „Angebote“ fehlt', encrypted: 'nur verschlüsselte Dateien' };
     const data = { none: 'noch keine', ok: 'alle Daten da', deleted: 'Ordner „Angebote“ ist leer', encrypted: 'alles verschlüsselt', lost: 'verloren', empty: 'leer' }[st.data];
+    const blocked = !running ? st.copy ? 'Zurückspielen geht erst, wenn wieder ein RAID läuft.' : 'Sichern geht erst, wenn ein RAID läuft.'
+      : st.copy === st.data ? 'Auf dem RAID und in der Sicherung steckt derselbe Stand.' : null;
     return h('section', { class: 'card speicher-card', 'aria-labelledby': 'speicher-copy' },
       h('h2', { class: 'small-heading', id: 'speicher-copy', text: 'Daten und Sicherung' }),
       h('div', { class: 'speicher-copy' }, PICTURES.usb(), h('p', {},
@@ -223,7 +226,8 @@ export function mount(el, api) {
         st.free ? button('backup', 'Jetzt sichern', () => act({ type: 'backup' }), 'button secondary', { disabled: !running || !['ok', 'deleted', 'encrypted'].includes(st.data) || st.copy === st.data }) : null,
         st.free && st.data === 'empty' ? button('fill', 'Neue Daten aufspielen', () => act({ type: 'fill' })) : null,
         st.free ? button('delete', 'Ordner löschen', () => act({ type: 'delete' }), 'button secondary', { disabled: !running || st.data !== 'ok' }) : null,
-        st.free ? button('ransom', 'Ransomware loslassen', () => act({ type: 'ransom' }), 'button secondary', { disabled: !running || !['ok', 'deleted'].includes(st.data) }) : null));
+        st.free ? button('ransom', 'Ransomware loslassen', () => act({ type: 'ransom' }), 'button secondary', { disabled: !running || !['ok', 'deleted'].includes(st.data) }) : null),
+      blocked ? h('p', { class: 'speicher-hint', text: blocked }) : null);
   }
 
   // ================================================================ backup
@@ -294,6 +298,13 @@ export function mount(el, api) {
       h('ul', {}, lines.map(([at, text]) => h('li', {}, h('strong', { text: at < 0 ? 'Letzte Woche' : timeText(at) }), ` ${text}`))));
   }
 
+  /** Green only if neither a message nor an open goal says otherwise. Answers to a single tap (msg-…) do not count. */
+  function serverLook(st) {
+    const kinds = lab.status(st).filter((x) => !x.id.startsWith('msg-')).map((x) => x.kind);
+    if (kinds.includes('bad')) return 'bad';
+    return kinds.includes('warn') || (st.phase === 'crisis' && lab.goals(st, api.task).some((g) => !g.ok)) ? 'warn' : 'ok';
+  }
+
   function serverCard(st) {
     const { type, t } = st.incident;
     const { data, stand } = st.server;
@@ -302,8 +313,8 @@ export function mount(el, api) {
     const [look, title, text] = {
       down: ['bad', 'Server ausgefallen', 'Keine Daten'], crypt: ['lock', 'Server verschlüsselt', 'Nichts lässt sich öffnen'], empty: ['empty', 'Server läuft, ist leer', bestStand(st) === null ? 'Keine Sicherung ist brauchbar' : 'Bereit zum Zurückspielen'],
       mixed: ['bad', 'Dateien durcheinander', st.file ? 'Geh mit „Rückgängig“ zurück' : 'Fang mit der Vollsicherung neu an'],
-      ok: ['ok', `Stand ${stand === null ? '' : timeText(stand)}`, `Datenverlust ${stand === null ? '' : lossText(t - stand)}`],
-      live: ['ok', 'Server läuft normal', st.file?.have === null ? 'Nur eine Datei fehlt' : st.file?.have === OLD_VERSION ? 'Die Datei ist zurück, aber alt' : 'Die Datei ist zurück'],
+      ok: [serverLook(st), `Stand ${stand === null ? '' : timeText(stand)}`, `${type === 'file' ? 'Datenverlust für alle:' : 'Datenverlust'} ${stand === null ? '' : lossText(t - stand)}`],
+      live: [serverLook(st) === 'ok' ? 'ok' : 'warn', 'Server läuft normal', st.file?.have === null ? 'Nur eine Datei fehlt' : st.file?.have === OLD_VERSION ? 'Die Datei ist zurück, aber alt' : 'Die Datei ist zurück'],
     }[data];
     return h('section', { class: 'card speicher-card', 'aria-label': 'Server' },
       h('div', { class: 'speicher-serverrow' }, serverPicture(look), h('div', {}, h('p', { class: 'speicher-servertitle', text: title }), h('p', { class: 'speicher-serversub', text }))),
@@ -347,7 +358,7 @@ export function mount(el, api) {
           }, h('span', { class: 'speicher-when', text: timeText(b.t) }), kindChip(b.type), h('span', { class: 'speicher-cellsize' }, sizeBar(b.size, st.full, b.type), h('span', { text: `${num(b.size)} GB` })),
           h('span', { class: 'speicher-flag', text: mark === ' is-stand' ? '◀ Stand' : open ? '▴' : '▾' })),
           open ? setPanel(st, b) : null);
-      }), crisis ? h('li', { class: 'speicher-incident' }, h('span', { class: 'speicher-when', text: timeText(st.incident.t) }), h('strong', { text: `⚡ ${(isRepair(st) ? SYMPTOMS : EVENTS)[st.incident.type]}` })) : null));
+      }), crisis ? h('li', { class: 'speicher-incident' }, h('span', { class: 'speicher-when', text: timeText(st.incident.t) }), h('strong', { text: `⚡ ${(isRepair(st) || st.file ? SYMPTOMS : EVENTS)[st.incident.type]}` })) : null));
   }
 
   function drawBackup(st) {
@@ -362,7 +373,7 @@ export function mount(el, api) {
     const change = st.events.length ? button('stop', 'Plan ändern', () => switchTo({ type: 'stop' }, 'start')) : null;
     if (st.phase === 'run') {
       return [h('section', { class: 'card speicher-card', 'aria-label': 'Zeit und Ernstfall' },
-        h('div', { class: 'speicher-serverrow' }, serverPicture('ok'), h('div', {}, h('p', { class: 'speicher-servertitle', text: st.pos ? timeText(st.now) : 'Sonntagmorgen' }), h('p', { class: 'speicher-serversub', text: st.backups.length ? `Letzte Sicherung: ${timeText(st.backups.at(-1).t)}` : 'Noch keine Sicherung' }))),
+        h('div', { class: 'speicher-serverrow' }, serverPicture(serverLook(st)), h('div', {}, h('p', { class: 'speicher-servertitle', text: st.pos ? timeText(st.now) : 'Sonntagmorgen' }), h('p', { class: 'speicher-serversub', text: st.backups.length ? `Letzte Sicherung: ${timeText(st.backups.at(-1).t)}` : 'Noch keine Sicherung' }))),
         timeRow(st.slots.length > 1 ? 'Halben Tag weiter' : 'Einen Tag weiter'),
         h('h3', { class: 'speicher-eventhead', text: 'Ernstfall auslösen' }),
         h('div', { class: 'button-row' }, st.events.map((event) => button(`event-${event}`, `⚡ ${EVENTS[event]}`, () => switchTo({ type: 'event', event }, `set-${st.backups[0].id}`), 'button secondary', { disabled: !st.backups.length }))),
