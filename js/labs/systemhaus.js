@@ -516,7 +516,8 @@ function beAnswer(state) {
   if (state.capacity && usedCapacity(state) > state.capacity) return no('So viel schafft das Team nicht. Die ersten Kunden kündigen.');
   if (first) return no(`So kann ich den Plan nicht freigeben. ${first.text}`);
   if (result < state.target) return no(result < 0 ? `Am Monatsende fehlen ${eur(-result)}.` : `Nur ${eur(result)} im Monat? Das ist mir zu wenig.`, result);
-  return yes(`Der Plan geht auf: ${eur(result)} im Monat.`, result);
+  const loss = (state.extras ?? []).some((x) => x.on && x.price < realPlan(state).variable);
+  return yes(`Der Plan geht auf: ${eur(result)} im Monat${loss ? ', aber ein Zusatzauftrag kostet uns Geld' : ''}.`, result);
 }
 
 /** What the customer misses at offer `i`: the criterion with the largest loss against the really best offer. */
@@ -625,6 +626,7 @@ function beStatus(state, repair) {
     const n = contracts(real.menge + usedCapacity(state) - demandAt(state), 'Verträgen');
     const why = `Erlöse ${eur(real.revenue + (state.extras ?? []).reduce((s, x) => s + (x.on ? x.n * x.price : 0), 0))}, davon gehen variable und fixe Kosten ab.`;
     if (real.result < 0) out.push(entry('ergebnis', 'bad', `${source}Bei ${n} machst du im Monat ${eur(-real.result)} Verlust.`, why));
+    else if (real.result === 0) out.push(entry('ergebnis', 'ok', `${source}Bei ${n} machst du im Monat weder Gewinn noch Verlust.${real.be === real.menge && !state.extras?.some((x) => x.on) ? ' Das ist genau die Gewinnschwelle.' : ''}`, why));
     else out.push(entry('ergebnis', 'ok', `${source}Bei ${n} machst du im Monat ${eur(real.result)} Gewinn.`, why));
   }
   return out;

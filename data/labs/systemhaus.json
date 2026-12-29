@@ -125,7 +125,7 @@
       ],
       "debrief": {
         "problem": "Der Markt gibt vor, was das Gerät höchstens kosten darf. Gesucht ist dann nicht der Verkaufspreis, sondern das Limit für den Einkauf.",
-        "why": "Rückwärts gehst du vom Listenverkaufspreis aus nach oben. Rabatt und Skonto des Kunden rechnest du dabei vom Hundert. Gewinn und Handlungskosten rechnest du auf Hundert: Bei {gewinn} Gewinn ist der Barverkaufspreis zum Beispiel {mehrGewinn} der Selbstkosten.",
+        "why": "Rückwärts gehst du vom Listenverkaufspreis aus nach oben. Rabatt und Skonto des Kunden rechnest du dabei vom Hundert. Gewinn und Handlungskosten rechnest du auf Hundert: Bei {gewinn} Gewinn ist der Barverkaufspreis zum Beispiel {mehrGewinn} der Selbstkosten. Lieferskonto und Lieferrabatt rechnest du im Hundert, denn du kennst nur den Rest nach dem Abzug.",
         "exam": "Hinweis auf eine Rückwärtskalkulation: „Der Marktpreis beträgt … Wie hoch darf der Listeneinkaufspreis höchstens sein?“ Es ist dasselbe Schema, nur von unten nach oben gerechnet."
       }
     },
