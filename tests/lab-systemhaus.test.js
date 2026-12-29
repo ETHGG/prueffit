@@ -2,8 +2,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  lab, divRound, eur, pct, rightMethods, basesFor, percentAmount, calculate, scorePoints, utility, demandAt, breakEven, realPlan, limits, outcome, account, kalkReality,
+  lab, divRound, eur, pct, rightMethods, basesFor, percentAmount, calculate, scorePoints, utility, demandAt, breakEven, realPlan, limits, outcome, account, kalkReality, contracts, days, quotient,
 } from '../js/labs/systemhaus.js';
+import { fillText } from '../js/labs/engine.js';
 import { round2 } from '../js/generator.js';
 
 const { tasks } = JSON.parse(readFileSync(new URL('../data/labs/systemhaus.json', import.meta.url), 'utf8'));
@@ -278,6 +279,54 @@ describe('several ways lead to the goal, tricks do not', () => {
         if (state.scene === 'be') for (const value of [state.price / 100 + 5, state.lim.price[1] / 100]) tries.push([{ type: 'set', field: 'preis', value }, SEND]);
         for (const a of tries) expect(solved(run(state, a), t), `${t.id} ${seed} ${JSON.stringify(a)}`).toBe(false);
       }
+    }
+  });
+});
+
+describe('texts match the numbers', () => {
+  const many = Array.from({ length: 300 }, (_, seed) => seed);
+
+  it('singular and plural', () => {
+    expect([contracts(1), contracts(1, 'Verträgen'), contracts(0), contracts(2, 'Verträgen')]).toEqual(['1 Vertrag', '1 Vertrag', '0 Verträge', '2 Verträgen']);
+    expect([days(1), days(1, 'Tagen'), days(3)]).toEqual(['1 Tag', '1 Tag', '3 Tage']);
+    const plural = /(?<![\d.,])1[\u00a0 ](Verträge|Tage|Kunden|Punkte|Prozentpunkte)/;
+    for (const t of tasks) {
+      for (const seed of many) {
+        const { state, vars, solution } = lab.create(t, seed);
+        const states = [state, run(state, solution)];
+        if (seed === 0 && state.scene === 'be') states.push(run(state, [{ type: 'set', field: 'menge', value: 1 }]), run(state, [{ type: 'set', field: 'k1', value: 10 }]));
+        const text = [t.brief, ...(t.hints ?? []), ...Object.values(t.debrief ?? {})].map((x) => fillText(x, vars))
+          .concat(JSON.stringify(state.docs), states.flatMap((s) => [outcome(s).text, ...lab.status(s, t, vars).map((x) => `${x.text} ${x.why}`), ...lab.goals(s, t).map((g) => g.text)]));
+        for (const x of text) expect(x, `${t.id} ${seed}`).not.toMatch(plural);
+      }
+    }
+  });
+
+  it('r12: the quotient is rounded, not cut off', () => {
+    expect(quotient(121000, 1400)).toBe('86,43'); // 86,4286
+    expect(quotient(100500, 100000)).toBe('1,01'); // 1,005
+    expect(lab.create(task('r12'), 1).vars.genau).toBe('86,43');
+    for (const seed of many) expect(lab.create(task('r12'), seed).vars.genau).not.toMatch(/,00$/);
+  });
+
+  it('b3: the agreed weights always change the winner', () => {
+    for (const seed of many) {
+      const { state, solution } = lab.create(task('b3'), seed);
+      const before = utility(state).winners;
+      for (let up = 0; up < 4; up += 1) {
+        const w = [20, 40, 10, 10].map((x, k) => ({ type: 'gewicht', nr: k, value: x + (k === up ? 20 : 0) }));
+        expect(utility(run(state, w)).winners.some((i) => before.includes(i)), `${seed} ${up}`).toBe(false);
+      }
+      expect(before).not.toContain(run(state, solution).order);
+    }
+  });
+
+  it('r10: nobody names the criterion with the wrong points', () => {
+    for (const seed of many) {
+      const { state, vars } = lab.create(task('r10'), seed);
+      const wrong = utility(state).winners[0];
+      const text = [...lab.status(state, task('r10'), vars).map((x) => x.text), outcome(run(state, [{ type: 'zuschlag', nr: wrong }])).text].join(' ');
+      expect(text, String(seed)).not.toContain('Preis');
     }
   });
 });

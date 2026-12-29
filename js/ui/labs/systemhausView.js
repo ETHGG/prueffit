@@ -6,7 +6,7 @@ import { h } from '../dom.js';
 import { s, numberField, selectField, choiceField, redraw } from './kit.js';
 import { de } from '../../generator.js';
 import {
-  STEPS, NAMES, HOWS, basesFor, calculate, limits, eur, pct, rawText, utility, breakEven, demandAt, outcome, account, scorePoints,
+  STEPS, NAMES, HOWS, basesFor, calculate, limits, eur, pct, rawText, contracts, days, quotient, utility, breakEven, demandAt, outcome, account, scorePoints,
 } from '../../labs/systemhaus.js';
 
 const SIGNS = { rabatt: '−', skonto: '−', bezug: '+', hk: '+', gewinn: '+', kskonto: '+', krabatt: '+' };
@@ -236,7 +236,7 @@ export function mount(el, api) {
       return h('section', { class: 'systemhaus-suppliers', 'aria-label': 'Lieferanten' }, state.suppliers.map((x, nr) => h('button', {
         type: 'button', class: 'systemhaus-supplier', id: `sys-supplier-${nr}`, 'aria-pressed': String(nr === state.supplier), onClick: () => act({ type: 'lieferant', nr }),
       }, h('strong', { text: `${nr === state.supplier ? '✓ ' : ''}${x.name}` }),
-      h('span', { text: `${eur(x.list)}, ${pct(x.rabatt)} Rabatt, ${pct(x.skonto)} Skonto, Fracht ${eur(x.bezug)}` }), h('span', { text: `Lieferzeit: ${x.tage} Tage` }))));
+      h('span', { text: `${eur(x.list)}, ${pct(x.rabatt)} Rabatt, ${pct(x.skonto)} Skonto, Fracht ${eur(x.bezug)}` }), h('span', { text: `Lieferzeit: ${days(x.tage)}` }))));
     }
 
     /** What the price consists of. */
@@ -418,12 +418,12 @@ export function mount(el, api) {
       update(state) {
         const plan = breakEven(state);
         text.textContent = plan.be === null ? 'Der Deckungsbeitrag ist nicht positiv. Die Fixkosten werden nie gedeckt.'
-          : `${eur(plan.fix)} ÷ ${eur(state.teiler === 'preis' ? state.price : plan.db)} = ${de(plan.fix / (state.teiler === 'preis' ? state.price : plan.db), 2)}, ${state.runden === 'auf' ? 'aufgerundet' : 'abgerundet'} ${de(plan.be)}`;
+          : `${eur(plan.fix)} ÷ ${eur(state.teiler === 'preis' ? state.price : plan.db)} = ${quotient(plan.fix, state.teiler === 'preis' ? state.price : plan.db)}, ${state.runden === 'auf' ? 'aufgerundet' : 'abgerundet'} ${de(plan.be)}`;
         state.items.forEach((x, k) => sheet.set(`k${k}`, eur(x.v), x.kind === 'fix' ? 'fix' : 'variabel'));
         sheet.set('preis', eur(state.price));
         sheet.set('db', eur(plan.db));
         sheet.set('fix', eur(plan.fix));
-        sheet.set('be', plan.be === null ? 'nie' : `${de(plan.be)} Verträge`);
+        sheet.set('be', plan.be === null ? 'nie' : contracts(plan.be));
         sheet.set('menge', de(demandAt(state)));
         sheet.set('result', eur(plan.result), plan.extra ? 'mit Zusatzaufträgen' : '');
         if (state.extras) {
@@ -436,7 +436,7 @@ export function mount(el, api) {
           body.querySelector('#sys-capacity').textContent = `Belegt: ${de(used)} von ${de(state.capacity)} Verträgen, die das Team schafft.`;
         }
         drawChart(state, plan);
-        figures.replaceChildren(figure('Gewinnschwelle', plan.be === null ? 'nie' : `${de(plan.be)} Verträge`), figure('Ergebnis', eur(plan.result), plan.result < 0 ? ' is-minus' : ''));
+        figures.replaceChildren(figure('Gewinnschwelle', plan.be === null ? 'nie' : contracts(plan.be)), figure('Ergebnis', eur(plan.result), plan.result < 0 ? ' is-minus' : ''));
         send.textContent = state.sent ? 'Vorgelegt' : 'Plan vorlegen';
         send.disabled = state.sent;
       },
@@ -469,7 +469,7 @@ export function mount(el, api) {
       const inside = plan.be !== null && !far;
       const beText = plan.be === null ? 'nie' : de(plan.be);
       const anchor = (px) => (px < 60 ? 'start' : px > right - 30 ? 'end' : 'middle');
-      const label = `Diagramm: Erlöse und Kosten bis ${de(Math.round(maxX))} Verträge. Gewinnschwelle: ${beText}. Bei ${de(menge)} Verträgen ${plan.result - plan.extra < 0 ? 'Verlust' : 'Gewinn'} von ${eur(Math.abs(plan.result - plan.extra))}.`;
+      const label = `Diagramm: Erlöse und Kosten bis ${contracts(Math.round(maxX))}. Gewinnschwelle: ${beText}. Bei ${contracts(menge, 'Verträgen')} ${plan.result - plan.extra < 0 ? 'Verlust' : 'Gewinn'} von ${eur(Math.abs(plan.result - plan.extra))}.`;
       chart.replaceChildren(
         s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': label },
           area(0, Math.min(cross, maxX), 'systemhaus-loss'), area(cross, maxX, 'systemhaus-gain'),
