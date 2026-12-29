@@ -71,9 +71,9 @@ export function mount(el, api) {
     ui.own = false;
     if (!moved && ui.timer) { pause(); draw(); }
   };
-  const timeRow = (label) => h('div', { class: 'speicher-time' },
+  const timeRow = (label, play = 'Laufen lassen') => h('div', { class: 'speicher-time' },
     button('tick', label, () => { pause(); step(); }, 'button', { disabled: !canTick() }),
-    button('play', ui.timer ? '❚❚ Anhalten' : '▶ Laufen lassen', () => {
+    button('play', ui.timer ? '❚❚ Anhalten' : `▶ ${play}`, () => {
       if (ui.timer) pause();
       else { ui.timer = setInterval(step, PLAY_MS); step(); }
       draw();
@@ -172,7 +172,7 @@ export function mount(el, api) {
         tile('Darf ausfallen', lost ? 'zu spät' : f.error ? '–' : disks(array ? rest : f.safe), lost || (array && rest === 0) ? 'is-bad' : '')),
       h('div', { class: `speicher-chassis${lost ? ' is-lost' : ''}`, style: `--bays:${st.bays.length}`, role: 'group', 'aria-label': 'Schächte' },
         st.bays.map((_, bay) => bayButton(st, bay))),
-      building ? timeRow(`${de(rebuildHours(array.k) / ROWS, 1)} h weiter`) : null,
+      building ? timeRow(`Rebuild: ${de(rebuildHours(array.k) / ROWS, 1)}\u00a0h weiter`, 'Rebuild laufen lassen') : null,
       note && array ? h('p', { class: `speicher-note is-${note.kind}`, text: `${note.kind === 'bad' ? '✗' : '!'} ${note.text}` }) : null,
       bayPanel(st),
       lost ? null : capacity(f));

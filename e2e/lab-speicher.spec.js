@@ -46,10 +46,35 @@ test('Störung: falsche Platte gezogen, neu starten, dann richtig tauschen und R
   await page.locator('#lab-bench .speicher-chip:not(.is-bad)').first().click();
   await bench(page, bay).click();
   await expectNoHorizontalOverflow(page);
+  await expect(bench(page, 'tick')).toContainText('Rebuild');
+  await expect(bench(page, 'play')).toContainText('Rebuild');
   await bench(page, 'play').click();
   await expect(page.locator('#lab-debrief-title')).toContainText('Gelöst', { timeout: 15000 });
   await expect(page.locator('#lab-bench .speicher-bay.is-ok')).toHaveCount(await page.locator('#lab-bench .speicher-bay:not(.is-empty)').count());
   expect(problems).toEqual([]);
+});
+
+/** Lowest contrast between border and card over all matching elements. */
+const borderContrast = (page, selector) => page.locator(selector).evaluateAll((els) => {
+  const lum = (color) => color.match(/[\d.]+/g).slice(0, 3).map((v) => v / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  return Math.min(...els.map((el) => {
+    const [a, b] = [getComputedStyle(el).borderTopColor, getComputedStyle(el.closest('.card')).backgroundColor].map(lum).sort((x, y) => y - x);
+    return (a + 0.05) / (b + 0.05);
+  }));
+});
+
+test('Ränder der Bedienelemente sind gut zu sehen (mindestens 3 : 1)', async ({ page }) => {
+  await open(page, 'sp-raid-start');
+  expect(await borderContrast(page, '#lab-bench .speicher-bay')).toBeGreaterThanOrEqual(3);
+  expect(await borderContrast(page, '#lab-bench .speicher-chip')).toBeGreaterThanOrEqual(3);
+  await open(page, 'sp-frei-backup');
+  expect(await borderContrast(page, '#lab-bench .speicher-cell')).toBeGreaterThanOrEqual(3);
+  expect(await borderContrast(page, '#lab-bench .speicher-target')).toBeGreaterThanOrEqual(3);
+  await bench(page, 'start').click();
+  await bench(page, 'tick').click();
+  await bench(page, 'tick').click();
+  expect(await borderContrast(page, '#lab-bench .speicher-set > button')).toBeGreaterThanOrEqual(3);
 });
 
 test('Laufen lassen hält bei Rückgängig an', async ({ page }) => {
