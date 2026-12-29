@@ -52,7 +52,15 @@ export function blocksOf(level, n, index) {
   });
 }
 
-/** What the installed disks give with the chosen level; `error` says why it does not work. */
+const MIN_WHY = {
+  0: 'Striping verteilt die Blöcke auf mehrere Platten, dafür braucht es mindestens zwei.',
+  1: 'Gespiegelt wird immer auf mindestens zwei Platten.',
+  5: 'Eine Parität braucht mindestens zwei Datenplatten dazu.',
+  6: 'Zwei Paritäten brauchen mindestens zwei Datenplatten dazu.',
+  10: 'RAID 10 verteilt die Daten auf mindestens zwei Spiegel mit je zwei Platten.',
+};
+
+/** What the installed disks give with the chosen level; `error` says why it does not work, `why` explains it. */
 export function raidPreview(st) {
   const disks = st.bays.filter((id) => id && !st.spares.includes(id)).map((id) => diskOf(st, id));
   const n = disks.length;
@@ -60,11 +68,19 @@ export function raidPreview(st) {
   const raw = disks.reduce((sum, d) => sum + d.size, 0);
   const rule = RAID_RULES[st.level];
   let error = null;
+  let why = null;
   if (!rule) error = 'Wähle ein RAID-Level.';
-  else if (n < rule.min) error = `RAID ${st.level} braucht mindestens ${rule.min} Platten. Eingebaut ${n === 1 ? 'ist' : 'sind'} ${n}.`;
-  else if (st.level === 10 && n % 2) error = `RAID 10 braucht eine gerade Anzahl Platten. Eingebaut sind ${n}.`;
-  else if (disks.some((d) => d.health === 'defekt')) error = 'Eine eingebaute Platte ist defekt. Zieh sie zuerst heraus.';
-  return { n, k, raw, net: error ? 0 : rule.net(n) * k, safe: error ? 0 : rule.safe(n), error };
+  else if (n < rule.min) {
+    error = `RAID ${st.level} braucht mindestens ${rule.min} Platten. Eingebaut ${n === 1 ? 'ist' : 'sind'} ${n}.`;
+    why = MIN_WHY[st.level];
+  } else if (st.level === 10 && n % 2) {
+    error = `RAID 10 braucht eine gerade Anzahl Platten. Eingebaut sind ${n}.`;
+    why = 'Jede Platte braucht einen Spiegelpartner.';
+  } else if (disks.some((d) => d.health === 'defekt')) {
+    error = 'Eine eingebaute Platte ist defekt. Zieh sie zuerst heraus.';
+    why = 'Ein neues RAID lässt sich nur aus heilen Platten anlegen.';
+  }
+  return { n, k, raw, net: error ? 0 : rule.net(n) * k, safe: error ? 0 : rule.safe(n), error, why };
 }
 
 /** Figures of the running array, or of the preview: { n, k, raw, net, extra (parity or mirror), unused }. */
@@ -203,7 +219,7 @@ function raidStatus(st) {
     if (st.data === 'lost') add('lost', 'bad', 'Die Daten sind weg.', 'Mit dem alten RAID ist auch die Verteilung der Blöcke weg. Zurück kommen die Daten nur aus einer Sicherung.');
     const p = raidPreview(st);
     if (!p.n && st.level === null) return out;
-    if (p.error) add('plan', 'warn', p.error, 'Gespiegelt wird immer auf mindestens zwei Platten. Eine Parität braucht mindestens zwei Datenplatten dazu, zwei Paritäten entsprechend mehr.');
+    if (p.error) add('plan', 'warn', p.error, p.why);
     else add('plan', 'ok', `Bereit: RAID ${st.level} aus ${p.n} Platten mit ${num(p.net)} TB nutzbar.`, RAID_SUM[st.level](p));
   } else if (array.lost) {
     add('lost', 'bad', 'Das Laufwerk ist weg. Niemand kommt mehr an die Daten.', LOST_WHY[array.level]);
@@ -237,13 +253,13 @@ function raidStatus(st) {
     }
     const weak = array.members.map((m) => diskOf(st, m.disk)).find((d) => d?.health === 'warn');
     if (weak) add('smart', 'warn', 'Im Protokoll steht eine Vorwarnung zu einer Platte.', `Die Platte in Schacht ${bayNo(st, weak.id)} meldet über SMART immer mehr defekte Sektoren. Sie läuft noch, sollte aber bald getauscht werden.`);
-    if (st.data === 'deleted') add('deleted', 'bad', 'Der Ordner „Angebote“ ist leer. Alle Platten laufen.', 'RAID führt jede Änderung sofort auf allen Platten aus, auch das Löschen. Es schützt nur vor dem Ausfall einer Platte. RAID ersetzt kein Backup.');
+    if (st.data === 'deleted') add('deleted', 'bad', 'Der Ordner „Angebote“ ist leer.', 'RAID führt jede Änderung sofort auf allen Platten aus, auch das Löschen. Es schützt nur vor dem Ausfall einer Platte. RAID ersetzt kein Backup.');
     if (st.data === 'encrypted') add('encrypted', 'bad', 'Alle Dateien enden auf „.locked“ und lassen sich nicht öffnen.', 'Für das RAID ist Verschlüsseln ein normales Schreiben. Kopien und Parität enthalten jetzt den verschlüsselten Stand. RAID ersetzt kein Backup.');
     if (st.data === 'empty') add('empty', 'warn', 'Das RAID läuft, ist aber leer.', st.copy ? 'Beim Anlegen werden die Platten neu eingeteilt. Die Daten kommen erst mit der Sicherung zurück.' : 'Beim Anlegen werden die Platten neu eingeteilt. Ohne Sicherung kommen die alten Daten nicht zurück.');
     if (isComplete(st) && st.data === 'ok') {
       add('fine', 'ok', `RAID ${array.level} läuft: ${num(f.net)} TB nutzbar, ${f.safe === 0 ? 'keine Platte darf' : f.safe === 1 ? 'eine beliebige Platte darf' : `${f.safe} beliebige Platten dürfen`} ausfallen.`, RAID_SUM[array.level](f));
     }
-    if (f.unused > 0) add('unused', 'ok', `${num(f.unused)} TB bleiben ungenutzt.`, `Jede Platte zählt nur mit der Größe der kleinsten, hier ${num(array.k)} TB.`);
+    if (f.unused > 0) add('unused', 'ok', `${num(f.unused)} TB bleiben ungenutzt.`, `Das RAID nutzt auf jeder Platte ${num(array.k)} TB. So groß war beim Anlegen die kleinste Platte.`);
   }
   if (st.copy && ['deleted', 'encrypted'].includes(st.copy)) add('copy-bad', 'warn', 'Deine Sicherung enthält jetzt auch den kaputten Stand.', 'Die neue Sicherung hat die alte überschrieben. Deshalb hebt man mehrere ältere Stände auf.');
   if (st.msg === 'platz') add('platz', 'warn', `Die Sicherung passt nicht: ${num(st.need)} TB Daten, aber nur ${num(raidFigures(st).net)} TB nutzbar.`, 'Es zählt die nutzbare Kapazität, nicht die Summe aller Platten.');
@@ -323,7 +339,7 @@ export function chainOf(backups, b) {
   return [...chainOf(backups, backups[backups.indexOf(b) - 1]), b];
 }
 
-/** The plan repeated week after week: longest gap (h), most sets for a restore, GB per week and target. */
+/** The plan repeated week after week: longest gap between backups that succeed (h), most sets for a restore, GB per week and target. */
 export function planInfo(st) {
   const planned = st.cells.map((kind, i) => ({ kind, i })).filter((c) => c.kind);
   const noFull = !planned.some((c) => c.kind === 'voll');
@@ -337,7 +353,6 @@ export function planInfo(st) {
   const list = [];
   for (let i = 0; i < 3 * CELLS; i += 1) if (st.cells[i % CELLS]) list.push({ ...makeBackup(st, list, i), i });
   const week = list.filter((b) => b.i >= 2 * CELLS);
-  info.gap = Math.max(...week.map((b) => b.t - list[list.indexOf(b) - 1].t));
   info.sets = Math.max(...week.map((b) => chainOf(list, b).length));
   info.store = 0;
   for (const b of week) {
@@ -345,6 +360,9 @@ export function planInfo(st) {
     info.sizes[b.i % CELLS] = b.size;
     if (st.limit && info.store > st.limit && info.failsAt === null) info.failsAt = b.i % CELLS;
   }
+  // From the first failure on, nothing is saved until the next week starts.
+  const done = planned.filter((c) => info.failsAt === null || c.i < info.failsAt);
+  if (done.some((c) => c.kind === 'voll')) info.gap = Math.max(...done.map((c, x) => (x + 1 < done.length ? timeOf(done[x + 1].i) : timeOf(done[0].i) + 168) - timeOf(c.i)));
   return info;
 }
 
@@ -438,7 +456,8 @@ const backupActions = {
       if (!isClean(st, b)) return { ...say('dormant'), server: crypt, steps: ['isolate'] };
     }
     const put = (stand, full) => {
-      const next = { ...st, server: { data: 'ok', full, stand } };
+      const used = b.type === 'voll' ? 1 : st.server.used + 1; // sets since the last full one
+      const next = { ...st, server: { data: 'ok', full, stand, used } };
       if (st.file) next.file = { ...st.file, have: stand >= st.file.deleted ? null : stand >= st.file.changed ? st.file.changed : -1 };
       return next;
     };
@@ -480,8 +499,14 @@ const MESSAGES = {
   hole: ['Die Dateien passen nicht mehr zusammen, Teile fehlen.', 'Zwischen dem eingespielten Stand und dieser Sicherung fehlt mindestens eine andere. Fang noch einmal mit der passenden Vollsicherung an.'],
   older: ['Neuere Dateien wurden mit älteren überschrieben.', 'Du hast eine ältere Sicherung über einen neueren Stand gespielt. Fang mit der Vollsicherung an und geh der Zeit nach vorwärts.'],
   same: ['Es ändert sich nichts, dieser Stand ist schon da.', 'Alles aus dieser Sicherung ist bereits eingespielt. Schau nach einer neueren.'],
-  'not-in': ['In dieser Sicherung ist die Datei nicht.', 'Eine Teilsicherung enthält nur Dateien, die sich seit der Sicherung davor geändert haben. Und nach dem Löschen wird die Datei nicht mehr gesichert.'],
+  'not-in': ['In dieser Sicherung ist die Datei nicht.', 'Eine inkrementelle Sicherung enthält nur Änderungen seit der Sicherung davor, eine differenzielle alle seit der Vollsicherung. Und nach dem Löschen wird die Datei nicht mehr gesichert.'],
 };
+
+/** More sets restored than the state on the server needs (only judged if the task asks for it). */
+function tooMany(st) {
+  if (!st.want.few || st.server.data !== 'ok') return false;
+  return st.server.used > chainOf(st.backups, st.backups.find((b) => b.t === st.server.stand)).length;
+}
 
 function backupStatus(st) {
   const out = [];
@@ -495,8 +520,8 @@ function backupStatus(st) {
         add('overflow', 'bad', `Ab ${DAY_NAMES[Math.floor(p.failsAt / 2)]} schlägt die Sicherung jede Woche fehl.`,
           `Eine Woche braucht ${num(p.store)} GB, auf jedes Ziel passen aber nur ${num(st.limit)} GB. Ist das Ziel voll, wird nichts mehr gesichert.`);
       }
-      add('gap', p.gap <= 24 ? 'ok' : 'warn', `Längste Zeit ohne Sicherung: ${lossText(p.gap)}.`, 'Fällt der Server kurz vor der nächsten Sicherung aus, ist diese Arbeit weg. Das ist der größte mögliche Datenverlust, und er darf nicht über dem RPO liegen.');
-      add('sets', 'ok', p.sets === 1 ? 'Zum Wiederherstellen genügt immer eine Sicherung.' : `Zum Wiederherstellen brauchst du im ungünstigsten Fall ${p.sets} Sicherungen.`, 'Inkrementell heißt: Voll und alle danach. Differenziell heißt: Voll und nur die letzte.');
+      if (p.gap !== null) add('gap', p.gap <= 24 ? 'ok' : 'warn', `Längste Zeit ohne Sicherung: ${lossText(p.gap)}.`, 'Fällt der Server kurz vor der nächsten Sicherung aus, ist diese Arbeit weg. Das ist der größte mögliche Datenverlust, und er darf nicht über dem RPO liegen.');
+      if (p.failsAt === null) add('sets', 'ok', p.sets === 1 ? 'Zum Wiederherstellen genügt immer eine Sicherung.' : `Zum Wiederherstellen brauchst du im ungünstigsten Fall ${p.sets} Sicherungen.`, 'Inkrementell heißt: Voll und alle danach. Differenziell heißt: Voll und nur die letzte.');
       if (p.failsAt === null) add('store', 'ok', `Eine Woche braucht ${num(p.store)} GB je Ziel.`, `Voll: ${num(st.full)} GB. Dazu kommen die Änderungen, etwa ${num(st.change)} GB am Tag. Differenzielle Sicherungen wachsen von Tag zu Tag.`);
     }
     if (st.lockTargets) return out;
@@ -521,7 +546,8 @@ function backupStatus(st) {
   const { data, stand } = st.server;
   if (type === 'file') {
     if (st.file.have === null) add('incident', 'bad', ...INCIDENT.file);
-    else if (st.file.have < st.file.changed) add('file-old', 'warn', 'Die Datei ist wieder da, aber in einer alten Fassung.', `Sie wurde am ${DAY_NAMES[Math.floor(st.file.changed / 24) % 7]} noch einmal geändert. Diese Fassung steckt in einer späteren Sicherung.`);
+    else if (st.file.have < st.file.changed) add('file-old', 'warn', 'Die Datei ist wieder da, aber in einer alten Fassung.', `Sie wurde am ${DAY_NAMES[Math.floor(st.file.changed / 24) % 7]} noch einmal geändert. ${
+      st.backups.some((b) => fileIn(st, b) === st.file.changed && Object.values(b.on).includes('ok')) ? 'Diese Fassung steckt in einer späteren Sicherung.' : 'Diese Fassung wurde nie gesichert, sie ist verloren.'}`);
     else add('file-ok', 'ok', 'Die Datei ist in der letzten Fassung zurück.');
     if (data === 'ok') add('others', 'bad', `Der ganze Server steht wieder auf ${timeText(stand)}. Alle anderen haben ihre neue Arbeit verloren.`, 'Du hast den kompletten Server zurückgesetzt. Für eine einzelne Datei genügt es, nur diese Datei zurückzuholen.');
   } else if (data === 'empty') add('empty', 'warn', 'Der Server läuft wieder, ist aber noch leer.', 'Jetzt kannst du die Sicherungen zurückspielen, die Vollsicherung zuerst.');
@@ -531,9 +557,12 @@ function backupStatus(st) {
   if (data === 'ok' && type !== 'file') {
     const best = stand === bestStand(st);
     add('stand', best ? 'ok' : 'warn', `Der Server hat Daten vom Stand ${timeText(stand)}. Verloren: ${lossText(t - stand)} Arbeit.`,
-      best ? 'Neuer geht es mit den vorhandenen Sicherungen nicht. Was nach der letzten brauchbaren Sicherung entstand, ist weg.' : 'Es gibt noch neuere brauchbare Sicherungen, die auf diesem Stand aufbauen.');
+      best ? 'Neuer geht es mit den vorhandenen Sicherungen nicht. Was nach der letzten brauchbaren Sicherung entstand, ist weg.' : 'Es gibt noch neuere brauchbare Sicherungen.');
   }
-  if (type !== 'file' && bestStand(st) === null) add('hopeless', 'bad', 'Keine einzige Sicherung ist noch brauchbar.', 'Alle Kopien waren erreichbar, zerstört oder schon befallen. Mit einer getrennten Kopie außer Haus wäre das nicht passiert. Geh zurück zum Plan und versuch es noch einmal.');
+  if (type !== 'file' && bestStand(st) === null) add('hopeless', 'bad', 'Keine einzige Sicherung ist noch brauchbar.', st.backups.some((b) => isClean(st, b))
+    ? 'Alle Kopien waren erreichbar oder zerstört. Mit einer getrennten Kopie außer Haus wäre das nicht passiert. Geh zurück zum Plan und versuch es noch einmal.'
+    : 'Alle Sicherungen entstanden erst nach dem Befall, es fehlt ein älterer Stand. Geh zurück zum Plan und lass vor dem Ernstfall mehr Zeit vergehen.');
+  if (tooMany(st)) add('too-many', 'warn', `Du hast ${st.server.used} Sicherungen eingespielt. Es wäre mit weniger gegangen.`, 'Jede überflüssige Sicherung verlängert den Ausfall. Schau dir an, was jede enthält. Mit der Vollsicherung kannst du neu anfangen.');
   if (st.msg) add(`msg-${st.msg}`, 'warn', ...MESSAGES[st.msg]);
   return out;
 }
@@ -546,7 +575,8 @@ function backupGoals(st) {
   const planOk = p.count > 0 && !p.noFull;
   if (w.gap) add('gap', `Höchstens ${w.gap} Stunden Arbeit gehen verloren (RPO)`, planOk && p.failsAt === null && p.gap <= w.gap);
   if (w.store) add('store', `Eine Woche braucht je Ziel höchstens ${num(w.store)} GB`, planOk && p.store <= w.store);
-  if (w.sets) add('sets', `Zum Wiederherstellen genügen höchstens ${w.sets} Sicherungen`, planOk && p.sets <= w.sets);
+  if (w.runs) add('runs', 'Jede geplante Sicherung läuft durch', planOk && p.failsAt === null);
+  if (w.sets) add('sets', `Zum Wiederherstellen genügen höchstens ${w.sets} Sicherungen`, planOk && p.failsAt === null && p.sets <= w.sets);
   if (w.copies) add('copies', 'Drei Kopien: das Original und zwei Sicherungen', planOk && p.copies >= 3);
   if (w.media) add('media', 'Zwei verschiedene Speichermedien', planOk && p.media >= 2);
   if (w.offsite) add('offsite', 'Eine Kopie außer Haus', planOk && p.offsite);
@@ -556,6 +586,7 @@ function backupGoals(st) {
   if (w.clean) add('clean', 'Die Schadsoftware ist beseitigt', st.steps.includes('clean'));
   if (w.data) add('data', 'Der Server läuft wieder mit lesbaren Daten', data === 'ok');
   if (w.best) add('best', 'Es fehlt so wenig Arbeit wie möglich', data === 'ok' && st.server.stand === bestStand(st));
+  if (w.few) add('few', 'Eingespielt sind nur die nötigen Sicherungen', data === 'ok' && st.server.stand === bestStand(st) && !tooMany(st));
   if (w.loss) add('loss', `Höchstens ${w.loss} Stunden Arbeit sind verloren`, data === 'ok' && st.incident.t - st.server.stand <= w.loss);
   if (w.file) {
     add('file', 'Die Datei ist in der letzten Fassung zurück', st.file?.have !== null && st.file?.have === st.file?.changed);
@@ -786,7 +817,7 @@ const SCENES = {
   lastDiff(rnd) {
     const day = int(rnd, 3, 6);
     const from = pick(rnd, ['nas', 'usb']);
-    const st = { ...crisis(rnd, 'diff', [from], day, 'disk'), want: { data: true, best: true } };
+    const st = { ...crisis(rnd, 'diff', [from], day, 'disk'), want: { data: true, best: true, few: true } };
     const ids = ['b1', `b${day}`];
     return {
       state: st, vars: { tag: DAY_NAMES[day], ziel: TARGETS[from].name, path: pathText(st, ids), last: DAY_NAMES[day - 1], loss: lossText(st.incident.t - st.backups.at(-1).t), days: day - 1, size: st.backups.at(-1).size, change: st.change },
@@ -829,7 +860,7 @@ const SCENES = {
     const change = pick(rnd, [10, 15, 20]);
     const limit = full * pick(rnd, [2.5, 3, 3.5]);
     const cells = weekly('voll');
-    const st = backupState({ cells, full, change, limit, targets: ['nas'], lockTargets: true, want: { gap: 24, store: limit } });
+    const st = backupState({ cells, full, change, limit, targets: ['nas'], lockTargets: true, want: { gap: 24, runs: true } });
     return {
       state: st, vars: { full, change, limit: num(limit), all: num(7 * full), fit: Math.floor(limit / full), inkr: num(full + 6 * change), diff: num(full + 21 * change), day: DAY_NAMES[Math.floor(planInfo(st).failsAt / 2)] },
       solution: [2, 3, 4, 5, 6, 7].map((d) => ({ type: 'cell', i: 2 * d - 1, kind: 'inkr' })),

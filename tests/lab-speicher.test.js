@@ -473,6 +473,72 @@ describe('backup tasks: other ways and wrong ways', () => {
   }));
 });
 
+describe('expert review: messages match what really happened', () => {
+  const why = (st, id) => entry(st, id).why;
+
+  it('the empty folder does not claim that all disks run', () => {
+    for (let seed = 1; seed <= 20; seed += 1) expect(entry(lab.create(task('sp-fix-trotzraid'), seed).state, 'deleted').text).not.toContain('laufen');
+  });
+  it('a missing file is explained for both kinds of partial backups', () => {
+    const { state } = lab.create(task('sp-fix-datei'), 5);
+    const text = why(run(state, { type: 'restoreFile', id: state.backups.at(-1).id, from: 'nas' }), 'msg-not-in');
+    expect(text).toContain('differenzielle alle seit der Vollsicherung');
+  });
+  it('failed runs count as a gap: full every night, room for two = only Sun and Mon, 144 h until Sunday', () => {
+    const st = run({ ...freeBackup(), limit: 1250 }, fill('voll')); // 500 GB each
+    expect(planInfo(st)).toMatchObject({ failsAt: 5, gap: 144 });
+    expect(entry(st, 'gap')).toMatchObject({ kind: 'warn', text: expect.stringContaining('144 Stunden') });
+    expect(ids(st)).not.toContain('sets');
+    const none = run({ ...freeBackup(), limit: 400 }, fill('voll')); // not even one fits
+    expect(planInfo(none).gap).toBe(null);
+    expect(ids(none)).toEqual(['overflow', 'no-target']);
+    const profi = run(lab.create(task('sp-backup-schnell'), 3).state, fill('voll'));
+    expect(goal(profi, 'sp-backup-schnell', 'sets')).toBe(false);
+  });
+  it('the goals of the overflow task do not name the space', () => {
+    const { state } = lab.create(task('sp-fix-voll'), 3);
+    for (const g of lab.goals(state, task('sp-fix-voll'))) expect(g.text).not.toMatch(/GB|Platz/);
+  });
+  it('as few sets as possible: all sets in a row are not accepted, starting again with the full one is', () => {
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const { state } = lab.create(task('sp-fix-diff'), seed);
+      const from = Object.keys(state.backups[0].on)[0];
+      const last = state.backups.at(-1).id;
+      const all = run(state, step('hw'), state.backups.map((b) => restore(b.id, from)));
+      expect(solved(all, 'sp-fix-diff'), `seed ${seed}`).toBe(false);
+      expect(entry(all, 'too-many').text).toContain(`${state.backups.length} Sicherungen`);
+      expect(solved(run(all, restore('b1', from), restore(last, from)), 'sp-fix-diff')).toBe(true);
+      expect(solved(run(state, step('hw'), restore('b1', from), restore(last, from), restore(last, from)), 'sp-fix-diff'), 'refused twice does not count').toBe(true);
+    }
+  });
+  it('hopeless: infected copies need an older state, reachable ones a separate copy', () => {
+    const drill = (targets, days) => run(lab.create(task('sp-backup-alarm'), 2).state, fill('inkr'), cell(0, 'voll'), targets.map(target), { type: 'start' }, ticks(days), { type: 'event', event: 'ransom' });
+    expect(why(drill(['nas', 'band'], 1), 'hopeless')).toContain('älterer Stand');
+    expect(why(drill(['nas'], 1), 'hopeless')).toContain('älterer Stand');
+    expect(why(drill(['nas'], 4), 'hopeless')).toContain('getrennten Kopie');
+    expect(ids(drill(['nas', 'band'], 4))).not.toContain('hopeless');
+  });
+  it('an old version of the file: a later backup is only promised if there is one', () => {
+    const only = run(freeBackup(), cell(0, 'voll'), target('nas'), { type: 'start' }, ticks(8), { type: 'event', event: 'file' }, { type: 'restoreFile', id: 'b1', from: 'nas' });
+    expect(why(only, 'file-old')).toContain('nie gesichert');
+    const { state } = lab.create(task('sp-fix-datei'), 4);
+    expect(why(run(state, { type: 'restoreFile', id: 'b1', from: 'nas' }), 'file-old')).toContain('späteren Sicherung');
+  });
+  it('every refused RAID plan gets its own reason', () => {
+    const plan = (level, disks) => entry(run(freeRaid(), disks.map((d, i) => insert(d, i)), { type: 'level', level }), 'plan').why;
+    expect(plan(0, ['p1'])).toContain('Striping');
+    expect(plan(5, ['p1', 'p2'])).toContain('Parität');
+    expect(plan(10, [...FOUR, 'p5'])).toContain('Spiegelpartner');
+    const { state } = lab.create(task('sp-fix-totalausfall'), 3);
+    expect(why(run(state, { type: 'destroy' }), 'plan')).toContain('heilen Platten');
+  });
+  it('after a swap for a larger disk the unused space is explained with the size used so far', () => {
+    const st = run(build(1, ['p7', 'p5']), pull(0), insert('p6', 0), ticks(4)); // 2 and 8 TB, the small one replaced by 8 TB
+    expect(raidFigures(st).unused).toBe(12);
+    expect(why(st, 'unused')).toBe('Das RAID nutzt auf jeder Platte 2 TB. So groß war beim Anlegen die kleinste Platte.');
+  });
+});
+
 describe('texts', () => {
   it('time and loss', () => {
     expect([timeText(22), timeText(33), timeText(168 + 10)]).toEqual(['So 22:00', 'Mo 9:00', 'So 10:00 (Woche 2)']);

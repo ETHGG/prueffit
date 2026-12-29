@@ -7,7 +7,7 @@
     "Auf jeder Platte siehst du nur vier Blöcke als Beispiel. Echte Platten haben sehr viele.",
     "Kapazitäten sind Herstellerangaben: 1 TB = 1.000 GB. Das Betriebssystem zeigt oft weniger an, weil es in TiB rechnet.",
     "Jeden Tag ändert sich gleich viel, und immer andere Daten. Kompression und Deduplizierung gibt es hier nicht.",
-    "Jede Sicherung geht auf alle gewählten Ziele und wird eine Woche aufbewahrt. In echt lagert man oft nur einmal pro Woche ein Medium aus und hebt mehrere Wochen auf.",
+    "Jede Sicherung geht auf alle gewählten Ziele und wird eine Woche aufbewahrt. Nur wenn du die Zeit selbst laufen lässt, bleiben alle Sicherungen liegen. In echt lagert man oft nur einmal pro Woche ein Medium aus und hebt mehrere Wochen auf.",
     "Sicherungen und Zurückspielen dauern hier keine Zeit. In echt ist die Dauer wichtig für das RTO, die erlaubte Ausfallzeit.",
     "Nach Ransomware gehören auch alle anderen Geräte geprüft, dazu Beweissicherung, Anzeige und Meldepflichten. Hier geht es nur um den Server."
   ],
@@ -78,7 +78,7 @@
       "title": "Zwei dürfen ausfallen",
       "brief": "Kunde: **{firma}**. Der Server steht weit weg, ein Tausch dauert Tage. Deshalb sollen zwei beliebige Platten gleichzeitig ausfallen dürfen. Du hast {n} Platten mit je {k} TB und brauchst mindestens {net} TB.",
       "hints": [
-        "RAID 10 und RAID 6 überstehen beide manchmal zwei Ausfälle. Das Wort „beliebige“ ist hier entscheidend.",
+        "RAID 10 und RAID 6 können beide zwei Ausfälle überstehen, aber nur eines davon immer. Das Wort „beliebige“ ist hier entscheidend.",
         "Bei RAID 10 sind die Daten weg, wenn beide Platten desselben Spiegels ausfallen. Du brauchst zwei unabhängige Paritäten.",
         "Baue alle {n} Platten ein und lege ein **RAID 6** an: ({n} − 2) × {k} TB = {net6} TB. Es übersteht zwei Ausfälle, egal welche Platten es trifft."
       ],
@@ -98,13 +98,13 @@
       "brief": "Kunde: **{firma}**. Nachts und am Wochenende ist niemand im Haus. Fällt dann eine Platte aus, soll der Server sich selbst helfen und den Rebuild sofort starten. Nötig sind mindestens {net} TB. Im Lager liegen {all} Platten, sieh dir die Größen genau an.",
       "hints": [
         "Es braucht eine Platte, die nur mitläuft und auf ihren Einsatz wartet. Sie zählt nicht zur Kapazität.",
-        "Rechne rückwärts: {net} TB mit einem erlaubten Ausfall. Und eine Reserveplatte muss mindestens so groß sein wie die anderen Platten im RAID.",
+        "Rechne rückwärts: {net} TB mit einem erlaubten Ausfall. Und eine Reserveplatte muss mindestens so groß sein wie die kleinste Platte im RAID.",
         "Baue die {good} Platten mit {k} TB ein. Mache eine davon zum **Hot-Spare** (Platte antippen) und lege aus den anderen {n} ein **RAID 5** an: ({n} − 1) × {k} TB = {net} TB. Die Platte mit {small} TB taugt nicht als Reserve, sie ist zu klein."
       ],
       "debrief": {
         "problem": "Der Server sollte einen Plattenausfall ohne Techniker vor Ort überstehen und sofort mit dem Rebuild beginnen.",
         "why": "Ein Hot-Spare springt automatisch ein. So ist das RAID 5 schneller wieder geschützt, denn bis zum Ende des Rebuilds darf keine zweite Platte ausfallen. Die Reserve zählt nicht zur Nutzkapazität und muss groß genug sein.",
-        "exam": "Häufige Falle: Der Hot-Spare wird bei der Nettokapazität mitgerechnet. Bei n Platten samt Reserve gilt für RAID 5: (n − 2) × K."
+        "exam": "Häufige Falle: Der Hot-Spare wird bei der Nettokapazität mitgerechnet. Zieh ihn vorher ab: Von {good} Platten bleiben {n} für das RAID 5, das sind ({n} − 1) × {k} TB = {net} TB."
       }
     },
     {
@@ -171,7 +171,7 @@
       "topic": "sicherheit.backup",
       "scene": "drill",
       "title": "Der Probealarm",
-      "brief": "Kunde: **{firma}**. Der Chef will sehen, ob die Sicherung im Ernstfall wirklich hilft. Auf dem Server liegen {full} GB, täglich ändern sich {change} GB.\n\nPlane die Sicherung, starte die Woche und lass mindestens vier Tage vergehen. Löse dann den Probealarm „Ransomware“ aus und rette die Daten. Die Schadsoftware steckt immer schon 24 Stunden vor der Verschlüsselung im System.",
+      "brief": "Kunde: **{firma}**. Der Chef will sehen, ob die Sicherung im Ernstfall wirklich hilft. Auf dem Server liegen {full} GB, täglich ändern sich {change} GB.\n\nPlane die Sicherung, starte die Woche und lass am besten vier Tage vergehen. Löse dann den Probealarm „Ransomware“ aus und rette die Daten. Die Schadsoftware steckt immer schon 24 Stunden vor der Verschlüsselung im System.",
       "hints": [
         "Überlege vor dem Start, welche Kopie die Schadsoftware nicht erreichen kann. Und wie oft du sichern musst, damit am Ende höchstens 48 Stunden fehlen.",
         "Sichere jede Nacht und nimm ein Ziel, das nicht dauerhaft verbunden ist. Nach dem Alarm: erst Netz trennen, dann Server neu aufsetzen, dann zurückspielen. Sicherungen der letzten 24 Stunden sind schon befallen.",
@@ -208,10 +208,10 @@
       "level": 1,
       "topic": "sicherheit.backup",
       "scene": "chain",
-      "title": "Montagsgefühl mitten in der Woche",
+      "title": "Montagsgefühl, nur nicht am Montag",
       "brief": "Anruf von **{firma}** am {tag}morgen: „Der Server startet nicht mehr! Wir haben doch jede Nacht gesichert, oder?“ Gesichert wird sonntags voll und sonst inkrementell auf ein NAS. Tippe eine Sicherung an, um sie anzusehen oder zurückzuspielen.",
       "hints": [
-        "Sichern kann man nur auf einen Server, der läuft. Und beim Zurückspielen zählt die Reihenfolge.",
+        "Zurückspielen kann man nur auf einen Server, der läuft. Und dabei zählt die Reihenfolge.",
         "Ersetze zuerst die defekten Platten. Dann kommt die Vollsicherung dran. Jede inkrementelle Sicherung enthält nur einen einzigen Tag.",
         "Neue Platten einbauen, dann der Zeit nach: **{path}**. Das sind zusammen {count} Sicherungen, keine darf fehlen."
       ],
@@ -304,7 +304,7 @@
       "topic": "hardware.raid",
       "scene": "deleted",
       "title": "Wozu haben wir denn ein RAID?",
-      "brief": "Anruf von **{firma}**: „Der Ordner Angebote ist leer! Und piepen tut der Server auch. Aber wir haben doch ein RAID {level}, da kann doch nichts verloren gehen!“ Am Server hängt sonst nur die Sicherung der letzten Nacht im Schrank.",
+      "brief": "Anruf von **{firma}**: „Der Ordner Angebote ist leer! Und piepen tut der Server auch. Aber wir haben doch ein RAID {level}, da kann doch nichts verloren gehen!“ Sonst gibt es nur die Sicherung der letzten Nacht im Schrank.",
       "hints": [
         "Hier sind zwei Dinge gleichzeitig passiert. Kann eine neue Platte einen gelöschten Ordner zurückbringen?",
         "Der Ordner wurde gelöscht, und zwar auf allen Platten zugleich. Er kommt nur aus der Sicherung. Dazu ist die Platte in Schacht {bay} defekt.",
@@ -312,7 +312,7 @@
       ],
       "debrief": {
         "problem": "Eine Platte war ausgefallen, und unabhängig davon hatte jemand den Ordner gelöscht.",
-        "why": "RAID schützt vor dem Ausfall einer Platte. Löschen ist für das RAID ein ganz normaler Schreibvorgang, der sofort überall landet. Dagegen hilft nur eine Sicherung mit einem älteren Stand. **RAID ersetzt kein Backup.**",
+        "why": "RAID schützt vor dem Ausfall einer Platte. Löschen ist für das RAID ein ganz normaler Schreibvorgang, der sofort überall landet. Dagegen hilft nur eine Sicherung mit einem älteren Stand. Hier spielst du sie komplett zurück, und die Arbeit seit letzter Nacht ist weg. In echt holt man möglichst nur den gelöschten Ordner zurück. **RAID ersetzt kein Backup.**",
         "exam": "Fast immer dabei: „Begründen Sie, warum ein RAID keine Datensicherung ersetzt.“ Nenne Löschen, Ransomware und Brand."
       }
     },
