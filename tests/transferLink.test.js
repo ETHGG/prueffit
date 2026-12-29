@@ -131,3 +131,14 @@ describe('preview and job lock', () => {
     expect(jobLockNotice(createDefaultState(), sampleState(0, 'kits'))).toBeNull();
   });
 });
+
+describe('Werkstatt data in the link (since 2.24)', () => {
+  it('travels along and is null in links without it', async () => {
+    const labs = { v: 1, solved: { 'netz-b1': { count: 1, help: 0, last: '2026-12-01T10:00:00.000Z' } }, runs: {} };
+    const withLabs = await decodeTransferCode(await encodeTransferCode(buildProgressExport(sampleState(), { now, labs })));
+    expect(withLabs.labs).toEqual(labs);
+    const without = await decodeTransferCode(await encodeTransferCode(buildProgressExport(sampleState(), { now })));
+    expect(without.ok).toBe(true);
+    expect(without.labs).toBeNull();
+  });
+});

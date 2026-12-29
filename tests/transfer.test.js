@@ -348,3 +348,38 @@ describe('mergeSummaryText (since 2.23)', () => {
     expect(mergeSummaryText(zero)).toContain('kommt nichts Neues dazu');
   });
 });
+
+describe('Werkstatt data in the backup (since 2.24)', () => {
+  const at = '2026-12-01T10:00:00.000Z';
+  const labs = {
+    v: 1,
+    solved: { 'netz-b1': { count: 2, help: 1, last: at } },
+    runs: { 'netz-b2': { lab: 'netzwerk', seed: 7, log: [{ type: 'x' }], help: 0, done: false, demo: false, at } },
+  };
+  const state = recordAnswer(createDefaultState(), 'net-0001', true, now);
+  const roundTrip = (options) => parseProgressImport(JSON.stringify(buildProgressExport(state, { now, ...options })));
+
+  it('is exported and imported unchanged', () => {
+    expect(roundTrip({ labs }).labs).toEqual(labs);
+  });
+  it('is left out if there is nothing, and missing in older backups', () => {
+    expect('labs' in buildProgressExport(state, { now, labs: { v: 1, solved: {}, runs: {} } })).toBe(false);
+    const res = roundTrip({});
+    expect(res.ok).toBe(true);
+    expect(res.labs).toBeNull();
+  });
+  it('broken lab data never blocks the import of the progress', () => {
+    for (const bad of [null, 5, 'x', [], { solved: 3, runs: [] }, { solved: { 'netz-b1': { count: -1 } }, runs: { a: null } }]) {
+      const file = { ...buildProgressExport(state, { now }), labs: bad };
+      const res = parseProgressImport(JSON.stringify(file));
+      expect(res.ok).toBe(true);
+      expect(res.state.answers).toEqual(state.answers);
+      expect(res.labs === null || (Object.keys(res.labs.solved).length === 0 && Object.keys(res.labs.runs).length === 0)).toBe(true);
+    }
+  });
+  it('counts as data of this device and appears in the summary', () => {
+    expect(hasLocalData(createDefaultState(), null, labs)).toBe(true);
+    expect(hasLocalData(createDefaultState(), null, { v: 1, solved: {}, runs: {} })).toBe(false);
+    expect(mergeSummaryText({ answers: 0, cards: 0, exams: 0, labs: 1 })).toContain('1 Werkstatt-Auftrag');
+  });
+});

@@ -1,0 +1,239 @@
+import { test, expect } from 'playwright/test';
+import { readFileSync } from 'node:fs';
+import { watchProblems as watchAll, gotoApp, useJob, openQuizWith, expectNoHorizontalOverflow } from './helpers.js';
+
+// Frame of the Werkstatt (since 2.24): routes, saving, undo, help, explanation, backup. The lab itself is a tiny
+// stand-in here (a number has to reach a target), so these tests do not depend on the tasks of the real labs.
+test.use({ serviceWorkers: 'block' });
+
+/** Console problems without the notice that this file blocks the service worker (else the stand-ins would not be used). */
+function watchProblems(page) {
+  const problems = watchAll(page);
+  return { list: () => problems.filter((p) => !p.includes('Service Worker registration blocked by Playwright')) };
+}
+
+/** The start page shows the full set of cards only after the welcome questions. */
+async function skipWelcome(page) {
+  await gotoApp(page);
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('prueffit.v1'));
+    state.settings.onboarded = true;
+    localStorage.setItem('prueffit.v1', JSON.stringify(state));
+  });
+  await page.reload();
+  await expect(page.locator('html[data-ready="1"]')).toBeAttached();
+}
+
+const STUB_LAB = `
+export const lab = {
+  create: (task, seed) => ({ state: { n: 0 }, vars: { ziel: 2 + (seed % 3), seed }, solution: Array.from({ length: 2 + (seed % 3) }, () => ({ type: 'plus' })) }),
+  apply: (state, a) => (a.type === 'plus' ? { n: state.n + 1 } : a.type === 'break' && state.n !== -9 ? { n: -9 } : state),
+  status: (state, task, vars) => (state.n === vars.ziel ? [{ id: 'ok', kind: 'ok', text: 'Alles läuft.' }]
+    : [{ id: state.n === -9 ? 'broken' : 'start', kind: 'bad', text: state.n === -9 ? 'Es raucht.' : 'Es fehlt etwas.', why: state.n === -9 ? 'Weil du es kaputt gemacht hast.' : 'Weil die Zahl zu klein ist.' }]),
+  goals: (state, task, vars) => (task.mode === 'frei' ? [] : [{ id: 'g', text: 'Zahl ' + vars.ziel + ' erreicht', ok: state.n === vars.ziel }]),
+};`;
+const STUB_VIEW = `
+export function mount(el, api) {
+  const out = document.createElement('p'); out.id = 'stub-n';
+  const b = (id, type) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'button'; x.id = id; x.textContent = type; x.onclick = () => api.act({ type }); return x; };
+  el.append(out, b('stub-plus', 'plus'), b('stub-break', 'break'));
+  const update = () => { out.textContent = String(api.state.n); };
+  update();
+  return { update };
+}`;
+const text = (t) => ({ problem: `${t} Problem`, why: `${t} Grund`, exam: `${t} Prüfung` });
+const order = (id, mode, level) => ({
+  id, mode, level, topic: 'netzwerke.subnetting', title: `Titel ${id}`, brief: 'Erreiche **{ziel}** (Variante {seed}).',
+  hints: ['Denk an {ziel}.', 'Drücke plus.', 'Drücke plus, bis {ziel} dasteht.'], debrief: text(id),
+});
+const CONTENT = {
+  lab: 'netzwerk',
+  simplifications: ['Alles ist vereinfacht.'],
+  tasks: [order('stub-b1', 'bauen', 1), order('stub-r1', 'reparieren', 2),
+    { ...order('stub-fidv', 'bauen', 2), topic: 'vernetzung.diagnose' },
+    { id: 'stub-f1', mode: 'frei', topic: 'netzwerke.subnetting', title: 'Titel frei', brief: 'Probier alles aus.' }],
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.route('**/js/labs/netzwerk.js', (r) => r.fulfill({ contentType: 'text/javascript', body: STUB_LAB }));
+  await page.route('**/js/ui/labs/netzwerkView.js', (r) => r.fulfill({ contentType: 'text/javascript', body: STUB_VIEW }));
+  await page.route('**/css/lab-netzwerk.css', (r) => r.fulfill({ contentType: 'text/css', body: '' }));
+  await page.route('**/data/labs/netzwerk.json', (r) => r.fulfill({ json: CONTENT }));
+});
+
+const TASK = './#/werkstatt/netzwerk/stub-b1?seed=3'; // seed 3 → target 2
+const stored = (page, key = 'prueffit.labs') => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+const title = (page) => page.getByRole('heading', { level: 1 });
+
+test('start page → Werkstatt → lab → task → solved, counts for the day but not as an answer', async ({ page }) => {
+  const problems = watchProblems(page);
+  await skipWelcome(page);
+  await page.locator('.labs-home').getByRole('link', { name: 'Werkstatt öffnen' }).click();
+  await expect(title(page)).toHaveText('Werkstatt');
+  await expect(page.locator('.tabbar [aria-current="page"], [data-route="start"][aria-current="page"]').first()).toBeAttached();
+  await expectNoHorizontalOverflow(page);
+  await page.locator('a.button[href="#/werkstatt/netzwerk"]').click();
+  await expect(title(page)).toHaveText('Netzwerk-Labor');
+  await expect(page.locator('[data-task="stub-fidv"]')).toHaveCount(0); // topic of another job
+  await page.goto(TASK);
+  await expect(page.locator('.lab-brief')).toHaveText('Erreiche 2 (Variante 3).');
+  await page.locator('#stub-plus').click();
+  await page.reload(); // in the middle of the task
+  await expect(page.locator('#stub-n')).toHaveText('1');
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('#lab-debrief-title')).toHaveText(/^Gelöst/);
+  await expect(page.locator('#lab-debrief')).toContainText('stub-b1 Grund');
+  await expect(page.locator('#lab-debrief a[href^="#/lernzettel/"]')).toBeVisible();
+  await expect(page.locator('#lab-debrief a[href="#/quiz?thema=netzwerke.subnetting"]')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  const progress = await stored(page, 'prueffit.v1');
+  expect(progress.answers ?? {}).toEqual({});
+  expect(Object.values(progress.daily)).toEqual([1]);
+  expect(progress.streak.current).toBe(1);
+  await page.locator('#stub-plus').click(); // playing on after the solution counts nothing more
+  expect(Object.values((await stored(page, 'prueffit.v1')).daily)).toEqual([1]);
+  expect((await stored(page)).solved['stub-b1']).toMatchObject({ count: 1, help: 0 });
+
+  await page.goto('./#/werkstatt/netzwerk');
+  await expect(page.locator('[data-task="stub-b1"]')).toContainText('gelöst');
+  await expect(page.locator('.lab-count')).toHaveText('1 von 2 Aufträgen gelöst');
+  await expect(page.locator('#lab-next')).toContainText('Titel stub-r1');
+  expect(problems.list()).toEqual([]);
+});
+
+test('repair: the cause stays hidden until it is solved, own damage is explained at once; undo and restart', async ({ page }) => {
+  const problems = watchProblems(page);
+  await gotoApp(page, './#/werkstatt/netzwerk/stub-r1?seed=3');
+  const status = page.locator('#lab-status');
+  await expect(status).toContainText('Es fehlt etwas.');
+  await expect(status).not.toContainText('Warum?');
+  await page.locator('#stub-break').click();
+  await expect(status).toContainText('Es raucht.');
+  await expect(status).toContainText('Weil du es kaputt gemacht hast.');
+  await page.locator('#lab-undo').click();
+  await expect(page.locator('#stub-n')).toHaveText('0');
+  await expect(page.locator('#lab-undo')).toBeDisabled();
+  await page.locator('#stub-plus').click();
+  await page.locator('#stub-break').click();
+  await page.locator('#lab-restart').click();
+  await expect(page.locator('#stub-n')).toHaveText('0');
+  await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.locator('#stub-n')).toHaveText('-9');
+  expect(problems.list()).toEqual([]);
+});
+
+test('help in three steps, best level is stored, the demonstration does not count as solved', async ({ page }) => {
+  await gotoApp(page, TASK);
+  for (let i = 0; i < 3; i += 1) await page.locator('#lab-hint-next').click();
+  await expect(page.locator('.lab-hint')).toHaveCount(3);
+  await expect(page.locator('#lab-hint-next')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.lab-hint')).toHaveCount(3); // help is not free after a reload
+  await page.locator('#lab-demo').click();
+  await expect(page.locator('#lab-debrief-title')).toHaveText('So sieht die Lösung aus');
+  expect((await stored(page)).solved).toEqual({});
+  expect(Object.keys((await stored(page, 'prueffit.v1'))?.daily ?? {})).toEqual([]);
+  await page.locator('#lab-again').click();
+  await expect(page.locator('#stub-n')).toHaveText('0');
+  await expect(page.locator('.lab-hint')).toHaveCount(0);
+});
+
+test('free mode has no goals; opening without doing anything leaves nothing behind', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/netzwerk/stub-f1');
+  await expect(page.locator('#lab-goals')).toHaveCount(0);
+  await expect(page.locator('#lab-help')).toBeEmpty();
+  await page.goto('./#/werkstatt/netzwerk');
+  await expect(title(page)).toHaveText('Netzwerk-Labor');
+  expect((await stored(page)).runs).toEqual({});
+});
+
+test('unknown lab, unknown task and a file that does not load give a clear message', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/quatsch');
+  await expect(title(page)).toHaveText('Labor nicht gefunden');
+  await page.goto('./#/werkstatt/netzwerk/__proto__');
+  await expect(title(page)).toHaveText('Auftrag nicht gefunden');
+  await page.route('**/data/labs/speicher.json', (r) => r.abort());
+  await page.goto('./#/werkstatt/speicher');
+  await expect(page.locator('#lab-error')).toBeVisible();
+});
+
+test('broken data in prueffit.labs never stops the app', async ({ page }) => {
+  await skipWelcome(page);
+  for (const bad of ['{kaputt', 'null', '[]', '{"solved":5,"runs":{"stub-b1":{"lab":"netzwerk","seed":3,"log":[null,{"type":7},{"type":"__proto__"},{"type":"plus"}],"at":"2026-12-01T10:00:00Z"}}}']) {
+    await page.goto('./#/start');
+    await expect(page.locator('.labs-home')).toBeVisible();
+    await page.evaluate((v) => localStorage.setItem('prueffit.labs', v), bad);
+    await page.reload();
+    await expect(page.locator('.labs-home')).toBeVisible();
+    await page.goto('./#/werkstatt/netzwerk/stub-b1');
+    await expect(page.locator('#stub-n')).toHaveText(bad.startsWith('{"') ? '1' : '0');
+  }
+});
+
+test('links from study notes and after a wrong answer; every job sees the Werkstatt', async ({ page }) => {
+  await gotoApp(page, './#/lernzettel?thema=netzwerke.subnetting');
+  await expect(page.locator('.lab-link a')).toHaveAttribute('href', '#/werkstatt/netzwerk?thema=netzwerke.subnetting');
+  await openQuizWith(page, ['net-0001']);
+  const wrong = await page.evaluate(async () => {
+    const list = await (await fetch('./data/questions/netzwerke.json')).json();
+    const q = list.find((x) => x.id === 'net-0001');
+    return q.options[q.options.findIndex((_, i) => i !== q.answer)];
+  });
+  await page.locator('.option', { hasText: wrong }).first().click();
+  await page.getByRole('button', { name: 'Antwort prüfen' }).click();
+  await expect(page.locator('.lab-link a')).toBeVisible();
+  for (const job of ['fiae', 'fidpa', 'fidv', 'itse', 'kits', 'kdm']) {
+    await useJob(page, job);
+    await page.goto('./#/werkstatt');
+    await expect(page.locator('a.button[href="#/werkstatt/netzwerk"]')).toBeVisible();
+  }
+  await page.goto('./#/werkstatt/netzwerk/stub-fidv');
+  await expect(title(page)).toHaveText('Auftrag nicht gefunden');
+});
+
+test('backup: exported, merged and replaced by file and link; old backups leave the Werkstatt alone; reset', async ({ page }) => {
+  const problems = watchProblems(page);
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.goto('./#/einstellungen');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Fortschritt exportieren' }).click()]);
+  const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
+  expect(file.labs.runs['stub-b1'].log).toEqual([{ type: 'plus' }]);
+
+  const importFile = async (content, button) => {
+    await page.locator('input[type="file"]').first().setInputFiles({ name: 's.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(content)) });
+    await page.locator('#confirm-dialog').getByRole('button', { name: button, exact: true }).click();
+    await expect(page.locator('.toast').first()).toBeVisible();
+  };
+  const old = structuredClone(file);
+  delete old.labs;
+  await importFile(old, 'Zusammenführen');
+  expect((await stored(page)).runs['stub-b1'].log).toHaveLength(1);
+
+  file.labs.solved['stub-r1'] = { count: 2, help: 1, last: '2026-12-01T10:00:00.000Z' };
+  file.labs.runs = {};
+  await importFile(file, 'Zusammenführen');
+  let labs = await stored(page);
+  expect(labs.solved['stub-r1'].count).toBe(2);
+  expect(Object.keys(labs.runs)).toEqual(['stub-b1']);
+
+  const link = await page.evaluate(async (f) => {
+    const { encodeTransferCode, transferLink } = await import('./js/transferLink.js');
+    return transferLink(location.href, await encodeTransferCode(f));
+  }, file);
+  await page.goto(link);
+  await expect(page.locator('#transfer-summary')).toContainText('Werkstatt: 1 gelöster Auftrag');
+  await page.getByRole('button', { name: 'Ersetzen' }).click();
+  await expect(page).toHaveURL(/#\/start$/);
+  labs = await stored(page);
+  expect(Object.keys(labs.runs)).toEqual([]);
+  expect(Object.keys(labs.solved)).toEqual(['stub-r1']);
+  expect(await stored(page, 'prueffit.backup.labs')).not.toBeNull();
+
+  await page.goto('./#/einstellungen');
+  await page.getByRole('button', { name: /zurücksetzen/i }).first().click();
+  await page.locator('#confirm-dialog').getByRole('button', { name: /zurücksetzen|löschen/i }).first().click();
+  await expect.poll(() => stored(page)).toBeNull();
+  expect(problems.list()).toEqual([]);
+});

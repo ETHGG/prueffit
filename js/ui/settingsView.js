@@ -13,6 +13,8 @@ import { wishUrl } from '../questions.js';
 import { examTargetFields, formatExamDay } from './welcome.js';
 import { todayInBerlin } from '../leitner.js';
 import { sessionLabel } from '../schedule.js';
+import { hasLabsData } from '../labs/store.js';
+import { readLabs } from './labs/labsView.js';
 
 const GOALS = [5, 10, 20, 30, 50, 100];
 const MAX_SHOWN_ERRORS = 20;
@@ -30,7 +32,8 @@ const STORAGE_TEXT = {
 export function render(root, ctx) {
   const answered = Object.keys(ctx.progress.answers).length;
   const { cards, exams, daily } = ctx.progress;
-  const canReset = answered + Object.keys(cards).length + exams.length + Object.keys(daily).length > 0;
+  const canReset = answered + Object.keys(cards).length + exams.length + Object.keys(daily).length > 0
+    || hasLabsData(readLabs(ctx));
   const hasCustom = ctx.custom.questions.length > 0 || ctx.custom.flashcards.length > 0;
 
   const rerender = () => { root.replaceChildren(); render(root, ctx); focusHeading(root); };
