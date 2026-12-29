@@ -702,6 +702,37 @@ describe('people agree only if nothing that was agreed is violated', () => {
     expect(eur(-0)).toBe('0,00\u00a0€');
   });
 
+  it.each(tasks.map((t) => [t.id, t]))('%s: after the first step there is always a message', (_, t) => {
+    const rnd = createSeededRandom(71);
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { state, vars, solution } = lab.create(t, seed);
+      const check = (s, where) => {
+        const list = lab.status(s, t, vars);
+        expect(list.length, `${seed} ${where}`).toBeGreaterThan(0);
+        // "Everything fits, hand it in" only if that is accepted.
+        if (list.some((x) => x.id === 'probe' && x.kind === 'ok') && !s.sent) expect(solved(lab.apply(s, SEND), t), `${seed} ${where}`).toBe(true);
+      };
+      solution.forEach((_a, k) => check(run(state, solution.slice(0, k + 1)), `solution ${k}`));
+      for (const start of [state, run(state, solution)]) {
+        let s = start;
+        for (let i = 0; i < 25; i += 1) { s = lab.apply(s, step(s, rnd)); check(s, `random ${i}`); }
+      }
+    }
+  });
+
+  it('r12 to r15: the corrected plan says what to do next', () => {
+    for (const id of ['r12', 'r13', 'r14', 'r15']) {
+      const t = task(id);
+      const { state, vars, solution } = lab.create(t, 9);
+      const texts = (s) => lab.status(s, t, vars).map((x) => x.text).join(' ');
+      expect(texts(state)).not.toContain('Leg ihn');
+      expect(texts(run(state, solution.slice(0, -1)))).toBe('Der Plan passt jetzt zum Probemonat. Leg ihn der Chefin vor.');
+      // The speech bubble must not contradict it.
+      expect(outcome(run(state, solution.slice(0, -1))).text).not.toContain('passt nicht');
+      expect(texts(run(state, solution))).toMatch(/Der Plan passt jetzt zum Probemonat\.$/);
+    }
+  });
+
   it('the trial month stays as it was, whatever the plan says', () => {
     for (const id of ['r12', 'r13', 'r14', 'r15']) {
       const t = task(id);

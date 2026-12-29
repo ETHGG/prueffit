@@ -59,6 +59,8 @@ div.systemhaus-line { padding-right: calc(10px + .7rem + .4rem); }
 .systemhaus-way > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--primary); }
 .systemhaus .lab-choice legend { font-weight: 600; font-size: 1rem; }
 .systemhaus .segmented { align-items: stretch; }
+/* Large text: a button too narrow for its longest word moves to the next line. */
+.systemhaus .segmented label { min-width: min-content; }
 .systemhaus .segmented span { height: 100%; font-size: .92rem; line-height: 1.25; }
 .systemhaus .segmented input:not(:checked) + span { border-color: var(--muted); }
 

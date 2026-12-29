@@ -606,6 +606,10 @@ function beStatus(state, repair) {
     const still = covered === left >= 0 ? '' : 'trotzdem ';
     out.push(entry('plan', 'bad', `${claim} Im Probemonat gab es ${contracts(state.probe)}, und ${left < 0 ? `es fehlten ${still}${eur(-left)}` : `das Geld hat ${still}gereicht`}.`, `Wirklich gedeckt sind die Kosten ab ${contracts(real.be, 'Verträgen')}.`));
   }
+  if (repair && plan.be === real.be) {
+    if (beDeviations(state).length) out.push(entry('probe', 'warn', 'Die Gewinnschwelle passt zum Probemonat, aber etwas im Plan weicht noch von den Unterlagen ab.', null));
+    else out.push(entry('probe', 'ok', `Der Plan passt jetzt zum Probemonat.${state.sent ? '' : ' Leg ihn der Chefin vor.'}`, `Gedeckt sind die Kosten ab ${contracts(real.be, 'Verträgen')}.`));
+  }
   if (state.capacity && usedCapacity(state) > state.capacity) out.push(entry('kapazitaet', 'bad', `Das Team schafft ${contracts(state.capacity)}, geplant sind ${de(usedCapacity(state))}.`, 'Mit mehr Leuten würden auch die Fixkosten steigen. Freie Kapazität ist die Voraussetzung für Zusatzaufträge unter den Selbstkosten.'));
   for (const [i, x] of (state.extras ?? []).entries()) {
     if (x.on && x.price < real.variable) out.push(entry(`verlust-${i}`, 'warn', `${source}${x.name} kostet dich ${eur(x.n * (real.variable - x.price))} im Monat.`, `Der Preis von ${eur(x.price)} liegt unter den variablen Kosten von ${eur(real.variable)}. Das ist die kurzfristige Preisuntergrenze.`));
@@ -1075,7 +1079,7 @@ function nutzFault(rnd, fault) {
   }, (c) => allDifferent(c.offers) && lead(c.now, c.offers) >= 10 && c.good.winners.length === 1 && c.good.winners[0] !== c.now.winners[0]
     && lead(c.good, c.offers.map((o) => ({ ...o, out: !o.muss }))) >= 10 && (fault !== 'muss' || c.now.winners[0] === c.nr));
   const docs = [doc('📝', `Gespräch mit ${p.kunde}`, ...x.crit.map((c) => [c.name, `${c.w}\u00a0%`]), ...(fault === 'muss' ? [['Muss-Kriterium', muss]] : []))];
-  const state = nutzState(p, { crit: x.wrong, offers: x.offers }, { docs, ...(fault === 'muss' ? { muss, stop } : {}), wish: 'Das passt nicht. Schau bitte noch einmal drüber.' });
+  const state = nutzState(p, { crit: x.wrong, offers: x.offers }, { docs, ...(fault === 'muss' ? { muss, stop } : {}), wish: 'Da hat etwas nicht gepasst. Schau bitte noch einmal drüber.' });
   state.given = deviations(state).map((d) => d.id);
   const best = x.good.winners[0];
   const prices = x.offers.map((o) => o.raw[0]);
@@ -1234,7 +1238,7 @@ function beFault(rnd, fault) {
   ];
   // The month in which plan and reality contradicted each other.
   const probe = Math.min(x.good.be, x.bad.be ?? Infinity);
-  const state = { ...x.wrong, menge, probe, facts, docs, lim: { price: [0, upTo(x.price * 2, 1000), 100], menge: [0, upTo(Math.max(menge, x.bad.be ?? 0) * 1.5, 50), 1] }, wish: 'Der Plan passt nicht zum Probemonat. Findest du den Fehler?' };
+  const state = { ...x.wrong, menge, probe, facts, docs, lim: { price: [0, upTo(x.price * 2, 1000), 100], menge: [0, upTo(Math.max(menge, x.bad.be ?? 0) * 1.5, 50), 1] }, wish: 'Der Plan hat nicht zum Probemonat gepasst. Findest du den Fehler?' };
   state.given = deviations(state).map((d) => d.id);
   return {
     state,

@@ -123,6 +123,19 @@ test('130 % text on the smallest screen: names stay in their column', async ({ p
   const wide = await page.locator('.systemhaus-figure').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
   expect(wide).toEqual([]);
   await expectNoHorizontalOverflow(page);
+  // Words stay inside their buttons.
+  for (const [id, row] of [['sys-b2', null], ['sys-r12', 'be']]) {
+    await openTask(page, id);
+    if (row) await openRow(page, row);
+    await page.addStyleTag({ content: 'html { font-size: 130% !important; }' });
+    const cut = await page.locator('.systemhaus .segmented span').evaluateAll((all) => all.filter((e) => {
+      const text = document.createRange();
+      text.selectNodeContents(e);
+      return text.getBoundingClientRect().width > e.clientWidth;
+    }).map((e) => e.textContent));
+    expect(cut, id).toEqual([]);
+    await expectNoHorizontalOverflow(page);
+  }
 });
 
 test('slider and comma input recalculate the whole sheet', async ({ page }) => {
