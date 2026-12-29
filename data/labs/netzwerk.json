@@ -15,11 +15,11 @@
     {
       "id": "netz-b1", "mode": "bauen", "level": 1, "topic": "netzwerke.osi", "scene": "start",
       "title": "Der erste Ping",
-      "brief": "**{firma}** hat einen neuen Rechner. Er heißt {pc2} und soll {pc1} erreichen.\n\n1. Tippe auf **Kabel**, dann auf {pc2}, dann auf den Switch.\n2. Tippe auf **Einstellen**, dann auf {pc2}. Trage die IP-Adresse `{ip2}` und die Maske `{mask}` ein und tippe auf **Übernehmen**.\n3. Tippe auf **Ping** und dann auf beide PCs. Schau dem Paket zu.",
+      "brief": "**{firma}** hat einen neuen Rechner. Er heißt {pc2} und soll {pc1} erreichen.\n\n1. Tippe auf **Kabel**, dann auf {pc2}, dann auf den Switch.\n2. Tippe auf **Einstellen**, dann auf {pc2}. Trage die IP-Adresse `{ip2}` und die Maske `{mask}` ein und tippe auf **Übernehmen**.\n3. Tippe auf **Ping** und dann auf beide PCs. Kommt eine Antwort, steht die Verbindung.",
       "hints": [
         "Ein Netzwerk braucht zwei Dinge: eine Verbindung (Schicht 1, das Kabel) und eine passende Adresse (Schicht 3, die IP-Adresse).",
         "Leuchtet die Lampe am Kabel von {pc2}? Dann fehlt nur noch die Adresse. Sie muss im selben Netz liegen wie `{ip1}`. Gateway und DNS dürfen leer bleiben.",
-        "Verbinde {pc2} mit dem Switch. Trage bei {pc2} die Adresse `{ip2}` mit der Maske `{mask}` ein. Beide PCs liegen dann im selben Netz und finden sich direkt über den Switch, ohne Router."
+        "Verbinde {pc2} mit dem Switch. Trage bei {pc2} die Adresse `{ip2}` mit der Maske `{mask}` ein. Beide PCs liegen dann im selben Netz und finden sich direkt über den Switch, ohne Router. Zum Schluss schickst du einen **Ping** von einem PC zum anderen."
       ],
       "debrief": {
         "problem": "{pc2} hatte weder ein Kabel noch eine IP-Adresse. Ohne Kabel fehlt Schicht 1, ohne Adresse fehlt Schicht 3.",

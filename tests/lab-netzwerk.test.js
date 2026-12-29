@@ -390,6 +390,14 @@ describe('impossible actions', () => {
     }
   });
 
+  it('one interface for each VLAN and port of the router', () => {
+    const { state, solution } = lab.create(task('stick'), 3);
+    const sub = solution.find((a) => a.type === 'subif');
+    const one = run(state, sub);
+    expect(lab.apply(one, sub)).toBe(one);
+    expect(nodeById(run(one, { ...sub, port: 1 }), 'router').ifs).toHaveLength(nodeById(one, 'router').ifs.length + 1);
+  });
+
   it('devices of an order stay on the table, own ones can go', () => {
     const { state } = lab.create(task('start'), 3);
     expect(lab.apply(state, { type: 'remove', node: 'pc1' })).toBe(state);
@@ -421,10 +429,31 @@ describe('orders: other solutions count, lookalikes do not', () => {
     each('start', ({ state, vars }, t) => {
       const wired = run(state, plug('sw', 'pc2'));
       const base = vars.ip1.replace(/\d+$/, '');
-      expect(solvedIn(run(wired, ip('pc2', `${base}200`)), t, vars)).toBe(true);
-      expect(solvedIn(run(wired, ip('pc2', vars.ip1)), t, vars)).toBe(false);
-      expect(solvedIn(run(wired, ip('pc2', '172.20.0.5')), t, vars)).toBe(false);
+      const ping = { type: 'ping', a: 'pc1', b: 'pc2' };
+      expect(solvedIn(run(wired, ip('pc2', `${base}200`), ping), t, vars)).toBe(true);
+      expect(solvedIn(lab.apply(run(wired, ip('pc2', vars.ip1)), ping), t, vars)).toBe(false);
+      expect(solvedIn(lab.apply(run(wired, ip('pc2', '172.20.0.5')), ping), t, vars)).toBe(false);
     });
+  });
+
+  it('first order: solved by a ping that was sent and answered, not by the settings alone', () => {
+    each('start', ({ state, vars, solution }, t) => {
+      const ping = { type: 'ping', a: 'pc1', b: 'pc2' };
+      expect(lab.apply(state, ping)).toBe(state); // no answer yet
+      const ready = run(state, ...solution.slice(0, -1));
+      expect(lab.goals(ready, t, vars).filter((g) => !g.ok).map((g) => g.id)).toEqual(['ping']);
+      expect(lab.apply(ready, { type: 'ping', a: 'pc1', b: 'sw' })).toBe(ready);
+      const done = run(ready, ping);
+      expect(solvedIn(done, t, vars)).toBe(true);
+      expect(lab.apply(done, ping)).toBe(done);
+      expect(solvedIn(run(done, { type: 'disconnect', cable: cablesOf(done, 'pc2')[0].id }), t, vars)).toBe(false);
+      expect(runCommand(ready, 'pc2', `ping ${vars.ip1}`).answered).toBe('pc1');
+      expect(runCommand(ready, 'pc2', 'ping 172.20.0.5').answered).toBeNull();
+    });
+    // Orders without that goal do not collect pings.
+    const other = lab.create(task('neu'), 3);
+    const end = run(other.state, ...other.solution);
+    expect(lab.apply(end, { type: 'ping', a: 'pc2', b: 'printer' })).toBe(end);
   });
 
   it('wrong DNS server: 9.9.9.9 is not enough, internal names are missing', () => {
@@ -648,9 +677,10 @@ describe('expert review: orders', () => {
     for (const id of ['netz-b1', 'netz-b2']) {
       for (const seed of SEEDS) {
         const m = lab.create(byId(id), seed);
-        const last = m.solution.at(-1);
-        const before = m.solution.slice(0, -1).reduce(lab.apply, m.state);
-        for (const prefix of [8, 16, 23, 25, 26]) expect(solvedIn(lab.apply(before, { ...last, prefix }), byId(id), m.vars), `${id} ${seed} /${prefix}`).toBe(false);
+        const at = m.solution.findLastIndex((a) => a.type === 'ip');
+        const end = (prefix) => m.solution.map((a, i) => (i === at ? { ...a, prefix } : a)).reduce(lab.apply, m.state);
+        expect(solvedIn(end(24), byId(id), m.vars)).toBe(true);
+        for (const prefix of [8, 16, 23, 25, 26]) expect(solvedIn(end(prefix), byId(id), m.vars), `${id} ${seed} /${prefix}`).toBe(false);
       }
     }
   });

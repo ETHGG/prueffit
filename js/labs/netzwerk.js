@@ -240,6 +240,10 @@ const ACTIONS = {
     else return state;
     return patch(state, n, { dns: { ...n.dns, records } });
   },
+  /** A ping that was sent. Changes something only where the order asks for one (`sent` is false) and an answer came back. */
+  ping(state, { a, b }) {
+    return state.sent === false && [a, b].every((id) => nodeById(state, id)?.fixed) && pingNodes(state, a, b).ok ? { ...state, sent: true } : state;
+  },
 };
 
 function apply(state, action) {
@@ -632,6 +636,7 @@ function ping(w, id, target, count = 4, endless = false) {
     ],
     where: `${e.where}${r.kind === 'unreach' || r.kind === 'netunreach' ? ` Achtung: „Empfangen = ${count}“ zählt hier nur die Fehlermeldungen.` : ''}${endless ? ` In echt läuft ping -t, bis du Strg+C drückst. Hier ist nach ${count} Versuchen Schluss.` : ''}`,
     note: e.why,
+    answered: r.kind === 'ok' ? r.there.node : null,
   };
 }
 
@@ -852,6 +857,7 @@ const CHECKS = {
     return (port && !port.trunk && port.vlan === vlan) || `${nameOf(w, node)} hängt nicht in VLAN ${vlan}.`;
   },
   uplink: (w) => w.state.cables.filter((c) => [c.a, c.b].some(({ n, p }) => w.nodes.get(n).kind === 'router' && p !== WAN)).length === 1 || 'Zum Router soll genau ein Kabel führen.',
+  sent: (w) => w.state.sent === true || 'Noch ist kein Ping angekommen.',
   /** Everything answers, but with an address or mask that does not fit: not finished. */
   clean: (w) => problems(w.state).find((p) => /^(mask|dup|lan)-/.test(p.id))?.why ?? true,
 };
@@ -1208,13 +1214,15 @@ const BUILD = {
     const free = own + int(rnd, 1, 9);
     const plan = new Plan(2);
     plan.add('sw', 'switch', 'Switch', 1, 0).add('pc1', 'pc', `PC ${r1}`, 0, 1, fix(net(own), 24)).add('pc2', 'pc', `PC ${r2}`, 2, 1, { cfg: { dhcp: false, ip: '', prefix: 24, gw: '', dns: '' } }).cable('pc1', 'sw');
+    plan.state.sent = false;
     return {
       o: { plan, company: pick(rnd, COMPANIES) }, vars: { pc1: `PC ${r1}`, pc2: `PC ${r2}`, ip1: net(own), ip2: net(free), mask: maskText(24) },
       goals: [
         { id: 'link', text: `PC ${r2} ist verkabelt.`, checks: [{ t: 'link', node: 'pc2' }] },
-        { id: 'ping', text: `PC ${r2} nutzt die Maske ${maskText(24)} und erreicht PC ${r1} per Ping.`, checks: [{ t: 'net', node: 'pc2', net: net(0), prefix: 24 }, CLEAN, { t: 'ping', from: 'pc2', to: 'pc1' }] },
+        { id: 'addr', text: `PC ${r2} liegt mit der Maske ${maskText(24)} im selben Netz wie PC ${r1}.`, checks: [{ t: 'net', node: 'pc2', net: net(0), prefix: 24 }, CLEAN] },
+        { id: 'ping', text: `Dein Ping zwischen PC ${r1} und PC ${r2} kommt an.`, checks: [{ t: 'sent' }, { t: 'ping', from: 'pc2', to: 'pc1' }] },
       ],
-      solution: [{ type: 'connect', a: 'pc2', b: 'sw' }, setIp('pc2', fix(net(free), 24).cfg)],
+      solution: [{ type: 'connect', a: 'pc2', b: 'sw' }, setIp('pc2', fix(net(free), 24).cfg), { type: 'ping', a: 'pc2', b: 'pc1' }],
     };
   },
   /** New PC in a working office. */

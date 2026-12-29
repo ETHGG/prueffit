@@ -50,12 +50,17 @@ test('Netzwerk-Labor: first order by tapping, ping with packet, reload keeps the
   await setAddress(page, 'pc2', { ip: vars.ip2.replace(/\d+$/, '255'), mask: '/24' });
   await expect(page.locator('.netzwerk-field-note.is-error')).toContainText('Broadcastadresse');
   await setAddress(page, 'pc2', { ip: vars.ip2.replaceAll('.', ','), mask: '255.255.255.0' });
-  await solved(page);
+  await expect(page.locator('#lab-goals li.is-ok')).toHaveCount(2);
 
+  // Only the ping itself solves the order, and its result stays.
   await tool(page, 'Ping');
   await node(page, 'pc2').click();
   await node(page, 'pc1').click();
+  await solved(page);
   await expect(page.locator('#netzwerk-result h2')).toHaveText('✓ Antwort');
+  const toast = await page.locator('.toast').last().boundingBox();
+  const head = await page.locator('#netzwerk-result h2').boundingBox();
+  expect(head.y + head.height).toBeLessThanOrEqual(toast.y);
   await expect(page.locator('.netzwerk-end.is-good')).toBeAttached();
   await expectNoHorizontalOverflow(page);
   expect(problems).toEqual([]);
@@ -124,4 +129,114 @@ test('Netzwerk-Labor: usable with the keyboard only', async ({ page }) => {
   await node(page, 'sw').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.netzwerk-cable')).toHaveCount(2);
+});
+
+/** Waits until a smooth scroll has ended, then the box of the element and the free area between header and tab bar. */
+async function inSight(page, selector) {
+  await expect(async () => {
+    const [box, top] = await page.evaluate((s) => [document.querySelector(s).getBoundingClientRect().toJSON(), document.querySelector('.app-header').getBoundingClientRect().bottom], selector);
+    expect(box.top).toBeGreaterThanOrEqual(top - 1);
+    expect(box.bottom).toBeLessThanOrEqual(page.viewportSize().height);
+  }).toPass({ timeout: 4000 });
+}
+
+test('Netzwerk-Labor: moving, console output and conflicts show where you look', async ({ page }) => {
+  const problems = watchProblems(page);
+  await openTask(page, 'netz-b1', 6);
+  const { vars, state } = await variant(page, 'netz-b1', 6);
+  await node(page, 'pc1').click();
+  await page.locator('#netzwerk-move').click();
+  await inSight(page, '#netzwerk-note');
+  await inSight(page, '[data-cell="0-0"]');
+  await page.locator('[data-cell="0-0"]').click();
+
+  // Low window, as with the keyboard open: what was typed is answered in sight.
+  await tab(page, 'Konsole');
+  await page.setViewportSize({ width: page.viewportSize().width, height: 508 });
+  await page.locator('#netzwerk-line').fill('ping 9.9.9.9');
+  await page.locator('#netzwerk-line').press('Enter');
+  await expect(page.locator('#netzwerk-out')).toContainText('Ping wird ausgeführt');
+  await inSight(page, '#netzwerk-out');
+  await inSight(page, '#netzwerk-line');
+
+  // Same address twice: said right below the button.
+  await tool(page, 'Kabel');
+  await node(page, 'pc2').click();
+  await node(page, 'sw').click();
+  await setAddress(page, 'pc2', { ip: vars.ip1, mask: '/24' });
+  await expect(page.locator('.netzwerk-saved.is-warn')).toContainText('Adresskonflikt');
+  await setAddress(page, 'pc2', { ip: vars.ip2, mask: '/24' });
+  await expect(page.locator('.netzwerk-saved')).toHaveCount(1);
+  expect(state.sent).toBe(false);
+
+  // The choice of the new device is above the table.
+  await tool(page, 'Gerät');
+  const [choice, table] = [await page.locator('.netzwerk-add').boundingBox(), await page.locator('.netzwerk-table').boundingBox()];
+  expect(choice.y + choice.height).toBeLessThanOrEqual(table.y);
+  await expectNoHorizontalOverflow(page);
+  expect(problems).toEqual([]);
+});
+
+/** Lamps and VLAN labels that touch a name, an address, a warning sign, an icon or each other. */
+const covered = (page) => page.evaluate(() => {
+  const box = (e) => ({ e, r: e.getBoundingClientRect() });
+  const signs = [...document.querySelectorAll('.netzwerk-lamp, .netzwerk-vlan-box')].map(box);
+  const rest = [...document.querySelectorAll('.netzwerk-name, .netzwerk-addr, .netzwerk-badge circle, .netzwerk-dev')].map(box);
+  const name = (e) => e.closest('[data-node]')?.getAttribute('aria-label') ?? e.getAttribute('class');
+  return signs.flatMap((a, i) => [...rest, ...signs.slice(i + 1)]
+    .filter((b) => Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1.5 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 1.5)
+    .map((b) => `${name(a.e)} / ${b.e.getAttribute('class')} ${name(b.e)}`));
+});
+
+test('Netzwerk-Labor: lamps and VLAN labels cover no name, address or warning sign', async ({ page }) => {
+  for (const [id, seed] of [['netz-b6', 5], ['netz-f2', 5], ['netz-r8', 4], ['netz-r9', 5], ['netz-b4', 5]]) {
+    await openTask(page, id, seed);
+    await expect(page.locator('h1')).toHaveText(await page.evaluate(async (t) => (await (await fetch('./data/labs/netzwerk.json')).json()).tasks.find((x) => x.id === t).title, id));
+    expect(await covered(page), id).toEqual([]);
+  }
+  await openTask(page, 'netz-f1');
+  await expect(page.locator('h1')).toHaveText('Leerer Tisch');
+  for (const [kind, cell] of [['Switch', '1-1'], ['PC', '0-3'], ['Server', '2-3']]) {
+    await tool(page, 'Gerät');
+    await page.locator('.netzwerk-add label', { hasText: kind }).click();
+    await page.locator(`[data-cell="${cell}"]`).click();
+  }
+  const [sw, pc, server] = await page.locator('[data-node]').evaluateAll((all) => all.map((n) => n.dataset.node).slice(2)); // after internet and router
+  await tool(page, 'Kabel');
+  for (const other of [pc, server]) {
+    await node(page, sw).click();
+    await node(page, other).click();
+  }
+  await expect(page.locator('.netzwerk-cable')).toHaveCount(3);
+  expect(await covered(page)).toEqual([]);
+});
+
+test('Netzwerk-Labor: the focus never falls out of the lab when the pressed button disappears', async ({ page }) => {
+  await openTask(page, 'netz-f2');
+  const press = async (button) => { await button.focus(); await page.keyboard.press('Enter'); };
+  const focus = (selector) => expect(page.locator(selector)).toBeFocused();
+  await node(page, 'server').click();
+  await tab(page, 'Konsole');
+  for (const cmd of ['ipconfig', 'ipconfig /all']) {
+    await press(page.getByRole('button', { name: cmd, exact: true }));
+    await focus(`[data-key="run-${cmd}"]`);
+  }
+  await tab(page, 'DNS');
+  await press(page.getByRole('button', { name: /löschen$/ }).first());
+  await focus('#netzwerk-panel');
+  await node(page, 'router').click();
+  await tab(page, '+ VLAN');
+  await page.locator('#netzwerk-sub-vlan').selectOption('50');
+  await press(page.locator('#netzwerk-sub-apply'));
+  await focus('#netzwerk-panel');
+  await press(page.getByRole('button', { name: 'Schnittstelle löschen' }));
+  await focus('#netzwerk-panel');
+  await node(page, 'printer').click();
+  await press(page.locator('#netzwerk-remove'));
+  await focus('#netzwerk-board');
+  await tool(page, 'Ping');
+  await node(page, 'pc1').click();
+  await node(page, 'server').click();
+  await press(page.getByRole('button', { name: /^Konsole von/ }));
+  await focus('#netzwerk-panel');
 });

@@ -9,7 +9,7 @@ import {
 } from '../../labs/netzwerk.js';
 
 const CELL_W = 120;
-const CELL_H = 106;
+const CELL_H = 112;
 const ICON_Y = 32;
 const VLANS = [1, 10, 20, 30, 40, 50];
 const MODES = [{ value: 'look', label: 'Einstellen' }, { value: 'cable', label: 'Kabel' }, { value: 'ping', label: 'Ping' }, { value: 'add', label: '+ Gerät' }];
@@ -37,7 +37,7 @@ export function mount(el, api) {
   let addKind = 'pc';
   let note = ''; // result of the last step, shown above the table
   const tab = {}; // open tab per device
-  let saved = { id: null, text: '' }; // confirmation below the button of a form
+  let saved = { id: null, text: '', warn: [] }; // confirmation and new problems below the button of a form
   let result = null; // last ping: { a, b, res }
   let animation = 0; // token: a newer drawing stops the running packet
   const drafts = new Map();
@@ -48,6 +48,8 @@ export function mount(el, api) {
   const known = (id) => !repair || api.isDone || inspected.has(id);
   const showWhy = () => !repair || api.isDone;
   const node = (id) => nodeById(api.state, id);
+  /** Problems the learner may see: in a repair task not the ones built in at the start. */
+  const visible = () => problems(api.state).filter((p) => !repair || api.isDone || !api.state.given.includes(p.id));
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------------------------------------------------------------- forms
@@ -95,6 +97,7 @@ export function mount(el, api) {
   const applyButton = (id, onClick, label = 'Übernehmen') => [
     h('button', { type: 'button', class: 'button block', id: `netzwerk-${id}-apply`, onClick }, label),
     saved.id === id ? h('p', { class: 'small netzwerk-saved', text: saved.text }) : null,
+    saved.id === id ? saved.warn.map((text) => h('p', { class: 'small netzwerk-saved is-warn', text: `! ${text}` })) : null,
   ];
 
   /** Shows errors or runs the action; warnings stay visible after a successful change. */
@@ -111,10 +114,13 @@ export function mount(el, api) {
     }
     d.errors = [];
     note = '';
-    if (!api.act(action(mask.prefix))) saved = { id, text: 'Das war schon so eingestellt.' };
-    else saved = { id, text: [`✓ ${done}`, ...all.map((e) => `! ${e.text}`)].join(' ') };
+    const before = new Set(visible().map((p) => p.id));
+    const changed = api.act(action(mask.prefix));
+    // A field warning about the gateway already says what the problem would say.
+    const fresh = visible().filter((p) => !before.has(p.id) && !(all.length && p.id.startsWith('gw-')));
+    saved = { id, text: changed ? `✓ ${done}` : 'Das war schon so eingestellt.', warn: changed ? [...all, ...fresh].map((x) => x.text) : [] };
     draw();
-    api.say(saved.text);
+    api.say([saved.text, ...saved.warn].join(' '));
   }
 
   const list = (rows) => h('dl', { class: 'netzwerk-list' }, rows.filter(Boolean).map(([k, v]) => h('div', {}, h('dt', { text: k }), h('dd', { text: v || 'nicht gesetzt' }))));
@@ -279,10 +285,11 @@ export function mount(el, api) {
       if (!cmd) return;
       const r = runCommand(api.state, n.id, cmd);
       c.out = r.clear ? [] : [...c.out.slice(-11), { cmd, ...r }];
-      draw();
+      if (!r.answered || !api.act({ type: 'ping', a: n.id, b: r.answered })) draw();
       const pane = el.querySelector('#netzwerk-out');
       const last = pane?.querySelector('.netzwerk-cmd:last-of-type');
       if (last) pane.scrollTop = last.offsetTop - pane.offsetTop - 4;
+      if (pane) intoView(pane);
       api.say(r.lines.join(' '));
     };
     const last = c.out.at(-1);
@@ -293,15 +300,15 @@ export function mount(el, api) {
     return [
       h('pre', { class: 'netzwerk-out', id: 'netzwerk-out', tabindex: '0', 'aria-label': `Konsole von ${n.name}` },
         c.out.length ? c.out.flatMap((o) => [h('span', { class: 'netzwerk-cmd', text: `C:\\>${o.cmd}\n` }), `${o.lines.join('\n')}\n\n`]) : `Konsole von ${n.name}\nWähle unten einen Befehl.\n`),
+      h('form', { class: 'netzwerk-prompt', onSubmit: (e) => { e.preventDefault(); run(input.value); el.querySelector('#netzwerk-line')?.focus({ preventScroll: true }); } },
+        input, h('button', { type: 'submit', class: 'button' }, 'Los')),
       last?.where || why ? h('p', { class: 'small netzwerk-explain', id: 'netzwerk-explain' }, last.where ? h('strong', { text: last.where }) : null, why ? ` ${why}` : null) : null,
       h('div', { class: 'netzwerk-chips', role: 'group', 'aria-label': 'Befehl' },
-        chip('ipconfig', () => run('ipconfig')), chip('ipconfig /all', () => run('ipconfig /all')),
+        ['ipconfig', 'ipconfig /all'].map((cmd) => chip(cmd, () => run(cmd), { 'data-key': `run-${cmd}` })),
         ['ping', 'tracert', 'nslookup'].map((cmd) => chip(`${cmd} …`, () => { c.cmd = cmd; draw(); }, { 'aria-pressed': String(c.cmd === cmd), 'data-key': `cmd-${cmd}` }))),
       h('p', { class: 'small netzwerk-to', text: `${c.cmd} wohin?` }),
       h('div', { class: 'netzwerk-chips', role: 'group', 'aria-label': `Ziel für ${c.cmd}` },
         targets.map((t) => chip([h('span', { text: t.label }), t.name ? null : h('small', { text: t.value })], () => run(`${c.cmd} ${t.value}`), { 'data-key': `to-${t.value}`, 'aria-label': `${c.cmd} ${t.value}${t.name ? '' : ` (${t.label})`}` }))),
-      h('form', { class: 'netzwerk-prompt', onSubmit: (e) => { e.preventDefault(); run(input.value); el.querySelector('#netzwerk-line')?.focus({ preventScroll: true }); } },
-        input, h('button', { type: 'submit', class: 'button' }, 'Los')),
     ];
   }
 
@@ -318,14 +325,14 @@ export function mount(el, api) {
       : n.kind === 'internet' ? [h('p', { text: 'Hier beginnt das Netz des Providers. An diesen Anschluss gehört der WAN-Port des Routers.' }), h('p', { class: 'small muted', text: `Im Internet erreichst du 9.9.9.9 (DNS) und ${PUBLIC_NAME}.` })]
         : open === 'con' ? consolePane(n) : open === 'pool' ? dhcpForm(n) : open === 'dns' ? dnsForm(n) : open === 'sub' ? subifForm(n)
           : n.kind === 'router' ? ifaceForm(n, Number(open.slice(2))) : addressForm(n);
-    return h('section', { class: 'card netzwerk-panel', id: 'netzwerk-panel', 'aria-label': `Einstellungen: ${n.name}` },
+    return h('section', { class: 'card netzwerk-panel', id: 'netzwerk-panel', tabindex: '-1', role: 'group', 'aria-label': `Einstellungen: ${n.name}` },
       h('div', { class: 'netzwerk-head' },
         s('svg', { viewBox: '-32 -26 64 52', 'aria-hidden': 'true', class: 'netzwerk-icon' }, ICONS[n.kind]()),
         h('div', {}, h('h2', { text: n.name }), n.cfg ? h('p', { class: 'small muted', text: cableText(n, 0) }) : n.kind === 'router' ? h('p', { class: 'small muted', text: `WAN: ${cableText(n, WAN)}` }) : null)),
       tabs.length ? choiceField({ name: 'netzwerk-tab', label: 'Bereich', value: open, options: tabs.map(([value, label]) => ({ value, label })), onChange: (v) => { tab[n.id] = v; draw(); } }) : null,
       pane,
       h('div', { class: 'netzwerk-foot' },
-        h('button', { type: 'button', class: 'link-button', id: 'netzwerk-move', onClick: () => { moving = !moving; note = ''; draw(); api.say(hint()); } }, moving ? 'Doch nicht verschieben' : 'Verschieben'),
+        h('button', { type: 'button', class: 'link-button', id: 'netzwerk-move', onClick: () => { moving = !moving; note = ''; draw(); if (moving) intoView(el.querySelector('.netzwerk-board')); api.say(hint()); } }, moving ? 'Doch nicht verschieben' : 'Verschieben'),
         n.fixed ? null : h('button', { type: 'button', class: 'link-button', id: 'netzwerk-remove', onClick: () => { const { id } = n; selected = null; note = `${n.name} entfernt.`; api.act({ type: 'remove', node: id }); } }, 'Entfernen')));
   }
 
@@ -337,11 +344,11 @@ export function mount(el, api) {
       h('p', { class: 'small muted', text: `Ping von ${x.name} an ${y.name}${res.ip ? ` (${res.ip})` : ''}` }),
       h('p', {}, h('strong', { text: res.where })),
       res.why && showWhy() ? h('p', { text: res.why }) : null,
-      x.kind === 'pc' || x.kind === 'server' ? h('button', { type: 'button', class: 'button secondary block', onClick: () => { tab[a] = 'con'; setMode('look'); select(a); } }, `Konsole von ${x.name} öffnen`) : null);
+      x.kind === 'pc' || x.kind === 'server' ? h('button', { type: 'button', class: 'button secondary block', onClick: () => { tab[a] = 'con'; setMode('look'); select(a); el.querySelector('#netzwerk-panel').focus({ preventScroll: true }); } }, `Konsole von ${x.name} öffnen`) : null);
   }
 
   function addPanel() {
-    return h('section', { class: 'card netzwerk-panel', 'aria-label': 'Neues Gerät' },
+    return h('section', { class: 'netzwerk-panel netzwerk-add', 'aria-label': 'Neues Gerät' },
       choiceField({ name: 'netzwerk-kind', label: 'Welches Gerät?', value: addKind, options: Object.entries(KINDS).map(([value, label]) => ({ value, label: value === 'internet' ? 'Internet' : label })), onChange: (v) => { addKind = v; draw(); } }));
   }
 
@@ -366,6 +373,17 @@ export function mount(el, api) {
     api.say(hint());
   }
 
+  /** Scrolls to the top of `target` if that lies behind the header or above it. */
+  function intoView(target) {
+    if (target.getBoundingClientRect().top < parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) target.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+  }
+
+  /** Keeps the table in sight and still shows where the panel below it begins. */
+  function reveal(panel) {
+    const missing = panel.getBoundingClientRect().top - (window.innerHeight - 260);
+    if (missing > 0) window.scrollBy({ top: missing, behavior: calm() ? 'auto' : 'smooth' });
+  }
+
   function select(id) {
     selected = id;
     moving = false;
@@ -373,10 +391,7 @@ export function mount(el, api) {
     saved.id = null;
     inspected.add(id);
     draw();
-    // Keep the table in sight and still show where the settings begin.
-    const panel = el.querySelector('#netzwerk-panel');
-    const missing = panel.getBoundingClientRect().top - (window.innerHeight - 260);
-    if (missing > 0) window.scrollBy({ top: missing, behavior: calm() ? 'auto' : 'smooth' });
+    reveal(el.querySelector('#netzwerk-panel'));
     api.say(`${node(id).name} ausgewählt.`);
   }
 
@@ -422,29 +437,61 @@ export function mount(el, api) {
   /** Address line under the name of a device, '' if there is none. */
   const addrText = (n) => (n.kind === 'switch' || n.kind === 'internet' || !known(n.id) ? '' : addressOf(api.state, n.id).ip ?? 'keine IP');
 
-  function drawCable(c, showVlan) {
+  // A cable straight down starts below the text of the upper device, not behind it.
+  const below = (n) => (addrText(n) ? 57 : 42);
+
+  function drawCable(c) {
     const [a, b] = [node(c.a.n), node(c.b.n)];
     const [[x1, y1], [x2, y2]] = [center(a), center(b)];
-    const len = Math.hypot(x2 - x1, y2 - y1);
-    // A cable straight down starts below the text of the upper device, not behind it.
-    const below = (n) => (addrText(n) ? 57 : 42);
-    const top = x1 === x2 ? (y1 < y2 ? a : b) : null;
-    const start = (n, y) => (n === top ? y + below(n) : y);
-    const lamp = (n, x, y, dx, dy) => s('circle', { cx: x + (dx / len) * 38, cy: n === top ? start(n, y) + 5 : y + (dy / len) * (dx ? 34 : 30), r: 5, class: `netzwerk-lamp ${c.broken ? 'is-off' : 'is-on'}` });
-    // VLAN of the switch end, or both ends if they differ
-    const labels = [[a, c.a.p], [b, c.b.p]].filter(([n]) => n.kind === 'switch' && known(n.id)).map(([n, p]) => (n.ports[p].trunk ? 'Trunk' : `V${n.ports[p].vlan}`));
-    const label = [...new Set(labels)].join('/');
-    // Close to the lower device, clear of the names above
-    const t = y1 === y2 ? 0.5 : 0.66;
-    const [ux, uy, lx, ly] = y1 <= y2 ? [x1, y1, x2, y2] : [x2, y2, x1, y1];
-    const w = 12 + label.length * 8.6;
-    const far = Math.abs(a.y - b.y) > 1 ? 0.5 : t;
-    // Next to a vertical cable, away from the signs of slanted cables and inside the table
-    const side = top ? (top.x === COLS - 1 ? -1 : 1) * (w / 2 + 8) : 0;
-    return { cable: s('line', { x1, y1: start(a, y1), x2, y2: start(b, y2), class: 'netzwerk-cable' }), signs: [
-      lamp(a, x1, y1, x2 - x1, y2 - y1), lamp(b, x2, y2, x1 - x2, y1 - y2),
-      showVlan && label ? s('g', { transform: `translate(${ux + (lx - ux) * far + side} ${uy + (ly - uy) * far})`, class: 'netzwerk-vlan' }, box(-w / 2, -9, w, 18, 'netzwerk-vlan-box', 5), s('text', { y: 5, 'text-anchor': 'middle', text: label })) : null,
-    ] };
+    const start = (n, other, y) => (n.x === other.x && n.y < other.y ? y + below(n) : y);
+    return s('line', { x1, y1: start(a, b, y1), x2, y2: start(b, a, y2), class: 'netzwerk-cable' });
+  }
+
+  /** Lamps and VLAN labels of all cables, clear of icons, names, addresses, warning signs and each other. */
+  function drawSigns(bad) {
+    const { nodes, cables, rows } = api.state;
+    const taken = nodes.flatMap((n) => {
+      const [x, y] = center(n);
+      const text = (string, top) => [x - string.length * 4.1, y + top, string.length * 8.2, 15];
+      return [[x - 30, y - 24, 60, 46], text(n.name, 26), text(addrText(n), 42), ...(bad.has(n.id) ? [[x + 18, y - 31, 22, 22]] : [])];
+    });
+    const overlap = ([x, y, w, height]) => taken.reduce((sum, [tx, ty, tw, th]) => sum + Math.max(0, Math.min(x + w, tx + tw) - Math.max(x, tx)) * Math.max(0, Math.min(y + height, ty + th) - Math.max(y, ty)), 0)
+      + (x < 0 || y < 0 || x + w > COLS * CELL_W || y + height > rows * CELL_H ? 1e6 : 0);
+    /** First free place of a list of centres, or the one that covers least. */
+    const place = (centers, w, height) => {
+      const all = centers.map(([x, y]) => ({ x, y, box: [x - w / 2, y - height / 2, w, height] })).map((p) => ({ ...p, cost: overlap(p.box) }));
+      const best = all.reduce((m, p) => (p.cost < m.cost ? p : m));
+      taken.push(best.box);
+      return [best.x, best.y];
+    };
+    const ends = cables.flatMap((c) => [[c, node(c.a.n), node(c.b.n)], [c, node(c.b.n), node(c.a.n)]]);
+    const lamps = ends.map(([c, n, other]) => {
+      const [[x, y], [ox, oy]] = [center(n), center(other)];
+      const len = Math.hypot(ox - x, oy - y);
+      const from = oy === y ? 35 : ox !== x ? 38 : oy > y ? below(n) + 5 : 30;
+      const steps = Array.from({ length: Math.max(1, Math.ceil((len * 0.55 - from) / 2)) }, (_, i) => (from + i * 2) / len);
+      const [cx, cy] = place(steps.map((t) => [x + (ox - x) * t, y + (oy - y) * t]), 12, 12);
+      return s('circle', { cx, cy, r: 5, class: `netzwerk-lamp ${c.broken ? 'is-off' : 'is-on'}` });
+    });
+    if (!nodes.some((n) => n.kind === 'switch' && n.ports.some((p) => p.trunk || p.vlan !== 1))) return lamps;
+    const labels = cables.map((c) => {
+      const [up, low] = [node(c.a.n), node(c.b.n)].sort((p, q) => p.y - q.y);
+      // VLAN of the switch end, or both ends if they differ
+      const label = [...new Set([c.a, c.b].filter(({ n }) => node(n).kind === 'switch' && known(n)).map(({ n, p }) => (node(n).ports[p].trunk ? 'Trunk' : `V${node(n).ports[p].vlan}`)))].join('/');
+      if (!label) return null;
+      const [[x1, y1], [x2, y2]] = [center(up), center(low)];
+      const w = 11 + label.length * 8.7;
+      const first = up.y === low.y || low.y - up.y > 1 ? 0.5 : 0.66;
+      // Next to a vertical cable; on a slanted or level one, or as close to it as there is room
+      const beside = w / 2 + 8;
+      const level = y1 === y2;
+      const sides = x1 === x2 ? [beside, -beside] : level ? [0, -17, 17] : [0, 8, -8, 16, -16, beside, -beside];
+      if (x1 === x2 && x1 > (COLS - 1) * CELL_W) sides.reverse();
+      const along = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8].map((k) => first + k * 0.03);
+      const [x, y] = place(sides.flatMap((side) => along.map((k) => [x1 + (x2 - x1) * k + (level ? 0 : side), y1 + (y2 - y1) * k + (level ? side : 0)])), w, 18);
+      return s('g', { transform: `translate(${x} ${y})`, class: 'netzwerk-vlan' }, box(-w / 2, -9, w, 18, 'netzwerk-vlan-box', 5), s('text', { y: 5, 'text-anchor': 'middle', text: label }));
+    });
+    return [lamps, labels];
   }
 
   function drawNode(n, badge) {
@@ -467,10 +514,8 @@ export function mount(el, api) {
     const { state } = api;
     const { rows } = state;
     const placing = mode === 'add' || moving;
-    const bad = new Set(problems(state).filter((p) => !repair || api.isDone || !state.given.includes(p.id)).flatMap((p) => p.nodes));
-    const showVlan = state.nodes.some((n) => n.kind === 'switch' && n.ports.some((p) => p.trunk || p.vlan !== 1));
+    const bad = new Set(visible().flatMap((p) => p.nodes));
     const cells = [];
-    const cables = state.cables.map((c) => drawCable(c, showVlan));
     if (placing) {
       for (let y = 0; y < rows; y += 1) {
         for (let x = 0; x < COLS; x += 1) {
@@ -481,8 +526,8 @@ export function mount(el, api) {
       }
     }
     return s('svg', { viewBox: `0 0 ${COLS * CELL_W} ${rows * CELL_H}`, class: `netzwerk-table is-${mode}`, role: 'group', 'aria-label': 'Tisch mit Geräten' },
-      cells, s('g', { 'aria-hidden': 'true' }, cables.map((c) => c.cable)),
-      state.nodes.map((n) => drawNode(n, bad.has(n.id))), s('g', { 'aria-hidden': 'true', class: 'netzwerk-signs' }, cables.map((c) => c.signs)), s('g', { class: 'netzwerk-packets', 'aria-hidden': 'true' }));
+      cells, s('g', { 'aria-hidden': 'true' }, state.cables.map(drawCable)),
+      state.nodes.map((n) => drawNode(n, bad.has(n.id))), s('g', { 'aria-hidden': 'true', class: 'netzwerk-signs' }, drawSigns(bad)), s('g', { class: 'netzwerk-packets', 'aria-hidden': 'true' }));
   }
 
   // ---------------------------------------------------------------- packet
@@ -536,9 +581,11 @@ export function mount(el, api) {
     if (!res.back.length && !await travel(layer, asking, question, token)) return;
     if (!await travel(layer, [points(res.back)], letter('is-back'), token)) return;
     if (res.back.length && !res.ok && !await travel(layer, asking, question, token)) return;
-    result = { a, b, res };
     note = '';
+    api.act({ type: 'ping', a, b }); // may solve the order and draws; the result comes on top of that
+    result = { a, b, res };
     draw();
+    reveal(el.querySelector('#netzwerk-result'));
     api.say(`${res.ok ? 'Antwort erhalten.' : 'Keine zuverlässige Antwort.'} ${res.where} ${showWhy() ? res.why ?? '' : ''}`);
   }
 
@@ -548,11 +595,15 @@ export function mount(el, api) {
     animation += 1;
     const n = selected && node(selected);
     const text = note || hint();
+    const focused = el.contains(document.activeElement);
     redraw(el,
       h('div', { class: 'netzwerk-bar' }, choiceField({ name: 'netzwerk-mode', label: 'Werkzeug', value: mode, options: MODES, onChange: setMode })),
-      h('div', { class: 'netzwerk-board' },
+      mode === 'add' ? addPanel() : null,
+      h('div', { class: 'netzwerk-board', id: 'netzwerk-board', tabindex: '-1', role: 'group', 'aria-label': 'Tisch' },
         h('p', { class: 'small netzwerk-note', id: 'netzwerk-note', text }), table()),
-      mode === 'add' ? addPanel() : n ? devicePanel(n) : result ? resultPanel() : null);
+      n ? devicePanel(n) : result ? resultPanel() : null);
+    // The button that was pressed is gone (device, entry or interface deleted): stay close to it.
+    if (focused && !el.contains(document.activeElement)) (el.querySelector('#netzwerk-panel') ?? el.querySelector('#netzwerk-board')).focus({ preventScroll: true });
     if (result) markEnd(el.querySelector('.netzwerk-packets'), result.res);
   }
 
