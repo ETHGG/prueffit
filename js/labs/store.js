@@ -1,7 +1,7 @@
 // Stored state of the Werkstatt (since 2.24), key `prueffit.labs`, separate from the progress:
 //   { v: 1,
 //     solved: { <task>: { count, help, last } },            help = best (lowest) help level, 0 = none … 3 = solution
-//     runs:   { <task>: { lab, topic?, seed, log, help, done, demo, at } } }
+//     runs:   { <task>: { lab, topic?, seed, log, help, done, demo, counted?, at } } }
 // A run is stored as seed + list of actions; the state is computed again from them (engine.js).
 // Pure functions, no DOM access. Broken parts are dropped, never thrown.
 
@@ -53,6 +53,7 @@ export function normalizeLabs(raw) {
         help: isHelp(r.help) ? r.help : 0,
         done: r.done === true,
         demo: r.demo === true,
+        ...(r.counted === true ? { counted: true } : {}),
         at: r.at,
       };
       size += JSON.stringify(run.log).length;

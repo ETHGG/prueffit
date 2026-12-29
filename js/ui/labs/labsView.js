@@ -338,10 +338,11 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   };
 
   function finish(demoed) {
-    run = { ...run, done: true, demo: demoed };
-    save((labs) => (demoed ? labs : withSolved(labs, task.id, run.help)));
+    const counts = !demoed && !run.counted; // once per run, also if it is solved again after a restart
+    run = { ...run, done: true, demo: demoed, ...(counts ? { counted: true } : {}) };
+    save((labs) => (counts ? withSolved(labs, task.id, run.help) : labs));
     // Counts for the daily goal and the streak only; never stored under `answers`.
-    if (!demoed) ctx.updateProgress((p) => recordPractice(p));
+    if (counts) ctx.updateProgress((p) => recordPractice(p));
     refresh(); // causes may be shown now
     drawHelp();
     drawDebrief();
@@ -381,8 +382,8 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     drawHelp();
     drawDebrief();
   }
-  // Back at the start after the demonstration: now it can be solved by hand.
-  const setLog = (log) => setRun({ ...run, log, ...(run.demo && !log.length ? { done: false, demo: false } : {}) });
+  // Back at the start: the causes are hidden again and it can be solved (again), also after the demonstration.
+  const setLog = (log) => setRun({ ...run, log, ...(log.length ? {} : { done: false, demo: false }) });
 
   function undo() {
     if (run.log.length) setLog(run.log.slice(0, -1));
