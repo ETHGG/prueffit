@@ -192,13 +192,13 @@ const raidActions = {
     return { ...st, array: { ...st.array, members } };
   },
   delete(st) {
-    return isRunning(st) && st.data === 'ok' ? { ...st, data: 'deleted' } : st;
+    return st.free && isRunning(st) && st.data === 'ok' ? { ...st, data: 'deleted' } : st;
   },
   ransom(st) {
-    return isRunning(st) && ['ok', 'deleted'].includes(st.data) ? { ...st, data: 'encrypted' } : st;
+    return st.free && isRunning(st) && ['ok', 'deleted'].includes(st.data) ? { ...st, data: 'encrypted' } : st;
   },
   backup(st) {
-    return isRunning(st) && ['ok', 'deleted', 'encrypted'].includes(st.data) && st.copy !== st.data ? { ...st, copy: st.data } : st;
+    return st.free && isRunning(st) && ['ok', 'deleted', 'encrypted'].includes(st.data) && st.copy !== st.data ? { ...st, copy: st.data } : st;
   },
   restore(st) {
     if (!isRunning(st) || !st.copy || st.copy === st.data) return st;

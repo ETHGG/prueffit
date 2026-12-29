@@ -178,6 +178,16 @@ describe('RAID: failures', () => {
 });
 
 describe('RAID is no backup', () => {
+  it('delete, ransom and backup exist only in the free scene, even in a tampered log', () => {
+    for (const t of content.tasks.filter((x) => x.mode !== 'frei')) {
+      const { state, solution } = lab.create(t, 3);
+      if (state.kind !== 'raid') continue;
+      for (const st of [state, run(state, solution)]) {
+        for (const type of ['delete', 'ransom', 'backup']) expect(lab.apply(st, { type }), `${t.id} ${type}`).toBe(st);
+      }
+    }
+  });
+
   it.each(['delete', 'ransom'])('%s hits all disks; pulling and rebuilding does not help, the backup does', (type) => {
     const st = run(build(1, ['p1', 'p2']), { type: 'backup' }, { type });
     const bad = st.data;
