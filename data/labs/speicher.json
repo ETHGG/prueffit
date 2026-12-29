@@ -252,7 +252,7 @@
       "hints": [
         "Muss dafür der ganze Server zurück? Die anderen wären darüber nicht begeistert.",
         "Hole nur die Datei zurück. {rule}.",
-        "{sets} Tippe sie an und wähle **Nur die Datei zurückholen**. In der Vollsicherung vom Sonntag liegt nur eine alte Fassung."
+        "{sets} und wähle **Nur die Datei zurückholen**. In der Vollsicherung vom Sonntag liegt nur eine alte Fassung."
       ],
       "debrief": {
         "problem": "Die Datei wurde am {deleted} gelöscht, das ist erst am {heute} aufgefallen. Die letzte Fassung stammte vom {changed}.",

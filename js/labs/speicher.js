@@ -926,7 +926,7 @@ const SCENES = {
       state: st,
       vars: {
         ...kindText(kind), heute: DAY_NAMES[day], changed: only, deleted: DAY_NAMES[deletedDay],
-        sets: kind === 'inkr' || only === last ? `Die Datei steckt in der Sicherung vom ${only}abend.` : `Die letzte Fassung steckt in jeder Sicherung von ${only}abend bis ${last}abend.`,
+        sets: kind === 'inkr' || only === last ? `Die Datei steckt in der Sicherung vom ${only}abend. Tippe sie an` : `Die letzte Fassung steckt in jeder Sicherung von ${only}abend bis ${last}abend. Tippe eine davon an`,
         rule: kind === 'inkr' ? 'Eine inkrementelle Sicherung enthält nur, was sich seit der Sicherung davor geändert hat. Die Datei ist deshalb nur in der Sicherung vom Abend der letzten Änderung' : 'Eine differenzielle Sicherung enthält alles, was sich seit der Vollsicherung geändert hat. Die Datei ist deshalb ab der letzten Änderung in jeder Sicherung, bis sie gelöscht wurde',
       },
       solution: [{ type: 'restoreFile', id: `b${changedDay + 1}`, from: 'nas' }],
