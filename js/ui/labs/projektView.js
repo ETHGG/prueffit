@@ -116,6 +116,7 @@ export function mount(el, api) {
   let from = null; // first activity of a new arrow
   let controlsKey = null;
   let dockKey = null;
+  let focusFrame = 0;
   let shown = null; // activity in the dock
   let note = null; // { text, state }: message in the dock until the next change
   let syncs = []; // keep the fields of the dock up to date without rebuilding them
@@ -143,6 +144,7 @@ export function mount(el, api) {
   function select(id) {
     selected = id;
     update();
+    cancelAnimationFrame(focusFrame); // its jump would stop the scrolling to the selected activity
     if (id) reveal(nodeOf(id));
   }
 
@@ -170,7 +172,7 @@ export function mount(el, api) {
 
   const onFocus = ({ target }) => {
     if (dock.contains(target) || !target.matches(':focus-visible')) return;
-    requestAnimationFrame(() => { if (target === document.activeElement) reveal(target, 'instant'); }); // after the browser's own scrolling
+    focusFrame = requestAnimationFrame(() => { if (target === document.activeElement) reveal(target, 'instant'); }); // after the browser's own scrolling
   };
   el.addEventListener('focusin', onFocus);
 

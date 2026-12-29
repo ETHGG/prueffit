@@ -396,6 +396,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     save();
     refresh();
     if (run.done === doneBefore) return;
+    closeToast?.(); // „Auflösung“ would lead nowhere
     drawHelp();
     drawDebrief();
   }

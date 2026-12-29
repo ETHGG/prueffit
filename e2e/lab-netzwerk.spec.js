@@ -241,6 +241,22 @@ test('Netzwerk-Labor: the focus never falls out of the lab when the pressed butt
   await focus('#netzwerk-panel');
 });
 
+test('Netzwerk-Labor: a new VLAN interface does not take over the input of a removed one', async ({ page }) => {
+  await openTask(page, 'netz-b6');
+  await node(page, 'router').click();
+  const add = async (vlan) => {
+    await tab(page, '+ VLAN');
+    await page.locator('#netzwerk-sub-vlan').selectOption(vlan);
+    await page.locator('#netzwerk-sub-apply').click();
+  };
+  const ip = page.locator('[id^="netzwerk-router-if"][id$="-ip"]');
+  await add('10');
+  await ip.fill('10.0.10.1');
+  await page.locator('#lab-undo').click();
+  await add('20');
+  await expect(ip).toHaveValue('');
+});
+
 test('Netzwerk-Labor: a refused or later change takes the old confirmation away', async ({ page }) => {
   const problems = watchProblems(page);
   await openTask(page, 'netz-b2');

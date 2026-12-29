@@ -262,7 +262,8 @@ export function mount(el, api) {
   function ifaceForm(n, i) {
     const f = n.ifs[i];
     const id = `${n.id}-if${i}`;
-    const d = draft(id, { ip: f.ip, mask: maskText(f.prefix), ...f.pool });
+    // With port and VLAN: the next interface at this place must not take over the input of a removed one.
+    const d = draft(id, { ip: f.ip, mask: maskText(f.prefix), ...f.pool, port: f.port, vlan: f.vlan });
     return [
       h('p', { class: 'small', text: f.vlan === null ? `${portName(n, f.port)}: ${cableText(n, f.port)}` : `Logische Schnittstelle an ${portName(n, f.port)}. Sie bekommt nur Frames mit dem Tag von VLAN ${f.vlan}, dafür braucht der Switch dort einen Trunk.` }),
       textField(d, id, 'ip', 'IP-Adresse', { hint: 'Das ist das Gateway für die Geräte in diesem Netz.' }),

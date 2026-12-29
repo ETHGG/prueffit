@@ -265,6 +265,17 @@ test('the undo of a restart goes away with the next step', async ({ page }) => {
   await expect(page.locator('.toast')).toHaveCount(0);
 });
 
+test('undo after the solution was shown: the hint to the explanation goes away with it', async ({ page }) => {
+  await gotoApp(page, TASK);
+  for (let i = 0; i < 3; i += 1) await page.locator('#lab-hint-next').click();
+  await page.locator('#lab-demo').click();
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  await expect(page.locator('.toast')).toHaveText(/So sieht die Lösung aus/);
+  while (await page.locator('#lab-undo').isEnabled()) await page.locator('#lab-undo').click();
+  await expect(page.locator('#lab-debrief')).toBeEmpty();
+  expect(await page.locator('.toast').count()).toBe(0); // now, not after its time is over
+});
+
 test('everything is reset in another tab: the open task starts again and writes nothing old back', async ({ page }) => {
   await gotoApp(page, TASK);
   await page.locator('#stub-plus').click();
