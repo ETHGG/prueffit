@@ -114,6 +114,11 @@ describe('labs engine', () => {
     expect(why(visibleStatus(lab, { ...task, mode: 'bauen' }, model, false)).old).toBe('geheim');
   });
 
+  it('lists problems before warnings and confirmations, otherwise in the order of the lab', () => {
+    const mixed = { status: () => ['ok1', 'bad1', 'warn1', 'ok2', 'bad2'].map((id) => ({ id, kind: id.slice(0, -1), text: id, why: '' })) };
+    const list = visibleStatus(mixed, { mode: 'bauen' }, { start: {}, state: {}, vars: {} }, false);
+    expect(list.map((s) => s.id)).toEqual(['bad1', 'bad2', 'warn1', 'ok1', 'ok2']);
+  });
   it('isSolved needs at least one goal', () => {
     expect(isSolved([])).toBe(false);
     expect(isSolved([{ ok: true }, { ok: false }])).toBe(false);

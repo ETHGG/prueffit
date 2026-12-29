@@ -78,7 +78,7 @@ const topicIdsOf = (ctx) => new Set(ctx.catalog.topics.map((t) => t.id));
 export function labLink(ctx, topic) {
   const lab = labForTopic(topic);
   if (!lab || !topicIdsOf(ctx).has(topic)) return null;
-  return h('p', { class: 'lab-link' }, '🔧 ',
+  return h('p', { class: 'lab-link' }, h('span', { 'aria-hidden': 'true', text: '🔧' }),
     h('a', { href: `#/${LAB_ROUTE}/${lab.id}?thema=${encodeURIComponent(topic)}` }, `In der Werkstatt ausprobieren: ${lab.title}`));
 }
 
@@ -361,7 +361,10 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
       title?.focus({ preventScroll: true });
     };
     if (demoed) show();
-    else closeToast = ctx.toast('Auftrag gelöst!', { duration: 6000, action: { label: 'Auflösung', onClick: show } });
+    else {
+      closeToast?.();
+      closeToast = ctx.toast('Auftrag gelöst!', { duration: 6000, action: { label: 'Auflösung', onClick: show } });
+    }
   }
 
   function act(action) {
@@ -416,7 +419,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
       get isDone() { return run.done; },
       act, task, vars: model.vars, mode: task.mode,
       say: (t) => { live.textContent = t; },
-      toast: (t) => ctx.toast(t),
+      toast: (t) => { closeToast?.(); closeToast = ctx.toast(t); }, // never two answers at once
     });
     drawState();
     live.textContent = '';
