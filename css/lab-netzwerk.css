@@ -76,7 +76,9 @@
 .netzwerk-prefix { min-width: 2.2rem; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .netzwerk-field-note { margin: 0; color: var(--muted); }
 .netzwerk-field-note.is-error { color: var(--bad); font-weight: 600; }
-.netzwerk-saved { margin: .5rem 0 0; font-weight: 600; }
+.netzwerk-saved { margin: .5rem 0 0; font-weight: 600; scroll-margin-bottom: 4.5rem; /* room for the toast */ }
+.netzwerk-pending { margin: .5rem 0 0; font-weight: 600; color: var(--partial); }
+.netzwerk-pending:empty { display: none; }
 .netzwerk-saved.is-warn { color: var(--partial); }
 .netzwerk-list { margin: 0; }
 .netzwerk-list > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: .45rem 0; border-top: 1px solid var(--border); }

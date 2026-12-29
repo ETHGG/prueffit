@@ -41,7 +41,7 @@ export function mount(el, api) {
   let result = null; // last ping: { a, b, res }
   let animation = 0; // token: a newer drawing stops the running packet
   const drafts = new Map();
-  const consoles = new Map(); // device id → { out: [{ line, lines, where, note }], cmd }
+  const consoles = new Map(); // device id → { out: [{ cmd, lines, where, note }], cmd, state: the one after the last command }
   const inspected = new Set(); // repair: addresses and VLANs appear on the table after a look at the device
 
   const repair = api.mode === 'reparieren';
@@ -50,6 +50,8 @@ export function mount(el, api) {
   const node = (id) => nodeById(api.state, id);
   /** Problems the learner may see: in a repair task not the ones built in at the start. */
   const visible = () => (showWhy() ? problems : ownProblems)(api.state);
+  /** A refused step (no effect, too many steps) draws nothing: then the controls go back to the state themselves. */
+  const act = (action) => api.act(action) || (draw(), false);
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------------------------------------------------------------- forms
@@ -59,6 +61,16 @@ export function mount(el, api) {
     const base = JSON.stringify(values);
     if (drafts.get(id)?.base !== base) drafts.set(id, { base, values: { ...values }, errors: [], open: false });
     return drafts.get(id);
+  }
+  const isPending = (id) => JSON.stringify(drafts.get(id).values) !== drafts.get(id).base;
+  const pendingText = (id) => (isPending(id) ? '! Noch nicht übernommen.' : '');
+
+  /** After typing (without a redraw): says that the input does not count yet; the last confirmation is over. */
+  function typed(id) {
+    el.querySelector(`#netzwerk-${id}-pending`).textContent = pendingText(id);
+    if (!isPending(id)) return;
+    saved.id = null;
+    el.querySelectorAll('.netzwerk-saved').forEach((x) => x.remove());
   }
 
   function textField(d, id, name, label, { mask = false, hint = '' } = {}) {
@@ -76,6 +88,7 @@ export function mount(el, api) {
         if (clean !== input.value) { input.value = clean; input.setSelectionRange(at, at); }
         d.values[name] = clean.trim();
         showPrefix();
+        typed(id);
       },
     });
     showPrefix();
@@ -86,6 +99,7 @@ export function mount(el, api) {
         d.values[name] = maskText(p);
         input.value = d.values[name];
         showPrefix();
+        typed(id);
         api.say(`/${p}, ${maskText(p)}`);
       },
     }, by < 0 ? '−' : '+');
@@ -95,7 +109,8 @@ export function mount(el, api) {
   }
 
   const applyButton = (id, onClick, label = 'Übernehmen') => [
-    h('button', { type: 'button', class: 'button block', id: `netzwerk-${id}-apply`, onClick }, label),
+    h('button', { type: 'button', class: 'button block', id: `netzwerk-${id}-apply`, 'aria-describedby': `netzwerk-${id}-pending`, onClick }, label),
+    h('p', { class: 'small netzwerk-pending', id: `netzwerk-${id}-pending`, text: pendingText(id) }),
     saved.id === id ? h('p', { class: 'small netzwerk-saved', text: saved.text }) : null,
     saved.id === id ? saved.warn.map((text) => h('p', { class: 'small netzwerk-saved is-warn', text: `! ${text}` })) : null,
   ];
@@ -116,13 +131,15 @@ export function mount(el, api) {
     d.errors = [];
     note = '';
     const before = new Set(visible().map((p) => p.id));
-    const changed = api.act(action(mask.prefix));
+    const changed = act(action(mask.prefix));
+    if (!changed) drafts.delete(id); // same values, perhaps written differently
     // A field warning about the gateway already says what the problem would say.
     const fresh = visible().filter((p) => !before.has(p.id) && !(all.length && p.id.startsWith('gw-')));
     // A gateway outside the network can be the mask the learner is looking for: only warn about an own mistake.
     const soft = showWhy() || problems(healed(api.state)).some((p) => p.id === `gw-${selected}`) ? all : [];
     saved = { id, text: changed ? `✓ ${done}` : 'Das war schon so eingestellt.', warn: changed ? [...soft, ...fresh].map((x) => x.text) : [] };
     draw();
+    [...el.querySelectorAll('.netzwerk-saved')].at(-1)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
     api.say([saved.text, ...saved.warn].join(' '));
   }
 
@@ -139,7 +156,7 @@ export function mount(el, api) {
         name: 'netzwerk-dhcp', label: 'IP-Adresse beziehen', value: auto ? 'auto' : 'fest', options: [{ value: 'auto', label: 'Automatisch (DHCP)' }, { value: 'fest', label: 'Feste Adresse' }],
         onChange: (v) => {
           d.open = v === 'fest';
-          if (v === 'auto' && !c.dhcp) api.act({ type: 'ip', node: n.id, dhcp: true });
+          if (v === 'auto' && !c.dhcp) act({ type: 'ip', node: n.id, dhcp: true });
           else draw();
         },
       }),
@@ -147,7 +164,7 @@ export function mount(el, api) {
         h('p', { class: 'small', text: !now.up ? 'Ohne Verbindung kommt keine Adresse.' : now.via === 'dhcp' ? 'Vom DHCP-Server bekommen:' : 'Kein DHCP-Server hat eine Adresse vergeben. Windows hat sich selbst eine gegeben:' }),
         now.ip ? list([['IP-Adresse', now.ip], ['Maske', `${maskText(now.prefix)} (/${now.prefix})`], ['Gateway', now.gw], ['DNS-Server', now.dns]]) : null,
       ] : [
-        c.dhcp ? h('p', { class: 'small', text: 'Noch steht das Gerät auf DHCP. Trage die Werte ein und tippe auf Übernehmen.' }) : null,
+        c.dhcp ? h('p', { class: 'small netzwerk-open', text: 'Noch steht das Gerät auf DHCP. Trage die Werte ein und tippe auf Übernehmen.' }) : null,
         textField(d, id, 'ip', 'IP-Adresse'),
         textField(d, id, 'mask', 'Subnetzmaske', { mask: true }),
         textField(d, id, 'gw', 'Standardgateway', { hint: 'Darf leer bleiben.' }),
@@ -195,14 +212,14 @@ export function mount(el, api) {
     };
     const nameError = d.errors.find((e) => e.field === 'name');
     return [
-      check(`netzwerk-${id}-on`, 'DNS-Dienst eingeschaltet', n.dns.on, (v) => api.act({ type: 'dns', node: n.id, on: v })),
+      check(`netzwerk-${id}-on`, 'DNS-Dienst eingeschaltet', n.dns.on, (v) => act({ type: 'dns', node: n.id, on: v })),
       h('h3', { text: 'Einträge (A)' }),
       n.dns.records.length ? h('ul', { class: 'netzwerk-ports is-dns' }, n.dns.records.map((r) => h('li', {},
         h('span', { class: 'netzwerk-host', text: r.name }), h('span', { class: 'netzwerk-ip', text: r.ip }),
-        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} ändern`, onClick: () => { Object.assign(d.values, { name: r.name, ip: r.ip }); draw(); el.querySelector(`#netzwerk-${id}-ip`)?.focus(); } }, 'Ändern'),
-        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} löschen`, onClick: () => api.act({ type: 'record', node: n.id, name: r.name, ip: '' }) }, 'Löschen')))) : h('p', { class: 'small muted', text: 'Noch keine Einträge.' }),
+        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} ändern`, onClick: () => { Object.assign(d.values, { name: r.name, ip: r.ip }); saved.id = null; draw(); el.querySelector(`#netzwerk-${id}-ip`)?.focus(); } }, 'Ändern'),
+        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} löschen`, onClick: () => act({ type: 'record', node: n.id, name: r.name, ip: '' }) }, 'Löschen')))) : h('p', { class: 'small muted', text: 'Noch keine Einträge.' }),
       h('div', { class: 'lab-field' }, h('label', { for: nameId }, 'Name'),
-        h('input', { id: nameId, type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 60, value: d.values.name, 'aria-invalid': nameError ? 'true' : 'false', 'aria-describedby': nameError ? `${nameId}-text` : null, onInput: (e) => { d.values.name = e.target.value; } }),
+        h('input', { id: nameId, type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 60, value: d.values.name, 'aria-invalid': nameError ? 'true' : 'false', 'aria-describedby': nameError ? `${nameId}-text` : null, onInput: (e) => { d.values.name = e.target.value; typed(id); } }),
         nameError ? h('p', { id: `${nameId}-text`, class: 'small netzwerk-field-note is-error', text: `✗ ${nameError.text}` }) : null),
       textField(d, id, 'ip', 'IP-Adresse'),
       applyButton(id, save, 'Eintrag speichern'),
@@ -228,7 +245,7 @@ export function mount(el, api) {
           id: `netzwerk-port-${i}`,
           onChange: (e) => {
             const v = e.target.value;
-            api.act(v === 'trunk' ? { type: 'port', node: n.id, port: i, trunk: true } : { type: 'port', node: n.id, port: i, vlan: Number(v) });
+            act(v === 'trunk' ? { type: 'port', node: n.id, port: i, trunk: true } : { type: 'port', node: n.id, port: i, vlan: Number(v) });
           },
         }, vlans.map((v) => h('option', { value: v, selected: !p.trunk && p.vlan === v }, `VLAN ${v}`)), h('option', { value: 'trunk', selected: p.trunk }, 'Trunk')))))
         : h('p', { class: 'small', text: 'Hier steckt noch kein Kabel. Tippe oben auf „Kabel“ und verbinde Geräte mit dem Switch.' }),
@@ -255,7 +272,7 @@ export function mount(el, api) {
           return bad ? [{ field: 'ip', hard: true, text: bad }] : on ? checkPool(d.values, ip, prefix) : [];
         }, (prefix) => ({ type: 'iface', node: n.id, i, ip, prefix, pool: on ? { on, from, to, gw, dns } : { ...f.pool, on: false } }), `Router ${ifName(f)}: übernommen.`);
       }),
-      f.vlan === null ? null : h('button', { type: 'button', class: 'button secondary block spaced', onClick: () => { tab[n.id] = 'if0'; api.act({ type: 'subdel', node: n.id, i }); } }, 'Schnittstelle löschen'),
+      f.vlan === null ? null : h('button', { type: 'button', class: 'button secondary block spaced', onClick: () => { tab[n.id] = 'if0'; act({ type: 'subdel', node: n.id, i }); } }, 'Schnittstelle löschen'),
     ];
   }
 
@@ -270,7 +287,7 @@ export function mount(el, api) {
         onClick: () => {
           const before = tab[n.id];
           tab[n.id] = `if${n.ifs.length}`;
-          if (api.act({ type: 'subif', node: n.id, port: d.values.port, vlan: d.values.vlan })) return;
+          if (act({ type: 'subif', node: n.id, port: d.values.port, vlan: d.values.vlan })) return;
           tab[n.id] = before;
           api.toast('Diese Schnittstelle gibt es schon.');
         },
@@ -288,14 +305,16 @@ export function mount(el, api) {
       if (!cmd) return;
       const r = runCommand(api.state, n.id, cmd);
       c.out = r.clear ? [] : [...c.out.slice(-11), { cmd, ...r }];
-      if (!r.answered || !api.act({ type: 'ping', a: n.id, b: r.answered })) draw();
+      if (r.answered) act({ type: 'ping', a: n.id, b: r.answered });
+      c.state = api.state;
+      draw();
       const pane = el.querySelector('#netzwerk-out');
       const last = pane?.querySelector('.netzwerk-cmd:last-of-type');
       if (last) pane.scrollTop = last.offsetTop - pane.offsetTop - 4;
       if (pane) intoView(pane);
       api.say(r.lines.join(' '));
     };
-    const last = c.out.at(-1);
+    const last = c.state === api.state ? c.out.at(-1) : null; // the explanation speaks of now, the output is history
     const why = last?.note && showWhy() ? last.note : null;
     const chip = (label, onClick, attrs = {}) => h('button', { type: 'button', class: 'netzwerk-chip', onClick, ...attrs }, label);
     const input = h('input', { id: 'netzwerk-line', type: 'text', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go', 'aria-label': 'Befehl eintippen', placeholder: 'Befehl, z. B. ping 9.9.9.9' });
@@ -336,7 +355,7 @@ export function mount(el, api) {
       pane,
       h('div', { class: 'netzwerk-foot' },
         h('button', { type: 'button', class: 'link-button', id: 'netzwerk-move', onClick: () => { moving = !moving; note = ''; draw(); if (moving) intoView(el.querySelector('.netzwerk-board')); api.say(hint()); } }, moving ? 'Doch nicht verschieben' : 'Verschieben'),
-        n.fixed ? null : h('button', { type: 'button', class: 'link-button', id: 'netzwerk-remove', onClick: () => { const { id } = n; selected = null; if (!api.act({ type: 'remove', node: id })) return; note = `${n.name} entfernt.`; draw(); intoView(el.querySelector('.netzwerk-board')); api.say(note); } }, 'Entfernen')));
+        n.fixed ? null : h('button', { type: 'button', class: 'link-button', id: 'netzwerk-remove', onClick: () => { if (!act({ type: 'remove', node: n.id })) return; note = `${n.name} entfernt.`; draw(); intoView(el.querySelector('.netzwerk-board')); api.say(note); } }, 'Entfernen')));
   }
 
   function resultPanel() {
@@ -352,7 +371,7 @@ export function mount(el, api) {
 
   function addPanel() {
     return h('section', { class: 'netzwerk-panel netzwerk-add', 'aria-label': 'Neues Gerät' },
-      choiceField({ name: 'netzwerk-kind', label: 'Welches Gerät?', value: addKind, options: Object.entries(KINDS).map(([value, label]) => ({ value, label: value === 'internet' ? 'Internet' : label })), onChange: (v) => { addKind = v; draw(); } }));
+      choiceField({ name: 'netzwerk-kind', label: 'Welches Gerät?', value: addKind, options: Object.entries(KINDS).map(([value, label]) => ({ value, label: value === 'internet' ? 'Internet' : label })), onChange: (v) => { addKind = v; note = ''; draw(); } }));
   }
 
   // ---------------------------------------------------------------- table
@@ -415,7 +434,7 @@ export function mount(el, api) {
     const old = cableBetween(api.state, a, b);
     const names = `${node(a).name} und ${node(b).name}`;
     const problem = old ? null : cableProblem(api.state, a, b);
-    if (!problem && !api.act(old ? { type: 'disconnect', cable: old.id } : { type: 'connect', a, b })) { draw(); return; }
+    if (!problem && !act(old ? { type: 'disconnect', cable: old.id } : { type: 'connect', a, b })) { draw(); return; }
     note = old ? `Kabel zwischen ${names} gezogen.` : problem ?? `${names} sind verbunden.`;
     draw();
     api.say(note);
@@ -425,11 +444,11 @@ export function mount(el, api) {
     if (moving) {
       const id = selected;
       moving = false;
-      api.act({ type: 'move', node: id, x, y });
+      act({ type: 'move', node: id, x, y });
       el.querySelector(`[data-key="node-${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
       return;
     }
-    if (!api.act({ type: 'add', kind: addKind, x, y })) return;
+    if (!act({ type: 'add', kind: addKind, x, y })) return;
     const n = api.state.nodes.at(-1);
     note = `${n.name} steht. ${n.kind === 'internet' ? 'Verbinde ihn mit einem Router.' : 'Als Nächstes braucht das Gerät ein Kabel.'}`;
     draw();
@@ -437,8 +456,11 @@ export function mount(el, api) {
     api.say(note);
   }
 
+  /** Addresses of a device the learner may see; empty for a switch and the internet. */
+  const addresses = (n) => (n.kind === 'switch' || n.kind === 'internet' || !known(n.id) ? []
+    : n.kind === 'router' && n.ifs.some((f) => f.ip) ? n.ifs.map((f) => f.ip).filter(Boolean) : [addressOf(api.state, n.id).ip ?? 'keine IP']);
   /** Address line under the name of a device, '' if there is none. */
-  const addrText = (n) => (n.kind === 'switch' || n.kind === 'internet' || !known(n.id) ? '' : addressOf(api.state, n.id).ip ?? 'keine IP');
+  const addrText = (n) => { const [first = '', ...more] = addresses(n); return more.length ? `${first} +${more.length}` : first; };
 
   // A cable straight down starts below the text of the upper device, not behind it.
   const below = (n) => (addrText(n) ? 57 : 42);
@@ -504,7 +526,7 @@ export function mount(el, api) {
     const seen = known(n.id) || n.kind === 'switch' ? '' : ', noch nicht untersucht';
     return svgButton({
       class: `netzwerk-node${active ? ' is-active' : ''}`, 'data-key': `node-${n.id}`, 'data-node': n.id, 'aria-pressed': String(active),
-      'aria-label': `${n.name}${ip ? `, ${ip}` : ''}${seen}${badge ? ', hat ein Problem' : ''}`, transform: `translate(${cx} ${cy})`,
+      'aria-label': `${[n.name, ...addresses(n)].join(', ')}${seen}${badge ? ', hat ein Problem' : ''}`, transform: `translate(${cx} ${cy})`,
     }, () => tap(n.id),
     box(-CELL_W / 2 + 3, -ICON_Y + 3, CELL_W - 6, CELL_H - 6, 'netzwerk-hit', 12),
     s('g', { class: `netzwerk-dev is-${n.kind}` }, ICONS[n.kind]()),
@@ -541,7 +563,7 @@ export function mount(el, api) {
   /** Moves `shape` along each list of points at the same time; resolves false when something newer was drawn. */
   function travel(layer, lines, shape, token) {
     const runs = lines.filter((l) => l.length > 1).map((l) => ({ l, g: shape() }));
-    if (!runs.length || calm()) return Promise.resolve(token === animation);
+    if (!runs.length || calm()) return Promise.resolve().then(() => token === animation); // asked late: a step in between may have removed a device
     layer.append(...runs.map((r) => r.g));
     const ms = 380 * Math.max(...runs.map((r) => r.l.length - 1));
     const begin = performance.now();
@@ -586,7 +608,7 @@ export function mount(el, api) {
     if (!await travel(layer, [points(res.back)], letter('is-back'), token)) return;
     if (res.back.length && !res.ok && !await travel(layer, asking, question, token)) return;
     note = '';
-    api.act({ type: 'ping', a, b }); // may solve the order and draws; the result comes on top of that
+    act({ type: 'ping', a, b }); // may solve the order and draws; the result comes on top of that
     result = { a, b, res };
     draw();
     reveal(el.querySelector('#netzwerk-result'));
@@ -613,8 +635,11 @@ export function mount(el, api) {
 
   function update() {
     // Undo and restart can take away what is selected.
-    if (selected && !node(selected)) { selected = null; moving = false; }
+    if (!selected || !node(selected)) { selected = null; moving = false; }
     if (picked && !node(picked)) picked = null;
+    // A new device may get the id of a removed one, but nothing of its past.
+    for (const map of [consoles, drafts, inspected]) for (const key of map.keys()) if (!node(key.split('-')[0])) map.delete(key);
+    for (const key of Object.keys(tab)) if (!node(key)) delete tab[key];
     // Another state (also undo, restart, saved run): what was reported about the last one no longer holds.
     note = '';
     result = null;
