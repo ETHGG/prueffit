@@ -47,6 +47,17 @@ export function redraw(el, ...children) {
   if (find) el.querySelector(find)?.focus({ preventScroll: true });
 }
 
+/** Scrolls the page just far enough that `node` is clear of header and tab bar. Safari ignores them for `block: 'nearest'`. */
+export function intoSight(node, behavior = 'auto') {
+  if (!node) return;
+  const px = (el, key) => parseFloat(getComputedStyle(el)[key]) || 0;
+  const { top, bottom } = node.getBoundingClientRect();
+  const above = top - px(node, 'scrollMarginTop') - px(document.documentElement, 'scrollPaddingTop');
+  const below = bottom + px(node, 'scrollMarginBottom') - window.innerHeight + px(document.documentElement, 'scrollPaddingBottom');
+  if ((above < 0) === (below > 0)) return; // in sight, or larger than the free space
+  window.scrollBy({ top: above < 0 ? Math.max(above, below) : Math.min(above, below), behavior });
+}
+
 const show = (v) => v.toLocaleString('de-DE', { maximumFractionDigits: 2, useGrouping: false });
 
 /**

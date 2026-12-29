@@ -2,7 +2,7 @@
 // and a dock at the bottom of the screen with everything about the selected activity.
 
 import { h, append } from '../dom.js';
-import { s, redraw, numberField, selectField, choiceField } from './kit.js';
+import { s, redraw, intoSight, numberField, selectField, choiceField } from './kit.js';
 import {
   EVENTS, FIELDS, FIELD_LABELS, MAX_DUR, MAX_LATE, MAX_NAME, MAX_NODES, countEntries, days, diagnose, duration, euro, isCritical, isMilestone, isCriticalEdge, maxCut,
   mark, nodeById, predecessors, reaches, ruleText, schedule, shownRows, successors, totalCost,
@@ -161,7 +161,7 @@ export function mount(el, api) {
   function reveal(target, behavior = reduced() ? 'auto' : 'smooth') {
     if (!target) return;
     if (dock.getBoundingClientRect().left >= target.getBoundingClientRect().right) { // landscape: side by side
-      target.scrollIntoView({ block: 'nearest', behavior });
+      intoSight(target, behavior);
       return;
     }
     // Where the dock comes to rest: it may still be below its sticky position.

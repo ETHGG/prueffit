@@ -2,7 +2,7 @@
 // selected device, console, ping test with a moving packet. All results come from js/labs/netzwerk.js.
 
 import { h } from '../dom.js';
-import { s, svgButton, redraw, choiceField, selectField } from './kit.js';
+import { s, svgButton, redraw, intoSight, choiceField, selectField } from './kit.js';
 import {
   KINDS, COLS, WAN, PUBLIC_NAME, nodeById, cablesOf, cableBetween, cableProblem, portName, maskText, parseMask, checkHost, checkPool, hostError,
   isName, toNum, addressOf, pingNodes, consoleTargets, runCommand, problems, ownProblems, healed, MAX_IFS, MAX_RECORDS,
@@ -129,7 +129,7 @@ export function mount(el, api) {
       draw();
       const field = el.querySelector(`#netzwerk-${id}-${hard[0].field}`);
       field?.focus({ preventScroll: true });
-      field?.closest('.lab-field')?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); // with its message
+      intoSight(field?.closest('.lab-field'), calm() ? 'auto' : 'smooth'); // with its message
       api.say(hard[0].text);
       return;
     }
@@ -146,7 +146,7 @@ export function mount(el, api) {
     // A second Enter changes nothing: the confirmation of the first one stays.
     if (changed || saved.id !== id) saved = { id, text: changed ? `✓ ${done}` : 'Das war schon so eingestellt.', warn: changed ? [...soft, ...fresh].map((x) => x.text) : [] };
     draw();
-    [...el.querySelectorAll('.netzwerk-saved')].at(-1)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+    intoSight([...el.querySelectorAll('.netzwerk-saved')].at(-1), calm() ? 'auto' : 'smooth');
     api.say([saved.text, ...saved.warn].join(' '));
   }
 

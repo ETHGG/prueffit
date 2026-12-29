@@ -3,7 +3,7 @@
 // repeats that action until something else happens.
 
 import { h } from '../dom.js';
-import { s, redraw, choiceField } from './kit.js';
+import { s, redraw, intoSight, choiceField } from './kit.js';
 import { de } from '../../generator.js';
 import {
   lab, LEVELS, ROWS, blocksOf, diskOf, shelfOf, raidFigures, remainingSafe, rebuildHours,
@@ -65,12 +65,12 @@ export function mount(el, api) {
   /** The buttons of what was just opened must not hide behind the tab bar. */
   const reveal = () => {
     const panel = el.querySelector('.speicher-panel, .speicher-setpanel');
-    panel?.closest('.speicher-set')?.scrollIntoView({ block: 'nearest' }); // the row names the backup and says „Stand“
-    panel?.scrollIntoView({ block: 'nearest' });
+    intoSight(panel?.closest('.speicher-set')); // the row names the backup and says „Stand“
+    intoSight(panel);
   };
   /** The answer to a restore: its reason in the panel, the row that is the state now, or the server. */
   const restore = (action) => {
-    if (act(action)) ['.speicher-setpanel .speicher-note', '.speicher-set.is-stand > button', '.speicher-serverrow'].map((x) => el.querySelector(x)).find(Boolean)?.scrollIntoView({ block: 'nearest' });
+    if (act(action)) intoSight(['.speicher-setpanel .speicher-note', '.speicher-set.is-stand > button', '.speicher-serverrow'].map((x) => el.querySelector(x)).find(Boolean));
   };
   const select = (key, value, text) => {
     ui[key] = ui[key] === value ? null : value;
@@ -88,12 +88,12 @@ export function mount(el, api) {
   const pause = () => { clearInterval(ui.timer); ui.timer = null; };
   // Every tick draws the buttons anew. While one is being pressed the clock waits, otherwise the click would be lost.
   let pressed = false;
-  const press = () => { pressed = true; };
-  const letGo = () => { pressed = false; };
-  const LET_GO = ['pointerup', 'pointercancel', 'keyup', 'blur'];
+  const press = () => {
+    pressed = true;
+    for (const type of ['pointerup', 'pointercancel', 'keyup', 'blur']) window.addEventListener(type, () => { pressed = false; }, { once: true });
+  };
   el.addEventListener('pointerdown', press);
   el.addEventListener('keydown', press);
-  for (const type of LET_GO) window.addEventListener(type, letGo);
   const step = () => {
     ui.own = true;
     const moved = act({ type: 'tick' });
@@ -422,7 +422,6 @@ export function mount(el, api) {
       pause();
       el.removeEventListener('pointerdown', press);
       el.removeEventListener('keydown', press);
-      for (const type of LET_GO) window.removeEventListener(type, letGo);
     },
   };
 }
