@@ -73,7 +73,8 @@ function isIosBrowserTab() {
 /** Start-page card, or null when no reminder is due. */
 export function backupCard(ctx, { rerender }) {
   const today = todayInBerlin();
-  const activity = Object.keys(ctx.progress.answers).length + Object.keys(ctx.progress.cards).length;
+  const activity = Object.keys(ctx.progress.answers).length + Object.keys(ctx.progress.cards).length
+    + Object.keys(storedLabs(ctx).solved).length;
   const { due, daysSince } = backupReminder(ctx.progress.settings.backup, today, activity);
   if (!due) return null;
   return h('section', { class: 'card backup-card', 'aria-labelledby': 'backup-title' },

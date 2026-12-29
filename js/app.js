@@ -217,16 +217,19 @@ const ctx = {
   storageStatus: storage ? loaded.status : 'unavailable',
   sessionStore,
   localStore: storage,
-  /** Replace progress with fn(progress) and persist it. */
-  updateProgress(fn) {
+  /** Replace progress with fn(progress) and persist it. False if storing failed; with `orNothing` the change is dropped then. */
+  updateProgress(fn, { orNothing = false } = {}) {
     syncProgress();
+    const previous = progress;
     const today = todayInBerlin();
     const before = dailyProgress(progress.daily, today, progress.settings.dailyGoal).reached;
     progress = fn(progress);
     if (!before && dailyProgress(progress.daily, today, progress.settings.dailyGoal).reached && (progress.daily[today] ?? 0) > 0) {
       toast(`Tagesziel erreicht: ${progress.settings.dailyGoal} Aufgaben heute. Stark!`);
     }
-    saveProgress();
+    const stored = saveProgress();
+    if (!stored && orNothing) progress = previous;
+    return stored;
   },
   get custom() { return custom; },
   customContext,

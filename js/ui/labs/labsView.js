@@ -241,9 +241,10 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
 
   const save = (extra = (labs) => labs) => {
     run = { ...run, at: new Date().toISOString() };
-    if (updateLabs(ctx, (labs) => extra(withRun(labs, task.id, run)))) return;
+    if (updateLabs(ctx, (labs) => extra(withRun(labs, task.id, run)))) return true;
     if (!saveFailed) ctx.toast('Dein Stand kann gerade nicht gespeichert werden (Speicher voll oder gesperrt).', { type: 'error' });
     saveFailed = true;
+    return false;
   };
 
   const goalsEl = h('ul', { class: 'lab-goals', id: 'lab-goals' });
@@ -344,11 +345,17 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
 
   function finish(demoed) {
     // The same values count once, also after a restart or if they were solved on another device or in another tab.
-    const counts = !demoed && !run.counted && !readLabs(ctx.localStore).solved[task.id]?.seeds?.[run.seed];
+    const before = readLabs(ctx.localStore);
+    const counts = !demoed && !before.solved[task.id]?.seeds?.[run.seed];
     run = { ...run, done: true, demo: demoed, ...(demoed ? {} : { counted: true }) };
-    save((labs) => (counts ? withSolved(labs, task.id, run.help, new Date(), run.seed) : labs));
-    // Counts for the daily goal and the streak only; never stored under `answers`.
-    if (counts) ctx.updateProgress((p) => recordPractice(p));
+    const saved = save((labs) => (counts ? withSolved(labs, task.id, run.help, new Date(), run.seed) : labs));
+    // Counts for the daily goal and the streak only; never stored under `answers`. Result and count are stored together
+    // or not at all: with only one of them the task would count again or never. Without any storage both stay in memory.
+    if (counts && ctx.localStore && !(saved && ctx.updateProgress((p) => recordPractice(p), { orNothing: true }))) {
+      run = { ...run, counted: false };
+      writeLabs(ctx.localStore, before);
+      ctx.toast('Der Speicher ist voll, deshalb zählt dieser Auftrag nicht. Löse ihn noch einmal, wenn wieder Platz ist.', { type: 'error', duration: 6000 });
+    } else if (counts && !ctx.localStore) ctx.updateProgress((p) => recordPractice(p));
     refresh(); // causes may be shown now
     drawHelp();
     drawDebrief();

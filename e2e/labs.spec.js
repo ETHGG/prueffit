@@ -292,6 +292,53 @@ test('the same values solved on another device and merged in another tab count o
   expect((await stored(page, 'prueffit.v1'))?.daily ?? {}).toEqual({});
 });
 
+test('solved, then replaced by a backup in another tab: solving it again counts', async ({ page }) => {
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  await page.evaluate(() => {
+    const labs = JSON.stringify({ v: 1, solved: {}, runs: {} });
+    localStorage.setItem('prueffit.labs', labs);
+    localStorage.removeItem('prueffit.v1');
+    dispatchEvent(new StorageEvent('storage', { key: 'prueffit.labs', newValue: labs }));
+  });
+  await page.locator('#lab-restart').click();
+  await page.locator('#stub-plus').click();
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  expect((await stored(page)).solved['stub-b1'].count).toBe(1);
+});
+
+for (const full of ['prueffit.labs', 'prueffit.v1']) {
+  test(`no room for ${full} at the solution: result and daily count are stored together or not at all`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const { setItem } = Storage.prototype;
+      Storage.prototype.setItem = function limited(k, v) {
+        if (k === window.fullKey) throw new DOMException('full', 'QuotaExceededError');
+        setItem.call(this, k, v);
+      };
+    });
+    await gotoApp(page, TASK);
+    const counted = async () => [(await stored(page)).solved['stub-b1']?.count ?? 0, Object.values((await stored(page, 'prueffit.v1'))?.daily ?? {})[0] ?? 0];
+    await page.locator('#stub-plus').click();
+    await page.evaluate((k) => { window.fullKey = k; }, full);
+    await page.locator('#stub-plus').click();
+    await expect(page.locator('#lab-debrief-title')).toBeVisible();
+    await expect(page.locator('.toast', { hasText: 'zählt dieser Auftrag nicht' })).toBeVisible();
+    expect(await counted()).toEqual([0, 0]);
+    await page.evaluate(() => { window.fullKey = null; });
+    await page.locator('#lab-restart').click();
+    await page.locator('#stub-plus').click();
+    await page.locator('#stub-plus').click();
+    await expect(page.locator('#lab-debrief-title')).toBeVisible();
+    expect(await counted()).toEqual([1, 1]);
+    await page.reload();
+    await expect(page.locator('#lab-debrief-title')).toBeVisible();
+    expect(await counted()).toEqual([1, 1]);
+  });
+}
+
 test('help opened after solving does not change the result; setting the value back by hand starts over', async ({ page }) => {
   await gotoApp(page, TASK);
   await page.locator('#stub-plus').click();

@@ -178,7 +178,7 @@ export function render(root, ctx) {
           },
         }, [...new Set([...GOALS, ctx.progress.settings.dailyGoal])].sort((a, b) => a - b)
           .map((g) => h('option', { value: g, selected: ctx.progress.settings.dailyGoal === g }, `${g} Aufgaben`)))),
-      h('p', { class: 'muted small spaced' }, 'Es zählen beantwortete Fragen (Quiz und Prüfung) und wiederholte Karteikarten. Die Lernserie zählt Tage in Folge mit mindestens einer Aufgabe.')),
+      h('p', { class: 'muted small spaced' }, 'Es zählen beantwortete Fragen (Quiz und Prüfung), wiederholte Karteikarten und gelöste Aufträge der Werkstatt. Die Lernserie zählt Tage in Folge mit mindestens einer Aufgabe.')),
     h('section', { class: 'card', 'aria-labelledby': 'settings-appearance' },
       h('h2', { id: 'settings-appearance', text: 'Darstellung' }),
       h('fieldset', {},
@@ -196,7 +196,7 @@ export function render(root, ctx) {
       h('p', { class: 'muted small' }, '„System“ folgt der Hell-/Dunkel-Einstellung deines Geräts.')),
     h('section', { class: 'card', 'aria-labelledby': 'settings-transfer' },
       h('h2', { id: 'settings-transfer', text: 'Sichern und übertragen' }),
-      h('p', { class: 'muted small' }, 'Speichere deinen Fortschritt als Datei oder übertrage ihn auf ein anderes Gerät – inklusive Projekt-Checklisten und Notenrechner. Ohne Konto und ohne Server. Die App erinnert dich alle zwei Wochen an die Sicherung.'),
+      h('p', { class: 'muted small' }, 'Speichere deinen Fortschritt als Datei oder übertrage ihn auf ein anderes Gerät – inklusive Werkstatt, Projekt-Checklisten und Notenrechner. Ohne Konto und ohne Server. Die App erinnert dich alle zwei Wochen an die Sicherung.'),
       h('p', { class: 'small', id: 'last-backup' }, ctx.progress.settings.backup?.lastAt
         ? `Letzte Sicherung: ${ctx.progress.settings.backup.lastAt.split('-').reverse().join('.')}`
         : 'Noch keine Sicherung.'),

@@ -799,7 +799,7 @@ function findProblems(w) {
     const byIp = new Map();
     for (const i of all) byIp.set(i.ip, [...(byIp.get(i.ip) ?? []), i]);
     for (const [ip, list] of byIp) {
-      if (list.length > 1) add(`dup-${toIp(ip)}`, 'bad', list.map((i) => i.node), `Adresskonflikt: ${list.map((i) => nameOf(w, i.node, 'n')).join(' und ')} sind nur noch manchmal erreichbar.`, `${toIp(ip)} ist doppelt vergeben. Eine IP-Adresse darf es im Netz nur einmal geben, sonst wechselt der ARP-Eintrag ständig zwischen den Geräten.`);
+      if (list.length > 1) add(`dup-${toIp(ip)}`, 'bad', list.map((i) => i.node), `Adresskonflikt: ${listText(list.map((i) => nameOf(w, i.node, 'n')))} sind nur noch manchmal erreichbar.`, `${toIp(ip)} ist ${list.length > 2 ? 'mehrfach' : 'doppelt'} vergeben. Eine IP-Adresse darf es im Netz nur einmal geben, sonst wechselt der ARP-Eintrag ständig zwischen den Geräten.`);
     }
     const normal = all.filter((i) => i.via !== 'apipa');
     const count = new Map();
@@ -814,7 +814,7 @@ function findProblems(w) {
       }
     }
     const servers = all.filter(poolWorks);
-    if (servers.length > 1) add(`dhcp2-${servers.map((i) => i.node).sort().join('-')}`, 'warn', servers.map((i) => i.node), `${servers.map((i, k) => nameOf(w, i.node, k ? 'n' : 'N')).join(' und ')} verteilen beide Adressen.`, 'Zwei DHCP-Server in einer Broadcast-Domäne kommen sich in die Quere: Der Client nimmt das erste Angebot, egal ob es passt.');
+    if (servers.length > 1) add(`dhcp2-${servers.map((i) => i.node).sort().join('-')}`, 'warn', servers.map((i) => i.node), `${listText(servers.map((i, k) => nameOf(w, i.node, k ? 'n' : 'N')))} verteilen ${servers.length > 2 ? 'alle' : 'beide'} Adressen.`, 'Mehrere DHCP-Server in einer Broadcast-Domäne kommen sich in die Quere: Der Client nimmt das erste Angebot, egal ob es passt.');
   }
 
   for (const i of w.ifaces.values()) {
