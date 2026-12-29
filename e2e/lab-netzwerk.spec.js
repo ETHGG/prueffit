@@ -383,3 +383,226 @@ test('Netzwerk-Labor: arp -a answers in the console', async ({ page }) => {
   await expect(page.locator('#netzwerk-panel')).toContainText('Physische Adresse');
   await expectNoHorizontalOverflow(page);
 });
+
+test('Netzwerk-Labor: removing a device while moving it, and a new device without the past of an old one', async ({ page }) => {
+  const problems = watchProblems(page);
+  await openTask(page, 'netz-f2');
+  await node(page, 'printer').click();
+  await page.click('#netzwerk-move');
+  await page.click('#netzwerk-remove');
+  await expect(node(page, 'printer')).toHaveCount(0);
+  await expect(page.locator('#netzwerk-note')).toContainText('entfernt');
+  await expect(page.locator('.netzwerk-cell')).toHaveCount(0);
+  await page.click('#lab-undo');
+  await expect(node(page, 'printer')).toHaveCount(1);
+
+  const place = async (kind) => {
+    await tool(page, 'Gerät');
+    await page.locator(`#netzwerk-kind-${kind}`).locator('..').click();
+    await page.locator('.netzwerk-cell').first().click();
+    const id = await page.locator('.netzwerk-node').last().getAttribute('data-node');
+    await tool(page, 'Einstellen');
+    await node(page, id).click();
+    await tab(page, 'Konsole');
+    return id;
+  };
+  const old = await place('pc');
+  await page.getByRole('button', { name: 'ipconfig /all' }).click();
+  await expect(page.locator('#netzwerk-out')).toContainText('Windows-IP');
+  await page.click('#lab-undo');
+  expect(await place('server')).toBe(old);
+  await expect(page.locator('#netzwerk-out')).not.toContainText('Windows-IP');
+  expect(problems).toEqual([]);
+});
+
+test('Netzwerk-Labor: the explanation below the console ends with its state, input that does not count says so', async ({ page }) => {
+  await openTask(page, 'netz-f2');
+  const cable = async () => { await tool(page, 'Kabel'); await node(page, 'pc1').click(); await node(page, 'sw').click(); };
+  const look = async (name) => { await tool(page, 'Einstellen'); await node(page, 'pc1').click(); await tab(page, name); };
+  await cable();
+  await look('Konsole');
+  await page.locator('.netzwerk-chip', { hasText: 'Server' }).first().click();
+  await expect(page.locator('#netzwerk-explain')).toContainText('Link-Lampe ist aus');
+  await cable();
+  await look('Konsole');
+  await expect(page.locator('#netzwerk-out')).toContainText('ping');
+  await expect(page.locator('#netzwerk-explain')).toHaveCount(0);
+
+  await tool(page, 'Einstellen');
+  await node(page, 'server').click();
+  await tab(page, 'DHCP');
+  const pending = page.locator('.netzwerk-pending');
+  const from = page.locator('#netzwerk-server-pool-from');
+  const before = await from.inputValue();
+  await expect(pending).toBeHidden();
+  await from.fill('1.2.3.4');
+  await expect(pending).toHaveText('! Noch nicht übernommen.');
+  await node(page, 'pc1').click();
+  await node(page, 'server').click();
+  await expect(from).toHaveValue('1.2.3.4');
+  await expect(pending).toBeVisible();
+  await from.fill(before);
+  await expect(pending).toBeHidden();
+  await page.locator('#netzwerk-server-pool-on').click();
+  await expect(pending).toBeVisible();
+  await page.getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(page.locator('.netzwerk-saved').first()).toContainText('übernommen');
+  await expect(pending).toBeHidden();
+  await from.fill('1.2.3.4'); // the confirmation was about the old input
+  await expect(page.locator('.netzwerk-saved')).toHaveCount(0);
+});
+
+/**
+ * In the page: random clicks and input, at last a step that changes the state, then compares everything on screen
+ * with the same run mounted afresh. Left out: the console output (history) and input marked as not applied.
+ */
+async function clickAround([id, seed, steps]) {
+  let a = seed * 7919; // mulberry32
+  const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  const all = (sel) => [...document.querySelectorAll(sel)].filter((x) => !x.disabled);
+  const one = (sel) => document.querySelector(sel);
+  const click = (x) => { x.focus?.({ preventScroll: true }); x.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); };
+  const until = async (ok) => { for (let i = 0; i < 500; i += 1) { if (ok()) return; await new Promise((r) => { setTimeout(r, 5); }); } throw new Error(`waited in vain: ${id} ${seed}`); };
+  const open = async (query = '') => { location.hash = `#/werkstatt/netzwerk/${id}${query}`; await until(() => one('.netzwerk-table')); };
+  const leave = async () => { location.hash = '#/werkstatt'; await until(() => !one('.netzwerk-table')); };
+  const TEXT = ['', '1', 'abc', '/25', '255.255.255.0', '255.0.255.0', '192.168.1.1', '10.0.0.5', '9.9.9.9', '169.254.1.1', 'ping 9.9.9.9', 'arp -a'];
+  const trail = [];
+  const wrong = [];
+
+  const step = () => {
+    const r = rnd();
+    const tools = r < 0.12 ? all('#lab-undo') : r < 0.14 ? all('#lab-restart') : [];
+    const groups = ['.netzwerk-bar input', '.netzwerk-node', '.netzwerk-cell', '.netzwerk-foot button', '.netzwerk-foot button', '#netzwerk-panel .button', '.netzwerk-chip', '[name=netzwerk-tab]', '#lab-bench .netzwerk-panel :is(button, input, select)'].map(all).filter((g) => g.length);
+    const x = pick(tools.length ? tools : pick(groups));
+    trail.push(x.id || x.dataset.key || x.dataset.cell || x.textContent.slice(0, 20));
+    if (x.matches('select')) { x.value = pick([...x.options]).value; x.dispatchEvent(new Event('change', { bubbles: true })); } else if (x.type === 'text') {
+      x.focus({ preventScroll: true });
+      x.value = pick(TEXT);
+      x.dispatchEvent(new Event('input', { bubbles: true }));
+      if (x.id === 'netzwerk-line') click(x.nextSibling);
+    } else click(x);
+    // Undo and restart: no feedback about the state before may be left.
+    const old = tools.length ? one('.netzwerk-saved, .netzwerk-field-note.is-error, #netzwerk-explain, #netzwerk-result') : null;
+    if (old) wrong.push({ id, seed, old: old.textContent, trail: trail.slice(-12) });
+  };
+
+  /** Texts, attributes and values of an element, as a list; the console output is history and left out. */
+  const read = (x, out = []) => {
+    if (x.nodeType === 3) { if (x.data.trim()) out.push(x.data.trim()); return out; }
+    if (x.nodeType !== 1 || x.matches('.netzwerk-out')) return out;
+    out.push(`<${x.localName} ${[...x.attributes].map((at) => `${at.name}=${at.value}`).sort().join(' ')}${x.matches('input, select') ? ` ${x.type === 'radio' || x.type === 'checkbox' ? x.checked : x.value}` : ''}${x.disabled ? ' disabled' : ''}>`);
+    for (const c of x.childNodes) read(c, out);
+    return out;
+  };
+  const screen = () => ({ draft: draftOpen(), list: ['#lab-goals', '#lab-status', '.lab-tools', '.netzwerk-bar', '.netzwerk-add', '.netzwerk-board'].flatMap((sel) => (one(sel) ? read(one(sel)) : [])), panel: one('#netzwerk-panel') ? read(one('#netzwerk-panel')) : [], result: Boolean(one('#netzwerk-result')) });
+  /** Input that is marked as not applied (or belongs to a new interface) is not part of the state: the panel is left out on both sides. */
+  const draftOpen = () => Boolean(one('#netzwerk-sub-apply, .netzwerk-open') || one('.netzwerk-pending')?.textContent);
+  /** What is open: tool, kind of a new device, chosen device, its tab, moving. */
+  const opened = () => ({
+    tool: one('[name=netzwerk-mode]:checked').id, kind: one('[name=netzwerk-kind]:checked')?.id, node: one('.netzwerk-node.is-active')?.dataset.node, tab: one('[name=netzwerk-tab]:checked')?.id,
+    cmd: one('.netzwerk-chip[aria-pressed=true]')?.dataset.key, moving: one('#netzwerk-move')?.textContent.startsWith('Doch'),
+  });
+  const reopen = (o) => {
+    for (const x of [o.tool, o.kind]) if (x) one(`#${x}`).click();
+    if (o.node) click(one(`[data-node="${o.node}"]`));
+    if (o.tab) one(`#${o.tab}`).click();
+    if (o.cmd) click(one(`[data-key="${o.cmd}"]`));
+    if (o.moving) click(one('#netzwerk-move'));
+  };
+  /** Every tool, every device and every tab. */
+  const tour = () => {
+    const out = {};
+    const ids = all('.netzwerk-node').map((x) => x.dataset.node);
+    one('#netzwerk-mode-cable').click(); // another tool ends moving
+    one('#netzwerk-mode-look').click();
+    ids.forEach((n) => click(one(`[data-node="${n}"]`))); // repairs: addresses appear after a look
+    one('#netzwerk-mode-add').click();
+    one('#netzwerk-kind-pc').click();
+    out.add = screen();
+    one('#netzwerk-mode-look').click();
+    for (const n of ids) {
+      click(one(`[data-node="${n}"]`));
+      const tabs = all('[name=netzwerk-tab]').map((x) => x.id);
+      for (const t of tabs.length ? tabs : [null]) {
+        if (t) one(`#${t}`).click();
+        if (one('[data-key=cmd-ping]')) click(one('[data-key=cmd-ping]'));
+        out[`${n} ${t}`] = screen();
+      }
+      if (tabs.length) one(`#${tabs[0]}`).click();
+    }
+    return out;
+  };
+
+  localStorage.removeItem('prueffit.labs');
+  await open(`?seed=${seed}`);
+  for (let i = 0; i < steps; i += 1) {
+    step();
+    if (rnd() < 0.1) await new Promise((r) => { setTimeout(r, 0); }); // a ping ends
+  }
+  while (one('#lab-undo').disabled) step();
+  await new Promise((r) => { setTimeout(r, 0); });
+  one('#lab-undo').click(); // from here on no feedback about an earlier state may be left
+  const was = opened();
+  const now = { open: screen(), ...tour() };
+  const kept = localStorage.getItem('prueffit.labs');
+  await leave();
+  localStorage.setItem('prueffit.labs', kept); // leaving a solved run would clear it
+  await open();
+  const repair = id.startsWith('netz-r');
+  if (repair) tour();
+  reopen(was);
+  const fresh = { open: screen(), ...tour() };
+  if (Object.keys(now).join() !== Object.keys(fresh).join()) wrong.push({ id, seed, now: Object.keys(now), fresh: Object.keys(fresh) });
+  for (const [k, view] of Object.entries(now)) {
+    if (repair && k === 'open') continue; // which devices were looked at is not stored
+    for (const part of ['list', 'panel', 'result']) {
+      if (part === 'panel' && view.draft) continue;
+      const [x, y] = [view, fresh[k] ?? {}].map((v) => [v[part]].flat());
+      const at = [...(x.length > y.length ? x : y).keys()].find((i) => x[i] !== y[i]);
+      if (at !== undefined) wrong.push({ id, seed, where: k, was, now: x.slice(at, at + 3), fresh: y.slice(at, at + 3), trail: trail.slice(-12) });
+    }
+  }
+  await leave();
+  return wrong;
+}
+
+test('Netzwerk-Labor: after many random steps the screen is the one of a fresh start', async ({ page }) => {
+  test.setTimeout(90_000);
+  const problems = watchProblems(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // pings answer at once
+  await gotoApp(page, './#/werkstatt');
+  for (const [i, id] of ['netz-f2', 'netz-f1', 'netz-b3', 'netz-b5', 'netz-b6', 'netz-r4', 'netz-r6'].entries()) {
+    expect(await page.evaluate(clickAround, [id, i + 11, 220]), id).toEqual([]);
+  }
+  expect(problems).toEqual([]);
+});
+
+test('Netzwerk-Labor: the confirmation rolls into sight, a router with two addresses says so', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openTask(page, 'netz-b1');
+  const { vars } = await variant(page, 'netz-b1');
+  await tool(page, 'Einstellen');
+  await node(page, 'pc2').click();
+  await tab(page, 'Feste Adresse');
+  await page.getByLabel('IP-Adresse', { exact: true }).fill(vars.ip1); // conflict: confirmation and warning
+  await page.getByLabel('Subnetzmaske').fill('/24');
+  // The button just above the tab bar: what appears below it would be hidden.
+  const apply = page.locator('#netzwerk-pc2-ip-apply');
+  await apply.evaluate((x) => window.scrollBy(0, x.getBoundingClientRect().bottom - document.querySelector('.tabbar').getBoundingClientRect().top + 4));
+  await apply.evaluate((x) => x.click());
+  const last = await page.locator('.netzwerk-saved').last().boundingBox();
+  const bar = await page.locator('.tabbar').boundingBox();
+  expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
+
+  await openTask(page, 'netz-b5');
+  const [net1, net2] = ['10.1.1.1', '10.1.2.1'];
+  for (const [i, address] of [net1, net2].entries()) {
+    await node(page, 'router').click();
+    await page.locator(`#netzwerk-tab-if${i}`).locator('..').click();
+    await page.getByLabel('IP-Adresse', { exact: true }).fill(address);
+    await page.getByRole('button', { name: 'Übernehmen' }).click();
+  }
+  await expect(node(page, 'router').locator('.netzwerk-addr')).toHaveText(`${net1} +1`);
+  await expect(node(page, 'router')).toHaveAttribute('aria-label', new RegExp(`${net1}, ${net2}`));
+});
