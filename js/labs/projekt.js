@@ -417,7 +417,7 @@ function rescueStatus(state, plan, mode) {
   for (const n of late) {
     const { gp } = before.rows[n.id];
     const used = Math.min(gp, n.late);
-    const sum = `${n.late} − ${used} = ${days(n.late - used)}`;
+    const sum = used === n.late ? '0 Tage, der Puffer fängt alles auf' : `${n.late} − ${used} = ${days(n.late - used)}`;
     list.push({
       id: `late-${n.id}`, kind: 'warn', text: `${n.lateText ?? 'Panne!'} ${quote(state, n.id)} dauert ${days(n.late)} länger als geplant.`,
       why: n.out ? 'Die Fremdfirma übernimmt den Vorgang. Die Verzögerung spielt dadurch keine Rolle mehr.'
