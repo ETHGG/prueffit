@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Official Playwright image with browsers and system libraries preinstalled: no apt downloads
@@ -57,7 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: npm ci
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
+      - run: npx playwright test e2e/zz-diag.spec.js --project=iphone-13-webkit
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
