@@ -447,10 +447,10 @@ test('scrolling the page with the finger on a slider changes nothing, a tap and 
   const value = page.locator('#sys-gewinn');
   const before = await value.inputValue();
   const cdp = await page.context().newCDPSession(page);
-  const swipe = async (dx, dy, steps) => {
+  const swipe = async (dx, dy, steps, part = 0.7) => {
     await slider.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     const r = await slider.boundingBox();
-    const [x, y] = [r.x + r.width * 0.7, r.y + r.height / 2];
+    const [x, y] = [r.x + r.width * part, r.y + r.height / 2];
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     for (let i = 1; i <= steps; i += 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * i, y: y + dy * i }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -464,6 +464,16 @@ test('scrolling the page with the finger on a slider changes nothing, a tap and 
   await swipe(-8, 0, 12);
   await expect(value).not.toHaveValue(tapped);
   await expect(value).not.toHaveValue(before);
+
+  // A tap on the knob moves nothing, so a typed value between two steps of the slider stays.
+  await value.fill('12,37');
+  await value.blur();
+  const part = await slider.evaluate((el) => {
+    const share = (el.value - el.min) / (el.max - el.min);
+    return share + (0.5 - share) * (24 / el.getBoundingClientRect().width);
+  });
+  await swipe(0, 0, 0, part);
+  await expect(value).toHaveValue('12,37');
 });
 
 test('every task can be solved with the controls on screen', async ({ page }, info) => {

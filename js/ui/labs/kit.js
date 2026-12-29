@@ -69,20 +69,21 @@ export function numberField({ id, label, value, unit = '', min = 0, max = 1e9, s
     onBlur: () => { input.value = show(current); input.setAttribute('aria-invalid', 'false'); },
   });
   // A finger that only scrolls the page starts on the slider, too: a touch counts once it moves sideways or ends there.
-  let touch = null; // { x, start: value before, held }
+  let touch = null; // { x, start: value before, at: position before, held }
+  // Only a slider that moved counts: its grid cannot show every value that can be typed.
+  const release = () => { if (range.value !== touch.at) emit(Number(range.value), range); };
   const range = slider ? h('input', {
     type: 'range', id: `${id}-range`, min, max, step, 'aria-label': `${label} (Schieberegler)`, class: 'lab-range',
     onInput: () => { if (!touch?.held) emit(Number(range.value), range); },
-    onPointerdown: (e) => { touch = e.pointerType === 'touch' ? { x: e.clientX, start: current, held: true } : null; },
+    onPointerdown: (e) => { touch = e.pointerType === 'touch' ? { x: e.clientX, start: current, at: range.value, held: true } : null; },
     onPointermove: (e) => {
       if (!touch?.held || Math.abs(e.clientX - touch.x) < 8) return;
       touch.held = false;
-      emit(Number(range.value), range);
+      release();
     },
     onPointerup: () => {
-      const held = touch?.held;
+      if (touch?.held) release();
       touch = null;
-      if (held) emit(Number(range.value), range);
     },
     onPointercancel: () => {
       if (!touch) return;
