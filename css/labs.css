@@ -34,6 +34,7 @@
 .lab-debrief h2 { outline: none; color: var(--ok); }
 .lab-links { margin: 0 0 1rem; }
 .lab-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.lab-link a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* Fields of kit.js */
 .lab-field { display: grid; gap: .3rem; margin: 0 0 .9rem; min-width: 0; }

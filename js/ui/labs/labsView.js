@@ -78,7 +78,7 @@ const topicIdsOf = (ctx) => new Set(ctx.catalog.topics.map((t) => t.id));
 export function labLink(ctx, topic) {
   const lab = labForTopic(topic);
   if (!lab || !topicIdsOf(ctx).has(topic)) return null;
-  return h('p', { class: 'note-hint lab-link' }, '🔧 ',
+  return h('p', { class: 'lab-link' }, '🔧 ',
     h('a', { href: `#/${LAB_ROUTE}/${lab.id}?thema=${encodeURIComponent(topic)}` }, `In der Werkstatt ausprobieren: ${lab.title}`));
 }
 
