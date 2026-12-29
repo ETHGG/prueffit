@@ -954,3 +954,19 @@ describe('repair: the reason of a start fault never appears, whatever is tried',
     }
   });
 });
+
+describe('calculating: messages agree with the goals', () => {
+  it('reached goals are confirmed without "Prüfen", nothing is called unchecked then', () => {
+    for (const id of ['pr-b3', 'pr-b4']) {
+      const t = task(id);
+      for (let seed = 1; seed <= 20; seed += 1) {
+        const r = lab.create(t, seed);
+        const total = r.state.nodes.length * r.state.open.length;
+        expect(lab.status(run(r.state, ...r.solution), t, r.vars)).toEqual([{ id: 'right', kind: 'ok', text: `Alle ${total} Felder sind richtig.` }]);
+        const half = lab.status(run(r.state, ...r.solution.filter((a) => ['sez', 'saz'].includes(a.field))), t, r.vars);
+        if (id === 'pr-b4') expect(half.map((x) => x.text)).toEqual([`${total / 2} von ${total} Feldern geprüft und richtig.`]);
+        expect(lab.status(run(r.state, ...r.solution.slice(0, 1)), t, r.vars)[0].text).toContain('noch nicht geprüft');
+      }
+    }
+  });
+});

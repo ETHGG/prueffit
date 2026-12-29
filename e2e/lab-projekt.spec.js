@@ -347,3 +347,112 @@ test('the order of the boxes is the one after a reload, also after removing, add
     expect(before, `round ${round}`).toEqual(await order());
   }
 });
+
+/** Runs in the page: random operation, then everything on screen as text. Real handlers, no waiting for scrolling. */
+function installPlay() {
+  const all = (q) => [...document.querySelectorAll(q)];
+  window.playLab = (seed, steps) => {
+    let x = seed;
+    const rnd = (n) => { x = (x * 1103515245 + 12345) % 2147483648; return Math.floor((x / 2147483648) * n); };
+    const pick = (list) => list[rnd(list.length)];
+    for (let i = 0; i < steps; i += 1) {
+      const r = rnd(100);
+      const fields = r >= 80 ? all('.projekt-dock :is(input, select)') : [];
+      const group = r < 14 ? '#lab-undo' : r < 16 ? '#lab-restart' : r < 35 ? '.projekt-bench [data-key]' : '.projekt-bench :is(button, input, select)';
+      const e = pick((fields.length ? fields : all(group)).filter((b) => !b.disabled && !b.closest('[hidden]')));
+      if (!e) continue;
+      e.focus();
+      if (e.tagName === 'SELECT') { e.value = pick([...e.options]).value; e.dispatchEvent(new Event('change', { bubbles: true })); } else if (e.type === 'text') {
+        e.value = pick(['', '-', '0', '1', '2', '3', '5', '8', '12', '-3', '1,5', '999', 'abc']);
+        e.dispatchEvent(new Event('input', { bubbles: true }));
+        e.dispatchEvent(new Event('change', { bubbles: true }));
+        e.blur();
+      } else e.click();
+    }
+    document.activeElement?.blur();
+  };
+  /** What is open: a selector for the tool and one for the box or bar. */
+  window.openLab = () => {
+    const tool = document.querySelector('[name=projekt-tool]:checked')?.id ?? null;
+    const id = document.querySelector('.projekt-stage:not([hidden]) .is-from')?.dataset.key ?? document.querySelector('.projekt-head h3')?.textContent.split(' · ')[0];
+    return [tool && `#${tool}`, id && (id.startsWith('box-') ? `[data-key="${id}"]` : `[data-key="${tool === 'projekt-tool-gantt' ? 'bar' : 'box'}-${id}"]`)].filter(Boolean);
+  };
+  window.reopenLab = (list) => { for (const q of list) document.querySelector(q).click(); document.activeElement?.blur(); };
+  window.readLab = () => all('#lab-goals, #lab-status, .projekt-bench').flatMap((part) => {
+    const copy = part.cloneNode(true);
+    const fields = [...part.querySelectorAll('input, select')].map((f) => `${f.id}=${f.type === 'radio' ? f.checked : f.value}`);
+    // By design: hidden views are drawn when shown, the last note and the scroll hint are transient.
+    copy.querySelectorAll('[hidden], .projekt-note, .projekt-more').forEach((e) => e.remove());
+    copy.querySelectorAll('[aria-invalid=false]').forEach((e) => e.removeAttribute('aria-invalid'));
+    copy.querySelectorAll('[class=""]').forEach((e) => e.removeAttribute('class'));
+    return [...copy.innerHTML.replace(/></g, '>\n<').split('\n'), ...fields];
+  });
+  window.tourLab = () => {
+    document.querySelector('#projekt-tool-view')?.click();
+    document.querySelector('#projekt-close')?.click();
+    const out = [];
+    for (const key of all('.projekt-stage > .projekt-box').map((b) => b.dataset.key)) {
+      document.querySelector(`[data-key="${key}"]`).click();
+      out.push(...window.readLab());
+    }
+    for (const id of ['gantt', 'link']) { document.querySelector(`#projekt-tool-${id}`)?.click(); out.push(...window.readLab()); }
+    return out;
+  };
+}
+
+test('after any steps the screen, open dock included, is the one built from the state', async ({ page }) => {
+  const problems = watchProblems(page);
+  await page.addInitScript(installPlay);
+  for (const [task, seed, steps] of [['pr-f1', 39, 60], ['pr-f2', 20, 70], ['pr-b6', 6, 60], ['pr-r1', 7, 40], ['pr-r7', 8, 40]]) {
+    await open(page, task, seed);
+    const before = await page.evaluate(([s, n]) => {
+      window.playLab(s, n);
+      const where = window.openLab();
+      return { where, now: window.readLab(), tour: window.tourLab() };
+    }, [seed, steps]);
+    await page.reload();
+    await expect(page.locator('.projekt-box').first()).toBeAttached();
+    const after = await page.evaluate((where) => { window.reopenLab(where); return { now: window.readLab(), tour: window.tourLab() }; }, before.where);
+    expect(before.now, `${task} ${seed}: open at ${before.where}`).toEqual(after.now);
+    expect(before.tour, `${task} ${seed}: every box`).toEqual(after.tour);
+    await page.evaluate(() => localStorage.removeItem('prueffit.labs'));
+  }
+  expect(problems).toEqual([]);
+});
+
+test('calculating by hand: the open dock follows the duration, the circle note and typing go on', async ({ page }) => {
+  await open(page, 'pr-f1', 5);
+  await page.locator('#projekt-calc').click();
+  await box(page, 'A').click();
+  const plus = page.getByRole('button', { name: 'Dauer in Tagen erhöhen' });
+  await plus.click();
+  await expect(page.locator('.projekt-entry > .projekt-field').nth(1)).toHaveText('Dauer3');
+  await expect(box(page, 'A').locator('.projekt-dur')).toHaveText('3');
+  await page.locator('#projekt-calc').click();
+  // D → B → C: C would close a circle as predecessor of D, but only as long as B → C is there.
+  await page.locator('#projekt-add').click();
+  await box(page, 'B').click();
+  await page.locator('#projekt-pred').selectOption('D');
+  await box(page, 'C').click();
+  await page.locator('#projekt-pred').selectOption('B');
+  await box(page, 'D').click();
+  const note = page.locator('#projekt-pred option', { hasText: 'ergibt einen Kreis' });
+  await expect(note).toHaveCount(2);
+  await page.locator('#lab-undo').click();
+  await expect(note).toHaveText(['B Vorgang B (ergibt einen Kreis)']);
+  await page.locator('#projekt-close').click();
+  await page.locator('#projekt-tool-link').check();
+  await box(page, 'A').click();
+  await page.locator('#projekt-add').click();
+  await expect(page.locator('.projekt-box.is-from')).toHaveCount(0);
+});
+
+test('typing a duration goes on although the choice of measures changes with it', async ({ page }) => {
+  await open(page, 'pr-f2', 5);
+  await box(page, 'F').click();
+  const field = page.locator('#projekt-dur');
+  await field.fill('');
+  await field.pressSequentially('12');
+  await expect(field).toHaveValue('12');
+  await expect(box(page, 'F').locator('.projekt-dur')).toHaveText('12');
+});

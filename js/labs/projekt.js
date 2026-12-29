@@ -497,7 +497,14 @@ function sheetStatus(state) {
   return list;
 }
 
+/** Fields that become right together, as in the goals. */
+const FIELD_GROUPS = [['forward', ['faz', 'fez']], ['backward', ['sez', 'saz']], ['buffer', ['gp', 'fp']]];
+const groupRight = (state, rows, fields) => fields.every((f) => state.nodes.every((n) => state.entries[n.id]?.[f] === rows[n.id][f]));
+
 function selfStatus(state) {
+  // A goal that is reached needs no "Prüfen" any more.
+  const { rows } = schedule(state);
+  const sure = FIELD_GROUPS.filter(([, fields]) => groupRight(state, rows, fields)).flatMap(([, fields]) => fields);
   const total = state.nodes.length * state.open.length;
   const filled = countEntries(state);
   const wrong = [];
@@ -505,12 +512,13 @@ function selfStatus(state) {
   for (const f of state.open) {
     for (const n of state.nodes) {
       const m = mark(state, n.id, f);
-      if (m === 'ok') right += 1;
+      if (m === 'ok' || sure.includes(f)) right += 1;
       if (m === 'wrong') wrong.push({ id: `entry-${n.id}-${f}`, kind: 'bad', text: `Kasten ${n.id}: ${FIELD_LABELS[f]} ${state.entries[n.id][f]} stimmt nicht.`, why: diagnose(state, n.id, f) });
     }
   }
   const list = wrong.slice(0, 4);
-  if (right) list.unshift({ id: 'right', kind: 'ok', text: `${right} von ${total} Feldern geprüft und richtig.` });
+  if (right === total) list.unshift({ id: 'right', kind: 'ok', text: `Alle ${total} Felder sind richtig.` });
+  else if (right) list.unshift({ id: 'right', kind: 'ok', text: `${right} von ${total} Feldern geprüft und richtig.` });
   else if (filled && !wrong.length) list.push({ id: 'filled', kind: 'warn', text: `${filled} von ${total} Feldern ausgefüllt, noch nicht geprüft.`, why: 'Mit „Prüfen“ siehst du, welche Werte stimmen.' });
   if (wrong.length > 4) list.push({ id: 'more', kind: 'warn', text: wrong.length === 5 ? 'Noch ein weiteres Feld stimmt nicht.' : `Noch ${wrong.length - 4} weitere Felder stimmen nicht.`, why: 'Rechne der Reihe nach. Oft verschwinden spätere Fehler von selbst, wenn der erste behoben ist.' });
   return list;
@@ -548,12 +556,12 @@ function goals(state, task) {
   }
   if (state.calc === 'self') {
     const { rows } = schedule(state);
-    const right = (f) => state.nodes.every((n) => state.entries[n.id]?.[f] === rows[n.id][f]);
-    return [
-      ['forward', ['faz', 'fez'], 'Vorwärts gerechnet: FAZ und FEZ stimmen in allen Kästen'],
-      ['backward', ['sez', 'saz'], 'Rückwärts gerechnet: SEZ und SAZ stimmen in allen Kästen'],
-      ['buffer', ['gp', 'fp'], 'Gesamtpuffer und freier Puffer stimmen in allen Kästen'],
-    ].filter(([, fields]) => state.open.includes(fields[0])).map(([id, fields, text]) => ({ id, text, ok: fields.every(right) }));
+    const texts = {
+      forward: 'Vorwärts gerechnet: FAZ und FEZ stimmen in allen Kästen',
+      backward: 'Rückwärts gerechnet: SEZ und SAZ stimmen in allen Kästen',
+      buffer: 'Gesamtpuffer und freier Puffer stimmen in allen Kästen',
+    };
+    return FIELD_GROUPS.filter(([, fields]) => state.open.includes(fields[0])).map(([id, fields]) => ({ id, text: texts[id], ok: groupRight(state, rows, fields) }));
   }
   const p = problems(state);
   const needsOk = !p.cycle && !p.missing.length;
