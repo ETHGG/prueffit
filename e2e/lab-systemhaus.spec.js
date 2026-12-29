@@ -77,6 +77,50 @@ test('first task: lose the order, start again, win it', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('the answer stands in the bar, never covers the button and goes with the next change', async ({ page }) => {
+  await openTask(page, 'sys-b1');
+  const reply = page.locator('.systemhaus-reply');
+  await expect(reply).toBeHidden();
+  await openRow(page, 'gewinn');
+  await type(page, 'gewinn', 1);
+  await page.click('#sys-send');
+  await expect(reply).toContainText('Abgemacht');
+  await expect(page.locator('.toast')).toHaveCount(0);
+  await type(page, 'gewinn', 40);
+  await expect(reply).toBeHidden();
+  await page.click('#sys-send');
+  await expect(reply).toContainText('Zu teuer!');
+  await expect(reply).not.toContainText('Abgemacht');
+  const free = await page.locator('#sys-send').evaluate((b) => {
+    const { left, top, width, height } = b.getBoundingClientRect();
+    return [0.1, 0.5, 0.9].every((x) => document.elementFromPoint(left + width * x, top + height / 2) === b);
+  });
+  expect(free).toBe(true);
+});
+
+test('landscape: an opened row lies between header and bar', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openTask(page, 'sys-r1');
+  for (const id of ['bezug', 'list', 'hk']) {
+    await openRow(page, id);
+    const field = await page.locator(`#sys-${id}`).boundingBox();
+    const bar = await page.locator('.systemhaus-bar').boundingBox();
+    const header = await page.locator('.app-header').boundingBox();
+    expect(field.y, id).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(field.y + field.height, id).toBeLessThanOrEqual(bar.y);
+  }
+  await expectNoHorizontalOverflow(page);
+});
+
+test('130 % text on the smallest screen: names stay in their column', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openTask(page, 'sys-r9');
+  await page.addStyleTag({ content: 'html { font-size: 130% !important; }' });
+  const wide = await page.locator('.systemhaus-figure').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+  expect(wide).toEqual([]);
+  await expectNoHorizontalOverflow(page);
+});
+
 test('slider and comma input recalculate the whole sheet', async ({ page }) => {
   await openTask(page, 'sys-f1');
   await openRow(page, 'kskonto');

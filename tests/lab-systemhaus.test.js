@@ -2,10 +2,10 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  lab, divRound, eur, pct, rightMethods, basesFor, percentAmount, calculate, scorePoints, utility, demandAt, breakEven, realPlan, limits, outcome, account, kalkReality, contracts, days, quotient,
+  lab, de, divRound, eur, pct, rightMethods, basesFor, percentAmount, calculate, scorePoints, utility, demandAt, breakEven, realPlan, limits, outcome, account, kalkReality, contracts, days, quotient,
 } from '../js/labs/systemhaus.js';
 import { fillText } from '../js/labs/engine.js';
-import { round2 } from '../js/generator.js';
+import { round2, de as generatorDe } from '../js/generator.js';
 
 const { tasks } = JSON.parse(readFileSync(new URL('../data/labs/systemhaus.json', import.meta.url), 'utf8'));
 const task = (id) => tasks.find((t) => t.id === `sys-${id}`);
@@ -33,6 +33,7 @@ describe('numbers', () => {
   });
 
   it('writes German amounts', () => {
+    for (const n of [0, 7, 1234567, -3, 0.5, 1.005, 86.43, 999.995]) expect([de(n), de(n, 2)]).toEqual([generatorDe(n), generatorDe(n, 2)]);
     expect(eur(123456)).toBe('1.234,56\u00a0€');
     expect(eur(-50)).toBe('−0,50\u00a0€');
     expect(pct(250)).toBe('2,5\u00a0%');
@@ -289,16 +290,18 @@ describe('texts match the numbers', () => {
   it('singular and plural', () => {
     expect([contracts(1), contracts(1, 'Verträgen'), contracts(0), contracts(2, 'Verträgen')]).toEqual(['1 Vertrag', '1 Vertrag', '0 Verträge', '2 Verträgen']);
     expect([days(1), days(1, 'Tagen'), days(3)]).toEqual(['1 Tag', '1 Tag', '3 Tage']);
+  });
+
+  // One test per task, so each stays far below the time limit even on a busy machine.
+  it.each(tasks.map((t) => [t.id, t]))('singular and plural in every variant of %s', (_, t) => {
     const plural = /(?<![\d.,])1[\u00a0 ](Verträge|Tage|Kunden|Punkte|Prozentpunkte)/;
-    for (const t of tasks) {
-      for (const seed of many) {
-        const { state, vars, solution } = lab.create(t, seed);
-        const states = [state, run(state, solution)];
-        if (seed === 0 && state.scene === 'be') states.push(run(state, [{ type: 'set', field: 'menge', value: 1 }]), run(state, [{ type: 'set', field: 'k1', value: 10 }]));
-        const text = [t.brief, ...(t.hints ?? []), ...Object.values(t.debrief ?? {})].map((x) => fillText(x, vars))
-          .concat(JSON.stringify(state.docs), states.flatMap((s) => [outcome(s).text, ...lab.status(s, t, vars).map((x) => `${x.text} ${x.why}`), ...lab.goals(s, t).map((g) => g.text)]));
-        for (const x of text) expect(x, `${t.id} ${seed}`).not.toMatch(plural);
-      }
+    for (const seed of many) {
+      const { state, vars, solution } = lab.create(t, seed);
+      const states = [state, run(state, solution)];
+      if (seed === 0 && state.scene === 'be') states.push(run(state, [{ type: 'set', field: 'menge', value: 1 }]), run(state, [{ type: 'set', field: 'k1', value: 10 }]));
+      const text = [t.brief, ...(t.hints ?? []), ...Object.values(t.debrief ?? {})].map((x) => fillText(x, vars))
+        .concat(JSON.stringify(state.docs), states.flatMap((s) => [outcome(s).text, ...lab.status(s, t, vars).map((x) => `${x.text} ${x.why}`), ...lab.goals(s, t).map((g) => g.text)]));
+      expect(text.join('\n'), String(seed)).not.toMatch(plural);
     }
   });
 

@@ -7,7 +7,7 @@
 // calculates; what really happens to the money is always calculated from the facts with the right method.
 
 import { createSeededRandom } from '../questions.js';
-import { de, eur as euro, int, pick, shuffle } from '../generator.js';
+import { int, pick, shuffle } from '../generator.js';
 
 // ---------------------------------------------------------------- numbers
 
@@ -19,11 +19,17 @@ export function divRound(a, b) {
   return (a - rest) / b + (rest * 2 >= b ? 1 : 0);
 }
 
+// Kept formats: toLocaleString builds a new one for every number and took 95 % of the time of create().
+const integer = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+const upToTwo = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+const two = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Like `de` of the generator, for 0 or 2 decimals. */
+export const de = (n, digits = 0) => (digits ? two : integer).format(n);
 const minus = (text) => text.replace('-', '−');
 /** 118153 → "1.181,53 €" */
-export const eur = (cents) => minus(euro(cents / 100)).replace(' €', '\u00a0€');
+export const eur = (cents) => `${minus(two.format(cents / 100))}\u00a0€`;
 /** 250 → "2,5 %" */
-export const pct = (p) => `${minus((p / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 }))}\u00a0%`;
+export const pct = (p) => `${minus(upToTwo.format(p / 100))}\u00a0%`;
 const points = (n) => de(n / 100, 2);
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -167,8 +173,9 @@ export function scorePoints(raw, less) {
   return raw.map((x) => (best === worst ? 10 : 1 + divRound(9 * Math.abs(x - worst), Math.abs(best - worst))));
 }
 
-function rank(crit, offers) {
-  const table = crit.map((c, k) => scorePoints(offers.map((o) => o.raw[k]), c.less));
+const pointsTable = (crit, offers) => crit.map((c, k) => scorePoints(offers.map((o) => o.raw[k]), c.less));
+/** `table` only when many weights are tried on the same offers. */
+function rank(crit, offers, table = pointsTable(crit, offers)) {
   const totals = offers.map((_, i) => crit.reduce((sum, c, k) => sum + c.w * table[k][i], 0));
   const open = offers.map((o, i) => i).filter((i) => !offers[i].out);
   const top = open.length ? Math.max(...open.map((i) => totals[i])) : null;
@@ -887,10 +894,13 @@ const NUTZ_VARIANTS = {
     // The winner with equal weights loses for every split that fits the talk (the four corners are enough,
     // totals are linear), so the learner always sees what the weights do.
     const b = until(() => nutzBase(rnd), (x) => {
-      const best = rank(withWeights(x.crit, w), x.offers);
-      const before = rank(withWeights(x.crit, [25, 25, 25, 25]), x.offers).winners;
-      return allDifferent(x.offers) && lead(best, x.offers) >= 30 && before.length === 1 && min.every((_, up) => {
-        const { totals } = rank(withWeights(x.crit, min.map((m, k) => m + (k === up ? 20 : 0))), x.offers);
+      if (!allDifferent(x.offers)) return false;
+      const table = pointsTable(x.crit, x.offers);
+      const best = rank(withWeights(x.crit, w), x.offers, table);
+      if (lead(best, x.offers) < 30) return false;
+      const before = rank(withWeights(x.crit, [25, 25, 25, 25]), x.offers, table).winners;
+      return before.length === 1 && min.every((_, up) => {
+        const { totals } = rank(withWeights(x.crit, min.map((m, k) => m + (k === up ? 20 : 0))), x.offers, table);
         return before.every((i) => totals[i] < totals[best.winners[0]]);
       });
     });
@@ -911,15 +921,17 @@ const NUTZ_VARIANTS = {
     const found = until(() => {
       const b = nutzBase(rnd);
       const w = pick(rnd, WEIGHTS);
-      const now = rank(withWeights(b.crit, w), b.offers);
-      if (!allDifferent(b.offers) || lead(now, b.offers) < 20) return null;
+      if (!allDifferent(b.offers)) return null;
+      const table = pointsTable(b.crit, b.offers);
+      const now = rank(withWeights(b.crit, w), b.offers, table);
+      if (lead(now, b.offers) < 20) return null;
       // Smallest shift between two weights that makes a single other offer win.
       for (let d = 1; d <= 9; d += 1) {
         for (let up = 0; up < 4; up += 1) {
           for (let down = 0; down < 4; down += 1) {
             if (up === down || w[down] < d) continue;
             const next = w.map((x, k) => x + (k === up ? d : k === down ? -d : 0));
-            const r = rank(withWeights(b.crit, next), b.offers);
+            const r = rank(withWeights(b.crit, next), b.offers, table);
             if (r.winners.length === 1 && r.winners[0] !== now.winners[0]) return { b, w, d, up, down, next, from: now.winners[0], to: r.winners[0] };
           }
         }
