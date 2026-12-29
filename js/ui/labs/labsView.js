@@ -373,6 +373,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
       return false;
     }
     if (!next.log.length) { setLog([]); return true; } // set back by hand: same as undo
+    closeToast?.(); // „Rückgängig“ of a restart no longer fits after a new step
     model = next.model;
     run = { ...run, log: next.log };
     // Solved: stored once together with the result, so a full storage never keeps a solved run as unsolved.
