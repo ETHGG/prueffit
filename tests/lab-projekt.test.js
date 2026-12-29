@@ -578,3 +578,36 @@ describe('no display gives the answer away', () => {
     expect(said(good, t, r)).toContain('1 von 10 Feldern geprüft und richtig');
   });
 });
+
+describe('sheet: put a value back', () => {
+  it('the field follows later corrections again, also after another change in between', () => {
+    for (const id of ['pr-r6', 'pr-r7', 'pr-r8']) {
+      for (let seed = 1; seed <= 40; seed += 1) {
+        const r = lab.create(task(id), seed);
+        const [fix] = r.solution;
+        for (const n of r.state.nodes) {
+          for (const field of FIELDS) {
+            if (n.id === fix.id && field === fix.field) continue;
+            const value = shownRows(r.state)[n.id][field];
+            const other = r.state.nodes.find((x) => x.id !== n.id && x.id !== fix.id);
+            const entry = (x, f, v) => ({ type: 'entry', id: x, field: f, value: v });
+            const was = shownRows(r.state)[other.id].fp;
+            const back = run(r.state, entry(n.id, field, value + 1), entry(other.id, 'fp', 99), entry(n.id, field, value), entry(other.id, 'fp', was));
+            expect(back.entries[n.id]?.[field], `${id} ${seed} ${n.id}.${field}`).toBeUndefined();
+            expect(solved(task(id), r, run(back, fix)), `${id} ${seed} ${n.id}.${field}`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('names', () => {
+  it('are never cut in the middle of an emoji', () => {
+    const free = lab.create(task('pr-f1'), 1).state;
+    const named = (name) => run(free, { type: 'rename', id: 'A', name }).nodes[0].name;
+    expect(named(`${'x'.repeat(27)}🎉`)).toBe('x'.repeat(27));
+    expect(named(`${'x'.repeat(26)}🎉`)).toBe(`${'x'.repeat(26)}🎉`);
+    expect(named(`${'x'.repeat(26)} 🎉`)).toBe('x'.repeat(26));
+  });
+});

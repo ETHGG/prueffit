@@ -189,3 +189,100 @@ test('phone in landscape: dock beside the plan, between header and tab bar', asy
     await expectNoHorizontalOverflow(page);
   }
 });
+
+const focused = (page) => page.evaluate(() => { const a = document.activeElement; return a.id || a.dataset.key || a.tagName; });
+
+test('keyboard: the focus stays in the lab when the used control disappears', async ({ page }) => {
+  await open(page, 'pr-f1');
+  await box(page, 'C').press('Enter');
+  await page.locator('.projekt-pred').first().press('Enter');
+  expect(await focused(page)).toBe('H3');
+  await expect(page.locator('.projekt-head h3')).toContainText('C ·');
+  await expect(page.locator('.projekt-head h3')).toBeInViewport({ ratio: 1 });
+  await page.locator('#projekt-remove').press('Enter');
+  expect(await focused(page)).toBe('box-B');
+  await page.locator('#projekt-tool-link').check();
+  await box(page, 'A').press('Enter');
+  await page.locator('#projekt-cancel').press('Enter');
+  expect(await focused(page)).toBe('box-A');
+  await page.locator('#projekt-tool-gantt').check();
+  await page.locator('[data-key="bar-B"]').press('Enter');
+  await page.locator('#projekt-close').press('Enter');
+  expect(await focused(page)).toBe('bar-B');
+});
+
+test('a refused input shows the real value again', async ({ page }) => {
+  await open(page, 'pr-f1');
+  await box(page, 'B').click();
+  for (const [id, label] of [['dur', 'Dauer in Tagen'], ['late', 'Verzögerung in Tagen']]) {
+    const input = page.locator(`#projekt-${id}`);
+    await input.fill('5');
+    await input.fill('1,5');
+    await expect(input).toHaveValue('5');
+    await expect(page.locator('#toasts')).toContainText('nur ganze Tage');
+    await page.getByRole('button', { name: `${label} erhöhen` }).click();
+    await expect(input).toHaveValue('6');
+  }
+  await expect(box(page, 'B').locator('.projekt-dur')).toHaveText('12');
+  await page.locator('#projekt-rename').fill('  ');
+  await page.locator('#projekt-rename').blur();
+  await expect(page.locator('#projekt-rename')).not.toHaveValue('  ');
+
+  // The tap that leaves the name field counts as well.
+  await page.locator('#projekt-rename').fill('Abnahme');
+  await page.locator('#projekt-next').click();
+  await expect(box(page, 'B')).toContainText('Abnahme');
+  await expect(page.locator('.projekt-head h3')).toContainText('C ·');
+  await page.locator('#projekt-rename').fill('Schulung');
+  await page.keyboard.press('Tab');
+  expect(await focused(page)).toBe('projekt-remove');
+  await expect(page.locator('.projekt-head h3')).toHaveText('C · Schulung');
+  await page.locator('#lab-undo').click();
+  await expect(page.locator('.projekt-head h3')).not.toContainText('Schulung');
+  await expect(page.locator('#projekt-rename')).not.toHaveValue('Schulung');
+
+  await open(page, 'pr-b5');
+  await box(page, 'C').click();
+  await page.locator('#projekt-cut').fill('0,5');
+  await expect(page.locator('#projekt-cut')).toHaveValue('0');
+});
+
+test('sheet: a value set back leaves no step, keeps the focus and stays the same after a reload', async ({ page }) => {
+  for (const task of ['pr-r6', 'pr-r7', 'pr-r8']) {
+    await open(page, task, 1);
+    const [fix] = await solution(page, task, 1);
+    const id = fix.id === 'A' ? 'B' : 'A';
+    await box(page, id).click();
+    const input = page.locator('#projekt-sez');
+    const old = await input.inputValue();
+    await input.fill(String(Number(old) + 1));
+    await expect(page.locator('#lab-undo')).toBeEnabled();
+    await input.press('Control+A');
+    await input.pressSequentially(old);
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue(old);
+    await expect(page.locator('#lab-undo')).toBeDisabled();
+    const before = await page.locator('.projekt-stage').innerText();
+    await page.reload();
+    await expect(box(page, id)).toBeVisible();
+    expect(await page.locator('.projekt-stage').innerText()).toBe(before);
+    await box(page, fix.id).click();
+    await page.locator(`#projekt-${fix.field}`).fill(String(fix.value));
+    await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  }
+});
+
+test('Gantt chart: impossible values stay inside the page', async ({ page }) => {
+  await open(page, 'pr-r8');
+  for (const [id, field, value] of [['F', 'fez', '-99'], ['A', 'faz', '-99'], ['B', 'faz', '999'], ['C', 'sez', '-9']]) {
+    await box(page, id).click();
+    await page.locator(`#projekt-${field}`).fill(value);
+  }
+  await page.locator('#projekt-tool-gantt').check();
+  await expect(page.locator('.projekt-row')).not.toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+  expect(await page.locator('.projekt-track > span').evaluateAll((list) => list.every((x) => {
+    const [a, b] = [x.getBoundingClientRect(), x.parentElement.getBoundingClientRect()];
+    return x.classList.contains('projekt-diamond') || (a.left >= b.left - 2 && a.right <= b.right + 2);
+  }))).toBe(true);
+});
