@@ -265,7 +265,7 @@ export function mount(el, api) {
       const ok = r.lvp > 0 && parts.every(([, x]) => x >= 0);
       mix.replaceChildren(...(ok ? [
         h('div', { class: 'systemhaus-stack', 'aria-hidden': 'true' }, parts.map(([, x], i) => (x ? h('span', { class: `systemhaus-part part-${i}`, style: `flex-grow:${x}` }) : null))),
-        h('p', { class: 'small muted', text: 'Anteile am Listenverkaufspreis:' }),
+        h('p', { class: 'small muted', text: 'Anteile am Listenverkaufspreis, gerundet:' }),
         h('ul', { class: 'systemhaus-legend' }, parts.map(([name, x], i) => h('li', {}, h('span', { class: `systemhaus-key part-${i}`, 'aria-hidden': 'true' }), `${name} ${de((x / r.lvp) * 100)}\u00a0%`))),
       ] : [h('p', { class: 'small', text: 'Der Preis deckt gerade nicht einmal die Kosten.' })]));
     }
@@ -490,7 +490,8 @@ export function mount(el, api) {
       const inside = plan.be !== null && !far;
       const beText = plan.be === null ? 'nie' : de(plan.be);
       const anchor = (px) => (px < 60 ? 'start' : px > right - 30 ? 'end' : 'middle');
-      const label = `Diagramm: Erlöse und Kosten bis ${contracts(Math.round(maxX))}. Gewinnschwelle: ${beText}. Bei ${contracts(menge, 'Verträgen')} ${plan.result - plan.extra < 0 ? 'Verlust' : 'Gewinn'} von ${eur(Math.abs(plan.result - plan.extra))}${state.extras?.some((x) => x.on) ? ' ohne die Zusatzaufträge' : ''}.`;
+      const own = plan.result - plan.extra;
+      const label = `Diagramm: Erlöse und Kosten bis ${contracts(Math.round(maxX))}. Gewinnschwelle: ${beText}. Bei ${contracts(menge, 'Verträgen')} ${own ? `${own < 0 ? 'Verlust' : 'Gewinn'} von ${eur(Math.abs(own))}` : 'weder Gewinn noch Verlust'}${state.extras?.some((x) => x.on) ? ' ohne die Zusatzaufträge' : ''}.`;
       chart.replaceChildren(
         s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': label },
           area(0, Math.min(cross, maxX), 'systemhaus-loss'), area(cross, maxX, 'systemhaus-gain'),

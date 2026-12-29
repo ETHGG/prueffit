@@ -395,6 +395,12 @@ test('utility analysis and break-even', async ({ page }) => {
 });
 
 test('numbers on screen: one day, rounded quotient', async ({ page }) => {
+  await openTask(page, 'sys-r4', 5); // the rounded shares add up to 101 %
+  await expect(page.getByText('Anteile am Listenverkaufspreis, gerundet:')).toBeVisible();
+  await openTask(page, 'sys-b4', 1);
+  await openRow(page, 'preis');
+  await type(page, 'preis', 95);
+  await expect(page.locator('.systemhaus-chart svg')).toHaveAttribute('aria-label', /weder Gewinn noch Verlust/);
   await openTask(page, 'sys-b10', 73);
   await expect(page.locator('.systemhaus-suppliers')).toContainText(/Lieferzeit: 1 Tag(?!e)/);
   await openTask(page, 'sys-r12', 1);

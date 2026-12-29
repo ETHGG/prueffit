@@ -869,6 +869,29 @@ describe('texts match the numbers', () => {
     }
   });
 
+  it('exactly at the break-even point there is neither profit nor loss', () => {
+    const t = task('b4');
+    const s = run(lab.create(t, 1).state, [{ type: 'set', field: 'preis', value: 95 }]);
+    const text = (state) => lab.status(state, t, {}).find((x) => x.id === 'ergebnis').text;
+    expect(realPlan(s).result).toBe(0);
+    expect(text(s)).toMatch(/weder Gewinn noch Verlust\. Das ist genau die Gewinnschwelle\.$/);
+    // Zero only because of an extra order: not the break-even point of the package.
+    const { variable, menge } = realPlan(s); // no demand curve in b4
+    const mixed = { ...s, price: s.price + 100, extras: [{ name: 'X', n: menge, price: variable - 100, on: true }], };
+    expect(realPlan(mixed).result).toBe(0);
+    expect(text(mixed)).toMatch(/weder Gewinn noch Verlust\.$/);
+  });
+
+  it('f3: the plan with a losing extra order is only approved with a reservation', () => {
+    const said = (actions) => outcome(run(lab.create(task('f3'), 26).state, [...actions, SEND]));
+    expect(said([]).text).toMatch(/im Monat\.$/);
+    expect(said([{ type: 'extra', nr: 1, on: true }])).toMatchObject({ kind: 'gut', text: expect.stringMatching(/, aber ein Zusatzauftrag kostet uns Geld\.$/) });
+  });
+
+  it('b5: the debrief names the basis of the supplier discounts as well', () => {
+    expect(task('b5').debrief.why).toMatch(/Lieferskonto und Lieferrabatt rechnest du im Hundert/);
+  });
+
   it('r12: the quotient is rounded, not cut off', () => {
     expect(quotient(121000, 1400)).toBe('86,43'); // 86,4286
     expect(quotient(100500, 100000)).toBe('1,01'); // 1,005
