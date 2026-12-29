@@ -312,3 +312,38 @@ test('a circle back to the first box is drawn completely', async ({ page }) => {
   await expect(page.locator('[data-edge="C-A"]')).toBeAttached();
   expect(await page.locator('[data-edge="C-A"]').evaluate((x) => x.getBBox().y)).toBeGreaterThanOrEqual(3);
 });
+
+test('a plan that never ends: the chip says so to screen readers too', async ({ page }) => {
+  await open(page, 'pr-r3');
+  await page.locator('#projekt-tool-link').check();
+  await connect(page, 'F', 'A');
+  await expect(page.locator('.projekt-chip.is-bad')).toHaveText('Ende nie ✗, Grenze nicht eingehalten');
+});
+
+test('the order of the boxes is the one after a reload, also after removing, adding and undo', async ({ page }) => {
+  test.setTimeout(90000);
+  await open(page, 'pr-f1');
+  const order = () => page.locator('.projekt-stage > .projekt-box').evaluateAll((list) => list.map((x) => x.dataset.key.slice(4)));
+  await box(page, 'B').click();
+  await page.locator('#projekt-remove').click();
+  await page.locator('#lab-undo').click();
+  expect(await order()).toEqual(['A', 'B', 'C']);
+  let x = 5;
+  const rnd = (n) => { x = (x * 1103515245 + 12345) % 2147483648; return Math.floor((x / 2147483648) * n); };
+  for (let round = 0; round < 4; round += 1) {
+    for (let i = 0; i < 8; i += 1) {
+      const step = rnd(4);
+      const now = await order();
+      if (step === 0) await page.locator('#projekt-add').click();
+      else if (step === 1 && now.length > 1) {
+        const target = box(page, now[rnd(now.length)]);
+        if (await target.getAttribute('aria-pressed') === 'false') await target.press('Enter');
+        await page.locator('#projekt-remove').click();
+      } else if (await page.locator('#lab-undo').isEnabled()) await page.locator('#lab-undo').click();
+    }
+    const before = await order();
+    await page.reload();
+    await expect(page.locator('.projekt-stage > .projekt-box').first()).toBeVisible();
+    expect(before, `round ${round}`).toEqual(await order());
+  }
+});

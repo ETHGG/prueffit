@@ -261,7 +261,13 @@ export function mount(el, api) {
         n.late && !n.out ? h('span', { class: 'projekt-pill is-late' }, `⚠ +${n.late}`) : null,
         n.cut ? h('span', { class: 'projekt-pill is-cut' }, `−${n.cut}`) : null,
         n.out ? h('span', { class: 'projekt-pill is-cut' }, 'extern') : null);
-      if (!box.isConnected) stage.append(box);
+    }
+    // Same order as the activities, for tab and screen reader. Only what is out of place moves: moving loses the focus.
+    let after = null;
+    for (const n of [...state.nodes].reverse()) {
+      const box = boxes.get(n.id);
+      if (!box.isConnected || box.nextElementSibling !== after) stage.insertBefore(box, after);
+      after = box;
     }
 
     // Names that need more lines than the box has room for: all boxes grow.
@@ -320,7 +326,7 @@ export function mount(el, api) {
 
   function drawSummary() {
     const { state } = api;
-    const chip = (label, value, kind = null) => h('span', { class: `projekt-chip${kind ? ` is-${kind}` : ''}` }, `${label} `, h('b', {}, value), kind ? h('span', { 'aria-hidden': 'true' }, kind === 'ok' ? ' ✓' : ' ✗') : null, kind === 'bad' ? h('span', { class: 'visually-hidden' }, ' überschritten') : null);
+    const chip = (label, value, kind = null) => h('span', { class: `projekt-chip${kind ? ` is-${kind}` : ''}` }, `${label} `, h('b', {}, value), kind ? h('span', { 'aria-hidden': 'true' }, kind === 'ok' ? ' ✓' : ' ✗') : null, kind === 'bad' ? h('span', { class: 'visually-hidden' }, ', Grenze nicht eingehalten') : null);
     const noteLine = note?.state === state ? h('p', { class: 'projekt-note' }, note.text) : null;
     if (self()) {
       redraw(summary, chip('Ausgefüllt', `${countEntries(state)} von ${state.nodes.length * state.open.length}`),
