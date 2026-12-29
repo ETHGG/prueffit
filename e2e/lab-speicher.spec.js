@@ -181,3 +181,18 @@ test('Große Schrift (130 %): keine Platte ragt heraus, kein Wort der Kacheln br
     }
   }
 });
+
+test('full log: the plan does not claim that nothing was to change', async ({ page }) => {
+  await gotoApp(page);
+  await page.evaluate(() => {
+    const log = Array.from({ length: 1000 }, (_, i) => ({ type: 'target', id: 'band', on: i % 2 === 0 }));
+    localStorage.setItem('prueffit.labs', JSON.stringify({ v: 1, solved: {}, runs: { 'sp-frei-backup': { lab: 'speicher', seed: 7, log, help: 0, done: false, demo: false, at: new Date().toISOString() } } }));
+  });
+  await page.goto('./#/werkstatt/speicher/sp-frei-backup');
+  for (const key of ['cell-0', 'all-0']) {
+    await page.locator(`[data-key="${key}"]`).click();
+    await expect(page.locator('.toast').last()).toContainText('So viele Schritte');
+    await page.waitForTimeout(100);
+    await expect(page.locator('.toast', { hasText: 'schon' })).toHaveCount(0);
+  }
+});

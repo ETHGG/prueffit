@@ -4,7 +4,7 @@
 import { h, append } from '../dom.js';
 import { s, redraw, numberField, selectField, choiceField } from './kit.js';
 import {
-  EVENTS, FIELDS, FIELD_LABELS, MAX_DUR, MAX_NAME, MAX_NODES, countEntries, days, diagnose, duration, euro, isCritical, isCriticalEdge,
+  EVENTS, FIELDS, FIELD_LABELS, MAX_DUR, MAX_LATE, MAX_NAME, MAX_NODES, countEntries, days, diagnose, duration, euro, isCritical, isMilestone, isCriticalEdge,
   mark, nodeById, predecessors, reaches, ruleText, schedule, shownRows, successors, totalCost,
 } from '../../labs/projekt.js';
 
@@ -223,12 +223,12 @@ export function mount(el, api) {
   }
 
   function mishap() {
-    const list = api.state.nodes.filter((n) => duration(n) > 0);
+    const list = api.state.nodes.filter((n) => duration(n) > 0 && n.late < MAX_LATE);
     if (!list.length) return;
     const n = list[Math.floor(Math.random() * list.length)];
     const event = Math.floor(Math.random() * EVENTS.length);
     const extra = 1 + Math.floor(Math.random() * 4);
-    if (act({ type: 'late', id: n.id, value: Math.min(30, n.late + extra), event })) tell(`${EVENTS[event]} ${n.id} dauert ${days(nodeById(api.state, n.id).late)} länger als geplant.`);
+    if (act({ type: 'late', id: n.id, value: Math.min(MAX_LATE, n.late + extra), event })) tell(`${EVENTS[event]} ${n.id} dauert ${days(nodeById(api.state, n.id).late)} länger als geplant.`);
     update();
   }
 
@@ -253,7 +253,7 @@ export function mount(el, api) {
       }
       const row = rows[n.id];
       const crit = critical(n.id);
-      box.className = ['projekt-box', crit && 'is-critical', selected === n.id && 'is-selected', from === n.id && 'is-from', n.milestone && 'is-milestone'].filter(Boolean).join(' ');
+      box.className = ['projekt-box', crit && 'is-critical', selected === n.id && 'is-selected', from === n.id && 'is-from', isMilestone(n) && 'is-milestone'].filter(Boolean).join(' ');
       box.setAttribute('aria-pressed', String(selected === n.id || from === n.id));
       box.setAttribute('aria-label', boxLabel(state, n, row, crit));
       Object.assign(box.style, { width: `${plain.boxW}px`, height: `${plain.boxH}px` });
@@ -265,7 +265,7 @@ export function mount(el, api) {
       const buffers = [cell('gp'), h('span', { class: 'projekt-bar' }, row.gp === null && !state.open.includes('gp') && self() ? '' : '|'), cell('fp')];
       box.replaceChildren(
         h('span', { class: 'projekt-line' }, cell('faz'), h('span', { class: 'projekt-cell projekt-dur' }, String(duration(n))), cell('fez')),
-        h('span', { class: 'projekt-name' }, h('span', {}, h('b', {}, `${crit ? '⚑ ' : ''}${n.milestone ? '◆ ' : ''}${n.id}`), ` ${n.name}`)),
+        h('span', { class: 'projekt-name' }, h('span', {}, h('b', {}, `${crit ? '⚑ ' : ''}${isMilestone(n) ? '◆ ' : ''}${n.id}`), ` ${n.name}`)),
         h('span', { class: 'projekt-line' }, cell('saz'), h('span', { class: 'projekt-buffers' }, buffers), cell('sez')));
       append(box,
         n.late && !n.out ? h('span', { class: 'projekt-pill is-late' }, `⚠ +${n.late}`) : null,
@@ -298,7 +298,7 @@ export function mount(el, api) {
   function boxLabel(state, n, row, crit) {
     const prev = predecessors(state.edges, n.id);
     const values = FIELDS.filter((f) => row[f] !== null).map((f) => `${FIELD_LABELS[f]} ${row[f]}`);
-    return [`${n.id} ${n.name}`, n.milestone ? 'Meilenstein' : `Dauer ${days(duration(n))}`, n.late ? `davon ${days(n.late)} Verzögerung` : null,
+    return [`${n.id} ${n.name}`, isMilestone(n) ? 'Meilenstein' : `Dauer ${days(duration(n))}`, n.late ? `davon ${days(n.late)} Verzögerung` : null,
       ...values, crit ? 'kritisch' : null, prev.length ? `wartet auf ${prev.join(' und ')}` : 'ohne Vorgänger'].filter(Boolean).join(', ');
   }
 
@@ -322,7 +322,7 @@ export function mount(el, api) {
           const { faz, fez, sez } = rows[n.id];
           const crit = known && isCritical(plan, n.id);
           return h('button', { type: 'button', class: `projekt-row${selected === n.id ? ' is-selected' : ''}`, 'data-key': `bar-${n.id}`, 'aria-pressed': String(selected === n.id), 'aria-label': boxLabel(state, n, rows[n.id], crit), onClick: () => press(n.id) },
-            h('span', { class: 'projekt-row-name' }, h('b', {}, `${crit ? '⚑ ' : ''}${n.id}`), ` ${n.name}`, faz === null ? ' (kann nicht beginnen)' : n.milestone ? ` (Tag ${show(faz)})` : ` (${show(faz)} bis ${show(fez)})`),
+            h('span', { class: 'projekt-row-name' }, h('b', {}, `${crit ? '⚑ ' : ''}${n.id}`), ` ${n.name}`, faz === null ? ' (kann nicht beginnen)' : isMilestone(n) ? ` (Tag ${show(faz)})` : ` (${show(faz)} bis ${show(fez)})`),
             h('span', { class: 'projekt-track' },
               faz === null ? null : [
                 sez > fez ? h('span', { class: 'projekt-float', style: span(fez, sez) }) : null,
@@ -509,7 +509,7 @@ export function mount(el, api) {
         `${n.out ? '✓ ' : ''}Fremdfirma: ${days(n.ext.dur)}, ${euro(n.ext.cost)}`) : null,
       state.rescue && !n.crash && !n.ext ? h('p', { class: 'small muted' }, 'Dieser Vorgang lässt sich nicht verkürzen.') : null,
       state.can.dur ? dayField('dur', (x) => x.dur, { label: 'Dauer in Tagen', max: MAX_DUR }) : null,
-      state.can.late ? dayField('late', (x) => x.late, { label: 'Verzögerung in Tagen', max: 30 }) : null,
+      state.can.late ? dayField('late', (x) => x.late, { label: 'Verzögerung in Tagen', max: MAX_LATE }) : null,
       h('div', { class: 'projekt-prev' }, h('span', {}, 'Wartet auf: '), prev.length ? null : 'niemanden',
         prev.map((p) => (state.can.link
           ? h('button', { type: 'button', class: 'projekt-pred', 'data-key': `pred-${p}`, 'aria-label': `Pfeil ${p} nach ${n.id} lösen`, onClick: () => { act({ type: 'unlink', from: p, to: n.id }); } }, `${p} ✕`)

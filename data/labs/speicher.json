@@ -256,7 +256,7 @@
       ],
       "debrief": {
         "problem": "Die Datei wurde am {deleted} gelöscht, das ist erst am {heute} aufgefallen. Die letzte Fassung stammte vom {changed}.",
-        "why": "{rule}. Wer den ganzen Server zurücksetzt, wirft die neue Arbeit aller anderen weg. Darum holt man bei einer gelöschten Datei nur diese eine zurück. Ein RAID hätte hier nicht geholfen, es löscht auf allen Platten mit.",
+        "why": "{rule}. Wer den ganzen Server zurücksetzt, wirft die neue Arbeit aller anderen weg. Darum holt man bei einer gelöschten Datei nur diese eine zurück. Gespiegelte Platten (RAID) hätten hier nicht geholfen, denn dort wird auf allen Platten sofort mitgelöscht.",
         "exam": "Oft geht es darum, aus welcher Sicherung ein bestimmter Stand kommt, wenn der Fehler erst Tage später auffällt. Dann zählt auch, wie lange Sicherungen aufbewahrt werden."
       }
     },

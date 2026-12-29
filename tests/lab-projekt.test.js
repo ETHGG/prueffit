@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  lab, schedule, criticalPaths, problems, findCycle, reaches, ruleText, diagnose, mark, shownRows, duration, totalCost, allRescues, costOf, FIELDS, MAX_NODES,
+  lab, schedule, criticalPaths, problems, findCycle, reaches, ruleText, diagnose, mark, shownRows, duration, totalCost, allRescues, costOf, FIELDS, MAX_NODES, isMilestone,
 } from '../js/labs/projekt.js';
 import { layout } from '../js/ui/labs/projektView.js';
 import { isSolved, visibleStatus, safeApply, fillText } from '../js/labs/engine.js';
@@ -18,7 +18,7 @@ const ids = (list) => list.map((x) => x.id);
 function plan(durations, arrows, more = {}) {
   const pair = (x) => [x[0], x[1]];
   return {
-    nodes: Object.entries(durations).map(([id, dur]) => ({ id, name: `Vorgang ${id}`, says: '', dur, real: dur, milestone: dur === 0, late: 0, lateText: null, cut: 0, out: false, crash: null, ext: null, effort: null })),
+    nodes: Object.entries(durations).map(([id, dur]) => ({ id, name: `Vorgang ${id}`, says: '', dur, real: dur, late: 0, lateText: null, cut: 0, out: false, crash: null, ext: null, effort: null })),
     edges: arrows.map(pair), needs: (more.needs ?? arrows).map((x) => [...pair(x), 'Es fehlt etwas.']),
     can: { link: true, dur: true, late: true, nodes: false, calc: true }, calc: 'auto', open: [], entries: {}, checked: {},
     deadline: null, budget: null, penalty: null, limit: null, rescue: false, ...more.state,
@@ -60,6 +60,14 @@ describe('forward and backward pass', () => {
     expect(row(p, 'B')).toEqual([0, 6, 6, 0, 0, 0]);
     expect(row(p, 'C')).toEqual([6, 9, 9, 6, 0, 0]);
     expect(row(p, 'D')).toEqual([4, 5, 9, 8, 4, 4]); // last activity: free buffer up to the project end
+  });
+
+  it('a milestone follows the duration that counts right now', () => {
+    const n = { dur: 0, late: 0, cut: 0, out: false, ext: null, effort: null };
+    expect(isMilestone(n)).toBe(true);
+    expect(isMilestone({ ...n, dur: 4 })).toBe(false);
+    expect(isMilestone({ ...n, late: 2 })).toBe(false);
+    expect(isMilestone({ ...n, effort: { people: 2, hours: 8, total: 32 } })).toBe(false); // still to be worked out
   });
 
   it('handles milestones, a single activity and an unconnected one', () => {

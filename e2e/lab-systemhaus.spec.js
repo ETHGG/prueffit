@@ -123,6 +123,18 @@ test('130 % text on the smallest screen: papers fit without automatic hyphenatio
   await expectNoHorizontalOverflow(page);
 });
 
+test('large text without hyphenation: the table of points scrolls in its own box', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openTask(page, 'sys-r9', 120);
+  await page.addStyleTag({ content: 'html { font-size: 130% !important; } * { -webkit-hyphens: manual !important; hyphens: manual !important; }' });
+  const rows = await page.locator('[id^="sys-row-"]').evaluateAll((all) => all.map((e) => e.id.slice(8)));
+  expect(rows.length).toBeGreaterThan(2);
+  for (const id of rows) {
+    await openRow(page, id);
+    await expectNoHorizontalOverflow(page);
+  }
+});
+
 test('130 % text on the smallest screen: names stay in their column', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await openTask(page, 'sys-r9');

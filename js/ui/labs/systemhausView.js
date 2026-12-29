@@ -306,7 +306,7 @@ export function mount(el, api) {
       const choice = h('div', {});
       let shown = null;
       return {
-        els: [f.el, table, choice],
+        els: [f.el, h('div', { class: 'table-scroll', tabindex: '0', role: 'region', 'aria-label': `Punkte für ${c.name}` }, table), choice],
         update() {
           const now = api.state.crit[k];
           f.set(now.w);

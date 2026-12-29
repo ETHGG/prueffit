@@ -551,3 +551,16 @@ test('keyboard: whatever has the focus is not behind the dock', async ({ page },
   await page.locator('[data-key="bar-B"]').press('Enter');
   expect((await walk('Tab')).length).toBeGreaterThanOrEqual(4);
 });
+
+test('free mode: the milestone sign follows the duration, in both directions', async ({ page }) => {
+  await open(page, 'pr-f2', 5);
+  await expect(box(page, 'G')).toContainText('◆');
+  await box(page, 'G').click();
+  await page.locator('#projekt-dur').fill('4');
+  await expect(box(page, 'G')).not.toContainText('◆');
+  await expect(box(page, 'G')).toHaveAttribute('aria-label', /Dauer 4 Tage/);
+  await box(page, 'A').click();
+  await page.locator('#projekt-dur').fill('0');
+  await expect(box(page, 'A')).toContainText('◆');
+  await expect(box(page, 'A')).toHaveAttribute('aria-label', /Meilenstein/);
+});

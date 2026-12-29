@@ -99,7 +99,8 @@ export const KINDS = Object.freeze({ pc: 'PC', printer: 'Drucker', server: 'Serv
 export const COLS = 3;
 export const WAN = 2;
 const SWITCH_PORTS = 8;
-const MAX_IFS = 8;
+export const MAX_IFS = 8;
+export const MAX_RECORDS = 12;
 const PUBLIC_DNS = '9.9.9.9';
 export const PUBLIC_NAME = 'www.beispiel.de';
 const PUBLIC_IP = '203.0.113.10';
@@ -238,7 +239,7 @@ const ACTIONS = {
     let records;
     if (ip === '') records = old.filter((r) => r.name !== name);
     else if (at >= 0) records = old.map((r, k) => (k === at ? { name, ip: canon(ip) } : r));
-    else if (old.length < 12) records = [...old, { name, ip: canon(ip) }];
+    else if (old.length < MAX_RECORDS) records = [...old, { name, ip: canon(ip) }];
     else return state;
     return patch(state, n, { dns: { ...n.dns, records } });
   },

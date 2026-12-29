@@ -3,7 +3,7 @@
 // 0, FEZ = FAZ + Dauer, GP = SAZ − FAZ, FP = smallest FAZ of the successors − FEZ (last activity: project end − FEZ).
 //
 // State: { nodes, edges, needs, can, calc, open, entries, checked, deadline, budget, penalty, limit, rescue }
-//   nodes[]: { id, name, says, dur, real (null = free choice), milestone, late, lateText, cut, crash, ext, out }
+//   nodes[]: { id, name, says, dur, real (null = free choice), late, lateText, cut, crash, ext, out }
 //   edges:   [[from, to]] the plan; needs: [[from, to, trouble]] what is technically necessary
 //   calc:    'auto' computed | 'self' the learner fills in the fields `open` | 'sheet' computed, but
 //            `entries` are typed over (everything after them is computed with the typed value)
@@ -18,6 +18,7 @@ export const FIELDS = ['faz', 'fez', 'sez', 'saz', 'gp', 'fp'];
 export const FIELD_LABELS = { faz: 'FAZ', fez: 'FEZ', saz: 'SAZ', sez: 'SEZ', gp: 'Gesamtpuffer', fp: 'freier Puffer' };
 export const MAX_NODES = 12;
 export const MAX_DUR = 60;
+export const MAX_LATE = 30;
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const MAX_NAME = 28;
 /** What can go wrong in free mode (action `late` with `event` = index). */
@@ -44,6 +45,8 @@ export const successors = (edges, id) => edges.filter(([a]) => a === id).map(([,
 const hasEdge = (edges, a, b) => edges.some(([x, y]) => x === a && y === b);
 
 /** Duration that counts: contractor, or planned days plus delay minus days saved by extra people. */
+/** Not for activities whose duration still has to be worked out. */
+export const isMilestone = (n) => duration(n) === 0 && !n.effort;
 export const duration = (n) => (n.out ? n.ext.dur : Math.max(0, n.dur + n.late - n.cut));
 export const costOf = (n) => (n.out ? n.ext.cost : n.cut * (n.crash?.cost ?? 0));
 export const totalCost = (state) => state.nodes.reduce((sum, n) => sum + costOf(n), 0);
@@ -243,7 +246,7 @@ const ACTIONS = {
   },
   late(state, { id, value, event }) {
     const n = nodeById(state, id);
-    if (!state.can.late || !n || !isInt(value, 0, 30) || n.late === value) return state;
+    if (!state.can.late || !n || !isInt(value, 0, MAX_LATE) || n.late === value) return state;
     return withNode(state, id, { late: value, lateText: value && isInt(event, 0, EVENTS.length - 1) ? EVENTS[event] : null });
   },
   cut(state, { id, value }) {
@@ -598,8 +601,8 @@ function goals(state, task) {
 
 // ---- start of a task ----
 
-function makeNode({ id, name, says, dur, real = dur, milestone = false, crash = null, ext = null, effort = null }) {
-  return { id, name, says, dur, real, milestone, late: 0, lateText: null, cut: 0, out: false, crash, ext, effort };
+function makeNode({ id, name, says, dur, real = dur, crash = null, ext = null, effort = null }) {
+  return { id, name, says, dur, real, late: 0, lateText: null, cut: 0, out: false, crash, ext, effort };
 }
 
 /** A number or a range [min, max]. */
@@ -612,7 +615,7 @@ function drawPlan(task, rnd) {
     const people = spec.people ? draw(rnd, spec.people) : 0;
     const effort = people ? { people, hours: 8, total: dur * people * 8 } : null;
     return makeNode({
-      ...spec, dur, effort, milestone: dur === 0,
+      ...spec, dur, effort,
       crash: spec.crash ? { max: draw(rnd, spec.crash.max), cost: drawCost(rnd, spec.crash.cost) } : null,
       ext: spec.ext ? { dur: draw(rnd, spec.ext.dur), cost: drawCost(rnd, spec.ext.cost) } : null,
       says: effort ? `${spec.says} Das sind ${effort.total} Stunden Arbeit. Wir sind zu ${['', '', 'zweit', 'dritt', 'viert'][people]}, jeder schafft 8 Stunden am Tag.`

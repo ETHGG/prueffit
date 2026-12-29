@@ -253,7 +253,7 @@ export function mount(el, api) {
           type: 'button', class: `speicher-cell${fails(i) && kind ? ' is-bad' : ''}`, 'data-key': `cell-${i}`, 'aria-label': label,
           onClick: () => {
             const next = ui.brush === 'leer' ? null : ui.brush;
-            if (!act({ type: 'cell', i, kind: st.cells[i] === next ? null : next })) api.toast('Hier ist schon keine Sicherung geplant.');
+            if (act({ type: 'cell', i, kind: st.cells[i] === next ? null : next }) === false) api.toast('Hier ist schon keine Sicherung geplant.');
           },
         }, body);
     };
@@ -268,7 +268,7 @@ export function mount(el, api) {
         slots.map((slot) => (locked ? h('span', { class: 'speicher-weekhead', text: `${SLOT_HOURS[slot]} Uhr` })
           : h('button', {
             type: 'button', class: 'speicher-all', 'data-key': `all-${slot}`, 'aria-label': `${SLOT_HOURS[slot]} Uhr an allen Tagen: ${KINDS[ui.brush] ?? 'keine Sicherung'}`,
-            onClick: () => { if (!act({ type: 'fill', slot, kind: ui.brush === 'leer' ? null : ui.brush })) api.toast('Das steht schon an allen Tagen so.'); },
+            onClick: () => { if (act({ type: 'fill', slot, kind: ui.brush === 'leer' ? null : ui.brush }) === false) api.toast('Das steht schon an allen Tagen so.'); },
           }, slots.length > 1 ? `${SLOT_HOURS[slot]} Uhr: alle` : `${SLOT_HOURS[slot]} Uhr: alle Tage`))),
         DAYS.map((name, day) => [h('span', { class: 'speicher-day', 'aria-hidden': 'true', text: name }), slots.map((slot) => cell(day, slot))])));
   }

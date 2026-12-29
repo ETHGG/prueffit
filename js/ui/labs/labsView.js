@@ -375,13 +375,14 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     closeToast = ctx.toast(demoed ? 'So sieht die Lösung aus.' : 'Auftrag gelöst!', { duration: 6000, action: { label: 'Auflösung', onClick: show } });
   }
 
+  /** true: something changed, false: no effect, null: the log is full (already said here). */
   function act(action) {
     const next = step(lab, task, run, model, action);
     if (!next) return false;
     if (!next.log) {
       closeToast?.();
       closeToast = ctx.toast('So viele Schritte kann die Werkstatt nicht speichern. Bitte neu starten.', { type: 'error' });
-      return false;
+      return null;
     }
     if (!next.log.length) { setLog([]); return true; } // set back by hand: same as undo
     closeToast?.(); // „Rückgängig“ of a restart no longer fits after a new step

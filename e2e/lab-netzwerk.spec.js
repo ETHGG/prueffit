@@ -685,3 +685,70 @@ test('Netzwerk-Labor: a long mask is completely visible in its field and on one 
   });
   expect(wrapped).toEqual([]);
 });
+
+test('Netzwerk-Labor: limits are named as limits and keep the input', async ({ page }) => {
+  await openTask(page, 'netz-f2');
+  await tool(page, 'Einstellen');
+  await node(page, 'server').click();
+  await tab(page, 'DNS');
+  const name = page.locator('#netzwerk-server-dns-name');
+  const ip = page.locator('#netzwerk-server-dns-ip');
+  const records = page.locator('.netzwerk-ports.is-dns li');
+  for (let i = await records.count(); i < 12; i += 1) {
+    await name.fill(`pc${i}.firma.internal`);
+    await ip.fill(`10.0.0.${i + 1}`);
+    await ip.press('Enter');
+    await expect(records).toHaveCount(i + 1);
+  }
+  await name.fill('zuviel.firma.internal');
+  await ip.fill('10.0.0.99');
+  await ip.press('Enter');
+  await expect(page.locator('#netzwerk-server-dns-name-text')).toContainText('Mehr als 12 Einträge');
+  await expect(name).toHaveValue('zuviel.firma.internal');
+  await expect(page.locator('.netzwerk-saved')).toHaveCount(0);
+  await name.fill('pc11.firma.internal'); // a known name can still be changed
+  await ip.press('Enter');
+  await expect(page.locator('.netzwerk-saved')).toContainText('gespeichert');
+
+  await tab(page, 'DHCP');
+  await page.locator('#netzwerk-server-pool-on').uncheck();
+  await page.locator('#netzwerk-server-pool-from').fill('abc');
+  await page.getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(page.locator('.netzwerk-field-note.is-error')).toContainText('keine gültige IPv4-Adresse');
+  await expect(page.locator('#netzwerk-server-pool-on')).not.toBeChecked();
+});
+
+test('Netzwerk-Labor: too many interfaces and a full log are not called „schon da“', async ({ page }) => {
+  await openTask(page, 'netz-f1');
+  await tool(page, 'Einstellen');
+  await page.locator('[data-node]').nth(1).click();
+  const add = async (port, vlan) => {
+    await tab(page, '+ VLAN');
+    await page.locator('#netzwerk-sub-vlan').selectOption(String(vlan));
+    await page.locator('[name="netzwerk-sub-port"]').nth(port).check({ force: true });
+    await page.locator('#netzwerk-sub-apply').click();
+  };
+  await add(0, 10);
+  await add(0, 10);
+  await expect(page.locator('.toast').last()).toContainText('gibt es schon');
+  for (const vlan of [20, 30, 40, 50]) await add(0, vlan);
+  await add(1, 10);
+  await add(1, 20);
+  await expect(page.locator('.toast').last()).toContainText('Mehr als 8 Schnittstellen');
+
+  await page.evaluate(() => {
+    const log = Array.from({ length: 1000 }, (_, i) => ({ type: 'dns', node: 'server', on: i % 2 === 1 }));
+    localStorage.setItem('prueffit.labs', JSON.stringify({ v: 1, solved: {}, runs: { 'netz-f2': { lab: 'netzwerk', seed: 5, log, help: 0, done: false, demo: false, at: new Date().toISOString() } } }));
+  });
+  await page.goto('./#/werkstatt/netzwerk/netz-f2');
+  await page.reload();
+  await tool(page, 'Einstellen');
+  await node(page, 'server').click();
+  await tab(page, 'DNS');
+  await page.locator('#netzwerk-server-dns-name').fill('neu.firma.internal');
+  await page.locator('#netzwerk-server-dns-ip').fill('10.0.0.9');
+  await page.locator('#netzwerk-server-dns-ip').press('Enter');
+  await expect(page.locator('.toast').last()).toContainText('So viele Schritte');
+  await expect(page.locator('.netzwerk-saved')).toHaveCount(0);
+  await expect(page.locator('#netzwerk-server-dns-name')).toHaveValue('neu.firma.internal');
+});

@@ -5,7 +5,7 @@ import { h } from '../dom.js';
 import { s, svgButton, redraw, choiceField, selectField } from './kit.js';
 import {
   KINDS, COLS, WAN, PUBLIC_NAME, nodeById, cablesOf, cableBetween, cableProblem, portName, maskText, parseMask, checkHost, checkPool, hostError,
-  isName, toNum, addressOf, pingNodes, consoleTargets, runCommand, problems, ownProblems, healed,
+  isName, toNum, addressOf, pingNodes, consoleTargets, runCommand, problems, ownProblems, healed, MAX_IFS, MAX_RECORDS,
 } from '../../labs/netzwerk.js';
 
 const CELL_W = 120;
@@ -51,7 +51,7 @@ export function mount(el, api) {
   /** Problems the learner may see: in a repair task not the ones built in at the start. */
   const visible = () => (showWhy() ? problems : ownProblems)(api.state);
   /** A refused step (no effect, too many steps) draws nothing: then the controls go back to the state themselves. */
-  const act = (action) => api.act(action) || (draw(), false);
+  const act = (action) => { const done = api.act(action); if (!done) draw(); return done; };
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------------------------------------------------------------- forms
@@ -135,6 +135,7 @@ export function mount(el, api) {
     note = '';
     const before = new Set(visible().map((p) => p.id));
     const changed = act(action(mask.prefix));
+    if (changed === null) return; // no room for another step: the input stays
     if (!changed) drafts.delete(id); // same values, perhaps written differently
     // A field warning about the gateway already says what the problem would say.
     const fresh = visible().filter((p) => !before.has(p.id) && !(all.length && p.id.startsWith('gw-')));
@@ -198,7 +199,8 @@ export function mount(el, api) {
     return [
       check(`netzwerk-${id}-on`, 'DHCP-Dienst eingeschaltet', d.values.on, (v) => { d.values.on = v; saved.id = null; draw(); }),
       poolFields(d, id, true),
-      applyButton(id, () => submit(id, d, () => (d.values.on ? checkPool(d.values, dhcp ? '' : ip, prefix) : []), () => ({ type: 'pool', node: n.id, pool: { ...d.values } }), `${n.name}: DHCP übernommen.`)),
+      applyButton(id, () => submit(id, d, () => (d.values.on ? checkPool(d.values, dhcp ? '' : ip, prefix)
+        : ['from', 'to', 'gw', 'dns'].filter((f) => d.values[f] !== '' && toNum(d.values[f]) === null).map((field) => ({ field, hard: true, text: 'Das ist keine gültige IPv4-Adresse.' }))), () => ({ type: 'pool', node: n.id, pool: { ...d.values } }), `${n.name}: DHCP übernommen.`)),
     ];
   }
 
@@ -211,6 +213,7 @@ export function mount(el, api) {
       const errors = [
         isName(name) ? null : { field: 'name', hard: true, text: 'Ein Name besteht aus Buchstaben, Ziffern, Bindestrichen und Punkten, zum Beispiel drucker.firma.internal.' },
         toNum(d.values.ip) === null ? { field: 'ip', hard: true, text: 'Zu einem Namen gehört eine gültige IPv4-Adresse.' } : null,
+        n.dns.records.length >= MAX_RECORDS && !n.dns.records.some((r) => r.name === name) ? { field: 'name', hard: true, text: `Mehr als ${MAX_RECORDS} Einträge gehen hier nicht. Lösche zuerst einen.` } : null,
       ].filter(Boolean);
       submit(id, d, () => errors, () => ({ type: 'record', node: n.id, name, ip: d.values.ip }), `Eintrag für ${name} gespeichert.`);
     };
@@ -292,9 +295,11 @@ export function mount(el, api) {
         onClick: () => {
           const before = tab[n.id];
           tab[n.id] = `if${n.ifs.length}`;
-          if (act({ type: 'subif', node: n.id, port: d.values.port, vlan: d.values.vlan })) return;
+          const done = act({ type: 'subif', node: n.id, port: d.values.port, vlan: d.values.vlan });
+          if (done) return;
           tab[n.id] = before;
-          api.toast('Diese Schnittstelle gibt es schon.');
+          draw();
+          if (done === false) api.toast(n.ifs.length >= MAX_IFS ? `Mehr als ${MAX_IFS} Schnittstellen gehen hier nicht. Lösche zuerst eine.` : 'Diese Schnittstelle gibt es schon.');
         },
       }, 'Schnittstelle anlegen'),
     ];
