@@ -8,9 +8,9 @@ import { lab } from '../js/labs/systemhaus.js';
 const { tasks } = JSON.parse(readFileSync(new URL('../data/labs/systemhaus.json', import.meta.url), 'utf8'));
 const SEED = 5;
 
-async function openTask(page, id) {
+async function openTask(page, id, seed = SEED) {
   await useJob(page, 'kits');
-  await gotoApp(page, `./#/werkstatt/systemhaus/${id}?seed=${SEED}`);
+  await gotoApp(page, `./#/werkstatt/systemhaus/${id}?seed=${seed}`);
   await expect(page.locator('.systemhaus-bar')).toBeVisible();
 }
 
@@ -128,6 +128,14 @@ test('utility analysis and break-even', async ({ page }) => {
   await expect(page.locator('.systemhaus-figures .is-minus')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
   expect(problems).toEqual([]);
+});
+
+test('numbers on screen: one day, rounded quotient', async ({ page }) => {
+  await openTask(page, 'sys-b10', 73);
+  await expect(page.locator('.systemhaus-suppliers')).toContainText(/Lieferzeit: 1 Tag(?!e)/);
+  await openTask(page, 'sys-r12', 1);
+  await openRow(page, 'be');
+  await expect(page.locator('#sys-panel-be')).toContainText('86,43');
 });
 
 test('every task can be solved with the controls on screen', async ({ page }, info) => {

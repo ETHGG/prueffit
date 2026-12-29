@@ -4,9 +4,9 @@
     "Gerechnet wird netto und ohne Vertreterprovision. Die Umsatzsteuer kommt erst auf der Rechnung dazu.",
     "Der Kunde nutzt Rabatt und Skonto immer. In echt zahlen manche später und ohne Skonto.",
     "Jeder Zwischenschritt wird auf ganze Cent gerundet, wie in der Prüfung üblich.",
-    "In der Nutzwertanalyse bekommt der beste Wert 10 Punkte und der schlechteste 1 Punkt, dazwischen gleichmäßig verteilt. In echt legt ihr die Punkte im Team fest.",
+    "In der Nutzwertanalyse bekommt der beste Wert 10 Punkte und der schlechteste 1 Punkt, dazwischen gleichmäßig verteilt und auf ganze Punkte gerundet. In echt legt ihr die Punkte im Team fest.",
     "Fixkosten bleiben bei jeder Menge gleich. In echt steigen sie sprunghaft, sobald ihr mehr Leute oder Räume braucht.",
-    "Wie viele Kunden bei einem höheren Preis abspringen, ist hier eine einfache Annahme aus der Marktforschung."
+    "Wie viele Kunden bei einem höheren Preis abspringen, ist hier eine einfache Annahme aus der Marktforschung. Steht nichts dazu in den Unterlagen, bleibt die Menge bei jedem Preis gleich."
   ],
   "tasks": [
     {
@@ -44,7 +44,7 @@
         "So geht es zum Beispiel: {gewichte}. Das sind zusammen 100 %. Den höchsten Nutzwert hat dann {sieger}. Gib diesem Angebot den Zuschlag. Andere passende Gewichte sind auch richtig."
       ],
       "debrief": {
-        "problem": "Mit gleichen Gewichten zählt ein Nebenkriterium so viel wie der wichtigste Wunsch. Das Ergebnis passt dann nicht zum Kunden.",
+        "problem": "Mit gleichen Gewichten zählt ein Nebenkriterium so viel wie der wichtigste Wunsch. Darum lag am Anfang {vorher} vorn. Mit den Wünschen aus dem Gespräch ändert sich der Sieger.",
         "why": "Nutzwert = Punkte × Gewicht, alles addiert. Ein hohes Gewicht macht ein Kriterium wichtig. Die Gewichte teilen die ganze Entscheidung auf, darum ergeben sie zusammen 100 %.",
         "exam": "Typisch ist eine Tabelle mit Gewichten und Punkten. Du rechnest die Teilnutzen aus, addierst sie und begründest die Auswahl in ein bis zwei Sätzen."
       }
@@ -245,7 +245,7 @@
       ],
       "debrief": {
         "problem": "{kriterium} zählte mit {gewichtFalsch} % statt {gewicht} %. Zusammen waren das {summe} %.",
-        "why": "Mit 100 % passt jedes Gewicht zum Protokoll, und kein Nutzwert kann größer als 10 werden. Der Sieger ist jetzt {sieger} statt {falscher}.",
+        "why": "Das Protokoll verteilt genau 100 %. Sind es mehr, zählt ein Kriterium zu viel, und Nutzwerte über 10 wären möglich. Umgekehrt beweist eine Summe von 100 % nicht, dass jedes einzelne Gewicht stimmt. Der Sieger ist jetzt {sieger} statt {falscher}.",
         "exam": "Prüfe vor dem Rechnen immer die Summe der Gewichte. Manchmal fehlt in der Aufgabe ein Gewicht, das du aus 100 % minus den Rest ausrechnen sollst."
       }
     },
@@ -314,10 +314,10 @@
       "mode": "reparieren",
       "level": 2,
       "topic": "wirtschaft.kalkulation",
-      "title": "Pünktlich bezahlt, trotzdem zu wenig",
+      "title": "Bezahlt, trotzdem zu wenig",
       "scene": "kalk",
       "fault": "kundenskonto",
-      "brief": "**{kunde}** hat pünktlich bezahlt und Skonto abgezogen. Es ging um: **{ware}**. Nach dem Abzug fehlt bei dir ein Teil vom Gewinn.\n\nAlle Prozentsätze stimmen mit den Unterlagen überein. Untersuche die Rechenwege und stelle den falschen richtig.",
+      "brief": "**{kunde}** hat pünktlich bezahlt, mit allen vereinbarten Abzügen. Es ging um: **{ware}**. Trotzdem fehlt bei dir ein Teil vom Gewinn.\n\nAlle Prozentsätze stimmen mit den Unterlagen überein. Untersuche die Rechenwege und stelle den falschen richtig.",
       "hints": [
         "Rechne einmal so wie der Kunde: vom Listenverkaufspreis erst den Rabatt weg, dann das Skonto. Kommst du beim Barverkaufspreis an?",
         "Der Kunde zieht das Skonto vom Zielverkaufspreis ab. Bei dir ist der Zielverkaufspreis aber noch gar nicht bekannt. Welche Rechenweise passt dann?",
@@ -326,7 +326,7 @@
       "debrief": {
         "problem": "Das Kundenskonto wurde vom Barverkaufspreis gerechnet: {falschKskonto}. Der Kunde zieht später aber {kskonto} vom höheren Zielverkaufspreis ab, das sind {betragKskonto}.",
         "why": "Für den Kunden ist der Zielverkaufspreis 100 %. Dein Barverkaufspreis ist nur der Rest nach dem Abzug, also {restKskonto}. Darum teilst du durch {restKskonto} statt {kskonto} aufzuschlagen.",
-        "exam": "Das ist die häufigste Falle in der Verkaufskalkulation. Mach die Probe: Vom Zielverkaufspreis das Skonto abziehen, dann muss genau der Barverkaufspreis herauskommen."
+        "exam": "Das ist eine häufige Falle in der Verkaufskalkulation. Mach die Probe: Vom Zielverkaufspreis das Skonto abziehen, dann muss genau der Barverkaufspreis herauskommen."
       }
     },
     {
@@ -417,7 +417,7 @@
       "title": "Die Abrechnung geht nicht auf",
       "scene": "kalk",
       "fault": "kundenrabatt",
-      "brief": "**{kunde}** hat bezahlt und nur die vereinbarten Nachlässe abgezogen. Es ging um: **{ware}**. In der Abrechnung fehlt trotzdem ein Teil vom Gewinn.\n\nEs gibt keinen Hinweis, wo der Fehler steckt. Mach die Probe aus Sicht des Kunden und stelle die Kalkulation richtig.",
+      "brief": "**{kunde}** hat bezahlt und nur die vereinbarten Nachlässe abgezogen. Es ging um: **{ware}**. In der Abrechnung fehlt trotzdem ein Teil vom Gewinn.\n\nFinde den Fehler und stelle die Kalkulation richtig.",
       "hints": [
         "Mach die Probe: Zieh vom Listenverkaufspreis den Kundenrabatt ab. Landest du wieder beim Zielverkaufspreis?",
         "Der Kunde rechnet seinen Rabatt vom Listenverkaufspreis. Für ihn ist dieser Preis 100 %. Wie viel Prozent ist dann dein Zielverkaufspreis?",
@@ -457,7 +457,7 @@
       "title": "Gleich zwei Fehler",
       "scene": "kalk",
       "fault": "zwei",
-      "brief": "Ein Kollege hat das Angebot für **{kunde}** in Eile gerechnet. Es geht um: **{ware}**. Am Ende bleibt deutlich weniger Gewinn als geplant.\n\nPrüfe das ganze Blatt: Werte und Rechenwege. Diesmal sind es **zwei Fehler**.",
+      "brief": "Ein Kollege hat das Angebot für **{kunde}** in Eile gerechnet. Es geht um: **{ware}**. Am Ende bleibt weniger Gewinn als geplant.\n\nPrüfe das ganze Blatt: Werte und Rechenwege. Diesmal sind es **zwei Fehler**.",
       "hints": [
         "Geh in zwei Runden vor. Erst jeden Wert mit den Unterlagen vergleichen, dann bei jeder Prozentzeile fragen: Was sind hier die 100 %?",
         "Schau dir diese Zeilen genau an: {zeilen}.",

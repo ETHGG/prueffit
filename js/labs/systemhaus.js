@@ -44,6 +44,13 @@ function until(make, fits) {
   throw new Error('no variant found');
 }
 
+/** "1 Vertrag", "2 Verträge"; `many` as the sentence needs it ("Verträgen"). */
+export const contracts = (n, many = 'Verträge') => `${de(n)} ${n === 1 ? 'Vertrag' : many}`;
+export const days = (n, many = 'Tage') => `${n} ${n === 1 ? 'Tag' : many}`;
+const listed = (names) => names.join(', ').replace(/, (?=[^,]*$)/, ' und ');
+/** Fixed costs ÷ divisor, commercially rounded to two decimals. */
+export const quotient = (fix, divisor) => de(divRound(fix * 100, divisor) / 100, 2);
+
 // ---------------------------------------------------------------- calculation schema
 
 /** Price rows from top to bottom; names as in the notes. */
@@ -442,6 +449,8 @@ function complaint(state, i) {
   const w = state.crit.map((c) => clamp(c.w, c.want));
   const loss = state.crit.map((_, k) => w[k] * (t.points[k][best] - t.points[k][i]));
   const k = loss.indexOf(Math.max(...loss));
+  // Points the wrong way round: naming that criterion would give the mistake away.
+  if (state.crit[k].less !== state.crit[k].truth) return `Mit ${state.offers[i].name} sind wir unzufrieden. Ein anderes Angebot passt besser zu dem, was wir besprochen haben.`;
   return `Mit ${state.offers[i].name} sind wir unzufrieden. ${state.crit[k].name}: ${rawText(state.crit[k], state.offers[i].raw[k])}. Da gab es Besseres!`;
 }
 
@@ -478,7 +487,7 @@ function nutzStatus(state, repair) {
   const names = u.winners.map((i) => state.offers[i].name);
   const out = [];
   if (!names.length) out.push(entry('leer', 'bad', 'Kein Angebot ist mehr im Rennen.', 'Alle Angebote sind ausgeschieden. Nimm mindestens eines wieder auf.'));
-  else if (names.length > 1) out.push(entry('gleich', 'warn', `Gleichstand: ${names.join(', ').replace(/, (?=[^,]*$)/, ' und ')} haben denselben Nutzwert.`, 'Bei Gleichstand entscheiden weitere Kriterien, oder du prüfst die Gewichte noch einmal.'));
+  else if (names.length > 1) out.push(entry('gleich', 'warn', `Gleichstand: ${listed(names)} haben denselben Nutzwert.`, 'Bei Gleichstand entscheiden weitere Kriterien, oder du prüfst die Gewichte noch einmal.'));
   else out.push(entry('vorn', 'ok', `${names[0]} liegt mit ${points(u.totals[u.winners[0]])} Punkten vorn.`, null));
   if (repair) {
     const right = trueUtility(state).winners;
@@ -501,19 +510,19 @@ function beStatus(state, repair) {
   if (repair && plan.be !== real.be) {
     if (plan.be !== null && (real.be === null || plan.be < real.be)) {
       const missing = plan.be * real.db - real.fix;
-      out.push(entry('plan', 'bad', `Laut Plan sind ab ${de(plan.be)} Verträgen alle Kosten gedeckt. Genau so viele gab es im Probemonat, trotzdem fehlten ${eur(-missing)}.`, `Wirklich gedeckt sind die Kosten erst ab ${de(real.be ?? 0)} Verträgen.`));
+      out.push(entry('plan', 'bad', `Laut Plan sind ab ${contracts(plan.be, 'Verträgen')} alle Kosten gedeckt. Genau so viele gab es im Probemonat, trotzdem fehlten ${eur(-missing)}.`, `Wirklich gedeckt sind die Kosten erst ab ${contracts(real.be ?? 0, 'Verträgen')}.`));
     } else {
-      out.push(entry('plan', 'bad', `Laut Plan lohnt sich das Paket ${plan.be === null ? 'nie' : `erst ab ${de(plan.be)} Verträgen`}. Im Probemonat gab es ${de(real.be)} Verträge, und das Geld hat trotzdem gereicht.`, `Die Kosten sind schon ab ${de(real.be)} Verträgen gedeckt.`));
+      out.push(entry('plan', 'bad', `Laut Plan lohnt sich das Paket ${plan.be === null ? 'nie' : `erst ab ${contracts(plan.be, 'Verträgen')}`}. Im Probemonat gab es ${contracts(real.be)}, und das Geld hat trotzdem gereicht.`, `Die Kosten sind schon ab ${contracts(real.be, 'Verträgen')} gedeckt.`));
     }
   }
-  if (state.capacity && usedCapacity(state) > state.capacity) out.push(entry('kapazitaet', 'bad', `Das Team schafft ${de(state.capacity)} Verträge, geplant sind ${de(usedCapacity(state))}.`, 'Mit mehr Leuten würden auch die Fixkosten steigen. Freie Kapazität ist die Voraussetzung für Zusatzaufträge unter den Selbstkosten.'));
+  if (state.capacity && usedCapacity(state) > state.capacity) out.push(entry('kapazitaet', 'bad', `Das Team schafft ${contracts(state.capacity)}, geplant sind ${de(usedCapacity(state))}.`, 'Mit mehr Leuten würden auch die Fixkosten steigen. Freie Kapazität ist die Voraussetzung für Zusatzaufträge unter den Selbstkosten.'));
   for (const [i, x] of (state.extras ?? []).entries()) {
     if (x.on && x.price < real.variable) out.push(entry(`verlust-${i}`, 'warn', `${x.name} kostet dich ${eur(x.n * (real.variable - x.price))} im Monat.`, `Der Preis von ${eur(x.price)} liegt unter den variablen Kosten von ${eur(real.variable)}. Das ist die kurzfristige Preisuntergrenze.`));
   }
   if (!repair) {
     const why = `Erlöse ${eur(real.revenue + (state.extras ?? []).reduce((s, x) => s + (x.on ? x.n * x.price : 0), 0))}, davon gehen variable und fixe Kosten ab.`;
-    if (real.result < 0) out.push(entry('ergebnis', 'bad', `Bei ${de(usedCapacity(state))} Verträgen machst du im Monat ${eur(-real.result)} Verlust.`, why));
-    else out.push(entry('ergebnis', 'ok', `Bei ${de(usedCapacity(state))} Verträgen machst du im Monat ${eur(real.result)} Gewinn.`, why));
+    if (real.result < 0) out.push(entry('ergebnis', 'bad', `Bei ${contracts(usedCapacity(state), 'Verträgen')} machst du im Monat ${eur(-real.result)} Verlust.`, why));
+    else out.push(entry('ergebnis', 'ok', `Bei ${contracts(usedCapacity(state), 'Verträgen')} machst du im Monat ${eur(real.result)} Gewinn.`, why));
   }
   return out;
 }
@@ -558,7 +567,7 @@ export function goals(state, task) {
     if (state.suppliers) {
       const inTime = state.suppliers.filter((s) => s.tage <= state.tage);
       const mine = state.suppliers[state.supplier];
-      out.push(goal('frist', `Lieferung in höchstens ${state.tage} Tagen`, mine.tage <= state.tage));
+      out.push(goal('frist', `Lieferung in höchstens ${days(state.tage, 'Tagen')}`, mine.tage <= state.tage));
       out.push(goal('bezug', 'Kein anderer pünktlicher Lieferant hat einen niedrigeren Bezugspreis', mine.tage <= state.tage && inTime.every((s) => supplierPrice(s) >= supplierPrice(mine))));
     }
     if (!state.short) out.push(goal('unterlagen', 'Alle Angaben passen zu den Unterlagen', wrongValues(state).length === 0));
@@ -586,7 +595,7 @@ export function goals(state, task) {
   if (task.mode === 'reparieren') return [goal('stimmt', 'Der Plan stimmt und passt zu den Unterlagen', right), sent];
   const cap = state.facts.price?.[1] ?? null;
   const out = [goal('gewinn', `Mindestens ${eur(state.target)} Gewinn im Monat`, realPlan(state).result >= state.target)];
-  if (state.capacity) out.push(goal('kapazitaet', `Höchstens ${de(state.capacity)} Verträge insgesamt`, usedCapacity(state) <= state.capacity));
+  if (state.capacity) out.push(goal('kapazitaet', `Höchstens ${contracts(state.capacity)} insgesamt`, usedCapacity(state) <= state.capacity));
   if (cap !== null && state.facts.price[0] === null) out.push(goal('preis', `Der Preis liegt bei höchstens ${eur(cap)}`, state.price <= cap));
   out.push(goal('unterlagen', 'Kosten und Rechenweg passen zu den Unterlagen', right));
   return [...out, sent];
@@ -797,7 +806,7 @@ function kalkFault(rnd, fault) {
     vars: {
       ...kalkVars(v, p, ware), budget: eur(budget), falsch: eur(bad.lvp), unterschied: eur(Math.abs(bad.lvp - good.lvp)), brutto: eur(divRound(v.list * 119, 100)),
       falschKskonto: eur(percentAmount(good.bvp, v.kskonto, 'vom')), falschKrabatt: eur(percentAmount(good.zvp, v.krabatt, 'vom')), falschSkonto: eur(percentAmount(good.list, v.skonto, 'vom')), falschGewinn: eur(percentAmount(good.ep, v.gewinn, 'vom')),
-      zeilen: names.join(' und '), fehler: faults.map((f) => f.name).join(' '),
+      zeilen: listed(names), fehler: faults.map((f) => f.name).join(' '),
     },
     solution: [...solution, SEND],
   };
@@ -874,14 +883,23 @@ const NUTZ_VARIANTS = {
     const p = person(rnd);
     const ware = pick(rnd, SERVICES);
     const w = [25, 45, 20, 10];
-    const b = until(() => nutzBase(rnd), (x) => allDifferent(x.offers) && lead(rank(withWeights(x.crit, w), x.offers), x.offers) >= 30);
     const min = [20, 40, 10, 10];
+    // The winner with equal weights loses for every split that fits the talk (the four corners are enough,
+    // totals are linear), so the learner always sees what the weights do.
+    const b = until(() => nutzBase(rnd), (x) => {
+      const best = rank(withWeights(x.crit, w), x.offers);
+      const before = rank(withWeights(x.crit, [25, 25, 25, 25]), x.offers).winners;
+      return allDifferent(x.offers) && lead(best, x.offers) >= 30 && before.length === 1 && min.every((_, up) => {
+        const { totals } = rank(withWeights(x.crit, min.map((m, k) => m + (k === up ? 20 : 0))), x.offers);
+        return before.every((i) => totals[i] < totals[best.winners[0]]);
+      });
+    });
     const crit = b.crit.map((c, k) => ({ ...c, w: 25, want: [min[k], null] }));
     const docs = [doc('📝', `Gespräch mit ${p.kunde}`, ...b.keys.map((key, k) => [`${CRITERIA[key].name} („${CRITERIA[key].wish}“)`, `mindestens ${min[k]} %`]))];
     const state = nutzState(p, { ...b, crit }, { docs });
     const winner = rank(withWeights(b.crit, w), b.offers).winners[0];
     return {
-      state, vars: { ...nutzVars(p, ware, { ...state, crit: withWeights(b.crit, w) }, winner), wichtig: b.crit[1].name },
+      state, vars: { ...nutzVars(p, ware, { ...state, crit: withWeights(b.crit, w) }, winner), wichtig: b.crit[1].name, vorher: b.offers[utility(state).winners[0]].name },
       solution: [weightTask(0, 25), weightTask(1, w[1]), weightTask(2, w[2]), weightTask(3, w[3]), { type: 'zuschlag', nr: winner }].filter((a) => a.type !== 'gewicht' || a.value !== 25),
     };
   },
@@ -1077,7 +1095,7 @@ const BE_VARIANTS = {
     const chosen = x.extras.map((e, i) => i).filter((i) => x.best.bits & (1 << i));
     return {
       state,
-      vars: { ...beVars(state, paket), ziel: eur(target), frei: x.free, kapazitaet: x.menge + x.free, voll: eur(x.full), gewaehlt: chosen.map((i) => x.extras[i].name).join(' und '), falle: x.extras[0].name, fallePreis: eur(x.extras[0].price), vorher: eur(base), plus: eur(x.best.gain) },
+      vars: { ...beVars(state, paket), ziel: eur(target), frei: x.free, kapazitaet: x.menge + x.free, voll: eur(x.full), gewaehlt: listed(chosen.map((i) => x.extras[i].name)), falle: x.extras[0].name, fallePreis: eur(x.extras[0].price), vorher: eur(base), plus: eur(x.best.gain) },
       solution: [...chosen.map((nr) => ({ type: 'extra', nr, on: true })), SEND],
     };
   },
@@ -1109,7 +1127,7 @@ function beFault(rnd, fault) {
     if (fault === 'jahr') { wrong = { ...right, items: items.map((i, k) => (k === 3 ? { ...i, v: i.v * 12, lim: [0, i.v * 15, 1000] } : i)) }; fix = set('k3', items[3].v); }
     if (fault === 'brutto') { wrong = { ...right, price: divRound(price * 119, 100) }; fix = set('preis', price); }
     return { price, items, good, wrong, fix, bad: breakEven(wrong) };
-  }, (c) => c.good.be !== c.bad.be && c.good.fix % c.good.db !== 0 && c.good.db > 500 && c.good.be >= 20 && c.good.be <= 150);
+  }, (c) => c.good.be !== c.bad.be && divRound(c.good.fix * 100, c.good.db) % 100 !== 0 && c.good.db > 500 && c.good.be >= 20 && c.good.be <= 150);
   const menge = Math.ceil((x.good.be * 1.2) / 5) * 5;
   const facts = { price: eq(x.price), menge: eq(menge) };
   const docs = [
@@ -1123,7 +1141,7 @@ function beFault(rnd, fault) {
   return {
     state,
     vars: {
-      ...beVars(state, paket), beFalsch: x.bad.be === null ? 'nie' : de(x.bad.be), genau: de(Math.floor((x.good.fix / x.good.db) * 100) / 100, 2), brutto: eur(divRound(x.price * 119, 100)),
+      ...beVars(state, paket), beFalsch: x.bad.be === null ? 'nie' : de(x.bad.be), genau: quotient(x.good.fix, x.good.db), brutto: eur(divRound(x.price * 119, 100)),
       hotline: eur(x.items[1].v), jahr: eur(x.items[3].v * 12), monat: eur(x.items[3].v), dbFalsch: eur(x.bad.db), lizenz: eur(x.items[0].v),
     },
     solution: [x.fix, SEND],
