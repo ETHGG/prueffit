@@ -1,7 +1,7 @@
 // The CI browser job runs in the official Playwright image; its tag must match the locked playwright version,
 // otherwise the preinstalled browsers do not fit the test runner.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const workflow = readFileSync(new URL('../.github/workflows/test.yml', import.meta.url), 'utf8');
 const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
@@ -50,5 +50,19 @@ describe('nodeMajorSatisfies', () => {
     expect(nodeMajorSatisfies('>=v12.22.7', 12)).toBe(true);
     expect(nodeMajorSatisfies('>=22.19.0', 20)).toBe(false);
     expect(nodeMajorSatisfies('nonsense', 22)).toBe(false);
+  });
+});
+
+describe('offline check (scripts/offline/vitest.mjs)', () => {
+  it('knows every Vitest function that the unit tests use', () => {
+    const shim = readFileSync(new URL('../scripts/offline/vitest.mjs', import.meta.url), 'utf8');
+    const dir = new URL('./', import.meta.url);
+    const used = new Set();
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.test.js'))) {
+      const code = readFileSync(new URL(file, dir), 'utf8');
+      for (const m of code.matchAll(/\bexpect\.(\w+)\(|\bvi\.(\w+)\(|\b(?:it|test|describe)\.(each|skipIf|runIf|only|todo|skip)\(|\)(?:\.not)?\.(to(?:Be|Equal|Strict|Contain|Match|Have|Throw)\w*)\(/g)) used.add(m.slice(1).find(Boolean));
+    }
+    expect(used.size).toBeGreaterThan(20);
+    expect([...used].filter((name) => !new RegExp(`\\b${name}\\b`).test(shim))).toEqual([]);
   });
 });

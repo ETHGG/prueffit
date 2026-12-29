@@ -67,6 +67,7 @@ export function expect(actual, message) {
   return m;
 }
 expect.arrayContaining = (items) => ({ __match: (a) => Array.isArray(a) && items.every((x) => a.some((y) => matches(y, x))) });
+expect.objectContaining = (part) => ({ __match: (a) => matches(a, part, true) });
 expect.stringContaining = (part) => ({ __match: (a) => typeof a === 'string' && a.includes(part) });
 expect.stringMatching = (re) => ({ __match: (a) => typeof a === 'string' && new RegExp(re).test(a) });
 

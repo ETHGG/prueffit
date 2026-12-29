@@ -285,10 +285,11 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     return goals;
   }
 
+  let readAfter = 0; // help opened after solving; it does not change the result
   function drawHelp() {
     helpEl.replaceChildren();
     if (free) return;
-    const shown = run.help;
+    const shown = run.done ? Math.max(run.help, readAfter) : run.help;
     append(helpEl, h('section', { class: 'card', 'aria-labelledby': 'lab-help-title' },
       h('h2', { id: 'lab-help-title', text: 'Hilfe' }),
       shown ? null : h('p', { class: 'muted small', text: 'Drei Stufen: erst ein Denkanstoß, dann ein Hinweis, dann die Lösung.' }),
@@ -297,10 +298,13 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
         shown < 3 ? h('button', {
           type: 'button', class: 'button secondary', id: 'lab-hint-next',
           onClick: () => {
-            run = { ...run, help: run.help + 1 };
-            save();
+            if (run.done) readAfter = shown + 1;
+            else {
+              run = { ...run, help: shown + 1 };
+              save();
+            }
             drawHelp();
-            helpEl.querySelector(`[data-hint="${run.help}"]`)?.focus();
+            helpEl.querySelector(`[data-hint="${shown + 1}"]`)?.focus();
           },
         }, HINT_BUTTONS[shown]) : null,
         shown === 3 && !run.done ? h('button', { type: 'button', class: 'button secondary', id: 'lab-demo', onClick: () => demo() }, 'Lösung vorführen') : null)));
@@ -366,6 +370,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
       ctx.toast('So viele Schritte kann die Werkstatt nicht speichern. Bitte neu starten.', { type: 'error' });
       return false;
     }
+    if (!next.log.length) { setLog([]); return true; } // set back by hand: same as undo
     model = next.model;
     run = { ...run, log: next.log };
     // Solved: stored once together with the result, so a full storage never keeps a solved run as unsolved.
@@ -426,6 +431,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   function start(seed) {
     closeToast?.();
     if (location.hash.includes('?')) history.replaceState(null, '', `#/${LAB_ROUTE}/${entry.id}/${task.id}`);
+    readAfter = 0;
     useRun(fresh(seed));
     save();
     open();

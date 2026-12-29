@@ -27,7 +27,7 @@ async function skipWelcome(page) {
 const STUB_LAB = `
 export const lab = {
   create: (task, seed) => ({ state: { n: 0 }, vars: { ziel: 2 + (seed % 3), seed }, solution: Array.from({ length: 2 + (seed % 3) }, () => ({ type: 'plus' })) }),
-  apply: (state, a) => (a.type === 'plus' ? { n: state.n + 1 } : a.type === 'break' && state.n !== -9 ? { n: -9 } : state),
+  apply: (state, a) => (a.type === 'plus' ? { n: state.n + 1 } : a.type === 'set' && a.n !== state.n ? { n: a.n } : a.type === 'break' && state.n !== -9 ? { n: -9 } : state),
   status: (state, task, vars) => (state.n === vars.ziel ? [{ id: 'ok', kind: 'ok', text: 'Alles läuft.' }]
     : [{ id: state.n === -9 ? 'broken' : 'start', kind: 'bad', text: state.n === -9 ? 'Es raucht.' : 'Es fehlt etwas.', why: state.n === -9 ? 'Weil du es kaputt gemacht hast.' : 'Weil die Zahl zu klein ist.' }]),
   goals: (state, task, vars) => (task.mode === 'frei' ? [] : [{ id: 'g', text: 'Zahl ' + vars.ziel + ' erreicht', ok: state.n === vars.ziel }]),
@@ -35,8 +35,8 @@ export const lab = {
 const STUB_VIEW = `
 export function mount(el, api) {
   const out = document.createElement('p'); out.id = 'stub-n';
-  const b = (id, type) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'button'; x.id = id; x.textContent = type; x.onclick = () => api.act({ type }); return x; };
-  el.append(out, b('stub-plus', 'plus'), b('stub-break', 'break'));
+  const b = (id, type, more) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'button'; x.id = id; x.textContent = type; x.onclick = () => api.act({ type, ...more }); return x; };
+  el.append(out, b('stub-plus', 'plus'), b('stub-break', 'break'), b('stub-two', 'set', { n: 2, merge: 'n' }), b('stub-zero', 'set', { n: 0, merge: 'n' }));
   const update = () => { out.textContent = String(api.state.n); };
   update();
   return { update };
@@ -266,6 +266,23 @@ test('everything is reset in another tab: the open task starts again and writes 
   await expect(page.locator('#stub-n')).toHaveText('0');
   await page.locator('#stub-plus').click();
   expect((await stored(page)).runs['stub-b1'].log).toHaveLength(1);
+});
+
+test('help opened after solving does not change the result; setting the value back by hand starts over', async ({ page }) => {
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.locator('#stub-plus').click();
+  for (let i = 0; i < 3; i += 1) await page.locator('#lab-hint-next').click();
+  await expect(page.locator('.lab-hint')).toHaveCount(3);
+  await page.reload();
+  await expect(page.locator('#lab-debrief-title')).toHaveText('Gelöst, ohne Hilfe!');
+  await page.locator('#lab-restart').click();
+
+  await page.locator('#stub-two').click();
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  await page.locator('#stub-zero').click();
+  await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
+  await expect(page.locator('#lab-restart')).toBeDisabled();
 });
 
 test('storage gets full at the last step: the solved run is never kept as an unsolved one', async ({ page }) => {
