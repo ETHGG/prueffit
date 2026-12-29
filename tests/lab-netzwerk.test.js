@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  lab, toNum, toIp, maskText, netOf, broadcastOf, parseMask, hostError, checkHost, checkPool, isName, pingNodes, addressOf, runCommand, problems, cableProblem, cablesOf, nodeById, consoleTargets, ownProblems, healed,
+  lab, toNum, toIp, maskText, netOf, broadcastOf, parseMask, hostError, checkHost, checkPool, isName, pingNodes, addressOf, runCommand, problems, cableProblem, cablesOf, cableBetween, nodeById, consoleTargets, ownProblems, healed,
 } from '../js/labs/netzwerk.js';
 import { fillText, visibleStatus } from '../js/labs/engine.js';
 
@@ -221,6 +221,18 @@ describe('router', () => {
     expect(lines(state, pc, 'ping 172.16.5.99')).toMatch(/Antwort von 192\.168\.1\.1: Zielhost nicht erreichbar/);
     const offline = run(state, { type: 'disconnect', cable: cablesOf(state, 'net')[0].id });
     expect(lines(offline, pc, 'ping 9.9.9.9')).toMatch(/Antwort von 192\.168\.1\.1: Zielnetz nicht erreichbar/);
+  });
+
+  it('a pulled cable is named as the reason, not a missing interface or another VLAN', () => {
+    const { state, solution } = lab.create(tasks.find((t) => t.id === 'netz-r9'), 5);
+    const done = run(state, ...solution);
+    const server = addressOf(done, 'server').ip;
+    const cable = (a, b) => ({ type: 'disconnect', cable: cableBetween(done, a, b).id });
+    const why = (s) => runCommand(s, 'pc1', `ping ${server}`).note;
+    const noLan = run(done, cable('router', 'sw2'));
+    expect(why(noLan)).toMatch(/Router hat zwar LAN 2 in diesem Netz, dort leuchtet aber keine Link-Lampe.*Standardroute/);
+    expect(why(run(noLan, cable('router', 'net')))).toMatch(/Router hat zwar LAN 2 .*Verbindung zum Internet gibt es auch nicht/);
+    expect(why(run(done, cable('server', 'sw2')))).toMatch(/Server hat diese Adresse, liegt aber nicht in derselben Broadcast-Domäne \(Kabel/);
   });
 
   it('private and unknown public addresses get lost behind the provider', () => {

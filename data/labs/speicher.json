@@ -57,7 +57,7 @@
       "level": 2,
       "topic": "hardware.raid",
       "scene": "capacity",
-      "title": "Viel Platz, eine Platte Reserve",
+      "title": "Viel Platz, eine Platte darf ausfallen",
       "brief": "Kunde: **{firma}**. Im Lager liegen {n} Platten mit je {k} TB und eine alte mit {small} TB. Der Dateiserver braucht mindestens {net} TB, und eine beliebige Platte darf ausfallen. Du musst nicht alles einbauen, was da ist.",
       "hints": [
         "Welches Level verliert nur die Kapazität einer einzigen Platte und übersteht trotzdem einen Ausfall?",

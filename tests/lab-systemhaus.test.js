@@ -122,6 +122,24 @@ describe('Nutzwertanalyse', () => {
     expect(scorePoints([7, 7, 7], true)).toEqual([10, 10, 10]);
   });
 
+  it('the customer judges no offer before the weights fit the talk', () => {
+    for (let seed = 1; seed <= 300; seed += 1) {
+      const { state, solution } = lab.create(task('b3'), seed);
+      const winner = solution.at(-1).nr;
+      state.offers.forEach((o, nr) => {
+        const { kind, text } = outcome(lab.apply(state, { type: 'zuschlag', nr }));
+        expect(kind).toBe('schlecht');
+        if (o.muss) expect(text, `${seed}`).toMatch(/kann ich so noch nicht sagen\. .*passt nicht zum Gesprächsprotokoll/);
+      });
+      const weighted = run(state, solution.slice(0, -1));
+      state.offers.forEach((o, nr) => {
+        const { kind, text } = outcome(lab.apply(weighted, { type: 'zuschlag', nr }));
+        expect(kind, `${seed}`).toBe(nr === winner ? 'gut' : 'schlecht');
+        if (o.muss && nr !== winner) expect(text).toMatch(/^Mit .* sind wir unzufrieden/);
+      });
+    }
+  });
+
   it('weights decide who wins', () => {
     expect(utility(state(60, 40))).toMatchObject({ totals: [640, 600, 460], sum: 100, winners: [0] });
     expect(utility(state(50, 50))).toMatchObject({ totals: [550, 600, 550], winners: [1] });

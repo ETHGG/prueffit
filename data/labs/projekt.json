@@ -222,10 +222,10 @@
       "brief": "Der Gartenmarkt Grünfink bekommt einen Onlineshop. Durch eine Panne dauert Vorgang {vorgang} **{tage} länger**, das Projekt endet erst an Tag {start} statt an Tag **{termin}**.\n\nIm Vertrag steht: Jeder Tag Verspätung kostet **{strafe}** Vertragsstrafe. Zusätzliche Leute kosten auch Geld. Finde den günstigsten Mittelweg: Mehrkosten und Strafe zusammen höchstens **{limit}**.",
       "hints": [
         "Vergleiche immer zwei Zahlen: Was kostet es, einen Tag einzusparen? Was kostet es, einen Tag zu spät zu sein?",
-        "Der kritische Pfad ist {pfad}. Ein eingesparter Tag darauf lohnt sich nur, wenn er weniger als {strafe} kostet. Du musst den Termin nicht unbedingt halten.",
+        "Der kritische Pfad ist {pfad}. Ein eingesparter Tag darauf lohnt sich nur, wenn er weniger als {strafe} kostet. Kostet er genau so viel, ist es egal. Du musst den Termin nicht unbedingt halten.",
         "{loesung} Das kostet {kosten}. Verspätung danach: {rest}, also {restStrafe} Strafe. Zusammen sind das {limit}."
       ],
-      "debrief": {"problem": "Nur die Strafe zu zahlen ist zu teuer. Jeden möglichen Tag einzusparen aber auch, denn manche Tage kosten mehr als die Strafe.", "why": "Eine Maßnahme lohnt sich, wenn sie den Schaden stärker senkt, als sie kostet. Du kürzt also nur auf dem kritischen Pfad und nur so lange, wie ein Tag nicht mehr kostet als die {strafe} Strafe. Bleibt danach noch Verspätung übrig, akzeptierst du sie bewusst.", "exam": "Im Risikomanagement heißt das vermindern und akzeptieren. Gefragt wird oft eine Begründung mit Zahlen. Nenne auch, was die Rechnung nicht zeigt, zum Beispiel verärgerte Kunden."},
+      "debrief": {"problem": "Nur die Strafe zu zahlen ist zu teuer. Alles zu kürzen, was überhaupt geht, aber auch, denn manche Tage kosten mehr als die Strafe.", "why": "Eine Maßnahme lohnt sich, wenn sie den Schaden stärker senkt, als sie kostet. Du kürzt also nur auf dem kritischen Pfad und nur so lange, wie ein Tag nicht mehr kostet als die {strafe} Strafe. Bleibt danach noch Verspätung übrig, akzeptierst du sie bewusst.", "exam": "Im Risikomanagement heißt das vermindern und akzeptieren. Gefragt wird oft eine Begründung mit Zahlen. Nenne auch, was die Rechnung nicht zeigt, zum Beispiel verärgerte Kunden."},
       "plan": {
         "rescue": {"penalty": [300, 450], "events": [{"id": "B", "days": [4, 6], "text": "Die Grafikerin ist krank."}, {"id": "D", "days": [4, 6], "text": "Eine Schnittstelle macht Ärger."}]},
         "nodes": [

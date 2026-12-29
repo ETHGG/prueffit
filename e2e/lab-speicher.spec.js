@@ -86,6 +86,18 @@ test('Laufen lassen hält bei Rückgängig an', async ({ page }) => {
   await expect(bench(page, 'play')).toContainText('Laufen lassen');
 });
 
+test('Laufen lassen: a slow press on „Anhalten“ is not lost, by mouse and by keyboard', async ({ page }) => {
+  await open(page, 'sp-frei-backup');
+  await bench(page, 'start').click();
+  await bench(page, 'play').click();
+  await bench(page, 'play').click({ delay: 1200 }); // longer than one tick
+  await expect(bench(page, 'play')).toContainText('Laufen lassen');
+  await bench(page, 'play').click();
+  await expect(bench(page, 'play')).toContainText('Anhalten');
+  await bench(page, 'play').press('Space', { delay: 1200 });
+  await expect(bench(page, 'play')).toContainText('Laufen lassen');
+});
+
 test('Ransomware: verschlüsselte Kopie geht nicht, die getrennte schon (auch für FIAE)', async ({ page }) => {
   const problems = watchProblems(page);
   await gotoApp(page, './#/start');

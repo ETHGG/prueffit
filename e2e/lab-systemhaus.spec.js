@@ -494,6 +494,7 @@ test('scrolling the page with the finger on a slider changes nothing, a tap and 
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [points[0]] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [points[left]] });
+    if (left === 1) await expect(value).toHaveValue('5'); // the first finger still rests on it
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(value).not.toHaveValue('5');
     await expect(value).toHaveValue((await slider.inputValue()).replace('.', ','));

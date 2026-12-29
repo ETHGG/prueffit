@@ -480,6 +480,11 @@ function explainWay(w, r) {
   const i = r.iface;
   const net = i && i.ip !== null ? netText(i.ip, i.prefix) : '';
   const elsewhere = [...w.ifaces.values()].find((x) => x.ip === r.dst);
+  const apart = elsewhere ? `${nameOf(w, elsewhere.node)} hat diese Adresse, liegt aber nicht in derselben Broadcast-Domäne (Kabel, VLAN oder ein Router dazwischen).` : '';
+  // The router that chose the way: an interface without a link does not count for it.
+  const router = r.reason === 'private' ? r.path.at(-2) : r.at;
+  const idle = ifacesOf(w, router).find((x) => x.ip !== null && !isUp(w, x) && sameNet(x.ip, r.dst, x.prefix));
+  const noWay = idle ? `${nameOf(w, router)} hat zwar ${ifText(idle)} in diesem Netz, dort leuchtet aber keine Link-Lampe. Ohne Link gilt dieser Weg nicht.` : '';
   const edge = i && i.ip !== null && ['arp', 'rarp'].includes(r.reason) ? { [netOf(i.ip, i.prefix)]: 'Netzadresse', [broadcastOf(i.ip, i.prefix)]: 'Broadcastadresse' }[r.dst] : null;
   if (edge) return [`${dst} gehört keinem einzelnen Gerät.`, `Das ist die ${edge} des Netzes ${net}. Ping am besten die Adresse eines Geräts an.`];
   const other = r.reason === 'rarp' ? ifacesOf(w, r.at).find((x) => x !== i && x.ip !== null && sameNet(x.ip, r.dst, x.prefix)) : null;
@@ -490,13 +495,13 @@ function explainWay(w, r) {
     case 'noip': return [`${me} hat keine IP-Adresse und kann nichts senden.`, 'Ohne eigene Adresse kann ein Gerät weder senden noch eine Antwort bekommen.'];
     case 'nogw': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt nicht im eigenen Netz ${net}. Für fremde Netze braucht ${inside} ein Standardgateway, es ist aber keins eingetragen.`];
     case 'gwout': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt für dieses Gerät in einem fremden Netz. Das eingetragene Gateway ${toIp(i.gw)} liegt aber auch nicht im eigenen Netz ${net}, also ist es nicht direkt ansprechbar.`];
-    case 'arp': return [`${me} fragt im eigenen Netz nach ${dst}, aber niemand antwortet.`, `${me} rechnet mit seiner Maske: ${dst} liegt im eigenen Netz ${net}. Also fragt das Gerät per ARP-Broadcast direkt danach. ${elsewhere ? `${nameOf(w, elsewhere.node)} hat diese Adresse, liegt aber nicht in derselben Broadcast-Domäne (Kabel, VLAN oder ein Router dazwischen).` : 'Kein Gerät hat gerade diese Adresse.'}`];
+    case 'arp': return [`${me} fragt im eigenen Netz nach ${dst}, aber niemand antwortet.`, `${me} rechnet mit seiner Maske: ${dst} liegt im eigenen Netz ${net}. Also fragt das Gerät per ARP-Broadcast direkt danach. ${apart || 'Kein Gerät hat gerade diese Adresse.'}`];
     case 'gwself': return [`${me} schickt das Paket gar nicht los.`, `${me} hat sich selbst als Gateway eingetragen. ${dst} liegt nicht im eigenen Netz ${net}. ${toIp(i.gw)} ist die eigene Adresse, also verlässt das Paket das Gerät nie. Als Gateway gehört hier die Adresse des Routers hin.`];
     case 'gwarp': return [`${me} kommt nicht aus dem eigenen Netz heraus. Auf die Anfrage antwortet niemand.`, `${dst} liegt nicht im eigenen Netz ${net}, darum soll das Paket zum Gateway ${toIp(i.gw)}. Unter dieser Adresse ist in seiner Broadcast-Domäne aber kein Gerät zu finden.`];
     case 'notrouter': return [`Das Paket landet ${at(w, r.at)} und bleibt dort liegen.`, `${me} hat genau die Adresse, die beim Absender als Gateway eingetragen ist. Es ist aber kein Router und leitet nichts weiter.`];
-    case 'rarp': return [`${me} fragt im Zielnetz nach ${dst}, aber niemand antwortet.`, `${me} hat eine Schnittstelle im Netz ${net}. In dieser Broadcast-Domäne meldet sich aber kein Gerät mit ${dst}.${elsewhere ? ` ${nameOf(w, elsewhere.node)} hängt in einem anderen VLAN oder an einem anderen Anschluss.` : ''}`];
-    case 'noroute': return [`${me} kennt keinen Weg zu ${dst}.`, `${me} hat keine Schnittstelle in diesem Netz und auch keine Verbindung zum Internet.`];
-    case 'private': return ['Das Paket geht zum Provider und wird dort verworfen.', `${dst} ist keine öffentliche Adresse. Der Router hat keine Schnittstelle in diesem Netz und schickt das Paket über die Standardroute ins Internet, dort werden solche Adressen nicht weitergeleitet.`];
+    case 'rarp': return [`${me} fragt im Zielnetz nach ${dst}, aber niemand antwortet.`, `${me} hat eine Schnittstelle im Netz ${net}. In dieser Broadcast-Domäne meldet sich aber kein Gerät mit ${dst}.${apart && ` ${apart}`}`];
+    case 'noroute': return [`${me} kennt keinen Weg zu ${dst}.`, noWay ? `${noWay} Eine Verbindung zum Internet gibt es auch nicht.` : `${me} hat keine Schnittstelle in diesem Netz und auch keine Verbindung zum Internet.`];
+    case 'private': return ['Das Paket geht zum Provider und wird dort verworfen.', `${dst} ist keine öffentliche Adresse. ${noWay ? `${noWay} Das Paket geht deshalb` : 'Der Router hat keine Schnittstelle in diesem Netz und schickt das Paket'} über die Standardroute ins Internet, dort werden solche Adressen nicht weitergeleitet.`];
     default: return [`Im Internet antwortet niemand unter ${dst}.`, `Der Weg bis zum Provider stimmt, aber unter ${dst} gibt es kein Gerät. In diesem Labor antworten im Internet nur ${PUBLIC_DNS} und ${PUBLIC_NAME}.`];
   }
 }

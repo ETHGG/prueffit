@@ -846,7 +846,10 @@ describe('messages never contradict the state', () => {
         const works = st.array.members.filter((m) => m.disk && m.rows === 4).map((m) => st.bays.indexOf(m.disk));
         const survives = works.filter((bay) => !lab.apply(st, { type: 'fail', bay }).array.lost).length;
         rule('one more failure is said to be fine', !says(/Noch (eine|\d) weitere/) || survives === works.length);
-        rule('one more failure is said to be the end', !says(/Fällt jetzt noch eine Platte aus/) || survives === 0);
+        rule('one more failure is said to be the end', !says(/Fällt jetzt noch eine (Platte|der alten Platten) aus/) || survives === 0);
+        rule('the disk being rebuilt may fail', !says(/Fällt jetzt noch eine Platte aus/) || works.length === st.array.members.filter((m) => m.disk).length);
+        rule('names a disk that is too small although another one fits', !says(/^Die Platte in Schacht \d+ hat nur/m)
+          || !st.bays.some((id) => id && !st.array.members.some((m) => m.disk === id) && st.disks.some((d) => d.id === id && d.health !== 'defekt' && d.size >= st.array.k)));
         rule('the partner of a missing disk is said to be the end', !says(/Fällt jetzt der Partner/) || survives < works.length);
         rule('RAID 10 copies only from the partner', st.array.level !== 10 || !says(/aus den übrigen/));
       } else if (st.array?.level === 10) rule('share of the blocks', !says(/Hälfte|Drittel/));

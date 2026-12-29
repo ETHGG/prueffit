@@ -501,10 +501,15 @@ function kalkAnswer(state) {
 function nutzAnswer(state) {
   const o = state.offers[state.order];
   if (!o.muss) return no(`Halt! ${state.stop} Den Auftrag müssen wir stoppen.`);
+  const wrong = nutzDeviations(state);
+  // Weights the learner still has to set: without them nobody can say yet which offer is the right one.
+  const weight = state.crit.some((c) => c.want?.[0] !== c.want?.[1]) && wrong.find((d) => /^(summe|gewicht)/.test(d.id));
+  const say = (d) => (searching(state) ? 'Rechne bitte noch einmal nach.' : d.text);
+  if (weight) return no(`Ob ${o.name} zu uns passt, kann ich so noch nicht sagen. ${say(weight)}`);
   if (!trueUtility(state).winners.includes(state.order)) return no(complaint(state, state.order));
-  const [first] = nutzDeviations(state); // none: the sheet is the true evaluation, so its winner has the order
-  if (!first) return yes(`${o.name} passt zu uns. Gute Wahl!`);
-  return no(`${o.name} klingt gut, aber die Auswertung überzeugt mich noch nicht. ${searching(state) ? 'Rechne bitte noch einmal nach.' : first.text}`);
+  // No deviation: the sheet is the true evaluation, so its winner has the order.
+  if (!wrong.length) return yes(`${o.name} passt zu uns. Gute Wahl!`);
+  return no(`${o.name} klingt gut, aber die Auswertung überzeugt mich noch nicht. ${say(wrong[0])}`);
 }
 
 function beAnswer(state) {

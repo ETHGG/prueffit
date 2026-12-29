@@ -254,7 +254,7 @@ function raidStatus(st) {
       add('degraded', 'warn', `Der Server piept und arbeitet langsamer. ${holdsData(st) && st.data === 'ok' ? 'Alle kommen noch an ihre Daten.' : 'Das Laufwerk läuft weiter.'}`,
         `${missing + building.length === 1 ? 'Eine Platte fehlt' : `${missing + building.length} Platten fehlen`} im RAID ${array.level}. ${levelReason(array.level)} ${
           array.level === 10 ? 'Fällt jetzt der Partner einer fehlenden Platte aus, sind alle Daten weg.'
-            : rest ? `Noch ${rest === 1 ? 'eine weitere Platte darf' : `${rest} weitere Platten dürfen`} ausfallen.` : 'Fällt jetzt noch eine Platte aus, sind alle Daten weg.'}`);
+            : rest ? `Noch ${rest === 1 ? 'eine weitere Platte darf' : `${rest} weitere Platten dürfen`} ausfallen.` : `Fällt jetzt noch eine ${building.length ? 'der alten Platten' : 'Platte'} aus, sind alle Daten weg.`}`);
     }
     if (building.length) {
       const least = Math.min(...building.map((m) => m.rows));
@@ -264,7 +264,7 @@ function raidStatus(st) {
     if (missing) { // both branches: a reserve that cannot step in is one and the same fault
       const idle = st.bays.filter((id) => id && !memberOf(st, id) && diskOf(st, id).health !== 'defekt').map((id) => diskOf(st, id));
       if (idle.length) {
-        const small = idle.find((d) => d.size < array.k);
+        const small = idle.every((d) => d.size < array.k) && idle[0];
         add('no-rebuild', 'warn', 'Der Rebuild startet nicht, obwohl noch eine Platte im Server steckt.', small
           ? `Die Platte in Schacht ${bayNo(st, small.id)} hat nur ${num(small.size)} TB. Eine Ersatzplatte muss mindestens ${num(array.k)} TB haben, so viel nutzt das RAID auf jeder Platte.`
           : 'Die freie Platte ist nicht als Hot-Spare eingerichtet. Der Controller fasst sie deshalb nicht an.');

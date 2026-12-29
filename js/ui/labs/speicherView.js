@@ -78,6 +78,14 @@ export function mount(el, api) {
     return st.phase === 'run' && st.pos < 28;
   };
   const pause = () => { clearInterval(ui.timer); ui.timer = null; };
+  // Every tick draws the buttons anew. While one is being pressed the clock waits, otherwise the click would be lost.
+  let pressed = false;
+  const press = () => { pressed = true; };
+  const letGo = () => { pressed = false; };
+  const LET_GO = ['pointerup', 'pointercancel', 'keyup', 'blur'];
+  el.addEventListener('pointerdown', press);
+  el.addEventListener('keydown', press);
+  for (const type of LET_GO) window.addEventListener(type, letGo);
   const step = () => {
     ui.own = true;
     const moved = act({ type: 'tick' });
@@ -88,7 +96,7 @@ export function mount(el, api) {
     button('tick', label, () => { pause(); step(); }, 'button', { disabled: !canTick() }),
     button('play', ui.timer ? '❚❚ Anhalten' : `▶ ${play}`, () => {
       if (ui.timer) pause();
-      else { ui.timer = setInterval(step, PLAY_MS); step(); }
+      else { ui.timer = setInterval(() => { if (!pressed) step(); }, PLAY_MS); step(); }
       draw();
     }, 'button secondary', { disabled: !canTick() }));
 
@@ -402,6 +410,11 @@ export function mount(el, api) {
       if (ui.set && !st.backups?.some((b) => b.id === ui.set)) ui.set = null;
       draw();
     },
-    destroy: pause,
+    destroy() {
+      pause();
+      el.removeEventListener('pointerdown', press);
+      el.removeEventListener('keydown', press);
+      for (const type of LET_GO) window.removeEventListener(type, letGo);
+    },
   };
 }
