@@ -103,6 +103,27 @@ describe('labs store', () => {
     expect(hasLabsData(withRun(l, 'demo-b1', null))).toBe(false);
   });
 
+  it('mergeLabs: a run solved on the other device is not open any more, other values and newer runs stay', () => {
+    const open = (n, seed = 7) => ({ solved: {}, runs: { 'demo-b1': run({ seed, at: at(n), done: false, log: [{ type: 'a' }] }) } });
+    const solved = withSolved(emptyLabs(), 'demo-b1', 0, new Date(at(2)), 7);
+    for (const [x, y] of [[open(1), solved], [solved, open(1)]]) {
+      const { labs } = mergeLabs(x, y);
+      expect(labs.runs).toEqual({});
+      expect(labs.solved['demo-b1']).toMatchObject({ count: 1, seed: 7 });
+    }
+    expect(mergeLabs(open(1, 8), solved).labs.runs['demo-b1'].seed).toBe(8);
+    expect(mergeLabs(open(3), solved).labs.runs['demo-b1'].seed).toBe(7);
+  });
+
+  it('a full storage: the solved run does not come back as an open one', () => {
+    const map = new Map([[LABS_KEY, JSON.stringify({ solved: {}, runs: { 'demo-b1': run({ seed: 7, at: at(1), done: false, log: [{ type: 'a' }] }) } })]]);
+    const store = { getItem: (k) => map.get(k) ?? null, setItem: () => { throw new Error('full'); }, removeItem: (k) => map.delete(k) };
+    writeLabs(store, withRun(withSolved(readLabs(store), 'demo-b1', 0, new Date(at(2)), 7), 'demo-b1', null));
+    expect(readLabs(store).runs).toEqual({});
+    expect(readLabs(store).solved['demo-b1'].count).toBe(1);
+    clearLabs(store);
+  });
+
   it('mergeLabs: nothing added up, best help, newer run, idempotent, broken input', () => {
     const a = { solved: { x1: { count: 3, help: 2, last: at(5) } }, runs: { r1: run({ at: at(9) }), r2: run({ at: at(1) }) } };
     const b = { solved: { x1: { count: 2, help: 0, last: at(7) }, x2: { count: 1, help: 1, last: null } }, runs: { r1: run({ at: at(2), seed: 9 }), r2: run({ at: at(3), seed: 9 }) } };

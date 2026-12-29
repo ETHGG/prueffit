@@ -340,7 +340,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   function finish(demoed) {
     const counts = !demoed && !run.counted; // once per run, also if it is solved again after a restart
     run = { ...run, done: true, demo: demoed, ...(counts ? { counted: true } : {}) };
-    save((labs) => (counts ? withSolved(labs, task.id, run.help) : labs));
+    save((labs) => (counts ? withSolved(labs, task.id, run.help, new Date(), run.seed) : labs));
     // Counts for the daily goal and the streak only; never stored under `answers`.
     if (counts) ctx.updateProgress((p) => recordPractice(p));
     refresh(); // causes may be shown now

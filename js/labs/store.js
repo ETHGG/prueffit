@@ -1,7 +1,8 @@
 // Stored state of the Werkstatt (since 2.24), key `prueffit.labs`, separate from the progress:
 //   { v: 1,
-//     solved: { <task>: { count, help, last } },            help = best (lowest) help level, 0 = none … 3 = solution
+//     solved: { <task>: { count, help, last, seed? } },     help = best (lowest) help level, 0 = none … 3 = solution
 //     runs:   { <task>: { lab, topic?, seed, log, help, done, demo, counted?, at } } }
+// `seed` in `solved` = values of the last solved run: an older open copy of it on another device is finished, too.
 // A run is stored as seed + list of actions; the state is computed again from them (engine.js).
 // Pure functions, no DOM access. Broken parts are dropped, never thrown.
 
@@ -35,7 +36,7 @@ export function normalizeLabs(raw) {
   if (isPlainObject(raw.solved)) {
     for (const [id, e] of Object.entries(raw.solved).slice(0, MAX_SOLVED)) {
       if (!isId(id) || !isPlainObject(e) || !Number.isInteger(e.count) || e.count < 1 || !isHelp(e.help)) continue;
-      out.solved[id] = { count: e.count, help: e.help, last: isTime(e.last) ? e.last : null };
+      out.solved[id] = { count: e.count, help: e.help, last: isTime(e.last) ? e.last : null, ...(Number.isInteger(e.seed) ? { seed: e.seed } : {}) };
     }
   }
   if (isPlainObject(raw.runs)) {
@@ -123,11 +124,11 @@ export function withRun(labs, taskId, run) {
 }
 
 /** Records a solved task; the lowest help level so far is kept. */
-export function withSolved(labs, taskId, help, now = new Date()) {
+export function withSolved(labs, taskId, help, now = new Date(), seed = undefined) {
   const old = labs.solved[taskId];
   return {
     ...labs,
-    solved: { ...labs.solved, [taskId]: { count: (old?.count ?? 0) + 1, help: Math.min(old?.help ?? 3, help), last: now.toISOString() } },
+    solved: { ...labs.solved, [taskId]: { count: (old?.count ?? 0) + 1, help: Math.min(old?.help ?? 3, help), last: now.toISOString(), ...(seed ? { seed } : {}) } },
   };
 }
 
@@ -143,14 +144,14 @@ export function mergeLabs(local, incoming) {
   for (const [id, e] of Object.entries(b.solved)) {
     const mine = solved[id];
     if (!mine) { solved[id] = e; continue; }
-    solved[id] = {
-      count: Math.max(mine.count, e.count),
-      help: Math.min(mine.help, e.help),
-      last: Date.parse(e.last ?? '') > Date.parse(mine.last ?? '') || !mine.last ? e.last : mine.last,
-    };
+    const { last, seed } = Date.parse(e.last ?? '') > Date.parse(mine.last ?? '') || !mine.last ? e : mine;
+    solved[id] = { count: Math.max(mine.count, e.count), help: Math.min(mine.help, e.help), last, ...(seed ? { seed } : {}) };
   }
-  const runs = { ...a.runs };
+  // An open copy of a run that was solved later on the other side would count twice.
+  const isStale = (id, r) => isOpen(r) && !r.counted && [a, b].some(({ solved: { [id]: e } }) => e?.seed === r.seed && Date.parse(e.last ?? '') >= Date.parse(r.at));
+  const runs = Object.fromEntries(Object.entries(a.runs).filter(([id, r]) => !isStale(id, r)));
   for (const [id, r] of Object.entries(b.runs)) {
+    if (isStale(id, r)) continue;
     const mine = runs[id];
     if (mine && (isOpen(mine) - isOpen(r) || Date.parse(mine.at) - Date.parse(r.at)) >= 0) continue;
     runs[id] = r;
