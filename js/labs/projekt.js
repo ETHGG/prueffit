@@ -312,12 +312,16 @@ export function shownRows(state) {
 
 // ---- what happens ----
 
-/** Except in free mode, no message says which arrow is missing or how long an activity takes: that is the task. */
+/**
+ * Except in free mode, no message says which arrow is missing or how long an activity takes: that is the task.
+ * While repairing, a box that has to be found is not named either; `why` names it (hidden for given faults).
+ */
 function planStatus(state, plan, mode) {
   const list = [];
   const free = mode === 'frei';
   const p = problems(state);
   const name = (id) => quote(state, id);
+  const team = (id) => (mode === 'reparieren' ? 'Ein Team' : `Das Team für ${name(id)}`);
   if (p.cycle) {
     const ring = pathText([...p.cycle, p.cycle[0]]);
     list.push({
@@ -333,7 +337,7 @@ function planStatus(state, plan, mode) {
   } else {
     for (const id of p.loose) {
       list.push({
-        id: `loose-${id}`, kind: 'bad', text: `Das Team für ${name(id)} kommt an Tag 0 und fragt: „Was sollen wir hier schon?“ Später fragt niemand mehr nach dem Ergebnis.`,
+        id: `loose-${id}`, kind: 'bad', text: `${team(id)} kommt an Tag 0 und fragt: „Was sollen wir hier schon?“ Später fragt niemand mehr nach dem Ergebnis.`,
         why: `${id} hat im Plan weder Vorgänger noch Nachfolger. Der Vorgang hängt in der Luft und wird bei der Terminrechnung nicht richtig eingeordnet.`,
       });
     }
@@ -366,14 +370,14 @@ function planStatus(state, plan, mode) {
     const { faz, fez } = plan.rows[id];
     let text = `Die Zeitangabe für ${name(id)} passt nicht zu dem, was das Team braucht.`;
     if (n.dur === 0) text = `${name(id)} hat noch keine Dauer und wäre im selben Moment fertig.`;
-    else if (n.effort && n.dur > n.real) text = `Das Team für ${name(id)} ist längst fertig. Laut Plan geht es aber noch nicht weiter.`;
-    else if (n.effort) text = `Laut Plan ist ${name(id)} schon fertig. Das Team arbeitet aber noch.`;
+    else if (n.effort && n.dur > n.real) text = `${team(id)} ist längst fertig. Laut Plan geht es aber noch nicht weiter.`;
+    else if (n.effort) text = `${team(id)} arbeitet noch. Laut Plan ist es aber schon fertig.`;
     else if (faz !== null && n.dur > n.real) text = `Das Team für ${name(id)} ist an Tag ${faz + n.real} fertig. Laut Plan geht es aber erst an Tag ${fez} weiter.`;
     else if (faz !== null) text = `Laut Plan ist ${name(id)} an Tag ${fez} fertig. Das Team arbeitet aber noch bis Tag ${faz + n.real}.`;
     list.push({
       id: `dur-${id}`, kind: n.dur === 0 ? 'warn' : 'bad', text,
       why: n.effort && mode === 'bauen' ? 'Dauer = Aufwand ÷ (Personen × Stunden pro Tag). Die Zahlen dafür nennt das Team, wenn du den Vorgang antippst.'
-        : `Dauer im Plan: ${days(n.dur)}. Nötig: ${days(n.real)}. ${n.effort ? `Dauer = Aufwand ÷ (Personen × Stunden pro Tag) = ${n.effort.total} ÷ (${n.effort.people} × ${n.effort.hours}) = ${days(n.real)}.` : 'Das steht in der Angabe des Teams.'}`,
+        : `Dauer von ${id} im Plan: ${days(n.dur)}. Nötig: ${days(n.real)}. ${n.effort ? `Dauer = Aufwand ÷ (Personen × Stunden pro Tag) = ${n.effort.total} ÷ (${n.effort.people} × ${n.effort.hours}) = ${days(n.real)}.` : 'Das steht in der Angabe des Teams.'}`,
     });
   }
   return list;
@@ -385,15 +389,27 @@ const original = (state) => ({ ...state, edges: state.planEdges ?? state.edges, 
 function rescueStatus(state, plan) {
   const list = [];
   if (plan.end === null) return list;
-  for (const n of state.nodes.filter((x) => x.late > 0)) {
-    const first = original(state);
-    const before = schedule(withNode(first, n.id, { late: 0 }));
-    const shift = schedule(first).end - before.end;
-    const gp = before.rows[n.id].gp;
+  // Buffers and shifts are measured against the plan without any mishap and without any measure.
+  const late = state.nodes.filter((x) => x.late > 0);
+  const first = original(state);
+  const before = schedule({ ...first, nodes: first.nodes.map((n) => ({ ...n, late: 0 })) });
+  for (const n of late) {
+    const { gp } = before.rows[n.id];
+    const used = Math.min(gp, n.late);
+    const sum = `${n.late} − ${used} = ${days(n.late - used)}`;
     list.push({
       id: `late-${n.id}`, kind: 'warn', text: `${n.lateText ?? 'Panne!'} ${quote(state, n.id)} dauert ${days(n.late)} länger als geplant.`,
       why: n.out ? 'Die Fremdfirma übernimmt den Vorgang. Die Verzögerung spielt dadurch keine Rolle mehr.'
-        : `Vor der Verzögerung hatte ${n.id} ${days(gp)} Gesamtpuffer. Ohne Gegenmaßnahme: Verschiebung des Projektendes = ${n.late} − ${Math.min(gp, n.late)} = ${days(shift)}.`,
+        : late.length > 1 ? `Im Plan ohne Pannen hat ${n.id} ${days(gp)} Gesamtpuffer. Gäbe es nur diese Panne: Verschiebung des Projektendes = ${sum}.`
+          : `Vor der Verzögerung hatte ${n.id} ${days(gp)} Gesamtpuffer. Ohne Gegenmaßnahme: Verschiebung des Projektendes = ${sum}.`,
+    });
+  }
+  if (late.length > 1) {
+    const all = schedule(first);
+    list.push({
+      id: 'late-all', kind: 'warn',
+      text: `Ohne Gegenmaßnahme verschieben alle Pannen zusammen das Projektende ${all.end > before.end ? `um ${days(all.end - before.end)}: von Tag ${before.end} auf Tag ${all.end}` : 'nicht'}.`,
+      why: `Zähle die einzelnen Verschiebungen nicht zusammen. Es gilt der längste Weg im Plan mit allen Verzögerungen. ${pathsText(criticalPaths(first, all))}.`,
     });
   }
   if (state.deadline !== null) {
@@ -429,13 +445,14 @@ function rescueStatus(state, plan) {
   return list;
 }
 
+/** What a wrong value leads to: [too small, too large]. Neither box nor field is named, finding them is the task. */
 const SHEET_TEXTS = {
-  faz: (v, t) => (v < t ? `steht an Tag ${v} bereit und muss wieder nach Hause. Die Vorarbeiten sind noch nicht fertig.` : `fängt erst an Tag ${v} an und ärgert sich: „Das ging früher!“`),
-  fez: (v, t) => (v < t ? `soll laut Kasten an Tag ${v} fertig sein, arbeitet aber noch.` : `ist längst fertig, der Plan zeigt aber noch Arbeit bis Tag ${v}.`),
-  sez: (v, t) => (v > t ? `hat sich bis Tag ${v} Zeit gelassen, wie es im Kasten steht. Trotzdem wird das ganze Projekt zu spät fertig.` : `macht Überstunden, um an Tag ${v} fertig zu sein. Danach wartet niemand auf das Ergebnis.`),
-  saz: (v, t) => (v > t ? `hat erst an Tag ${v} angefangen, wie es im Kasten steht. Trotzdem wird das ganze Projekt zu spät fertig.` : `hetzt, um spätestens an Tag ${v} anzufangen. Nötig war das nicht.`),
-  gp: (v, t) => (v > t ? `hat ${v === 1 ? 'einen Tag' : `${v} Tage`} länger gebraucht. Laut Kasten war das erlaubt, trotzdem verschiebt sich das Projektende.` : 'glaubt, es hätte kaum Spielraum, und macht unnötig Druck.'),
-  fp: (v, t) => (v > t ? `hat ${v === 1 ? 'einen Tag' : `${v} Tage`} länger gebraucht. So viel freier Puffer steht im Kasten. Jetzt konnte der nächste Vorgang nicht pünktlich anfangen.` : 'glaubt, jeder Tag Verspätung störe sofort den Nachfolger. Das stimmt nicht.'),
+  faz: ['Ein Team stand umsonst vor der Tür und musste wieder nach Hause. Die Vorarbeiten waren noch nicht fertig.', 'Ein Team hat später angefangen als nötig und ärgert sich: „Das ging früher!“'],
+  fez: ['Ein Team arbeitet noch. Laut Plan ist es aber schon fertig.', 'Ein Team ist längst fertig. Laut Plan geht es aber noch nicht weiter.'],
+  sez: ['Ein Team macht Überstunden, um rechtzeitig fertig zu sein. Danach wartet niemand auf das Ergebnis.', 'Ein Team hat sich so viel Zeit gelassen, wie der Plan höchstens erlaubt. Trotzdem wird das ganze Projekt zu spät fertig.'],
+  saz: ['Ein Team hetzt, um rechtzeitig anzufangen. Nötig war das nicht.', 'Ein Team hat so spät angefangen, wie der Plan höchstens erlaubt. Trotzdem wird das ganze Projekt zu spät fertig.'],
+  gp: ['Ein Team glaubt, es hätte kaum Spielraum, und macht unnötig Druck.', 'Ein Team hat länger gebraucht. Laut Plan war das erlaubt, trotzdem verschiebt sich das Projektende.'],
+  fp: ['Ein Team glaubt, es hätte kaum Spielraum, und macht unnötig Druck.', 'Ein Team hat länger gebraucht, weil laut Plan genug Puffer da war. Jetzt konnte das nächste Team nicht pünktlich anfangen.'],
 };
 
 function sheetStatus(state) {
@@ -446,8 +463,10 @@ function sheetStatus(state) {
     for (const f of FIELDS) {
       const v = state.entries[n.id]?.[f];
       if (v === undefined || v === rows[n.id][f]) continue;
+      // Without a successor the free buffer is the total buffer: only the end of the project can shift.
+      const kind = f === 'fp' && !successors(state.edges, n.id).length ? 'gp' : f;
       list.push({
-        id: `box-${n.id}-${f}`, kind: 'bad', text: `Das Team für ${quote(state, n.id)} ${SHEET_TEXTS[f](v, rows[n.id][f])}`,
+        id: `box-${n.id}-${f}`, kind: 'bad', text: SHEET_TEXTS[kind][v < rows[n.id][f] ? 0 : 1],
         why: `Im Kasten ${n.id} steht ${FIELD_LABELS[f]} ${v}. ${ruleText(state, n.id, f, rows)}`,
       });
     }

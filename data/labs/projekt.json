@@ -494,7 +494,7 @@
       "level": 3,
       "topic": "projekt.risiko",
       "title": "Der Puffer, der keiner war",
-      "brief": "Beim Reisebüro Fernweh hat sich ein Team mehr Zeit genommen, weil im Kasten genug freier Puffer stand. Prompt konnte der nächste Vorgang nicht pünktlich beginnen.\n\n**Ein Feld** in der Tabelle wurde von Hand falsch überschrieben. Pfeile und Dauern sind richtig. Finde das Feld und trage den richtigen Wert ein.",
+      "brief": "Beim Reisebüro Fernweh hat sich ein Team mehr Zeit genommen, weil im Kasten genug Puffer stand. Prompt konnte der nächste Vorgang nicht pünktlich beginnen.\n\n**Ein Feld** in der Tabelle wurde von Hand falsch überschrieben. Pfeile und Dauern sind richtig. Finde das Feld und trage den richtigen Wert ein.",
       "hints": [
         "Es gibt zwei Arten von Puffer. Welcher schützt nur das Projektende, welcher schützt den direkten Nachfolger?",
         "Sieh dir {vorgang} an und rechne den freien Puffer nach: kleinster FAZ der Nachfolger ({nachher}) minus FEZ von {vorgang}.",
