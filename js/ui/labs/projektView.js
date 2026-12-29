@@ -143,28 +143,35 @@ export function mount(el, api) {
   function select(id) {
     selected = id;
     update();
-    if (id) reveal(id);
+    if (id) reveal(nodeOf(id));
   }
 
-  const focusNode = (id) => (tool === 'gantt' ? gantt.querySelector(`[data-key="bar-${id}"]`) : boxes.get(id))?.focus({ preventScroll: true });
+  const focusNode = (id) => nodeOf(id)?.focus({ preventScroll: true });
 
   /** The dock scrolls inside: say so as long as something is hidden below. */
   function cue() {
     more.hidden = detail.scrollHeight - detail.clientHeight - detail.scrollTop < 8;
   }
 
-  /** The dock must not cover the activity it is about. */
-  function reveal(id) {
-    const target = tool === 'gantt' ? gantt.querySelector(`[data-key="bar-${id}"]`) : boxes.get(id);
-    if (target && dock.getBoundingClientRect().left >= target.getBoundingClientRect().right) { // landscape: side by side
-      target.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+  const nodeOf = (id) => (tool === 'gantt' ? gantt.querySelector(`[data-key="bar-${id}"]`) : boxes.get(id));
+
+  /** The dock must not cover the activity it is about, nor what the keyboard reaches. */
+  function reveal(target, behavior = reduced() ? 'auto' : 'smooth') {
+    if (!target) return;
+    if (dock.getBoundingClientRect().left >= target.getBoundingClientRect().right) { // landscape: side by side
+      target.scrollIntoView({ block: 'nearest', behavior });
       return;
     }
     // Where the dock comes to rest: it may still be below its sticky position.
     const rest = window.innerHeight - parseFloat(getComputedStyle(dock).bottom) - dock.offsetHeight;
-    const over = target ? target.getBoundingClientRect().bottom + 12 - Math.min(rest, dock.getBoundingClientRect().top) : 0;
-    if (over > 0) window.scrollBy({ top: over, behavior: reduced() ? 'auto' : 'smooth' });
+    const over = target.getBoundingClientRect().bottom + 12 - Math.min(rest, dock.getBoundingClientRect().top);
+    if (over > 0) window.scrollBy({ top: over, behavior });
   }
+
+  el.addEventListener('focusin', ({ target }) => {
+    if (dock.contains(target) || !target.matches(':focus-visible')) return;
+    requestAnimationFrame(() => { if (target === document.activeElement) reveal(target, 'instant'); }); // after the browser's own scrolling
+  });
 
   function press(id) {
     if (tool !== 'link') { select(selected === id ? null : id); return; }
