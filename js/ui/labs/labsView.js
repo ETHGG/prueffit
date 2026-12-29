@@ -9,7 +9,7 @@ import { fold } from '../fold.js';
 import { renderNoteContent } from '../notesView.js';
 import { recordPractice } from '../../storage.js';
 import { LAB_ROUTE, labById, labsForTopics, labForTopic } from '../../labs/registry.js';
-import { LABS_KEY, MAX_SEED, isOpen, readLabs, writeLabs, withRun, withSolved } from '../../labs/store.js';
+import { LABS_KEY, MAX_SEED, dropUnsaved, isOpen, readLabs, writeLabs, withRun, withSolved } from '../../labs/store.js';
 import {
   fillText, newRun, randomSeed, replay, step, isSolved, visibleStatus, tasksForTopics, suggestTask,
 } from '../../labs/engine.js';
@@ -343,8 +343,9 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   };
 
   function finish(demoed) {
-    const counts = !demoed && !run.counted; // once per run, also if it is solved again after a restart
-    run = { ...run, done: true, demo: demoed, ...(counts ? { counted: true } : {}) };
+    // The same values count once, also after a restart or if they were solved on another device or in another tab.
+    const counts = !demoed && !run.counted && !readLabs(ctx.localStore).solved[task.id]?.seeds?.[run.seed];
+    run = { ...run, done: true, demo: demoed, ...(demoed ? {} : { counted: true }) };
     save((labs) => (counts ? withSolved(labs, task.id, run.help, new Date(), run.seed) : labs));
     // Counts for the daily goal and the streak only; never stored under `answers`.
     if (counts) ctx.updateProgress((p) => recordPractice(p));
@@ -472,7 +473,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   // The same task was changed in another tab: show that state instead of overwriting it.
   const onStorage = (e) => {
     if (e.key !== LABS_KEY && e.key !== null) return;
-    if (e.key === null || e.newValue === null) { useRun(fresh(run.seed)); open(); return; } // everything was reset there
+    if (e.key === null || e.newValue === null) { dropUnsaved(); useRun(fresh(run.seed)); open(); return; } // everything was reset there
     const other = readLabs(ctx.localStore).runs[task.id];
     if (!other || other.at === run.at) return;
     useRun(other);
