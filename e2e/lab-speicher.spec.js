@@ -240,3 +240,17 @@ test('a failed restore is reported only at the backup that was tried', async ({ 
   await expect(page.locator('.speicher-setpanel')).toContainText('alten Fassung dabei');
   await expect(page.locator('.speicher-setpanel .speicher-note')).toHaveCount(0);
 });
+
+test('whole server reset because of one file: what everybody lost is in sight', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await gotoApp(page, './#/werkstatt/speicher/sp-fix-datei?seed=8');
+  await page.locator('.speicher-set', { hasText: 'So 22:00' }).locator('> button').first().click();
+  const reset = page.getByRole('button', { name: 'Ganzen Server zurücksetzen (NAS)' });
+  await reset.evaluate((x) => window.scrollBy(0, x.closest('.speicher-set').getBoundingClientRect().top - 70));
+  await reset.click();
+  const loss = page.getByText(/^Datenverlust für alle: 130 Stunden/);
+  await expect.poll(async () => {
+    const [bar, box] = [await page.locator('header').first().boundingBox(), await loss.boundingBox()];
+    return box.y >= bar.y + bar.height && box.y + box.height <= 604;
+  }).toBe(true);
+});

@@ -869,3 +869,19 @@ test('a refused input: typing and the mask buttons take the reason away, nothing
   await less.click();
   await expect(mask).toHaveValue('255.255.255.252');
 });
+
+test('from the ping result to the console: the panel of the device is in sight', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await openTask(page, 'netz-b6', 291);
+  await tool(page, 'Ping');
+  await node(page, 'pc1').click();
+  await node(page, 'sw').click();
+  const button = page.getByRole('button', { name: /^Konsole von/ });
+  await expect(button).toBeVisible();
+  await button.evaluate((x) => window.scrollBy(0, x.getBoundingClientRect().top - 120));
+  await button.click();
+  await expect.poll(async () => {
+    const [bar, box] = [await page.locator('header').first().boundingBox(), await page.locator('#netzwerk-panel').boundingBox()];
+    return box.y >= bar.y + bar.height && box.y < 404;
+  }).toBe(true);
+});

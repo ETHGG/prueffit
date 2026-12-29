@@ -68,9 +68,9 @@ export function mount(el, api) {
     intoSight(panel?.closest('.speicher-set')); // the row names the backup and says „Stand“
     intoSight(panel);
   };
-  /** The answer to a restore: its reason in the panel, the row that is the state now, or the server. */
+  /** The answer to a restore: its reason in the panel, the row that is the state now, or the server. For a lost file only the server says what everybody lost. */
   const restore = (action) => {
-    if (act(action)) intoSight(['.speicher-setpanel .speicher-note', '.speicher-set.is-stand > button', '.speicher-serverrow'].map((x) => el.querySelector(x)).find(Boolean));
+    if (act(action)) intoSight(['.speicher-setpanel .speicher-note', !api.state.file && '.speicher-set.is-stand > button', '.speicher-serverrow'].map((x) => x && el.querySelector(x)).find(Boolean));
   };
   const select = (key, value, text) => {
     ui[key] = ui[key] === value ? null : value;

@@ -394,7 +394,7 @@ export function mount(el, api) {
       h('p', { class: 'small muted', text: `Ping von ${x.name} an ${y.name}${res.ip ? ` (${res.ip})` : ''}` }),
       h('p', {}, h('strong', { text: res.where })),
       res.why && showWhy() ? h('p', { text: res.why }) : null,
-      x.kind === 'pc' || x.kind === 'server' ? h('button', { type: 'button', class: 'button secondary block', onClick: () => { tab[a] = 'con'; setMode('look'); select(a); el.querySelector('#netzwerk-panel').focus({ preventScroll: true }); } }, `Konsole von ${x.name} öffnen`) : null);
+      x.kind === 'pc' || x.kind === 'server' ? h('button', { type: 'button', class: 'button secondary block', onClick: () => { tab[a] = 'con'; setMode('look'); select(a); const panel = el.querySelector('#netzwerk-panel'); panel.focus({ preventScroll: true }); intoView(panel); } }, `Konsole von ${x.name} öffnen`) : null);
   }
 
   function addPanel() {
