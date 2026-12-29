@@ -456,3 +456,66 @@ test('typing a duration goes on although the choice of measures changes with it'
   await expect(field).toHaveValue('12');
   await expect(box(page, 'F').locator('.projekt-dur')).toHaveText('12');
 });
+
+test('the first tap after filling a field works: box, dock button, arrow, bar, tool', async ({ page }, info) => {
+  test.setTimeout(90000);
+  const tap = (target) => (info.project.use.hasTouch ? target.tap() : target.click());
+  const title = page.locator('.projekt-head h3');
+  const tool = (id) => page.locator('label', { has: page.locator(`#projekt-tool-${id}`) });
+  const targets = {
+    box: [() => box(page, 'C'), () => expect(title).toHaveText(/^C ·/)],
+    next: [() => page.locator('#projekt-next'), () => expect(title).toHaveText(/^C ·/)],
+    close: [() => page.locator('#projekt-close'), () => expect(title).toHaveCount(0)],
+    arrow: [() => page.locator('[data-key="pred-A"]'), () => expect(page.locator('[data-edge="A-B"]')).toHaveCount(0)],
+    link: [() => tool('link'), () => expect(page.locator('#projekt-tool-link')).toBeChecked()],
+    bar: [() => page.locator('[data-key="bar-C"]'), () => expect(title).toHaveText(/^C ·/)],
+  };
+  await open(page, 'pr-f1', 5);
+  // Every target after the name, the redrawn ones also after a number.
+  for (const [field, text, names] of [['rename', 'Neuer Name', Object.keys(targets)], ['dur', '14', ['box', 'arrow', 'bar']]]) {
+    for (const name of names) {
+      const [target, works] = targets[name];
+      await test.step(`${field} → ${name}`, async () => {
+        await tap(tool(name === 'bar' ? 'gantt' : 'view'));
+        if (!/^B ·/.test(await title.textContent({ timeout: 200 }).catch(() => ''))) await tap(page.locator(name === 'bar' ? '[data-key="bar-B"]' : '[data-key="box-B"]'));
+        await expect(title).toHaveText(/^B ·/);
+        const input = page.locator(`#projekt-${field}`);
+        await tap(input);
+        await input.press('ControlOrMeta+A');
+        await page.keyboard.type(text);
+        await tap(target());
+        await works();
+        while (await page.locator('#lab-undo').isEnabled()) await page.locator('#lab-undo').click();
+      });
+    }
+  }
+  // Calculating by hand: the typed value counts and the tap too.
+  await tap(page.locator('#projekt-calc'));
+  if (!/^B ·/.test(await title.textContent({ timeout: 200 }).catch(() => ''))) await tap(box(page, 'B'));
+  await tap(page.locator('#projekt-faz'));
+  await page.keyboard.type('2');
+  await tap(page.locator('#projekt-check'));
+  await expect(page.locator('.projekt-note')).toHaveText('Alles richtig, was du bisher eingetragen hast.');
+  await tap(page.locator('#projekt-fez'));
+  await page.keyboard.type('5');
+  await tap(box(page, 'C'));
+  await expect(title).toHaveText(/^C ·/);
+});
+
+test('renaming: one step for "Rückgängig", an emptied field keeps the old name', async ({ page }) => {
+  await open(page, 'pr-f1', 5);
+  await box(page, 'B').click();
+  const name = page.locator('#projekt-rename');
+  await name.click();
+  for (let i = 'Vorgang B'.length; i > 0; i -= 1) await name.press('End').then(() => name.press('Backspace'));
+  await name.blur();
+  await expect(name).toHaveValue('Vorgang B');
+  await expect(page.locator('#lab-undo')).toBeDisabled();
+  await name.fill('');
+  await name.pressSequentially('Neuer Server');
+  await expect(name).toHaveValue('Neuer Server');
+  await expect(box(page, 'B')).toContainText('Neuer Server');
+  await page.locator('#lab-undo').click();
+  await expect(name).toHaveValue('Vorgang B');
+  await expect(page.locator('#lab-undo')).toBeDisabled();
+});

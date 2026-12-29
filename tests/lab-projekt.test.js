@@ -970,3 +970,34 @@ describe('calculating: messages agree with the goals', () => {
     }
   });
 });
+
+describe('repair: no detour around the start fault', () => {
+  it('no one or two steps solve an order as long as one of its faults is still in the plan', () => {
+    let tried = 0;
+    for (const t of content.tasks.filter((x) => x.mode === 'reparieren')) {
+      for (let seed = 1; seed <= 3; seed += 1) {
+        const r = lab.create(t, seed);
+        const list = r.state.nodes.map((n) => n.id);
+        // Own look at the faults of the start, not the goals.
+        const way = (edges, a, b) => edges.some(([x, y]) => x === a && (y === b || way(edges.filter(([p]) => p !== a), y, b)));
+        const gone = (s) => r.solution.every((f) => (f.type === 'unlink' ? !s.edges.some(([a, b]) => a === f.from && b === f.to)
+          : f.type === 'link' ? way(s.edges, f.from, f.to)
+            : f.type === 'dur' ? s.nodes.find((n) => n.id === f.id).dur === f.value : shownRows(s)[f.id][f.field] === f.value));
+        const truth = schedule(r.state).rows;
+        const steps = r.state.calc === 'sheet'
+          ? list.flatMap((id) => FIELDS.flatMap((field) => [...new Set([0, truth[id][field], truth[id][field] + 1])].map((value) => ({ type: 'entry', id, field, value }))))
+          : [...list.flatMap((from) => list.flatMap((to) => [{ type: 'link', from, to }, { type: 'unlink', from, to }])), ...list.flatMap((id) => [0, 1, 2, 3, 4].map((value) => ({ type: 'dur', id, value })))];
+        for (const one of steps) {
+          const s = lab.apply(r.state, one);
+          if (s === r.state) continue;
+          for (const two of [null, ...steps]) {
+            const end = two ? lab.apply(s, two) : s;
+            tried += 1;
+            if (solved(t, r, end) && !gone(end)) expect(`${t.id} seed ${seed}: ${JSON.stringify([one, two])}`).toBe('no detour');
+          }
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(10000);
+  }, 60000);
+});
