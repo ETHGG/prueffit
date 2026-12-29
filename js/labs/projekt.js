@@ -513,7 +513,7 @@ function selfStatus(state) {
     for (const n of state.nodes) {
       const m = mark(state, n.id, f);
       if (m === 'ok' || sure.includes(f)) right += 1;
-      if (m === 'wrong') wrong.push({ id: `entry-${n.id}-${f}`, kind: 'bad', text: `Kasten ${n.id}: ${FIELD_LABELS[f]} ${state.entries[n.id][f]} stimmt nicht.`, why: diagnose(state, n.id, f) });
+      if (m === 'wrong') wrong.push({ id: `entry-${n.id}-${f}`, kind: 'bad', text: `Kasten ${n.id}: ${FIELD_LABELS[f]} ${String(state.entries[n.id][f]).replace('-', '−')} stimmt nicht.`, why: diagnose(state, n.id, f) });
     }
   }
   const list = wrong.slice(0, 4);

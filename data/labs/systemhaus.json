@@ -181,7 +181,7 @@
       "hints": [
         "Wo hat {anderer} mehr Punkte als {sieger}, und wo weniger? Verschiebe Gewicht von den schwachen zu den starken Kriterien.",
         "Gib bei **{hoch}** etwas dazu und nimm bei **{runter}** gleich viel weg. So bleiben es 100 %.",
-        "Setze {hoch} auf {hochNeu} % und {runter} auf {runterNeu} %. Schon diese {schritt} Prozentpunkte reichen, und {anderer} liegt vorn. Andere Verschiebungen in diesem Rahmen sind auch richtig."
+        "Setze {hoch} auf {hochNeu} % und {runter} auf {runterNeu} %. Zwischen diesen beiden Kriterien reichen schon {schritt} Prozentpunkte, und {anderer} liegt vorn. Andere Verschiebungen in diesem Rahmen sind auch richtig."
       ],
       "debrief": {
         "problem": "Der Vorsprung von {sieger} war klein. Schon {schritt} Prozentpunkte Verschiebung ändern den Sieger.",
