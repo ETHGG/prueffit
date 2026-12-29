@@ -657,3 +657,31 @@ test('Netzwerk-Labor: Enter in a field works like the button of the form', async
   await expect(page.locator('.netzwerk-ports.is-dns')).toContainText('kasse.firma.internal');
   expect(problems).toEqual([]);
 });
+
+test('Netzwerk-Labor: a long mask is completely visible in its field and on one line in the console', async ({ page }) => {
+  await openTask(page, 'netz-r8', 9);
+  await node(page, 'pc1').click();
+  const mask = page.getByLabel('Subnetzmaske');
+  for (const [width, size] of [[320, '100%'], [320, '130%'], [390, '100%'], [390, '115%'], [390, '130%']]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate((x) => { document.documentElement.style.fontSize = x; }, size);
+    await mask.fill('255.255.255.192');
+    expect(await mask.evaluate((x) => x.scrollWidth - x.clientWidth), `${width} px, ${size}`).toBeLessThanOrEqual(0);
+    await expectNoHorizontalOverflow(page);
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  await setAddress(page, 'pc1', { ip: '192.168.1.20', mask: '255.255.255.192' });
+  await tab(page, 'Konsole');
+  await page.locator('#netzwerk-line').fill('ipconfig /all');
+  await page.locator('#netzwerk-line').press('Enter');
+  const out = page.locator('.netzwerk-out');
+  await expect(out).toContainText('255.255.255.192');
+  const wrapped = await out.evaluate((x) => {
+    const long = x.textContent.split('\n').filter((l) => /Subnetzmaske|Physische/.test(l));
+    const probe = Object.assign(document.createElement('span'), { style: 'white-space: pre' });
+    x.append(probe);
+    const room = x.clientWidth - parseFloat(getComputedStyle(x).paddingLeft) * 2;
+    return long.filter((l) => { probe.textContent = l; return probe.getBoundingClientRect().width > room; });
+  });
+  expect(wrapped).toEqual([]);
+});
