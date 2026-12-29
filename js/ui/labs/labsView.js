@@ -9,7 +9,7 @@ import { fold } from '../fold.js';
 import { renderNoteContent } from '../notesView.js';
 import { recordPractice } from '../../storage.js';
 import { LAB_ROUTE, labById, labText, labsForTopics, labForTopic } from '../../labs/registry.js';
-import { LABS_KEY, MAX_SEED, dropUnsaved, isOpen, readLabs, writeLabs, withRun, withSolved } from '../../labs/store.js';
+import { LABS_KEY, MAX_SEED, isOpen, readLabs, writeLabs, withRun, withSolved } from '../../labs/store.js';
 import {
   fillText, newRun, randomSeed, replay, step, isSolved, visibleStatus, tasksForTopics, suggestTask,
 } from '../../labs/engine.js';
@@ -404,7 +404,8 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     drawDebrief();
   }
   // Back at the start: the causes are hidden again and it can be solved (again), also after the demonstration.
-  const setLog = (log) => setRun({ ...run, log, ...(log.length ? {} : { done: false, demo: false }) });
+  // A solution that could not be stored (counted: false) can be repeated from any step.
+  const setLog = (log) => setRun({ ...run, log, ...(log.length && run.counted !== false ? {} : { done: false, demo: false }) });
 
   function undo() {
     if (run.log.length) setLog(run.log.slice(0, -1));
@@ -490,7 +491,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   // The same task was changed in another tab: show that state instead of overwriting it.
   const onStorage = (e) => {
     if (e.key !== LABS_KEY && e.key !== null) return;
-    if (e.key === null || e.newValue === null) { dropUnsaved(); useRun(fresh(run.seed)); open(); return; } // everything was reset there
+    if (e.key === null || e.newValue === null) { useRun(fresh(run.seed)); open(); return; } // everything was reset there
     const other = readLabs(ctx.localStore).runs[task.id];
     if (!other || other.at === run.at) return;
     useRun(other);

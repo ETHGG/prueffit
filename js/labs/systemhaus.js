@@ -566,7 +566,7 @@ function kalkStatus(state, repair, build) {
     : `Abgerechnet wird, was vereinbart ist, nicht was im Blatt steht: Der Kunde zahlt am Ende ${eur(real.income)}, und der Auftrag kostet dich ${eur(real.cost)}.`;
   if (build && !exact) {
     // The real amounts are what the learner is about to find out, so only the direction is told.
-    const [kind, text] = real.profit < 0 ? ['bad', 'zahlst du bei diesem Auftrag drauf'] : real.ok ? ['ok', 'bleibt genug Gewinn übrig'] : ['warn', `bleibt zu wenig übrig. Deine Chefin will mindestens ${leastProfit(state)}`];
+    const [kind, text] = real.profit < 0 ? ['bad', 'zahlst du bei diesem Auftrag drauf'] : real.ok ? ['ok', 'bleibt genug Gewinn übrig. Gezählt wird das, sobald alle Angaben stimmen'] : ['warn', `bleibt zu wenig übrig. Deine Chefin will mindestens ${leastProfit(state)}`];
     return [...out, entry('gewinn', kind, `Mit dem, was wirklich vereinbart ist, ${text}.`, 'Abgerechnet wird, was vereinbart ist, nicht was im Blatt steht. Wie viel übrig bleibt, siehst du, sobald alle Angaben stimmen.')];
   }
   const left = `${eur(real.profit)} ${exact ? 'Gewinn' : 'übrig'}`;

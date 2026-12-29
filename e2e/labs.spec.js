@@ -342,8 +342,13 @@ for (const full of ['prueffit.labs', 'prueffit.v1']) {
     await expect(page.locator('.toast', { hasText: 'zählt dieser Auftrag nicht' })).toBeVisible();
     expect(await counted()).toEqual([0, 0]);
     await page.evaluate(() => { window.fullKey = null; });
-    await page.locator('#lab-restart').click();
-    await page.locator('#stub-plus').click();
+    if (full === 'prueffit.v1') { // one step back is enough to solve it again
+      await page.locator('#lab-undo').click();
+      await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
+    } else {
+      await page.locator('#lab-restart').click();
+      await page.locator('#stub-plus').click();
+    }
     await page.locator('#stub-plus').click();
     await expect(page.locator('#lab-debrief-title')).toBeVisible();
     expect(await counted()).toEqual([1, 1]);

@@ -66,7 +66,7 @@
       ],
       "debrief": {
         "problem": "Aus verschieden großen Platten sollten mindestens {net} TB mit einem erlaubten Ausfall werden.",
-        "why": "RAID 5 legt über alle Platten verteilt eine Parität ab. Das kostet die Kapazität einer Platte. Eine kleinere Platte bremst alle anderen, weil jede nur mit der kleinsten Größe zählt. Weglassen bringt hier mehr Platz als Einbauen. Manche NAS-Systeme nutzen den Rest in einem zweiten Verbund.",
+        "why": "RAID 5 legt über alle Platten verteilt eine Parität ab. Das kostet die Kapazität einer Platte. Eine kleinere Platte begrenzt alle anderen, weil jede nur mit der kleinsten Größe zählt. Weglassen bringt hier mehr Platz als Einbauen. Manche NAS-Systeme nutzen den Rest in einem zweiten Verbund.",
         "exam": "Beliebt ist die Rechnung (n − 1) × K, gern mit einer kleineren Platte oder einem Hot-Spare als Falle."
       }
     },

@@ -7,7 +7,7 @@ import { todayInBerlin } from './leitner.js';
 import { loadCatalog } from './questions.js';
 import { catalogForJob } from './jobCatalog.js';
 import { CUSTOM_KEY, normalizeCustom } from './transfer.js';
-import { backupLabs, clearLabs } from './labs/store.js';
+import { LABS_KEY, backupLabs, clearLabs, dropUnsaved } from './labs/store.js';
 import { applyJobLock, TRANSFER_ROUTE } from './transferLink.js';
 import * as home from './ui/home.js';
 import * as quizView from './ui/quizView.js';
@@ -356,6 +356,7 @@ document.addEventListener('visibilitychange', () => {
 
 // Another tab saved something: keep this tab's copy up to date.
 window.addEventListener('storage', (e) => {
+  if (e.key === null || (e.key === LABS_KEY && e.newValue === null)) dropUnsaved(); // reset there
   syncProgress();
   if (ready && e.key === CUSTOM_KEY) loadCustom();
 });
