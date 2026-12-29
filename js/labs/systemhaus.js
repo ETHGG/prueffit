@@ -23,8 +23,8 @@ export function divRound(a, b) {
 
 const upToTwo = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
 const minus = (text) => text.replace('-', '−');
-/** 118153 → "1.181,53 €" */
-export const eur = (cents) => `${minus(de(cents / 100, 2))}\u00a0€`;
+/** 118153 → "1.181,53 €"; `+ 0` turns −0 into 0. */
+export const eur = (cents) => `${minus(de((cents + 0) / 100, 2))}\u00a0€`;
 /** 250 → "2,5 %" */
 export const pct = (p) => `${minus(upToTwo.format(p / 100))}\u00a0%`;
 const points = (n) => de(n / 100, 2);
@@ -154,14 +154,14 @@ export function kalkReality(state) {
   };
 }
 
-/** Fields that differ from the papers. */
+/** Fields that differ from the papers. A highest price alone is the customer's business, not a wrong value. */
 function wrongValues(state) {
   if (state.scene !== 'kalk') return [];
   const r = calculate(state);
   return VALUES.filter((f) => {
     const fact = state.facts[f];
-    if (!fact || f === 'vk' || (f === 'list' && fact[1] === null) || (f === 'gewinn' && (fact[1] === null || state.dir === 'diff'))) return false;
-    return !inRange(f === 'list' ? r.list : state.v[f], fact);
+    if (!fact || (f === 'vk' && fact[0] === null) || (f === 'list' && fact[1] === null) || (f === 'gewinn' && (fact[1] === null || state.dir === 'diff'))) return false;
+    return !inRange({ list: r.list, vk: r.lvp }[f] ?? state.v[f], fact);
   });
 }
 
@@ -302,7 +302,10 @@ function nutzDeviations(state) {
 function beDeviations(state) {
   const out = [];
   if (!inRange(state.price, state.facts.price ?? [null, null]) && state.facts.price[0] !== null) {
-    out.push({ id: 'preis', text: 'Preis: Bei dir steht ein anderer Wert als in den Unterlagen.', why: `Kalkuliert wird mit ${eur(state.facts.price[0])}, dem Nettopreis. Die Umsatzsteuer gehört dem Finanzamt.` });
+    out.push({
+      id: 'preis', text: 'Preis: Bei dir steht ein anderer Wert als in den Unterlagen.',
+      why: state.given.length ? `Kalkuliert wird mit ${eur(state.facts.price[0])}, dem Nettopreis. Die Umsatzsteuer gehört dem Finanzamt.` : `Die laufenden Verträge sind zu ${eur(state.facts.price[0])} abgeschlossen. Diesen Preis kannst du nicht einfach ändern.`,
+    });
   }
   if (state.facts.menge && !state.demand && !inRange(state.menge, state.facts.menge)) {
     out.push({ id: 'menge', text: 'Absatzmenge: Bei dir steht eine andere Zahl als in den Unterlagen.', why: `Erwartet werden ${state.facts.menge[0]} Verträge. Mehr Kunden entstehen nicht dadurch, dass man sie einträgt.` });
@@ -388,7 +391,7 @@ const ACTIONS = {
     return changed(state, { order: null, offers: state.offers.map((o, i) => (i === nr ? { ...o, out } : o)) });
   },
   zuschlag(state, { nr }) {
-    if (state.scene !== 'nutz' || !Number.isInteger(nr) || !state.offers[nr] || state.offers[nr].out || state.order === nr) return state;
+    if (state.scene !== 'nutz' || state.flip || !Number.isInteger(nr) || !state.offers[nr] || state.offers[nr].out || state.order === nr) return state;
     return { ...state, order: nr, sent: true };
   },
   art(state, { nr, kind }) {
@@ -416,38 +419,61 @@ export function apply(state, action) {
 
 // ---------------------------------------------------------------- outcome of a hand-in
 
-/** What the other side says: { kind: 'offen' | 'gut' | 'schlecht', text, money } (money = cents that reach the account). */
+const yes = (text, money = 0) => ({ kind: 'gut', text, money });
+const no = (text, money = 0) => ({ kind: 'schlecht', text, money });
+/** The boss checks what the customer cannot know: costs, profit and the way it was calculated. */
+const boss = (text) => ({ ...no(text), wer: 'Chefin' });
+/** Faults are searched: the state has some from the start, and nobody names them. */
+const searching = (state) => state.given.length > 0;
+
+/**
+ * What the other side says: { kind: 'offen' | 'gut' | 'schlecht', wer, text, money } (money = cents that reach the account).
+ * 'gut' only if nothing that was agreed is violated; otherwise the text says what is missing.
+ */
 export function outcome(state) {
-  if (!state.sent) return { kind: 'offen', text: state.wish, money: 0 };
-  if (state.scene === 'kalk') {
-    const r = calculate(state);
-    const { profit } = kalkReality(state);
-    const [, budget] = state.facts.vk;
-    if (budget !== null && r.lvp > budget) return { kind: 'schlecht', text: `Zu teuer! Mehr als ${eur(budget)} zahle ich nicht. Ich kaufe woanders.`, money: 0 };
-    if (state.facts.list && r.list < (state.facts.list[0] ?? 0)) return { kind: 'schlecht', text: 'Ihr könnt nicht liefern? Schade, dann frage ich woanders.', money: 0 };
-    if (impossible(r)) return { kind: 'schlecht', text: 'Ein Preis unter 0\u00a0€? Da stimmt etwas nicht. So unterschreibe ich nichts.', money: 0 };
-    for (const f of ['krabatt', 'kskonto']) {
-      const fact = state.facts[f];
-      if (fact && fact[0] !== null && state.v[f] < fact[0]) return { kind: 'schlecht', text: `Und mein ${f === 'krabatt' ? 'Rabatt' : 'Skonto'}? Unter ${pct(fact[0])} unterschreibe ich nicht.`, money: 0 };
-    }
-    return { kind: 'gut', text: 'Abgemacht, ich nehme das Angebot an.', money: profit };
+  return { wer: state.wer, ...(state.sent ? { kalk: kalkAnswer, nutz: nutzAnswer, be: beAnswer }[state.scene](state) : { kind: 'offen', text: state.wish, money: 0 }) };
+}
+
+const inTime = (state) => state.suppliers.filter((s) => s.tage <= state.tage);
+const cheapest = (state) => inTime(state).every((s) => supplierPrice(s) >= supplierPrice(state.suppliers[state.supplier]));
+
+function kalkAnswer(state) {
+  const r = calculate(state);
+  const real = kalkReality(state);
+  const [, budget] = state.facts.vk;
+  if (budget !== null && r.lvp > budget) return no(`Zu teuer! Mehr als ${eur(budget)} zahle ich nicht. Ich kaufe woanders.`);
+  if (state.facts.list && r.list < (state.facts.list[0] ?? 0)) return no('Ihr könnt nicht liefern? Schade, dann frage ich woanders.');
+  if (impossible(r)) return no('Ein Preis unter 0\u00a0€? Da stimmt etwas nicht. So unterschreibe ich nichts.');
+  for (const f of ['krabatt', 'kskonto']) {
+    const fact = state.facts[f];
+    if (fact && fact[0] !== null && state.v[f] < fact[0]) return no(`Und mein ${f === 'krabatt' ? 'Rabatt' : 'Skonto'}? Unter ${pct(fact[0])} unterschreibe ich nicht.`);
   }
-  if (state.scene === 'nutz') {
-    const best = trueUtility(state).winners;
-    const o = state.offers[state.order];
-    if (!o.muss) return { kind: 'schlecht', text: `Halt! ${state.stop} Den Auftrag müssen wir stoppen.`, money: 0 };
-    const agreed = best.includes(state.order) || nutzDeviations(state).length === 0;
-    return agreed && utility(state).winners.includes(state.order)
-      ? { kind: 'gut', text: `${o.name} passt zu uns. Gute Wahl!`, money: 0 }
-      : { kind: 'schlecht', text: complaint(state, state.order), money: 0 };
-  }
-  const real = realPlan(state);
-  const cap = state.facts.price?.[1] ?? null;
-  if (cap !== null && state.price > cap) return { kind: 'schlecht', text: `Für ${eur(state.price)} kauft das niemand. Woanders kostet es ${eur(cap)}.`, money: 0 };
-  if (state.capacity && usedCapacity(state) > state.capacity) return { kind: 'schlecht', text: 'So viel schafft das Team nicht. Die ersten Kunden kündigen.', money: 0 };
-  return real.result >= (state.target ?? 0)
-    ? { kind: 'gut', text: `Der Plan geht auf: ${eur(real.result)} im Monat.`, money: real.result }
-    : { kind: 'schlecht', text: real.result < 0 ? `Am Monatsende fehlen ${eur(-real.result)}.` : `Nur ${eur(real.result)} im Monat? Das ist mir zu wenig.`, money: real.result };
+  if (state.suppliers && state.suppliers[state.supplier].tage > state.tage) return no(`Das dauert mir zu lange. Ich brauche es in höchstens ${days(state.tage, 'Tagen')}.`);
+  if (searching(state)) return kalkIsRight(state) ? yes('Abgemacht, ich nehme das Angebot an.', real.profit) : boss('Halt, das geht so nicht raus. Die Kalkulation stimmt noch nicht. Rechne bitte noch einmal nach.');
+  if (state.suppliers && !cheapest(state)) return boss('Halt, das geht so nicht raus. Ein anderer Lieferant ist pünktlich und im Bezugspreis günstiger.');
+  if (!real.ok) return boss(real.profit < 0 ? `Halt, das geht so nicht raus. Am Ende fehlen uns ${eur(-real.profit)}.` : `Halt, das geht so nicht raus. Nur ${eur(real.profit)} Gewinn? Ich will mindestens ${eur(real.goal)}.`);
+  const [first] = kalkDeviations(state);
+  return first ? boss(`Halt, das geht so nicht raus. ${first.text}`) : yes('Abgemacht, ich nehme das Angebot an.', real.profit);
+}
+
+function nutzAnswer(state) {
+  const o = state.offers[state.order];
+  if (!o.muss) return no(`Halt! ${state.stop} Den Auftrag müssen wir stoppen.`);
+  if (!trueUtility(state).winners.includes(state.order)) return no(complaint(state, state.order));
+  const [first] = nutzDeviations(state); // none: the sheet is the true evaluation, so its winner has the order
+  if (!first) return yes(`${o.name} passt zu uns. Gute Wahl!`);
+  return no(`${o.name} klingt gut, aber die Auswertung überzeugt mich noch nicht. ${searching(state) ? 'Rechne bitte noch einmal nach.' : first.text}`);
+}
+
+function beAnswer(state) {
+  const [first] = beDeviations(state);
+  if (first && searching(state)) return no('Der Plan stimmt noch nicht. Rechne bitte noch einmal nach.');
+  const { result } = realPlan(state);
+  const [low, cap] = state.facts.price ?? [null, null];
+  if (low === null && cap !== null && state.price > cap) return no(`Für ${eur(state.price)} kauft das niemand. Woanders kostet es ${eur(cap)}.`);
+  if (state.capacity && usedCapacity(state) > state.capacity) return no('So viel schafft das Team nicht. Die ersten Kunden kündigen.');
+  if (result < state.target) return no(result < 0 ? `Am Monatsende fehlen ${eur(-result)}.` : `Nur ${eur(result)} im Monat? Das ist mir zu wenig.`, result);
+  return first ? no(`So kann ich den Plan nicht freigeben. ${first.text}`) : yes(`Der Plan geht auf: ${eur(result)} im Monat.`, result);
 }
 
 /** What the customer misses at offer `i`: the criterion with the largest loss against the really best offer. */
@@ -478,8 +504,10 @@ function kalkStatus(state, repair) {
   const [, budget] = state.facts.vk;
   const floor = state.facts.list?.[0] ?? null;
   const out = [];
+  const supplier = state.suppliers?.[state.supplier];
+  if (supplier && supplier.tage > state.tage) out.push(entry('frist', 'bad', `${supplier.name} liefert erst in ${days(supplier.tage, 'Tagen')}. ${state.kunde} braucht es in höchstens ${days(state.tage, 'Tagen')}.`, 'Der Liefertermin ist ein Muss. Wer ihn nicht schafft, scheidet aus, auch mit dem niedrigsten Bezugspreis.'));
   if (impossible(r)) {
-    return [state.dir === 'rueck'
+    return [...out, state.dir === 'rueck'
       ? entry('negativ', 'bad', 'Bei diesem Preis dürfte die Ware nichts mehr kosten.', 'Deine Kosten, dein Gewinn und die Nachlässe sind zusammen höher als der Verkaufspreis.')
       : entry('negativ', 'bad', 'Auf dem Blatt steht ein Preis unter 0\u00a0€.', 'An einer Stelle wird mehr abgezogen, als überhaupt da ist.')];
   }
@@ -519,14 +547,15 @@ function beStatus(state, repair) {
   const out = [];
   const cap = state.facts.price?.[1] ?? null;
   if (cap !== null && state.price > cap && state.facts.price[0] === null) out.push(entry('teuer', 'bad', `Für ${eur(state.price)} kauft das niemand.`, `Bei der Konkurrenz kostet das Gleiche ${eur(cap)}.`));
-  if (real.db <= 0) out.push(entry('db', 'bad', `Jeder verkaufte Vertrag kostet dich ${eur(-real.db)} extra.`, 'Der Preis deckt nicht einmal die variablen Kosten. Der Deckungsbeitrag ist nicht positiv, also hilft auch mehr Absatz nicht.'));
+  if (real.db === 0) out.push(entry('db', 'bad', 'Von jedem Vertrag bleibt nichts für die Fixkosten übrig.', 'Der Preis deckt genau die variablen Kosten, der Deckungsbeitrag ist 0\u00a0€. Das ist die kurzfristige Preisuntergrenze. Mehr Absatz hilft hier nicht.'));
+  if (real.db < 0) out.push(entry('db', 'bad', `Jeder verkaufte Vertrag kostet dich ${eur(-real.db)} extra.`, 'Der Preis deckt nicht einmal die variablen Kosten. Der Deckungsbeitrag ist nicht positiv, also hilft auch mehr Absatz nicht.'));
   if (repair && plan.be !== real.be) {
-    if (plan.be !== null && (real.be === null || plan.be < real.be)) {
-      const missing = plan.be * real.db - real.fix;
-      out.push(entry('plan', 'bad', `Laut Plan sind ab ${contracts(plan.be, 'Verträgen')} alle Kosten gedeckt. Genau so viele gab es im Probemonat, trotzdem fehlten ${eur(-missing)}.`, `Wirklich gedeckt sind die Kosten erst ab ${contracts(real.be ?? 0, 'Verträgen')}.`));
-    } else {
-      out.push(entry('plan', 'bad', `Laut Plan lohnt sich das Paket ${plan.be === null ? 'nie' : `erst ab ${contracts(plan.be, 'Verträgen')}`}. Im Probemonat gab es ${contracts(real.be)}, und das Geld hat trotzdem gereicht.`, `Die Kosten sind schon ab ${contracts(real.be, 'Verträgen')} gedeckt.`));
-    }
+    // The trial month is over: its number of contracts and its result never change, only what the plan says.
+    const left = state.probe * real.db - real.fix;
+    const covered = plan.be !== null && state.probe >= plan.be;
+    const claim = plan.be === null ? 'Laut Plan lohnt sich das Paket nie.' : `Laut Plan sind ab ${contracts(plan.be, 'Verträgen')} alle Kosten gedeckt.`;
+    const still = covered === left >= 0 ? '' : 'trotzdem ';
+    out.push(entry('plan', 'bad', `${claim} Im Probemonat gab es ${contracts(state.probe)}, und ${left < 0 ? `es fehlten ${still}${eur(-left)}` : `das Geld hat ${still}gereicht`}.`, `Wirklich gedeckt sind die Kosten ab ${contracts(real.be, 'Verträgen')}.`));
   }
   if (state.capacity && usedCapacity(state) > state.capacity) out.push(entry('kapazitaet', 'bad', `Das Team schafft ${contracts(state.capacity)}, geplant sind ${de(usedCapacity(state))}.`, 'Mit mehr Leuten würden auch die Fixkosten steigen. Freie Kapazität ist die Voraussetzung für Zusatzaufträge unter den Selbstkosten.'));
   for (const [i, x] of (state.extras ?? []).entries()) {
@@ -553,7 +582,7 @@ export function status(state, task) {
   }
   const list = { kalk: kalkStatus, nutz: nutzStatus, be: beStatus }[state.scene](state, repair);
   const said = outcome(state);
-  const sent = said.kind === 'offen' ? [] : [entry('antwort', said.kind === 'gut' ? 'ok' : 'bad', `${state.wer}: „${said.text}“${said.money ? ` Kontostand: ${eur(account(state))}.` : ''}`, said.kind === 'gut' ? null : 'Ändere etwas und versuche es gleich noch einmal. Das kostet dich hier nichts.')];
+  const sent = said.kind === 'offen' ? [] : [entry('antwort', said.kind === 'gut' ? 'ok' : 'bad', `${said.wer}: „${said.text}“${said.money ? ` Kontostand: ${eur(account(state))}.` : ''}`, said.kind === 'gut' ? null : 'Ändere etwas und versuche es gleich noch einmal. Das kostet dich hier nichts.')];
   return [...sent, ...list, ...extra.map((d) => entry(d.id, 'warn', d.text, d.why))];
 }
 
@@ -578,12 +607,11 @@ export function goals(state, task) {
     if (task.mode === 'reparieren') return [goal('stimmt', 'Die Kalkulation stimmt von oben bis unten und passt zu den Unterlagen', kalkIsRight(state)), sent];
     const out = [];
     if (state.suppliers) {
-      const inTime = state.suppliers.filter((s) => s.tage <= state.tage);
-      const mine = state.suppliers[state.supplier];
-      out.push(goal('frist', `Lieferung in höchstens ${days(state.tage, 'Tagen')}`, mine.tage <= state.tage));
-      out.push(goal('bezug', 'Kein anderer pünktlicher Lieferant hat einen niedrigeren Bezugspreis', mine.tage <= state.tage && inTime.every((s) => supplierPrice(s) >= supplierPrice(mine))));
+      const punctual = state.suppliers[state.supplier].tage <= state.tage;
+      out.push(goal('frist', `Lieferung in höchstens ${days(state.tage, 'Tagen')}`, punctual));
+      out.push(goal('bezug', 'Kein anderer pünktlicher Lieferant hat einen niedrigeren Bezugspreis', punctual && cheapest(state)));
     }
-    if (!state.short) out.push(goal('unterlagen', 'Alle Angaben passen zu den Unterlagen', wrongValues(state).length === 0));
+    if (!state.short) out.push(goal('unterlagen', 'Alle Angaben und Rechenwege passen zu den Unterlagen', kalkDeviations(state).length === 0));
     out.push(goal('gewinn', `Am Ende bleiben mindestens ${pct(state.facts.gewinn[0])} Gewinn`, kalkReality(state).ok && wrongValues(state).length === 0));
     return [...out, sent];
   }
@@ -599,7 +627,7 @@ export function goals(state, task) {
       ];
     }
     const right = nutzDeviations(state).length === 0;
-    const sent = goal('auftrag', 'Der Zuschlag geht an das Angebot, das wirklich am besten passt', right && said.kind === 'gut' && u.winners.includes(state.order));
+    const sent = goal('auftrag', 'Der Zuschlag geht an das Angebot, das wirklich am besten passt', said.kind === 'gut');
     if (task.mode === 'reparieren') return [goal('stimmt', 'Die Auswertung passt zum Gesprächsprotokoll und lässt sich nachrechnen', right), sent];
     return [goal('wunsch', 'Die Gewichte passen zum Gesprächsprotokoll', !state.crit.some((c) => c.want && !inRange(c.w, c.want))), goal('summe', 'Die Gewichte ergeben zusammen 100\u00a0%', u.sum === 100), sent];
   }
@@ -836,7 +864,7 @@ function rueckFault(rnd) {
   const wrong = { ...right, m: { ...right.m, gewinn: { base: 'bvp', how: 'vom' } } };
   const bad = calculate(wrong);
   const floor = divRound(good.list + bad.list, 2);
-  const facts = { ...Object.fromEntries(['rabatt', 'skonto', 'bezug', 'hk', 'gewinn', 'kskonto', 'krabatt'].map((f) => [f, eq(x[f])])), list: [floor, null], vk: [null, market] };
+  const facts = { ...Object.fromEntries(['rabatt', 'skonto', 'bezug', 'hk', 'gewinn', 'kskonto', 'krabatt'].map((f) => [f, eq(x[f])])), list: [floor, null], vk: eq(market) };
   const docs = [
     doc('📦', `Rahmenvertrag: ${pick(rnd, DEALERS)}`, ['Rabatt', pct(v.rabatt)], ['Skonto', pct(v.skonto)], ['Fracht und Verpackung', eur(v.bezug)]),
     bossDoc(v, true), doc('✉️', `Nachricht: ${p.wer}`, ['Rabatt', pct(v.krabatt)], ['Skonto', pct(v.kskonto)], ['Listenpreis netto', eur(market)]),
@@ -1108,7 +1136,7 @@ const BE_VARIANTS = {
     const items = [cost('Lizenz je Vertrag', x.variable, 'var'), cost('Technik und Personal', x.fix, 'fix')];
     const base = x.menge * (x.price - x.variable) - x.fix;
     const target = downTo(base + x.best.gain, 1000);
-    const docs = [costDoc(items), doc('👥', 'Team', ['Laufende Verträge', de(x.menge)], ['Das Team schafft insgesamt', `${x.menge + x.free} Verträge`])];
+    const docs = [costDoc(items), doc('👥', 'Team', ['Laufende Verträge', de(x.menge)], ['Preis je Vertrag und Monat', eur(x.price)], ['Das Team schafft insgesamt', `${x.menge + x.free} Verträge`])];
     const state = beState(rnd, x.price, items, x.menge, { price: eq(x.price), menge: eq(x.menge) }, { target, docs, capacity: x.menge + x.free, extras: x.extras, wish: `Wir haben noch Platz. Hol ${eur(target)} heraus!` });
     const chosen = x.extras.map((e, i) => i).filter((i) => x.best.bits & (1 << i));
     return {
@@ -1154,7 +1182,9 @@ function beFault(rnd, fault) {
       : costDoc(x.items),
     doc('🏷️', 'Preisliste', ['Preis je Vertrag und Monat, netto', eur(x.price)], ['Mit 19\u00a0% Umsatzsteuer (brutto)', eur(divRound(x.price * 119, 100))], ['Erwartete Kunden', `${menge} Verträge`]),
   ];
-  const state = { ...x.wrong, menge, facts, docs, lim: { price: [0, upTo(x.price * 2, 1000), 100], menge: [0, upTo(Math.max(menge, x.bad.be ?? 0) * 1.5, 50), 1] }, wish: 'Der Plan passt nicht zum Probemonat. Findest du den Fehler?' };
+  // The month in which plan and reality contradicted each other.
+  const probe = Math.min(x.good.be, x.bad.be ?? Infinity);
+  const state = { ...x.wrong, menge, probe, facts, docs, lim: { price: [0, upTo(x.price * 2, 1000), 100], menge: [0, upTo(Math.max(menge, x.bad.be ?? 0) * 1.5, 50), 1] }, wish: 'Der Plan passt nicht zum Probemonat. Findest du den Fehler?' };
   state.given = deviations(state).map((d) => d.id);
   return {
     state,

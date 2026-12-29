@@ -93,6 +93,7 @@ export function mount(el, api) {
 
   // ---- frame ----
   const picture = h('div', { class: 'systemhaus-face' });
+  const who = h('p', { class: 'systemhaus-who' });
   const bubble = h('p', { class: 'systemhaus-bubble' });
   const till = h('p', { class: 'systemhaus-till' });
   const paperSlot = h('div', { class: 'systemhaus-paperslot' });
@@ -132,12 +133,13 @@ export function mount(el, api) {
     if (done) answer();
   }
   function answer() {
-    api.say(`${api.state.wer}: „${outcome(api.state).text}“`);
+    const { wer, text } = outcome(api.state);
+    api.say(`${wer}: „${text}“`);
   }
 
   if (papersButton) paperSlot.append(papers);
   el.append(h('div', { class: 'systemhaus' },
-    h('section', { class: 'systemhaus-scene', 'aria-label': 'Im Laden' }, picture, h('div', {}, h('p', { class: 'systemhaus-who', text: api.state.scene === 'be' ? 'Deine Chefin' : `${api.state.wer}, ${api.state.kunde}` }), bubble, till)),
+    h('section', { class: 'systemhaus-scene', 'aria-label': 'Im Laden' }, picture, h('div', {}, who, bubble, till)),
     paperSlot, body, bar));
 
   const view = { kalk: kalkView, nutz: nutzView, be: beView }[api.state.scene]();
@@ -147,16 +149,18 @@ export function mount(el, api) {
   function update() {
     const { state } = api;
     const said = outcome(state);
-    if (said.kind !== mood) {
-      mood = said.kind;
-      picture.replaceChildren(shopPicture(state.face, mood));
-      picture.className = `systemhaus-face is-${mood}`;
+    if (`${said.wer} ${said.kind}` !== mood) {
+      mood = `${said.wer} ${said.kind}`;
+      const boss = said.wer === 'Chefin';
+      who.textContent = boss ? 'Deine Chefin' : `${said.wer}, ${state.kunde}`;
+      picture.replaceChildren(shopPicture(boss ? 0 : state.face, said.kind));
+      picture.className = `systemhaus-face is-${said.kind}`;
     }
     bubble.textContent = `„${said.text}“`;
     // The answer belongs to what was handed in: any change of the sheet takes it away.
     reply.hidden = said.kind === 'offen';
     reply.className = `systemhaus-reply is-${said.kind}`;
-    reply.textContent = `${said.kind === 'gut' ? '✓' : '✗'} ${state.wer}: „${said.text}“`;
+    reply.textContent = `${said.kind === 'gut' ? '✓' : '✗'} ${said.wer}: „${said.text}“`;
     till.textContent = `Kontostand: ${eur(account(state))}`;
     till.classList.toggle('is-minus', account(state) < state.konto);
     const next = view.shape(state);
@@ -320,7 +324,7 @@ export function mount(el, api) {
       const out = api.state.muss ? h('button', { type: 'button', class: 'button secondary', id: `sys-out-${i}`, onClick: () => act({ type: 'raus', nr: i, out: !api.state.offers[i].out }) }) : null;
       const order = h('button', { type: 'button', class: 'button', id: `sys-order-${i}`, onClick: () => { if (act({ type: 'zuschlag', nr: i })) answer(); } });
       return {
-        els: [list, must, h('div', { class: 'button-row' }, out, order)].filter(Boolean),
+        els: [list, must, h('div', { class: 'button-row' }, out, api.state.flip ? null : order)].filter(Boolean),
         update() {
           const { state } = api;
           const o = state.offers[i];
