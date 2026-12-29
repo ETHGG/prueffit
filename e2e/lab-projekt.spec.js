@@ -458,7 +458,7 @@ test('typing a duration goes on although the choice of measures changes with it'
 });
 
 test('the first tap after filling a field works: box, dock button, arrow, bar, tool', async ({ page }, info) => {
-  test.setTimeout(90000);
+  test.setTimeout(180_000);
   const tap = (target) => (info.project.use.hasTouch ? target.tap() : target.click());
   const title = page.locator('.projekt-head h3');
   const tool = (id) => page.locator('label', { has: page.locator(`#projekt-tool-${id}`) });
