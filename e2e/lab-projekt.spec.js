@@ -524,6 +524,20 @@ test('renaming: one step for "Rückgängig", an emptied field keeps the old name
   await expect(page.locator('#lab-undo')).toBeDisabled();
 });
 
+test('stepping backwards and around: the chosen box is between header and dock', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  for (const [task, from, taps] of [['pr-b3', 'E', ['#projekt-prev', '#projekt-prev']], ['pr-b6', null, ['#projekt-prev', '#projekt-next']]]) {
+    await open(page, task, 5);
+    await box(page, from ?? 'A').click();
+    for (const tap of taps) await page.locator(tap).click();
+    await expect.poll(() => page.evaluate(() => {
+      const at = (find) => document.querySelector(find).getBoundingClientRect();
+      const chosen = at('.projekt-box[aria-pressed="true"]');
+      return chosen.top >= at('header').bottom && chosen.bottom <= at('.projekt-dock').top;
+    }), task).toBe(true);
+  }
+});
+
 test('keyboard: whatever has the focus is not behind the dock', async ({ page }, info) => {
   if (info.project.name === 'desktop-chromium') await page.setViewportSize({ width: 1280, height: 720 });
   await open(page, 'pr-r1', 5);

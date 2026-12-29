@@ -107,7 +107,6 @@ export function layout(nodes, edges, width, scale = 1, extra = 0) {
   return { boxW, pos, paths, boxH, height: top + PAD + rows.length * (boxH + GAP_Y) - GAP_Y };
 }
 
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const show = (v) => (v === null ? '–' : String(v).replace('-', '−'));
 
 export function mount(el, api) {
@@ -157,8 +156,8 @@ export function mount(el, api) {
 
   const nodeOf = (id) => (tool === 'gantt' ? gantt.querySelector(`[data-key="bar-${id}"]`) : boxes.get(id));
 
-  /** The dock must not cover the activity it is about, nor what the keyboard reaches. */
-  function reveal(target, behavior = reduced() ? 'auto' : 'smooth') {
+  /** Neither the dock nor the header may cover the activity, nor what the keyboard reaches. At once, see intoSight(). */
+  function reveal(target) {
     if (!target) return;
     if (dock.getBoundingClientRect().left >= target.getBoundingClientRect().right) { // landscape: side by side
       intoSight(target);
@@ -166,13 +165,15 @@ export function mount(el, api) {
     }
     // Where the dock comes to rest: it may still be below its sticky position.
     const rest = window.innerHeight - parseFloat(getComputedStyle(dock).bottom) - dock.offsetHeight;
-    const over = target.getBoundingClientRect().bottom + 12 - Math.min(rest, dock.getBoundingClientRect().top);
-    if (over > 0) window.scrollBy({ top: over, behavior });
+    const { top, bottom } = target.getBoundingClientRect();
+    const over = bottom + 12 - Math.min(rest, dock.getBoundingClientRect().top);
+    const under = top - 8 - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    if (over > 0 || under < 0) window.scrollBy({ top: over > 0 ? over : under });
   }
 
   const onFocus = ({ target }) => {
     if (dock.contains(target) || !target.matches(':focus-visible')) return;
-    focusFrame = requestAnimationFrame(() => { if (target === document.activeElement) reveal(target, 'instant'); }); // after the browser's own scrolling
+    focusFrame = requestAnimationFrame(() => { if (target === document.activeElement) reveal(target); }); // after the browser's own scrolling
   };
   el.addEventListener('focusin', onFocus);
 

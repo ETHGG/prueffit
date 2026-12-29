@@ -440,9 +440,9 @@ export function mount(el, api) {
   }
 
   function tap(id) {
-    if (moving) return;
+    const full = api.state.nodes.length >= api.state.rows * COLS;
+    if (moving || mode === 'add') { refuse(full ? hint() : `Hier steht schon ${node(id).name}. Tippe auf einen freien Platz.`); return; }
     if (mode === 'look') { select(id); return; }
-    if (mode === 'add') { refuse(`Hier steht schon ${node(id).name}. Tippe auf einen freien Platz.`); return; }
     note = '';
     if (!picked || picked === id) {
       picked = picked === id ? null : id;

@@ -780,6 +780,18 @@ test('adding a device: a tap on an occupied place changes nothing, the reason is
   for (const id of ['pc1', 'sw']) await node(page, id).click();
   await expect(page.locator('#netzwerk-note')).toContainText('Hier steht schon');
   await expect(page.locator('#lab-undo')).toBeDisabled();
+  // Moving answers as well.
+  await tool(page, 'Einstellen');
+  await node(page, 'pc1').click();
+  await page.locator('#netzwerk-move').click();
+  await node(page, 'sw').click();
+  await expect(page.locator('#netzwerk-note')).toContainText('Hier steht schon Switch');
+  await tool(page, 'Gerät');
+  // On a full table there is no free place to send anyone to.
+  const free = page.locator('.netzwerk-cell');
+  while (await free.count()) await free.first().click();
+  await node(page, 'pc1').click();
+  await expect(page.locator('#netzwerk-note')).toHaveText('Der Tisch ist voll. Entferne zuerst ein Gerät.');
 });
 
 test('a refused cable: the reason above the table comes into view', async ({ page }) => {

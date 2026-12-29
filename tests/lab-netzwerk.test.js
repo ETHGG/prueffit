@@ -642,6 +642,21 @@ describe('expert review: special cases of the simulation', () => {
     expect(pingNodes(twins, b, 'net').where).toMatch(/die Antwort landet bei PC 1/);
   });
 
+  it('router with the address of the DNS server: names are found at times, the reason is the conflict', () => {
+    const t = tasks.find((x) => x.id === 'netz-r1');
+    const { state, solution } = lab.create(t, 5);
+    const done = run(state, ...solution);
+    const server = addressOf(done, 'server');
+    const s = run(done, iface(0, server.ip, server.prefix));
+    expect(pingNodes(s, 'pc1', 'server').kind).toBe('flaky');
+    const { note } = runCommand(s, 'pc1', 'nslookup www.beispiel.de');
+    expect(note).toMatch(/antwortet nicht zuverlässig.*gibt es doppelt/);
+    // Two PCs with one address: the server is reached at times, the name is still looked up.
+    const twin = run(done, ip('pc2', addressOf(done, 'pc1').ip, server.prefix, server.gw, server.ip));
+    expect(pingNodes(twin, 'pc1', 'server').kind).toBe('flaky');
+    expect(runCommand(twin, 'pc1', 'nslookup www.beispiel.de').lines.join(' ')).not.toMatch(/timed out/);
+  });
+
   it('a double address answers at times only if one of the two can answer', () => {
     // Router LAN 2 172.16.5.1, two servers with the same address there, asked from LAN 1
     const { state: base, ids: [pc] } = office('pc');

@@ -461,7 +461,7 @@ function resolve(w, id, name, server = undefined) {
   const known = (list) => list.find((r) => r.name === n)?.ip ?? null;
   const open = PUBLIC.some((p) => p.name === n);
   if (node.kind === 'internet' && dns === toNum(PUBLIC_DNS)) return known(PUBLIC) ? { dns, ip: toNum(known(PUBLIC)), open } : { error: 'unknown', dns };
-  if (node.kind !== 'server' || !node.dns.on) return { error: 'noservice', dns, node: node.id };
+  if (node.kind !== 'server' || !node.dns.on) return { error: 'noservice', dns, node: node.id, trip };
   const mine = known(node.dns.records);
   if (mine) return { dns, ip: toNum(mine), open: false };
   if (n.endsWith(`.${ZONE}`)) return { error: 'unknown', dns };
@@ -496,14 +496,14 @@ function explainWay(w, r) {
     case 'noip': return [`${me} hat keine IP-Adresse und kann nichts senden.`, 'Ohne eigene Adresse kann ein Gerät weder senden noch eine Antwort bekommen.'];
     case 'nogw': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt nicht im eigenen Netz ${net}. Für fremde Netze braucht ${inside} ein Standardgateway, es ist aber keins eingetragen.`];
     case 'gwout': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt für dieses Gerät in einem fremden Netz. Das eingetragene Gateway ${toIp(i.gw)} liegt aber auch nicht im eigenen Netz ${net}, also ist es nicht direkt ansprechbar.`];
-    case 'arp': return [`${me} fragt im eigenen Netz nach ${dst}, aber niemand antwortet.`, `${me} rechnet mit seiner Maske: ${dst} liegt im eigenen Netz ${net}. Also fragt das Gerät per ARP-Broadcast direkt danach. ${apart || 'Kein Gerät hat gerade diese Adresse.'}`];
+    case 'arp': return [`${me} fragt im eigenen Netz nach ${dst}, aber niemand antwortet.`, `${me} rechnet mit seiner Maske: ${dst} liegt im eigenen Netz ${net}. Also fragt das Gerät per ARP-Broadcast direkt danach. ${apart || 'In dieser Broadcast-Domäne hat kein Gerät diese Adresse.'}`];
     case 'gwself': return [`${me} schickt das Paket gar nicht los.`, `${me} hat sich selbst als Gateway eingetragen. ${dst} liegt nicht im eigenen Netz ${net}. ${toIp(i.gw)} ist die eigene Adresse, also verlässt das Paket das Gerät nie. Als Gateway gehört hier die Adresse des Routers hin.`];
     case 'gwarp': return [`${me} kommt nicht aus dem eigenen Netz heraus. Auf die Anfrage antwortet niemand.`, `${dst} liegt nicht im eigenen Netz ${net}, darum soll das Paket zum Gateway ${toIp(i.gw)}. Unter dieser Adresse ist in seiner Broadcast-Domäne aber kein Gerät zu finden.`];
     case 'notrouter': return [`Das Paket landet ${at(w, r.at)} und bleibt dort liegen.`, `${me} hat genau die Adresse, die beim Absender als Gateway eingetragen ist. Es ist aber kein Router und leitet nichts weiter.`];
     case 'rarp': return [`${me} fragt im Zielnetz nach ${dst}, aber niemand antwortet.`, `${me} hat eine Schnittstelle im Netz ${net}. In dieser Broadcast-Domäne meldet sich aber kein Gerät mit ${dst}.${apart && ` ${apart}`}`];
     case 'noroute': return [`${me} kennt keinen Weg zu ${dst}.`, noWay ? `${noWay} Eine Verbindung zum Internet gibt es auch nicht.` : `${me} hat keine Schnittstelle in diesem Netz und auch keine Verbindung zum Internet.`];
     case 'private': return ['Das Paket geht zum Provider und wird dort verworfen.', `${dst} ist keine öffentliche Adresse. ${noWay ? `${noWay} Das Paket geht deshalb` : 'Der Router hat keine Schnittstelle in diesem Netz und schickt das Paket'} über die Standardroute ins Internet, dort werden solche Adressen nicht weitergeleitet.`];
-    default: return [`Im Internet antwortet niemand unter ${dst}.`, `Der Weg bis zum Provider stimmt, aber unter ${dst} gibt es kein Gerät. In diesem Labor antworten im Internet nur ${PUBLIC_DNS} und ${PUBLIC_NAME}.`];
+    default: return [`Im Internet antwortet niemand unter ${dst}.`, `Der Weg bis zum Provider stimmt, aber unter ${dst} gibt es kein Gerät. In diesem Labor antworten im Internet nur der Provider-Router, ${PUBLIC_DNS} und ${PUBLIC_NAME}.`];
   }
 }
 
@@ -525,7 +525,9 @@ function explainName(w, id, name, r) {
   switch (r.error) {
     case 'nodns': return `${at(w, id, 'B')} ist kein DNS-Server eingetragen. ${toNum(name) === null ? `Niemand übersetzt ${name} in eine IP-Adresse` : `Niemand sucht den Namen zu ${name}`}.`;
     case 'timeout': return `Der eingetragene DNS-Server ${server} antwortet nicht. ${explain(w, r.trip).why}`;
-    case 'noservice': return w.nodes.get(r.node).kind === 'internet' ? `Unter ${server} läuft kein DNS-Dienst.` : `${server} gehört ${zu(w, r.node)}. Dort läuft kein DNS-Dienst.`;
+    case 'noservice':
+      if (r.trip.dupIp === r.dns) return `Der eingetragene DNS-Server ${server} antwortet nicht zuverlässig. ${explain(w, r.trip).why}`;
+      return w.nodes.get(r.node).kind === 'internet' ? `Unter ${server} läuft kein DNS-Dienst.` : `${server} gehört ${zu(w, r.node)}. Dort läuft kein DNS-Dienst.`;
     case 'servfail': return `${nameOf(w, r.node)} kennt ${name} nicht selbst und erreicht keinen DNS-Server im Internet.`;
     default: return `Der DNS-Server ${server} hat keinen Eintrag für ${name}.`;
   }
