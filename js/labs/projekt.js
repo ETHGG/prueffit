@@ -298,18 +298,21 @@ export function mark(state, id, field) {
   return value === schedule(state).rows[id][field] ? 'ok' : 'wrong';
 }
 
-/** The fields a box shows; null = empty. */
+/** The fields a box shows; null = empty. While the learner calculates, only what comes before the asked fields is given. */
 export function shownRows(state) {
   const { rows } = schedule(state, state.calc === 'sheet' ? state.entries : {});
   if (state.calc !== 'self') return rows;
+  const given = FIELDS.slice(0, FIELDS.indexOf(state.open[0]));
   return Object.fromEntries(state.nodes.map((n) => [n.id,
-    Object.fromEntries(FIELDS.map((f) => [f, state.open.includes(f) ? state.entries[n.id]?.[f] ?? null : rows[n.id][f]]))]));
+    Object.fromEntries(FIELDS.map((f) => [f, given.includes(f) ? rows[n.id][f] : state.entries[n.id]?.[f] ?? null]))]));
 }
 
 // ---- what happens ----
 
-function planStatus(state, plan) {
+/** Except in free mode, no message says which arrow is missing or how long an activity takes: that is the task. */
+function planStatus(state, plan, mode) {
   const list = [];
+  const free = mode === 'frei';
   const p = problems(state);
   const name = (id) => quote(state, id);
   if (p.cycle) {
@@ -339,7 +342,8 @@ function planStatus(state, plan) {
     list.push({
       id: `missing-${a}-${b}`, kind: clash ? 'bad' : 'warn',
       text: clash ? `Tag ${faz}: Das Team für ${name(b)} will loslegen. ${trouble}` : `${name(b)} passt im Plan nur zufällig. Sobald sich vorher etwas verschiebt, steht das Team umsonst da.`,
-      why: `${b} braucht das Ergebnis von ${a}, aber im Plan führt kein Pfeil von ${a} zu ${b}. ${clash ? `Deshalb beginnt ${b} an Tag ${faz}, obwohl ${a} erst an Tag ${fez} fertig ist.` : 'Die Terminrechnung berücksichtigt diese Abhängigkeit deshalb nicht.'}`,
+      why: !free ? `${clash ? `Laut Plan beginnt ${b} an Tag ${faz}. Eine nötige Vorarbeit ist aber erst an Tag ${fez} fertig.` : `Im Plan fehlt eine Abhängigkeit von ${b}.`} Lies bei ${b} nach, was das Team braucht, und vergleiche es mit „Wartet auf“.`
+        : `${b} braucht das Ergebnis von ${a}, aber im Plan führt kein Pfeil von ${a} zu ${b}. ${clash ? `Deshalb beginnt ${b} an Tag ${faz}, obwohl ${a} erst an Tag ${fez} fertig ist.` : 'Die Terminrechnung berücksichtigt diese Abhängigkeit deshalb nicht.'}`,
     });
   }
   if (!state.rescue && !p.cycle) {
@@ -359,11 +363,14 @@ function planStatus(state, plan) {
     const { faz, fez } = plan.rows[id];
     let text = `Die Zeitangabe für ${name(id)} passt nicht zu dem, was das Team braucht.`;
     if (n.dur === 0) text = `${name(id)} hat noch keine Dauer und wäre im selben Moment fertig.`;
+    else if (n.effort && n.dur > n.real) text = `Das Team für ${name(id)} ist längst fertig. Laut Plan geht es aber noch nicht weiter.`;
+    else if (n.effort) text = `Laut Plan ist ${name(id)} schon fertig. Das Team arbeitet aber noch.`;
     else if (faz !== null && n.dur > n.real) text = `Das Team für ${name(id)} ist an Tag ${faz + n.real} fertig. Laut Plan geht es aber erst an Tag ${fez} weiter.`;
     else if (faz !== null) text = `Laut Plan ist ${name(id)} an Tag ${fez} fertig. Das Team arbeitet aber noch bis Tag ${faz + n.real}.`;
     list.push({
       id: `dur-${id}`, kind: n.dur === 0 ? 'warn' : 'bad', text,
-      why: `Dauer im Plan: ${days(n.dur)}. Nötig: ${days(n.real)}. ${n.effort ? `Dauer = Aufwand ÷ (Personen × Stunden pro Tag) = ${n.effort.total} ÷ (${n.effort.people} × ${n.effort.hours}) = ${days(n.real)}.` : 'Das steht in der Angabe des Teams.'}`,
+      why: n.effort && mode === 'bauen' ? 'Dauer = Aufwand ÷ (Personen × Stunden pro Tag). Die Zahlen dafür nennt das Team, wenn du den Vorgang antippst.'
+        : `Dauer im Plan: ${days(n.dur)}. Nötig: ${days(n.real)}. ${n.effort ? `Dauer = Aufwand ÷ (Personen × Stunden pro Tag) = ${n.effort.total} ÷ (${n.effort.people} × ${n.effort.hours}) = ${days(n.real)}.` : 'Das steht in der Angabe des Teams.'}`,
     });
   }
   return list;
@@ -458,7 +465,9 @@ function selfStatus(state) {
       if (m === 'wrong') wrong.push({ id: `entry-${n.id}-${f}`, kind: 'bad', text: `Kasten ${n.id}: ${FIELD_LABELS[f]} ${state.entries[n.id][f]} stimmt nicht.`, why: diagnose(state, n.id, f) });
     }
   }
-  const list = [{ id: 'filled', kind: 'ok', text: `${filled} von ${total} Feldern ausgefüllt${right ? `, ${right} geprüft und richtig` : ''}.` }, ...wrong.slice(0, 4)];
+  const list = wrong.slice(0, 4);
+  if (right) list.unshift({ id: 'right', kind: 'ok', text: `${right} von ${total} Feldern geprüft und richtig.` });
+  else if (filled && !wrong.length) list.push({ id: 'filled', kind: 'warn', text: `${filled} von ${total} Feldern ausgefüllt, noch nicht geprüft.`, why: 'Mit „Prüfen“ siehst du, welche Werte stimmen.' });
   if (wrong.length > 4) list.push({ id: 'more', kind: 'warn', text: wrong.length === 5 ? 'Noch ein weiteres Feld stimmt nicht.' : `Noch ${wrong.length - 4} weitere Felder stimmen nicht.`, why: 'Rechne der Reihe nach. Oft verschwinden spätere Fehler von selbst, wenn der erste behoben ist.' });
   return list;
 }
@@ -468,7 +477,7 @@ function status(state, task) {
   const plan = schedule(state);
   const hidden = state.calc === 'self';
   if (hidden && !state.can.link) return selfStatus(state);
-  const list = planStatus(state, plan);
+  const list = planStatus(state, plan, task.mode);
   if (hidden) return [...list.filter((x) => x.id === 'cycle'), ...(plan.end === null ? [] : selfStatus(state))];
   if (task.mode === 'bauen' && !state.rescue && plan.end !== null) {
     // Harmless shortcuts: A → D although D waits for A anyway.
@@ -769,7 +778,7 @@ function attempt(task, rnd) {
     if (new Set([more.nach, more.nach2, more.vorgang]).size < 3) return null;
     const p = problems(state);
     if (p.cycle || p.loose.length || p.missing.length !== 1 || p.extra.length !== 1 || p.dur.length !== 1) return null;
-    if (planStatus(state, schedule(state)).some((x) => x.kind !== 'bad')) return null;
+    if (planStatus(state, schedule(state), task.mode).some((x) => x.kind !== 'bad')) return null;
   }
   if (plan.deadline) state = { ...state, deadline: end };
   return done(state, solution, more);
