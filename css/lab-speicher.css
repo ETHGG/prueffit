@@ -3,7 +3,9 @@
 .speicher-card { padding: .85rem; }
 .speicher-card p { margin: 0; }
 .speicher-hint { color: var(--muted); font-size: .9rem; min-height: 1.4rem; }
-.speicher-card > * + * { margin-top: .75rem; }
+.speicher-card > :not(:first-child) { margin-top: .75rem; }
+.speicher-note { padding: .5rem .7rem; border-radius: 8px; border: 2px solid var(--partial); background: var(--partial-bg); color: var(--partial); font-weight: 600; font-size: .92rem; }
+.speicher-note.is-bad { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
 
 /* Server with drive bays */
 .speicher-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
@@ -46,7 +48,8 @@
 .speicher-card .button { padding: .5rem .6rem; }
 .speicher-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; }
 .speicher-bar span { flex: 1 1 0; }
-.speicher-legend { display: flex; flex-wrap: wrap; gap: .1rem .9rem; font-size: .85rem; margin-top: .35rem !important; }
+.speicher-legend { display: flex; flex-wrap: wrap; gap: .1rem .9rem; font-size: .85rem; }
+.speicher-capacity .speicher-legend { margin-top: .35rem; }
 .speicher-legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin-right: .3rem; vertical-align: -1px; }
 .is-net { background: var(--primary); }
 .is-extra { background: var(--partial); }
@@ -143,4 +146,10 @@ span.speicher-cell { min-height: 32px; border-width: 1px; }
   .speicher-bay.is-target .speicher-plus { animation: speicher-drop 1.2s ease-in-out infinite; }
   @keyframes speicher-write { from { transform: scaleX(0); transform-origin: left; } }
   @keyframes speicher-drop { 50% { transform: translateY(5px); } }
+}
+
+/* Six bays would be narrower than a finger on 320 px: two rows. */
+@media (max-width: 359px) {
+  .speicher-chassis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .speicher-bay { min-height: 8.6rem; }
 }

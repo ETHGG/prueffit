@@ -284,8 +284,8 @@ export const SLOT_HOURS = [10, 22];
 export const TARGETS = Object.freeze({
   nas: { name: 'NAS', place: 'im Serverraum, immer verbunden', medium: 'Festplatte', offsite: false, safe: false },
   usb: { name: 'USB-Platte', place: 'im Büroschrank, abgezogen', medium: 'Festplatte', offsite: false, safe: true },
-  band: { name: 'Band', place: 'im Bankschließfach', medium: 'Band', offsite: true, safe: true },
-  cloud: { name: 'Cloud', place: 'im Rechenzentrum, unveränderbar', medium: 'Cloud', offsite: true, safe: true },
+  band: { name: 'Band', place: 'im Bank\u00adschließ\u00adfach', medium: 'Band', offsite: true, safe: true },
+  cloud: { name: 'Cloud', place: 'im Rechen\u00adzentrum, unveränderbar', medium: 'Cloud', offsite: true, safe: true },
 });
 export const EVENTS = { disk: 'Platten defekt', file: 'Datei gelöscht', ransom: 'Ransomware', fire: 'Brand im Serverraum' };
 const CELLS = 14; // seven days with two times each
@@ -726,7 +726,7 @@ const SCENES = {
 
   // ---- backup, build
   firstPlan(rnd) {
-    const full = int(rnd, 4, 9) * 100;
+    const full = int(rnd, 5, 9) * 100; // from 500 GB on, a differential plan always fits as well
     const change = pick(rnd, [10, 15, 20]);
     const limit = 2 * full;
     return {

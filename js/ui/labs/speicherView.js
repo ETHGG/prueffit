@@ -6,7 +6,7 @@ import { h } from '../dom.js';
 import { s, redraw, choiceField } from './kit.js';
 import { de } from '../../generator.js';
 import {
-  LEVELS, ROWS, blocksOf, diskOf, shelfOf, raidFigures, remainingSafe, rebuildHours,
+  lab, LEVELS, ROWS, blocksOf, diskOf, shelfOf, raidFigures, remainingSafe, rebuildHours,
   DAYS, KINDS, SLOT_HOURS, TARGETS, EVENTS, planInfo, fileIn, timeText, lossText,
 } from '../../labs/speicher.js';
 
@@ -46,6 +46,12 @@ export function mount(el, api) {
 
   const button = (key, text, onClick, cls = 'button secondary', attrs = {}) => h('button', { type: 'button', class: cls, 'data-key': key, onClick, ...attrs }, text);
   const act = (action) => api.act(action);
+  /** Another bench appears (plan, week, incident): show its beginning. */
+  const switchTo = (action, back) => {
+    ui.set = null;
+    ui.back = back;
+    if (act(action)) el.scrollIntoView({ block: 'start' });
+  };
   const select = (key, value, text) => {
     ui[key] = ui[key] === value ? null : value;
     draw();
@@ -85,9 +91,10 @@ export function mount(el, api) {
     else if (member && member.rows < ROWS) led = ['warn', '↻', `Rebuild ${member.rows * 25} Prozent`];
     else if (member) led = ['ok', '✓', 'arbeitet'];
     else if (spare) led = ['spare', 'R', 'Hot-Spare, wartet'];
+    const mirror = member && st.array.level === 10 ? Math.floor(index / 2) + 1 : null;
     const blocks = member ? blocksOf(st.array.level, st.array.members.length, index) : Array(ROWS).fill('');
     return {
-      member, spare, led,
+      member, spare, led, mirror,
       el: [
         h('span', { class: 'speicher-size' }, num(disk.size), h('small', { text: ' TB' })),
         h('span', { class: 'speicher-blocks' }, blocks.map((b, r) => {
@@ -95,7 +102,8 @@ export function mount(el, api) {
           return h('span', { class: `speicher-block${on ? /[pq]$/.test(b) ? ' is-parity' : ' is-data' : ''}${member && r === member.rows - 1 && member.rows < ROWS ? ' is-new' : ''}` }, on ? b : member ? '·' : '');
         })),
         h('span', { class: `speicher-led is-${led[0]}` }, led[1]),
-        bay === null ? null : h('span', { class: 'speicher-bayno', text: bay + 1 }),
+        mirror ? h('span', { class: `speicher-mirror is-m${mirror % 2}`, text: `S${mirror}` }) : null, // disks of the same mirror
+        h('span', { class: 'speicher-bayno', text: bay + 1 }),
       ],
     };
   }
@@ -115,7 +123,7 @@ export function mount(el, api) {
     const face = diskFace(st, disk, bay);
     return h('button', {
       type: 'button', class: `speicher-bay is-${face.led[0]}`, 'data-key': `bay-${bay}`, 'aria-pressed': ui.bay === bay ? 'true' : 'false',
-      'aria-label': `Schacht ${bay + 1}: Platte mit ${num(disk.size)} TB, ${face.led[2]}`,
+      'aria-label': `Schacht ${bay + 1}: Platte mit ${num(disk.size)} TB, ${face.mirror ? `Spiegel ${face.mirror}, ` : ''}${face.led[2]}`,
       onClick: () => { ui.disk = null; select('bay', bay); },
     }, face.el);
   }
@@ -126,8 +134,8 @@ export function mount(el, api) {
     if (bay !== null && !id) return h('p', { class: 'speicher-hint' }, `Schacht ${bay + 1} ist leer. Tippe unten eine Platte an.`);
     if (!id) return h('p', { class: 'speicher-hint' }, ui.disk ? `Platte mit ${num(diskOf(st, ui.disk).size)} TB gewählt. Tippe jetzt einen leeren Schacht an.` : 'Tippe eine Platte an, um sie zu prüfen.');
     const disk = diskOf(st, id);
-    const { member, spare } = diskFace(st, disk, bay);
-    const pair = member && st.array.level === 10 ? ` Spiegel ${Math.floor(st.array.members.indexOf(member) / 2) + 1}.` : '';
+    const { member, spare, mirror } = diskFace(st, disk, bay);
+    const pair = mirror ? ` Gehört zu Spiegel ${mirror}.` : '';
     const smart = { ok: 'SMART: alles in Ordnung.', warn: '⚠ SMART: Vorwarnung, immer mehr defekte Sektoren.', defekt: '✗ SMART: Platte defekt, sie antwortet nicht mehr.' }[disk.health];
     return h('div', { class: 'speicher-panel' },
       h('p', {}, h('strong', { text: `Schacht ${bay + 1}, ${num(disk.size)} TB. ` }), smart, pair, spare ? ' Eingerichtet als Hot-Spare.' : ''),
@@ -155,15 +163,17 @@ export function mount(el, api) {
     const tile = (label, value, cls = '') => h('div', { class: `speicher-tile ${cls}` }, h('span', { class: 'speicher-tile-label', text: label }), h('strong', { text: value }));
     const disks = (n) => (n === 0 ? 'keine' : n === 1 ? '1 Platte' : `${n} Platten`);
     const lost = array?.lost;
+    // What the frame lists further down is repeated here if it is the direct result of a tap on a bay.
+    const note = lab.status(st).find((x) => ['lost', 'no-rebuild', 'spare-small'].includes(x.id));
     const server = h('section', { class: 'card speicher-card', 'aria-label': 'Server' },
       h('div', { class: 'speicher-tiles' },
         tile('RAID', array ? `RAID ${array.level}` : st.level === null ? 'noch keins' : `RAID ${st.level} geplant`),
         tile('Nutzbar', lost ? '0 TB' : f.error ? '–' : `${num(f.net)} TB`, lost ? 'is-bad' : ''),
         tile('Darf ausfallen', lost ? 'zu spät' : f.error ? '–' : disks(array ? rest : f.safe), lost || (array && rest === 0) ? 'is-bad' : '')),
       h('div', { class: `speicher-chassis${lost ? ' is-lost' : ''}`, style: `--bays:${st.bays.length}`, role: 'group', 'aria-label': 'Schächte' },
-        st.bays.map((_, bay) => bayButton(st, bay)),
-        array?.level === 10 ? mirrorMarks(st) : null),
+        st.bays.map((_, bay) => bayButton(st, bay))),
       building ? timeRow(`${de(rebuildHours(array.k) / ROWS, 1)} h weiter`) : null,
+      note && array ? h('p', { class: `speicher-note is-${note.kind}`, text: `${note.kind === 'bad' ? '✗' : '!'} ${note.text}` }) : null,
       bayPanel(st),
       lost ? null : capacity(f));
 
@@ -184,18 +194,6 @@ export function mount(el, api) {
           f.error ? h('p', { class: 'speicher-hint', text: f.error }) : null));
 
     return [server, store, copyCard(st)];
-  }
-
-  /** Lines under the bays that show which disks belong to the same mirror. */
-  function mirrorMarks(st) {
-    const mirror = (bay) => {
-      const i = st.array.members.findIndex((m) => m.disk === st.bays[bay]);
-      return st.bays[bay] && i >= 0 ? Math.floor(i / 2) + 1 : null;
-    };
-    return st.bays.map((_, bay) => {
-      const m = mirror(bay);
-      return h('span', { class: `speicher-mirror${m ? ` is-m${m % 2}` : ''}`, 'aria-hidden': 'true' }, m ? `S${m}` : '');
-    });
   }
 
   function copyCard(st) {
@@ -247,7 +245,7 @@ export function mount(el, api) {
       h('h2', { class: 'small-heading', id: 'speicher-plan', text: 'Wochenplan' }),
       locked ? null : h('div', { class: 'speicher-brush' }, choiceField({
         name: 'speicher-brush', label: 'Erst die Art antippen, dann die Tage:', value: ui.brush,
-        options: [...Object.entries(KINDS).map(([value, label]) => ({ value, label })), { value: 'leer', label: 'Radieren' }], onChange: (v) => { ui.brush = v; draw(); },
+        options: [...Object.entries(KINDS).map(([value, label]) => ({ value, label: `${label} (${LETTER[value]})` })), { value: 'leer', label: 'Radieren' }], onChange: (v) => { ui.brush = v; draw(); },
       })),
       h('div', { class: `speicher-week has-${slots.length}` },
         h('span', { class: 'speicher-weekhead' }),
@@ -299,6 +297,7 @@ export function mount(el, api) {
       h('div', { class: 'speicher-serverrow' }, serverPicture(look), h('div', {}, h('p', { class: 'speicher-servertitle', text: title }), h('p', { class: 'speicher-serversub', text }))),
       type === 'disk' ? h('div', { class: 'button-row' }, stepButton('hw', 'Neue Platten einbauen', 'Neue Platten eingebaut')) : null,
       type === 'fire' ? h('div', { class: 'button-row' }, stepButton('hw', 'Ersatzserver aufstellen', 'Ersatzserver steht')) : null,
+      st.msg === 'spread' ? h('p', { class: 'speicher-note', text: `! ${lab.status(st).find((x) => x.id === 'msg-spread').text}` }) : null,
       type === 'ransom' ? h('div', { class: 'button-row' }, stepButton('isolate', 'Vom Netz trennen', 'Vom Netz getrennt'), stepButton('clean', 'Server neu aufsetzen', 'Neu aufgesetzt')) : null,
       protocol(st));
   }
@@ -307,12 +306,14 @@ export function mount(el, api) {
 
   function setPanel(st, b) {
     const from = Object.keys(b.on);
+    const msg = lab.status(st).find((x) => x.id.startsWith('msg-'));
     const what = b.type === 'voll' ? 'Enthält alle Dateien.' : b.type === 'diff' ? `Enthält alle Änderungen seit der Vollsicherung (${timeText(b.prev)}).` : `Enthält nur die Änderungen seit ${timeText(b.prev)}.`;
     const version = st.file ? fileIn(st, b) : null;
     const file = st.file ? version === null ? ' „Angebot.xlsx“ ist nicht dabei.' : version < 0 ? ' „Angebot.xlsx“ ist in einer alten Fassung dabei.' : ` „Angebot.xlsx“ ist dabei, Fassung von ${timeText(version)}.` : '';
     return h('div', { class: 'speicher-setpanel' },
       h('p', {}, what, file),
       h('ul', { class: 'plain-list' }, from.map((x) => h('li', {}, `${TARGETS[x].name}: ${ON[b.on[x]][0]} ${ON[b.on[x]][1]}`))),
+      msg ? h('p', { class: 'speicher-note', text: `! ${msg.text}` }) : null,
       st.phase === 'crisis' ? h('div', { class: 'button-row' }, from.map((x) => [
         st.file ? button(`file-${x}`, `Nur die Datei zurückholen (${TARGETS[x].name})`, () => act({ type: 'restoreFile', id: b.id, from: x }), 'button') : null,
         button(`restore-${x}`, st.file ? `Ganzen Server zurücksetzen (${TARGETS[x].name})` : `Von ${TARGETS[x].name} zurückspielen`, () => act({ type: 'restore', id: b.id, from: x }), st.file ? 'button secondary' : 'button')])) : null);
@@ -343,16 +344,16 @@ export function mount(el, api) {
       if (st.lockPlan) cards.reverse();
       const ready = st.targets.length > 0 && st.cells.some(Boolean);
       return [...cards, st.events.length ? h('section', { class: 'card speicher-card', 'aria-label': 'Woche starten' },
-        button('start', 'Woche starten', () => { ui.back = 'tick'; act({ type: 'start' }); }, 'button block', { disabled: !ready }),
+        button('start', 'Woche starten', () => switchTo({ type: 'start' }, 'tick'), 'button block', { disabled: !ready }),
         ready ? null : h('p', { class: 'speicher-hint', text: 'Dafür brauchst du mindestens eine Sicherung im Plan und ein Ziel.' })) : null];
     }
-    const change = st.events.length ? button('stop', 'Plan ändern', () => { ui.set = null; ui.back = 'start'; act({ type: 'stop' }); }) : null;
+    const change = st.events.length ? button('stop', 'Plan ändern', () => switchTo({ type: 'stop' }, 'start')) : null;
     if (st.phase === 'run') {
       return [h('section', { class: 'card speicher-card', 'aria-label': 'Zeit und Ernstfall' },
         h('div', { class: 'speicher-serverrow' }, serverPicture('ok'), h('div', {}, h('p', { class: 'speicher-servertitle', text: st.pos ? timeText(st.now) : 'Sonntagmorgen' }), h('p', { class: 'speicher-serversub', text: st.backups.length ? `Letzte Sicherung: ${timeText(st.backups.at(-1).t)}` : 'Noch keine Sicherung' }))),
         timeRow(st.slots.length > 1 ? 'Halben Tag weiter' : 'Einen Tag weiter'),
         h('h3', { class: 'speicher-eventhead', text: 'Ernstfall auslösen' }),
-        h('div', { class: 'button-row' }, st.events.map((event) => button(`event-${event}`, `⚡ ${EVENTS[event]}`, () => { ui.set = null; ui.back = `set-${st.backups[0].id}`; act({ type: 'event', event }); }, 'button secondary', { disabled: !st.backups.length }))),
+        h('div', { class: 'button-row' }, st.events.map((event) => button(`event-${event}`, `⚡ ${EVENTS[event]}`, () => switchTo({ type: 'event', event }, `set-${st.backups[0].id}`), 'button secondary', { disabled: !st.backups.length }))),
         h('div', { class: 'button-row spaced' }, change)), timeline(st)];
     }
     return [serverCard(st), timeline(st), change ? h('div', { class: 'button-row' }, change) : null];

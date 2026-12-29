@@ -1,0 +1,526 @@
+// Storage and backup lab: every rule with its limits, expected values worked out by hand.
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import {
+  lab, blocksOf, raidPreview, raidFigures, remainingSafe, rebuildHours, usableSpare, planInfo, chainOf, bestStand, fileIn, timeText, lossText,
+} from '../js/labs/speicher.js';
+import { generateTask } from '../js/generator.js';
+import { isSolved } from '../js/labs/engine.js';
+
+const content = JSON.parse(readFileSync(new URL('../data/labs/speicher.json', import.meta.url), 'utf8'));
+const task = (id) => content.tasks.find((t) => t.id === id);
+const run = (state, ...actions) => actions.flat().reduce((s, a) => lab.apply(s, a), state);
+const ids = (state) => lab.status(state).map((s) => s.id);
+const entry = (state, id) => lab.status(state).find((s) => s.id === id);
+const solved = (state, id) => isSolved(lab.goals(state, task(id)));
+const goal = (state, id, g) => lab.goals(state, task(id)).find((x) => x.id === g).ok;
+
+// ---- RAID helpers: free scene has p1–p4 with 4 TB, p5/p6 with 8 TB, p7/p8 with 2 TB and 6 bays
+const freeRaid = () => lab.create(task('sp-frei-raid'), 1).state;
+const insert = (disk, bay) => ({ type: 'insert', disk, bay });
+const pull = (bay) => ({ type: 'pull', bay });
+const tick = { type: 'tick' };
+const ticks = (n) => Array(n).fill(tick);
+const build = (level, disks) => run(freeRaid(), disks.map((d, i) => insert(d, i)), { type: 'level', level }, { type: 'create' });
+const FOUR = ['p1', 'p2', 'p3', 'p4'];
+
+describe('RAID: capacity and minimum number of disks', () => {
+  it.each([
+    [0, FOUR, 16, 0], [1, ['p1', 'p2'], 4, 1], [1, ['p1', 'p2', 'p3'], 4, 2], [5, ['p1', 'p2', 'p3'], 8, 1], [5, FOUR, 12, 1],
+    [6, FOUR, 8, 2], [10, FOUR, 8, 1], [10, [...FOUR, 'p5', 'p6'], 12, 1], [6, [...FOUR, 'p5', 'p6'], 16, 2],
+  ])('RAID %i with %j: %i TB, %i failures', (level, disks, net, safe) => {
+    const f = raidFigures(build(level, disks));
+    expect([f.net, f.safe]).toEqual([net, safe]);
+    expect(f.net + f.extra + f.unused).toBe(f.raw);
+  });
+
+  it('the smallest disk counts: RAID 5 of 4 + 4 + 4 + 2 TB = 6 TB, 6 TB unused (note-raid)', () => {
+    const f = raidFigures(build(5, ['p1', 'p2', 'p3', 'p7']));
+    expect([f.net, f.extra, f.unused]).toEqual([6, 2, 6]);
+  });
+
+  it.each([[0, ['p1']], [1, ['p1']], [5, ['p1', 'p2']], [6, ['p1', 'p2', 'p3']], [10, ['p1', 'p2']], [10, [...FOUR, 'p5']]])('RAID %i with %j is refused with a reason', (level, disks) => {
+    const st = run(freeRaid(), disks.map((d, i) => insert(d, i)), { type: 'level', level });
+    expect(raidPreview(st).error).toMatch(/Platten/);
+    expect(lab.apply(st, { type: 'create' })).toBe(st);
+  });
+
+  it('a hot spare does not count: 5 disks of 4 TB, one as spare = 12 TB', () => {
+    const st = run(freeRaid(), [...FOUR, 'p5'].map((d, i) => insert(d, i)), { type: 'spare', bay: 4, on: true }, { type: 'level', level: 5 }, { type: 'create' });
+    expect(raidFigures(st).net).toBe(12);
+    expect(usableSpare(st)).toBe(true);
+  });
+
+  it('agrees with the calculation training (js/generator.js)', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 300; seed += 1) {
+      const q = generateTask('raid', seed);
+      const m = /^Ein RAID (\d+) besteht aus (\d+) Festplatten mit je (\d+) TB/.exec(q.question);
+      if (!m) continue;
+      seen += 1;
+      const [, level, n, k] = m.map(Number);
+      const disks = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, size: k, health: 'ok' }));
+      expect(raidPreview({ ...freeRaid(), level, disks, bays: disks.map((d) => d.id) }).net, q.question).toBe(q.answer.value);
+    }
+    expect(seen).toBeGreaterThan(30);
+  });
+
+  it('rebuild time: 8 TB at 100 MB/s = 22.2 h', () => {
+    expect(rebuildHours(8)).toBeCloseTo(22.222, 3);
+  });
+
+  it('block layout: parity moves in RAID 5, two parities in RAID 6, equal mirror halves in RAID 10', () => {
+    expect([0, 1, 2, 3].map((i) => blocksOf(5, 4, i))).toEqual([['A1', 'B1', 'C1', 'Dp'], ['A2', 'B2', 'Cp', 'D1'], ['A3', 'Bp', 'C2', 'D2'], ['Ap', 'B3', 'C3', 'D3']]);
+    expect([0, 1, 2, 3].map((i) => blocksOf(6, 4, i)[0])).toEqual(['A1', 'A2', 'Ap', 'Aq']);
+    for (const n of [4, 5, 6]) {
+      for (let r = 0; r < 4; r += 1) {
+        const row = Array.from({ length: n }, (_, i) => blocksOf(6, n, i)[r].slice(1)).sort();
+        expect(row).toEqual([...Array.from({ length: n - 2 }, (_, i) => String(i + 1)), 'p', 'q']);
+      }
+    }
+    expect(blocksOf(10, 4, 0)).toEqual(blocksOf(10, 4, 1));
+    expect(blocksOf(10, 4, 1)).not.toEqual(blocksOf(10, 4, 2));
+  });
+});
+
+describe('RAID: failures', () => {
+  const survives = (level, disks, bays) => !run(build(level, disks), bays.map(pull)).array.lost;
+  it.each([
+    [0, ['p1', 'p2'], [0], false], [1, ['p1', 'p2'], [0], true], [1, ['p1', 'p2'], [0, 1], false], [1, ['p1', 'p2', 'p3'], [0, 1], true],
+    [5, FOUR, [2], true], [5, FOUR, [2, 0], false], [6, FOUR, [3, 0], true], [6, FOUR, [3, 0, 1], false],
+    [10, FOUR, [0], true], [10, FOUR, [0, 2], true], [10, FOUR, [1, 2], true], [10, FOUR, [0, 1], false], [10, FOUR, [3, 2], false],
+    [10, [...FOUR, 'p5', 'p6'], [0, 3, 4], true], [10, [...FOUR, 'p5', 'p6'], [0, 3, 2], false],
+  ])('RAID %i of %j, bays %j pulled: survives = %s', (level, disks, bays, expected) => {
+    expect(survives(level, disks, bays)).toBe(expected);
+  });
+
+  it('a lost array means lost data, inserting the disks again does not help', () => {
+    const st = run(build(5, FOUR), pull(0), pull(1));
+    expect([st.data, ids(st)]).toEqual(['lost', ['lost']]);
+    const again = run(st, insert('p1', 0), insert('p2', 1), tick);
+    expect(again.data).toBe('lost');
+    expect(again.array.lost).toBe(true);
+  });
+
+  it('a new array after the loss is empty until the backup is restored', () => {
+    const before = run(build(5, FOUR), { type: 'backup' }, pull(0), pull(1), insert('p1', 0), insert('p2', 1), { type: 'destroy' }, { type: 'create' });
+    expect(before.data).toBe('empty');
+    expect(run(before, { type: 'restore' }).data).toBe('ok');
+  });
+
+  it('rebuild: four steps, until then the disk counts as missing', () => {
+    let st = run(build(5, FOUR), pull(1), insert('p5', 1));
+    expect(remainingSafe(st)).toBe(0);
+    expect(entry(st, 'rebuild').text).toContain('0 %');
+    st = run(st, ticks(3));
+    expect(entry(st, 'rebuild').text).toContain('75 %');
+    expect(run(st, pull(3)).array.lost, 'second failure during the rebuild').toBe(true);
+    st = run(st, tick);
+    expect(remainingSafe(st)).toBe(1);
+    expect(lab.apply(st, tick), 'nothing left to rebuild').toBe(st);
+    expect(run(st, pull(3)).array.lost).toBe(false);
+  });
+
+  it('RAID 6 survives a second failure during the rebuild, but not a third', () => {
+    const st = run(build(6, FOUR), pull(0), insert('p5', 0), tick, pull(1));
+    expect(st.array.lost).toBe(false);
+    expect(run(st, pull(2)).array.lost).toBe(true);
+  });
+
+  it('a pulled disk has to be rebuilt even if the same one comes back', () => {
+    const st = run(build(1, ['p1', 'p2']), pull(0), insert('p1', 0));
+    expect(st.array.members[0]).toEqual({ disk: 'p1', rows: 0 });
+    expect(run(st, pull(1)).array.lost).toBe(true);
+  });
+
+  it('a replacement that is too small is not used, a larger one is', () => {
+    const small = run(build(5, FOUR), pull(0), insert('p7', 0));
+    expect(ids(small)).toContain('no-rebuild');
+    expect(entry(small, 'no-rebuild').why).toContain('4 TB');
+    expect(lab.apply(small, tick)).toBe(small);
+    const large = run(build(5, FOUR), pull(0), insert('p5', 0), ticks(4));
+    expect(raidFigures(large).net).toBe(12);
+    expect(raidFigures(large).unused).toBe(4);
+  });
+
+  it('a hot spare steps in by itself, a small one does not', () => {
+    const base = run(build(5, FOUR), insert('p5', 4), { type: 'spare', bay: 4, on: true });
+    const st = run(base, { type: 'fail', bay: 2 });
+    expect(st.array.members[2]).toEqual({ disk: 'p5', rows: 0 });
+    expect(st.spares).toEqual([]);
+    const small = run(build(5, FOUR), insert('p7', 4), { type: 'spare', bay: 4, on: true });
+    expect(ids(small)).toContain('spare-small');
+    expect(run(small, { type: 'fail', bay: 2 }).array.members[2].disk).toBe(null);
+  });
+
+  it('an extra disk that is no hot spare is not touched until it is made one', () => {
+    const st = run(build(5, FOUR), insert('p5', 4), pull(0));
+    expect(entry(st, 'no-rebuild').why).toContain('Hot-Spare');
+    expect(run(st, { type: 'spare', bay: 4, on: true }).array.members[0].disk).toBe('p5');
+  });
+
+  it('a broken disk is never used again', () => {
+    const st = run(build(5, FOUR), { type: 'fail', bay: 0 }, pull(0), insert('p1', 0));
+    expect(st.array.members[0].disk).toBe(null);
+  });
+});
+
+describe('RAID is no backup', () => {
+  it.each(['delete', 'ransom'])('%s hits all disks; pulling and rebuilding does not help, the backup does', (type) => {
+    const st = run(build(1, ['p1', 'p2']), { type: 'backup' }, { type });
+    const bad = st.data;
+    expect(bad).not.toBe('ok');
+    const rebuilt = run(st, pull(0), insert('p3', 0), ticks(4));
+    expect(rebuilt.data).toBe(bad);
+    expect(run(rebuilt, { type: 'restore' }).data).toBe('ok');
+  });
+
+  it('a backup taken after the damage overwrites the good one', () => {
+    const st = run(build(1, ['p1', 'p2']), { type: 'backup' }, { type: 'ransom' }, { type: 'backup' });
+    expect(ids(st)).toContain('copy-bad');
+    expect(run(st, { type: 'restore' }).data).toBe('encrypted');
+  });
+
+  it('without a backup the restore does nothing', () => {
+    const st = run(build(0, ['p1', 'p2']), { type: 'delete' });
+    expect(lab.apply(st, { type: 'restore' })).toBe(st);
+  });
+});
+
+describe('RAID tasks: other ways and wrong ways', () => {
+  const start = (id, seed = 3) => lab.create(task(id), seed);
+
+  it('first task: RAID 0 does not solve it', () => {
+    const { state } = start('sp-raid-start');
+    expect(solved(run(state, insert('p1', 0), insert('p2', 1), { type: 'level', level: 0 }, { type: 'create' }), 'sp-raid-start')).toBe(false);
+    expect(solved(run(state, insert('p2', 3), insert('p1', 1), { type: 'level', level: 1 }, { type: 'create' }), 'sp-raid-start'), 'other bays').toBe(true);
+  });
+
+  it('capacity: with the small disk, RAID 0 and RAID 6 fail in every variant', () => {
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const { state } = start('sp-raid-platz', seed);
+      const all = run(state, state.disks.map((d, i) => insert(d.id, i)), { type: 'level', level: 5 }, { type: 'create' });
+      expect(solved(all, 'sp-raid-platz'), `seed ${seed}`).toBe(false);
+      const big = state.disks.filter((d) => d.size === Math.max(...state.disks.map((x) => x.size)));
+      for (const level of [0, 6]) expect(solved(run(state, big.map((d, i) => insert(d.id, i)), { type: 'level', level }, { type: 'create' }), 'sp-raid-platz')).toBe(false);
+    }
+  });
+
+  it('two failures: RAID 10 has the capacity but not the safety', () => {
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const { state } = start('sp-raid-zwei', seed);
+      const st = run(state, state.disks.map((d, i) => insert(d.id, i)), { type: 'level', level: 10 }, { type: 'create' });
+      expect([goal(st, 'sp-raid-zwei', 'net'), goal(st, 'sp-raid-zwei', 'safe')]).toEqual([true, false]);
+    }
+  });
+
+  it('spare task: the small disk as spare is not accepted, the spare can also be added later', () => {
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const { state, vars } = start('sp-raid-reserve', seed);
+      const big = state.disks.filter((d) => d.size === vars.k);
+      const small = state.disks.find((d) => d.size !== vars.k);
+      const array = run(state, big.slice(0, vars.n).map((d, i) => insert(d.id, i)), { type: 'level', level: 5 }, { type: 'create' });
+      expect(solved(run(array, insert(small.id, 5), { type: 'spare', bay: 5, on: true }), 'sp-raid-reserve')).toBe(false);
+      expect(solved(run(array, insert(big[vars.n].id, 5), { type: 'spare', bay: 5, on: true }), 'sp-raid-reserve')).toBe(true);
+    }
+  });
+
+  it('broken disk: solved without pulling it if the new disk goes into a free bay; not before the rebuild is done', () => {
+    const { state, vars } = start('sp-fix-platte');
+    const st = run(state, insert(`p${vars.n + 1}`, 5), ticks(3));
+    expect(solved(st, 'sp-fix-platte')).toBe(false);
+    expect(solved(run(st, tick), 'sp-fix-platte')).toBe(true);
+  });
+
+  it('broken disk: pulling a healthy one loses everything', () => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const { state, vars } = start('sp-fix-platte', seed);
+      const healthy = state.bays.findIndex((id, i) => id && i !== vars.bay - 1);
+      expect(run(state, pull(healthy)).data).toBe('lost');
+    }
+  });
+
+  it('mirrors: every broken disk is in another mirror, pulling a partner loses everything', () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { state, vars } = start('sp-fix-spiegel', seed);
+      expect(state.array.lost).toBe(false);
+      const partner = (vars.a - 1) ^ 1;
+      expect(run(state, pull(partner)).array.lost).toBe(true);
+    }
+  });
+
+  it('weak disk first or too early: data lost', () => {
+    const { state, vars } = start('sp-fix-smart');
+    expect(run(state, pull(vars.weak - 1)).data).toBe('lost');
+    const early = run(state, pull(vars.bay - 1), insert(`p${vars.n + 1}`, vars.bay - 1), ticks(2), pull(vars.weak - 1));
+    expect(early.data).toBe('lost');
+  });
+
+  it('lost array: the small new disk, or no restore, is not enough', () => {
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const { state, solution, vars } = start('sp-fix-totalausfall', seed);
+      expect(state.array.lost).toBe(true);
+      expect(solved(run(state, solution.slice(0, -1)), 'sp-fix-totalausfall')).toBe(false);
+      const small = state.disks.find((d) => d.size < vars.k);
+      const wrong = run(state, solution.map((a) => (a === solution[3] ? { ...a, disk: small.id } : a)));
+      expect(wrong.msg).toBe('platz');
+      expect(solved(wrong, 'sp-fix-totalausfall')).toBe(false);
+    }
+  });
+});
+
+// ---- backup helpers
+const freeBackup = () => ({ ...lab.create(task('sp-frei-backup'), 1).state, cells: Array(14).fill(null), targets: [] });
+const cell = (day, kind, slot = 1) => ({ type: 'cell', i: 2 * day + slot, kind });
+const target = (id) => ({ type: 'target', id, on: true });
+const fill = (kind, slot = 1) => ({ type: 'fill', slot, kind });
+const restore = (id, from) => ({ type: 'restore', id, from });
+const step = (name) => ({ type: 'step', step: name });
+const half = (days) => ticks(2 * days);
+/** Sunday full, other nights `kind`, `days` days run; full 500 GB, 20 GB change a day. */
+const week = (kind, days, targets = ['nas', 'band']) => run(freeBackup(), fill(kind), cell(0, 'voll'), targets.map(target), { type: 'start' }, half(days));
+
+describe('backup plan', () => {
+  const info = (...actions) => planInfo(run(freeBackup(), actions));
+  it('one full, six incremental: 500 + 6 × 20 = 620 GB, 7 sets, gap 24 h', () => {
+    expect(info(fill('inkr'), cell(0, 'voll'))).toMatchObject({ store: 620, sets: 7, gap: 24 });
+  });
+  it('one full, six differential: 500 + 20 × 21 = 920 GB, 2 sets', () => {
+    expect(info(fill('diff'), cell(0, 'voll'))).toMatchObject({ store: 920, sets: 2, gap: 24 });
+  });
+  it('full every night: 3,500 GB, 1 set', () => {
+    expect(info(fill('voll'))).toMatchObject({ store: 3500, sets: 1, gap: 24 });
+  });
+  it('only full on Sunday: gap of a week; Monday to Friday: weekend gap of 72 h', () => {
+    expect(info(cell(0, 'voll')).gap).toBe(168);
+    expect(info(cell(1, 'voll'), ...[2, 3, 4, 5].map((d) => cell(d, 'inkr'))).gap).toBe(72);
+  });
+  it('mixed: differential at 22, incremental at 10: 500 + 20 × 21 + 7 × 10 = 990 GB, 3 sets, 12 h', () => {
+    expect(info(fill('diff'), fill('inkr', 0), cell(0, 'voll'))).toMatchObject({ store: 990, sets: 3, gap: 12 });
+  });
+  it('the week may start with a partial backup: the full one of the week before counts', () => {
+    expect(info(fill('inkr'), cell(3, 'voll'))).toMatchObject({ store: 620, sets: 7 });
+  });
+  it('no full backup in the plan is reported', () => {
+    const st = run(freeBackup(), fill('inkr'));
+    expect(planInfo(st).noFull).toBe(true);
+    expect(ids(st)).toContain('no-full');
+  });
+  it('3-2-1: NAS and USB are one medium in one house, NAS and tape or cloud are fine', () => {
+    expect(info(target('nas'), target('usb'))).toMatchObject({ copies: 3, media: 1, offsite: false, safe: true });
+    expect(info(target('nas'), target('band'))).toMatchObject({ copies: 3, media: 2, offsite: true, safe: true });
+    expect(info(target('nas'))).toMatchObject({ copies: 2, media: 1, offsite: false, safe: false });
+    expect(info(target('nas'), target('cloud'))).toMatchObject({ copies: 3, media: 2, offsite: true });
+  });
+});
+
+describe('restore', () => {
+  it('incremental: full and every set in order; the loss is the time since the last backup', () => {
+    let st = run(week('inkr', 4), { type: 'event', event: 'disk' }); // Wed 22:00 + 11 h = Thu 9:00
+    expect(timeText(st.incident.t)).toBe('Do 9:00');
+    expect(lab.apply(st, restore('b1', 'nas')).msg).toBe('no-server');
+    st = run(st, step('hw'), restore('b1', 'nas'), restore('b2', 'band'), restore('b3', 'nas'));
+    expect(entry(st, 'stand').kind).toBe('warn');
+    st = run(st, restore('b4', 'nas'));
+    expect([st.server.data, st.server.stand, bestStand(st)]).toEqual(['ok', 94, 94]); // 3 × 24 + 22
+    expect(entry(st, 'stand').text).toContain('11 Stunden');
+    expect(entry(st, 'stand').kind).toBe('ok');
+  });
+
+  it('incremental: a gap or the wrong order spoils the data, a new full backup cures it', () => {
+    const base = run(week('inkr', 4), { type: 'event', event: 'disk' }, step('hw'));
+    expect(run(base, restore('b2', 'nas'))).toMatchObject({ msg: 'no-base', server: { data: 'empty' } });
+    expect(run(base, restore('b1', 'nas'), restore('b4', 'nas'))).toMatchObject({ msg: 'hole', server: { data: 'mixed' } });
+    const old = run(base, ['b1', 'b2', 'b3', 'b2'].map((id) => restore(id, 'nas')));
+    expect(old).toMatchObject({ msg: 'older', server: { data: 'mixed' } });
+    expect(run(old, restore('b3', 'nas')).server.data).toBe('mixed');
+    expect(run(old, restore('b1', 'nas'), restore('b2', 'nas')).server).toMatchObject({ data: 'ok', stand: 46 });
+  });
+
+  it('differential: full and the last one are enough, the ones between do no harm', () => {
+    const base = run(week('diff', 5), { type: 'event', event: 'disk' }, step('hw'), restore('b1', 'nas'));
+    expect(run(base, restore('b5', 'nas')).server).toMatchObject({ data: 'ok', stand: 118 });
+    expect(run(base, restore('b3', 'nas'), restore('b5', 'nas')).server.stand).toBe(118);
+    expect(run(base, restore('b5', 'nas'), restore('b3', 'nas')).server.data).toBe('mixed');
+  });
+
+  it('a differential set needs its own full backup', () => {
+    const st = run(freeBackup(), fill('diff'), cell(0, 'voll'), cell(3, 'voll'), target('nas'), { type: 'start' }, half(5), { type: 'event', event: 'disk' }, step('hw'));
+    expect(st.backups.map((b) => b.type)).toEqual(['voll', 'diff', 'diff', 'voll', 'diff']);
+    expect(st.backups[4].size).toBe(20);
+    expect(run(st, restore('b1', 'nas'), restore('b5', 'nas')).server.data).toBe('mixed');
+    expect(run(st, restore('b4', 'nas'), restore('b5', 'nas')).server.stand).toBe(118);
+  });
+
+  it('mixed plan: full, last differential, then the incremental after it', () => {
+    const st = run(freeBackup(), fill('diff'), fill('inkr', 0), cell(0, 'voll'), target('nas'), { type: 'start' }, ticks(5), { type: 'event', event: 'disk' }, step('hw'));
+    // Sun 10 (automatically full), Sun 22 full, Mon 10 incr, Mon 22 diff, Tue 10 incr
+    expect(st.backups.map((b) => b.type)).toEqual(['voll', 'voll', 'inkr', 'diff', 'inkr']);
+    expect(chainOf(st.backups, st.backups[4]).map((b) => b.id)).toEqual(['b2', 'b4', 'b5']);
+    expect(run(st, ['b2', 'b4', 'b5'].map((id) => restore(id, 'nas'))).server.stand).toBe(58);
+  });
+
+  it('fire destroys everything in the house, only the copy elsewhere is left', () => {
+    const st = run(week('inkr', 3, ['nas', 'usb', 'cloud']), { type: 'event', event: 'fire' }, step('hw'));
+    expect(st.backups[0].on).toEqual({ nas: 'weg', usb: 'weg', cloud: 'ok' });
+    expect(run(st, restore('b1', 'usb'))).toMatchObject({ msg: 'weg', server: { data: 'empty' } });
+    expect(run(st, restore('b1', 'cloud')).server.data).toBe('ok');
+    const none = run(week('inkr', 3, ['nas']), { type: 'event', event: 'fire' });
+    expect(bestStand(none)).toBe(null);
+    expect(ids(none)).toContain('hopeless');
+  });
+});
+
+describe('ransomware', () => {
+  // Wed 22:00 + 11 h = Thu 9:00, in the system for 36 h: since Tue 21:00. Last clean backup: Mon 22:00.
+  const base = () => run(week('inkr', 4), { type: 'event', event: 'ransom' });
+  it('encrypts the connected copy, not the tape; the last clean state is before the infection', () => {
+    const st = base();
+    expect(timeText(st.incident.infected)).toBe('Di 21:00');
+    expect(st.backups[0].on).toEqual({ nas: 'crypt', band: 'ok' });
+    expect(bestStand(st)).toBe(46);
+  });
+  it('order: isolate, clean, restore', () => {
+    expect(run(base(), step('clean'))).toMatchObject({ msg: 'spread', steps: [] });
+    expect(run(base(), step('isolate'), restore('b1', 'band'))).toMatchObject({ msg: 'active', server: { data: 'crypt' } });
+    const clean = run(base(), step('isolate'), step('clean'));
+    expect(run(clean, restore('b1', 'nas'))).toMatchObject({ msg: 'crypt', server: { data: 'empty' } });
+    const ok = run(clean, restore('b1', 'band'), restore('b2', 'band'));
+    expect(ok.server).toMatchObject({ data: 'ok', stand: 46 });
+    expect(lossText(ok.incident.t - ok.server.stand)).toBe('59 Stunden (2 Tage und 11 h)');
+    const again = run(ok, restore('b3', 'band'));
+    expect(again).toMatchObject({ msg: 'dormant', steps: ['isolate'], server: { data: 'crypt' } });
+    expect(run(again, step('clean'), restore('b1', 'band'), restore('b2', 'band')).server.data).toBe('ok');
+  });
+  it('with a NAS only nothing is left', () => {
+    expect(bestStand(run(week('inkr', 4, ['nas']), { type: 'event', event: 'ransom' }))).toBe(null);
+  });
+});
+
+describe('a deleted file', () => {
+  it('incremental: only in the set of the evening it was changed; differential: in all sets until it was deleted', () => {
+    for (let seed = 1; seed <= 80; seed += 1) {
+      const { state, vars } = lab.create(task('sp-fix-datei'), seed);
+      const { changed, deleted } = state.file;
+      const newest = state.backups.filter((b) => fileIn(state, b) === changed);
+      const nights = Math.floor(deleted / 24) - Math.floor(changed / 24);
+      expect(newest.length, `seed ${seed}`).toBe(vars.kind === 'inkr' ? 1 : nights);
+      expect(fileIn(state, state.backups[0])).toBe(-1);
+      expect(state.backups.at(-1).t).toBeGreaterThan(deleted);
+      expect(fileIn(state, state.backups.at(-1))).toBe(null);
+      const old = run(state, { type: 'restoreFile', id: 'b1', from: 'nas' });
+      expect([solved(old, 'sp-fix-datei'), ids(old)]).toEqual([false, ['file-old']]);
+      for (const b of newest) expect(solved(run(old, { type: 'restoreFile', id: b.id, from: 'nas' }), 'sp-fix-datei')).toBe(true);
+    }
+  });
+  it('restoring the whole server costs the work of the others', () => {
+    const { state } = lab.create(task('sp-fix-datei'), 4);
+    const st = run(state, restore('b1', 'nas'), ...state.backups.slice(1).filter((b) => b.t < state.file.deleted).map((b) => restore(b.id, 'nas')));
+    expect(goal(st, 'sp-fix-datei', 'file')).toBe(true);
+    expect(solved(st, 'sp-fix-datei')).toBe(false);
+    expect(ids(st)).toContain('others');
+  });
+});
+
+describe('backup tasks: other ways and wrong ways', () => {
+  const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
+  const each = (id, fn) => { for (const seed of seeds) fn(lab.create(task(id), seed), seed); };
+
+  it('first plan: differential also works, full every night does not', () => each('sp-backup-start', ({ state }) => {
+    expect(solved(run(state, fill('diff'), cell(4, 'voll')), 'sp-backup-start')).toBe(true);
+    expect(solved(run(state, fill('voll')), 'sp-backup-start')).toBe(false);
+    expect(solved(run(state, fill('inkr')), 'sp-backup-start')).toBe(false);
+    expect(solved(run(state, fill('inkr'), cell(0, 'voll'), cell(6, null)), 'sp-backup-start')).toBe(false);
+  }));
+  it('3-2-1: cloud works, USB in the cabinet does not', () => each('sp-backup-321', ({ state }) => {
+    expect(solved(run(state, target('cloud')), 'sp-backup-321')).toBe(true);
+    expect(solved(run(state, target('usb')), 'sp-backup-321')).toBe(false);
+  }));
+  it('fast restore: incremental and full every night fail', () => each('sp-backup-schnell', ({ state }) => {
+    expect(solved(run(state, fill('inkr'), cell(0, 'voll')), 'sp-backup-schnell')).toBe(false);
+    expect(solved(run(state, fill('voll')), 'sp-backup-schnell')).toBe(false);
+    expect(solved(run(state, fill('diff'), cell(5, 'voll')), 'sp-backup-schnell')).toBe(true);
+  }));
+  it('twice a day: one kind alone fails, the mix works also the other way round', () => each('sp-backup-profi', ({ state }) => {
+    const plan = (a, b) => run(state, target('nas'), target('cloud'), fill(a, 0), fill(b, 1), cell(0, 'voll'));
+    expect(solved(plan('diff', 'diff'), 'sp-backup-profi')).toBe(false);
+    expect(solved(plan('inkr', 'inkr'), 'sp-backup-profi')).toBe(false);
+    expect(solved(plan('diff', 'inkr'), 'sp-backup-profi')).toBe(true);
+  }));
+  it('drill: with the NAS only it cannot be won, after changing the plan it can', () => {
+    const { state } = lab.create(task('sp-backup-alarm'), 2);
+    const lost = run(state, fill('inkr'), cell(0, 'voll'), target('nas'), { type: 'start' }, ticks(4), { type: 'event', event: 'ransom' }, step('isolate'), step('clean'), restore('b1', 'nas'));
+    expect(solved(lost, 'sp-backup-alarm')).toBe(false);
+    const won = run(lost, { type: 'stop' }, fill('diff'), cell(0, 'voll'), target('usb'), { type: 'start' }, ticks(6), { type: 'event', event: 'ransom' }, step('isolate'), step('clean'), restore('b1', 'usb'), restore('b5', 'usb'));
+    expect(lab.goals(won, task('sp-backup-alarm')).filter((g) => !g.ok)).toEqual([]);
+  });
+  it('broken link: nothing after it can be used, stopping earlier is not enough', () => each('sp-fix-luecke', ({ state, solution }) => {
+    const done = run(state, solution);
+    const from = Object.keys(state.backups[0].on)[0];
+    const bad = state.backups.findIndex((b) => b.on[from] === 'bad');
+    expect(done.server.stand).toBe(state.backups[bad - 1].t);
+    expect(run(done, restore(state.backups[bad].id, from)).server).toEqual(done.server);
+    expect(run(done, restore(state.backups[bad + 1].id, from)).server.data).toBe('mixed');
+  }));
+  it('full target: leaving out days does not help, differential does', () => each('sp-fix-voll', ({ state }) => {
+    expect(ids(state)).toContain('overflow');
+    expect(solved(run(state, ...[2, 3, 4, 5, 6].map((d) => cell(d, null))), 'sp-fix-voll')).toBe(false);
+    expect(solved(run(state, ...[1, 2, 3, 4, 5, 6].map((d) => cell(d, 'diff'))), 'sp-fix-voll')).toBe(true);
+  }));
+  it('ransomware: the newest backup is always infected', () => each('sp-fix-ransom', ({ state }) => {
+    expect(state.backups.at(-1).t).toBeGreaterThan(state.incident.infected);
+    expect(state.server.data).toBe('crypt');
+  }));
+});
+
+describe('texts', () => {
+  it('time and loss', () => {
+    expect([timeText(22), timeText(33), timeText(168 + 10)]).toEqual(['So 22:00', 'Mo 9:00', 'So 10:00 (Woche 2)']);
+    expect([lossText(1), lossText(11), lossText(24), lossText(35)]).toEqual(['1 Stunde', '11 Stunden', '24 Stunden (1 Tag)', '35 Stunden (1 Tag und 11 h)']);
+  });
+  it('symptoms of the repair tasks do not name the broken bay', () => {
+    for (const t of content.tasks.filter((x) => x.mode === 'reparieren' && x.topic === 'hardware.raid')) {
+      for (const s of lab.status(lab.create(t, 5).state)) expect(s.text, t.id).not.toMatch(/Schacht|zu klein|defekt/);
+    }
+  });
+});
+
+describe('nonsense actions return the same state and never throw', () => {
+  const values = [undefined, null, NaN, Infinity, -1, 1.5, 99, '', '0', 'x', '__proto__', 'constructor', {}, [], true];
+  const types = ['insert', 'pull', 'fail', 'spare', 'level', 'create', 'destroy', 'tick', 'delete', 'ransom', 'backup', 'restore', 'fill',
+    'cell', 'target', 'start', 'event', 'stop', 'step', 'restoreFile', '__proto__', 'toString'];
+  const keys = ['disk', 'bay', 'on', 'level', 'i', 'slot', 'kind', 'id', 'event', 'step', 'from'];
+  const states = [
+    freeRaid(), build(5, FOUR), run(build(5, FOUR), pull(0), pull(1)), freeBackup(), week('inkr', 4),
+    run(week('inkr', 4), { type: 'event', event: 'ransom' }), run(week('diff', 4), { type: 'event', event: 'file' }),
+  ];
+  const free = new Set(['create', 'destroy', 'tick', 'delete', 'ransom', 'backup', 'start', 'stop']); // actions without parameters
+  it('in every phase', () => {
+    for (const st of states) {
+      const before = JSON.stringify(st);
+      for (const junk of [null, undefined, 5, 'tick', [], {}]) expect(lab.apply(st, junk)).toBe(st);
+      for (const type of types) {
+        for (const v of values) {
+          const action = { type, ...Object.fromEntries(keys.map((k) => [k, v])) };
+          const next = lab.apply(st, action);
+          if (!free.has(type) && !(type === 'fill' && v === null) && !(type === 'cell' && v === null) && !(type === 'restore' && st.kind === 'raid')) expect(next, `${type} ${String(v)}`).toBe(st);
+          lab.status(next);
+        }
+      }
+      expect(JSON.stringify(st)).toBe(before);
+    }
+  });
+  it('valid ids at impossible places', () => {
+    const st = build(5, FOUR);
+    for (const a of [insert('p1', 5), insert('p5', 0), insert('p5', 6), pull(5), { type: 'spare', bay: 0, on: true }, { type: 'level', level: 6 }, { type: 'create' }]) expect(lab.apply(st, a)).toBe(st);
+    const crisis = run(week('inkr', 4), { type: 'event', event: 'disk' });
+    for (const a of [tick, cell(1, 'voll'), target('usb'), step('clean'), step('isolate'), restore('b9', 'nas'), restore('b1', 'usb'), { type: 'restoreFile', id: 'b1', from: 'nas' }]) expect(lab.apply(crisis, a)).toBe(crisis);
+    const same = run(crisis, restore('b1', 'nas'));
+    expect(lab.apply(same, restore('b1', 'nas')), 'refused twice').toBe(same);
+  });
+  it('the week ends after two weeks', () => {
+    const st = run(week('inkr', 14));
+    expect(lab.apply(st, tick)).toBe(st);
+    expect(st.backups.length).toBe(14);
+  });
+});

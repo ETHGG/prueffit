@@ -5,7 +5,7 @@
     "Eine passende neue Platte startet den Rebuild sofort. Manche Controller warten auf eine Bestätigung.",
     "Der Rebuild läuft mit festen 100 MB/s in vier Schritten. Im laufenden Betrieb dauert er länger.",
     "Auf jeder Platte siehst du nur vier Blöcke als Beispiel. Echte Platten haben sehr viele.",
-    "Kapazitäten sind Herstellerangaben: 1 TB = 1.000 GB. Das Betriebssystem zeigt oft weniger an, weil es in TiB rechnet.",
+    "Kapazitäten sind Herstellerangaben: 1 TB = 1.000 GB. Das Betriebssystem zeigt oft weniger an, weil es in TiB rechnet.",
     "Jeden Tag ändert sich gleich viel, und immer andere Daten. Kompression und Deduplizierung gibt es hier nicht.",
     "Jede Sicherung geht auf alle gewählten Ziele und wird eine Woche aufbewahrt. In echt lagert man oft nur einmal pro Woche ein Medium aus und hebt mehrere Wochen auf.",
     "Sicherungen und Zurückspielen dauern hier keine Zeit. In echt ist die Dauer wichtig für das RTO, die erlaubte Ausfallzeit.",
@@ -19,14 +19,14 @@
       "topic": "hardware.raid",
       "scene": "mirror",
       "title": "Dein erstes RAID",
-      "brief": "Kunde: **{firma}**. Der kleine Server bekommt zwei neue Platten mit je {k} TB. Fällt eine davon aus, soll trotzdem niemand etwas merken.\n\n1. Tippe unten eine Platte an, dann einen leeren Schacht. Mach das mit beiden Platten.\n2. Wähle ein RAID-Level.\n3. Tippe auf „RAID anlegen“.",
+      "brief": "Kunde: **{firma}**. Der kleine Server bekommt zwei neue Platten mit je {k} TB. Fällt eine davon aus, soll trotzdem niemand etwas merken.\n\n1. Tippe unten eine Platte an, dann einen leeren Schacht. Mach das mit beiden Platten.\n2. Wähle ein RAID-Level.\n3. Tippe auf „RAID anlegen“.",
       "hints": [
         "Bei zwei Platten gibt es nur zwei mögliche Level. Eines verteilt die Daten auf beide Platten, das andere speichert alles doppelt.",
-        "Gesucht ist die Spiegelung. Sie bringt nur {k} TB statt der doppelten Menge, dafür liegt jede Datei auf beiden Platten.",
-        "Setze beide Platten ein, wähle **RAID 1** und lege es an. Nutzbar sind {k} TB, eine Platte darf ausfallen. RAID 0 hätte doppelt so viel Platz, aber beim ersten Ausfall wäre alles weg."
+        "Gesucht ist die Spiegelung. Sie bringt nur {k} TB statt der doppelten Menge, dafür liegt jede Datei auf beiden Platten.",
+        "Setze beide Platten ein, wähle **RAID 1** und lege es an. Nutzbar sind {k} TB, eine Platte darf ausfallen. RAID 0 hätte doppelt so viel Platz, aber beim ersten Ausfall wäre alles weg."
       ],
       "debrief": {
-        "problem": "Aus zwei Platten mit je {k} TB sollte ein Speicher werden, der den Ausfall einer Platte übersteht.",
+        "problem": "Aus zwei Platten mit je {k} TB sollte ein Speicher werden, der den Ausfall einer Platte übersteht.",
         "why": "RAID 1 spiegelt: Beide Platten tragen dieselben Daten. Fällt eine aus, arbeitet der Server mit der anderen weiter. Der Preis ist die halbe Kapazität. Zieh ruhig einmal eine Platte heraus und schau, was passiert.",
         "exam": "Oft sollst du zu einem Kundenwunsch das passende RAID-Level nennen, die Nettokapazität ausrechnen und deine Wahl begründen."
       }
@@ -38,15 +38,15 @@
       "topic": "sicherheit.backup",
       "scene": "firstPlan",
       "title": "Dein erster Sicherungsplan",
-      "brief": "Kunde: **{firma}**. Auf dem Server liegen {full} GB, jeden Tag ändern sich etwa {change} GB. Gesichert wird abends um 22 Uhr auf ein NAS. Aufbewahrt wird immer eine Woche.\n\n1. Tippe eine Sicherungsart an, zum Beispiel „Voll“.\n2. Tippe dann auf die Tage, an denen sie laufen soll. „Alle Tage“ füllt die ganze Woche.\n3. Mische die Arten, bis alle Ziele erreicht sind.",
+      "brief": "Kunde: **{firma}**. Auf dem Server liegen {full} GB, jeden Tag ändern sich etwa {change} GB. Gesichert wird abends um 22 Uhr auf ein NAS. Aufbewahrt wird immer eine Woche.\n\n1. Tippe eine Sicherungsart an, zum Beispiel „Voll“.\n2. Tippe dann auf die Tage, an denen sie laufen soll. „Alle Tage“ füllt die ganze Woche.\n3. Mische die Arten, bis alle Ziele erreicht sind.",
       "hints": [
         "Eine Vollsicherung an jedem Abend wäre am einfachsten. Rechne nach: Was würde das in einer Woche an Platz kosten?",
-        "Sieben Vollsicherungen brauchen {all} GB, erlaubt sind {limit} GB. Eine Vollsicherung in der Woche genügt, wenn an den anderen Tagen nur Änderungen gesichert werden.",
-        "Trage an einem Tag **Voll** ein und an allen anderen **Inkrementell**. Das sind {full} GB + 6 × {change} GB = {inkr} GB. Differenziell geht auch, braucht mit {diff} GB aber mehr Platz."
+        "Sieben Vollsicherungen brauchen {all} GB, erlaubt sind {limit} GB. Eine Vollsicherung in der Woche genügt, wenn an den anderen Tagen nur Änderungen gesichert werden.",
+        "Trage an einem Tag **Voll** ein und an allen anderen **Inkrementell**. Das sind {full} GB + 6 × {change} GB = {inkr} GB. Differenziell geht auch, braucht mit {diff} GB aber mehr Platz."
       ],
       "debrief": {
-        "problem": "Jeden Abend sollte gesichert werden, aber für sieben Vollsicherungen ({all} GB) war kein Platz.",
-        "why": "Teilsicherungen speichern nur Änderungen. So bleibt der Datenverlust bei höchstens 24 Stunden, und eine Woche passt in {limit} GB. Ganz ohne Vollsicherung geht es nicht, denn sie ist die Grundlage beim Zurückspielen.",
+        "problem": "Jeden Abend sollte gesichert werden, aber für sieben Vollsicherungen ({all} GB) war kein Platz.",
+        "why": "Teilsicherungen speichern nur Änderungen. So bleibt der Datenverlust bei höchstens 24 Stunden, und eine Woche passt in {limit} GB. Ganz ohne Vollsicherung geht es nicht, denn sie ist die Grundlage beim Zurückspielen.",
         "exam": "Typisch ist die Rechnung zum Speicherbedarf einer Woche oder die Frage, wie sich Voll-, differenzielle und inkrementelle Sicherung unterscheiden."
       }
     },
@@ -57,14 +57,14 @@
       "topic": "hardware.raid",
       "scene": "capacity",
       "title": "Viel Platz, eine Platte Reserve",
-      "brief": "Kunde: **{firma}**. Im Lager liegen {n} Platten mit je {k} TB und eine alte mit {small} TB. Der Dateiserver braucht mindestens {net} TB, und eine beliebige Platte darf ausfallen. Du musst nicht alles einbauen, was da ist.",
+      "brief": "Kunde: **{firma}**. Im Lager liegen {n} Platten mit je {k} TB und eine alte mit {small} TB. Der Dateiserver braucht mindestens {net} TB, und eine beliebige Platte darf ausfallen. Du musst nicht alles einbauen, was da ist.",
       "hints": [
         "Welches Level verliert nur die Kapazität einer einzigen Platte und übersteht trotzdem einen Ausfall?",
         "RAID 5 passt. Achte auf die kleine Platte: Im RAID zählt jede Platte nur mit der Größe der kleinsten.",
-        "Baue nur die {n} Platten mit {k} TB ein und lege ein **RAID 5** an: ({n} − 1) × {k} TB = {net} TB. Mit der kleinen Platte wären es {n} × {small} TB = {bad} TB, obwohl mehr Platten drin sind."
+        "Baue nur die {n} Platten mit {k} TB ein und lege ein **RAID 5** an: ({n} − 1) × {k} TB = {net} TB. Mit der kleinen Platte wären es {n} × {small} TB = {bad} TB, obwohl mehr Platten drin sind."
       ],
       "debrief": {
-        "problem": "Aus verschieden großen Platten sollten mindestens {net} TB mit einem erlaubten Ausfall werden.",
+        "problem": "Aus verschieden großen Platten sollten mindestens {net} TB mit einem erlaubten Ausfall werden.",
         "why": "RAID 5 legt über alle Platten verteilt eine Parität ab. Das kostet die Kapazität einer Platte. Eine kleinere Platte bremst alle anderen, weil jede nur mit der kleinsten Größe zählt. Weglassen bringt hier mehr Platz als Einbauen. Manche NAS-Systeme nutzen den Rest in einem zweiten Verbund.",
         "exam": "Beliebt ist die Rechnung (n − 1) × K, gern mit einer kleineren Platte oder einem Hot-Spare als Falle."
       }
@@ -76,11 +76,11 @@
       "topic": "hardware.raid",
       "scene": "twoFail",
       "title": "Zwei dürfen ausfallen",
-      "brief": "Kunde: **{firma}**. Der Server steht weit weg, ein Tausch dauert Tage. Deshalb sollen zwei beliebige Platten gleichzeitig ausfallen dürfen. Du hast {n} Platten mit je {k} TB und brauchst mindestens {net} TB.",
+      "brief": "Kunde: **{firma}**. Der Server steht weit weg, ein Tausch dauert Tage. Deshalb sollen zwei beliebige Platten gleichzeitig ausfallen dürfen. Du hast {n} Platten mit je {k} TB und brauchst mindestens {net} TB.",
       "hints": [
         "RAID 10 und RAID 6 überstehen beide manchmal zwei Ausfälle. Das Wort „beliebige“ ist hier entscheidend.",
         "Bei RAID 10 sind die Daten weg, wenn beide Platten desselben Spiegels ausfallen. Du brauchst zwei unabhängige Paritäten.",
-        "Baue alle {n} Platten ein und lege ein **RAID 6** an: ({n} − 2) × {k} TB = {net6} TB. Es übersteht zwei Ausfälle, egal welche Platten es trifft."
+        "Baue alle {n} Platten ein und lege ein **RAID 6** an: ({n} − 2) × {k} TB = {net6} TB. Es übersteht zwei Ausfälle, egal welche Platten es trifft."
       ],
       "debrief": {
         "problem": "Gesucht war ein RAID aus {n} Platten, das den Ausfall von zwei beliebigen Platten sicher übersteht.",
@@ -95,11 +95,11 @@
       "topic": "hardware.raid",
       "scene": "spare",
       "title": "Nachts ist niemand da",
-      "brief": "Kunde: **{firma}**. Nachts und am Wochenende ist niemand im Haus. Fällt dann eine Platte aus, soll der Server sich selbst helfen und den Rebuild sofort starten. Nötig sind mindestens {net} TB. Im Lager liegen {all} Platten, sieh dir die Größen genau an.",
+      "brief": "Kunde: **{firma}**. Nachts und am Wochenende ist niemand im Haus. Fällt dann eine Platte aus, soll der Server sich selbst helfen und den Rebuild sofort starten. Nötig sind mindestens {net} TB. Im Lager liegen {all} Platten, sieh dir die Größen genau an.",
       "hints": [
         "Es braucht eine Platte, die nur mitläuft und auf ihren Einsatz wartet. Sie zählt nicht zur Kapazität.",
-        "Rechne rückwärts: {net} TB mit einem erlaubten Ausfall. Und eine Reserveplatte muss mindestens so groß sein wie die anderen Platten im RAID.",
-        "Baue die {good} Platten mit {k} TB ein. Mache eine davon zum **Hot-Spare** (Platte antippen) und lege aus den anderen {n} ein **RAID 5** an: ({n} − 1) × {k} TB = {net} TB. Die Platte mit {small} TB taugt nicht als Reserve, sie ist zu klein."
+        "Rechne rückwärts: {net} TB mit einem erlaubten Ausfall. Und eine Reserveplatte muss mindestens so groß sein wie die anderen Platten im RAID.",
+        "Baue die {good} Platten mit {k} TB ein. Mache eine davon zum **Hot-Spare** (Platte antippen) und lege aus den anderen {n} ein **RAID 5** an: ({n} − 1) × {k} TB = {net} TB. Die Platte mit {small} TB taugt nicht als Reserve, sie ist zu klein."
       ],
       "debrief": {
         "problem": "Der Server sollte einen Plattenausfall ohne Techniker vor Ort überstehen und sofort mit dem Rebuild beginnen.",
@@ -116,7 +116,7 @@
       "title": "Brennt es, ist alles weg",
       "brief": "Kunde: **{firma}**. Gesichert wird schon jede Nacht: sonntags voll, sonst {art}. Die einzige Sicherung liegt auf einem NAS neben dem Server. Richte weitere Ziele ein, bis die 3-2-1-Regel erfüllt ist.",
       "hints": [
-        "Stell dir einen Brand im Serverraum vor. Was bleibt dann von den {full} GB übrig?",
+        "Stell dir einen Brand im Serverraum vor. Was bleibt dann von den {full} GB übrig?",
         "3 Kopien, 2 verschiedene Medien, 1 Kopie außer Haus. Das Original auf dem Server zählt als erste Kopie und liegt auf Festplatten.",
         "Lass das **NAS** an und schalte **Band** oder **Cloud** dazu. Dann sind es drei Kopien (Server, NAS, Band oder Cloud) auf zwei Medien, und eine liegt außer Haus."
       ],
@@ -133,15 +133,15 @@
       "topic": "sicherheit.backup",
       "scene": "fastRestore",
       "title": "Schnell wieder da",
-      "brief": "Kunde: **{firma}**. Beim letzten Ausfall dauerte das Zurückspielen viel zu lange, weil sieben Sicherungen nacheinander dran waren. Künftig sollen höchstens zwei nötig sein. Auf dem Server liegen {full} GB, täglich ändern sich {change} GB. Gesichert wird weiter jeden Abend.",
+      "brief": "Kunde: **{firma}**. Beim letzten Ausfall dauerte das Zurückspielen viel zu lange, weil sieben Sicherungen nacheinander dran waren. Künftig sollen höchstens zwei nötig sein. Auf dem Server liegen {full} GB, täglich ändern sich {change} GB. Gesichert wird weiter jeden Abend.",
       "hints": [
         "Bei welcher Sicherungsart brauchst du die Sicherungen der Tage dazwischen nicht?",
-        "Täglich voll wäre am schnellsten, braucht aber {all} GB und passt nicht in {limit} GB. Differenzielle Sicherungen enthalten alles seit der letzten Vollsicherung.",
-        "Trage an einem Tag **Voll** ein und an allen anderen **Differenziell**. Zum Wiederherstellen reichen dann Voll und die letzte differenzielle. Platz: {full} GB + (1 + 2 + 3 + 4 + 5 + 6) × {change} GB = {diff} GB."
+        "Täglich voll wäre am schnellsten, braucht aber {all} GB und passt nicht in {limit} GB. Differenzielle Sicherungen enthalten alles seit der letzten Vollsicherung.",
+        "Trage an einem Tag **Voll** ein und an allen anderen **Differenziell**. Zum Wiederherstellen reichen dann Voll und die letzte differenzielle. Platz: {full} GB + (1 + 2 + 3 + 4 + 5 + 6) × {change} GB = {diff} GB."
       ],
       "debrief": {
         "problem": "Inkrementelle Ketten sind sparsam, aber beim Zurückspielen braucht man jedes einzelne Glied.",
-        "why": "Eine differenzielle Sicherung enthält alle Änderungen seit der letzten Vollsicherung. Sie wächst jeden Tag, am Ende der Woche auf {last} GB. Dafür genügen zwei Sicherungen, und die Wiederherstellung geht schneller.",
+        "why": "Eine differenzielle Sicherung enthält alle Änderungen seit der letzten Vollsicherung. Sie wächst jeden Tag, am Ende der Woche auf {last} GB. Dafür genügen zwei Sicherungen, und die Wiederherstellung geht schneller.",
         "exam": "Gern gefragt: Speicherbedarf und Zahl der nötigen Sicherungen für beide Verfahren in einer Tabelle vergleichen."
       }
     },
@@ -152,11 +152,11 @@
       "topic": "sicherheit.backup",
       "scene": "halfDay",
       "title": "Zweimal am Tag und sicher vor Erpressern",
-      "brief": "Kunde: **{firma}**. Hier darf höchstens ein halber Tag Arbeit verloren gehen. Gesichert werden kann um 10 und um 22 Uhr. Auf dem Server liegen {full} GB, am Tag ändern sich {change} GB. Stelle den Plan und die Ziele zusammen.",
+      "brief": "Kunde: **{firma}**. Hier darf höchstens ein halber Tag Arbeit verloren gehen. Gesichert werden kann um 10 und um 22 Uhr. Auf dem Server liegen {full} GB, am Tag ändern sich {change} GB. Stelle den Plan und die Ziele zusammen.",
       "hints": [
         "Zwei Sicherungen am Tag sind Pflicht. Jetzt geht es darum, mit welcher Mischung Platz und Zahl der Sicherungen beim Zurückspielen passen.",
-        "Nur differenziell bräuchte {alldiff} GB, erlaubt sind {limit} GB. Nur inkrementell gibt eine viel zu lange Kette. Du darfst beide Arten mischen.",
-        "Sonntag 22 Uhr **Voll**, an den anderen Tagen um 22 Uhr **Differenziell**, um 10 Uhr immer **Inkrementell**. Das braucht {used} GB, und es genügen Voll, die letzte differenzielle und eine inkrementelle. Als Ziele zum Beispiel NAS und Band."
+        "Nur differenziell bräuchte {alldiff} GB, erlaubt sind {limit} GB. Nur inkrementell gibt eine viel zu lange Kette. Du darfst beide Arten mischen.",
+        "Sonntag 22 Uhr **Voll**, an den anderen Tagen um 22 Uhr **Differenziell**, um 10 Uhr immer **Inkrementell**. Das braucht {used} GB, und es genügen Voll, die letzte differenzielle und eine inkrementelle. Als Ziele zum Beispiel NAS und Band."
       ],
       "debrief": {
         "problem": "Der Plan musste gleichzeitig einen kleinen Datenverlust, wenig Platz und eine kurze Wiederherstellung schaffen.",
@@ -171,7 +171,7 @@
       "topic": "sicherheit.backup",
       "scene": "drill",
       "title": "Der Probealarm",
-      "brief": "Kunde: **{firma}**. Der Chef will sehen, ob die Sicherung im Ernstfall wirklich hilft. Auf dem Server liegen {full} GB, täglich ändern sich {change} GB.\n\nPlane die Sicherung, starte die Woche und lass mindestens vier Tage vergehen. Löse dann den Probealarm „Ransomware“ aus und rette die Daten. Die Schadsoftware steckt immer schon 24 Stunden vor der Verschlüsselung im System.",
+      "brief": "Kunde: **{firma}**. Der Chef will sehen, ob die Sicherung im Ernstfall wirklich hilft. Auf dem Server liegen {full} GB, täglich ändern sich {change} GB.\n\nPlane die Sicherung, starte die Woche und lass mindestens vier Tage vergehen. Löse dann den Probealarm „Ransomware“ aus und rette die Daten. Die Schadsoftware steckt immer schon 24 Stunden vor der Verschlüsselung im System.",
       "hints": [
         "Überlege vor dem Start, welche Kopie die Schadsoftware nicht erreichen kann. Und wie oft du sichern musst, damit am Ende höchstens 48 Stunden fehlen.",
         "Sichere jede Nacht und nimm ein Ziel, das nicht dauerhaft verbunden ist. Nach dem Alarm: erst Netz trennen, dann Server neu aufsetzen, dann zurückspielen. Sicherungen der letzten 24 Stunden sind schon befallen.",
@@ -194,11 +194,11 @@
       "hints": [
         "Schau dir die Platten im Server einzeln an. Eine davon macht nicht mehr mit. Zieh auf keinen Fall einfach irgendeine heraus.",
         "Die Platte in Schacht {bay} ist defekt. Sie muss raus und eine neue hinein. Danach ist noch etwas Geduld nötig.",
-        "Ziehe die Platte in **Schacht {bay}**, setze die neue mit {k} TB ein und lass den Rebuild bis 100 % laufen. Erst dann ist das RAID {level} wieder geschützt."
+        "Ziehe die Platte in **Schacht {bay}**, setze die neue mit {k} TB ein und lass den Rebuild bis 100 % laufen. Erst dann ist das RAID {level} wieder geschützt."
       ],
       "debrief": {
         "problem": "Im RAID {level} aus {n} Platten war die Platte in Schacht {bay} ausgefallen.",
-        "why": "Beim Rebuild {trick}. Bei {k} TB und 100 MB/s dauert das mindestens {mb} MB ÷ 100 MB/s = {sec} s, also rund {hours} Stunden. Bis dahin gibt es keinen Schutz vor einem weiteren Ausfall.",
+        "why": "Beim Rebuild {trick}. Bei {k} TB und 100 MB/s dauert das mindestens {mb} MB ÷ 100 MB/s = {sec} s, also rund {hours} Stunden. Bis dahin gibt es keinen Schutz vor einem weiteren Ausfall.",
         "exam": "Typisch: Was passiert beim Ausfall einer Platte, was macht der Rebuild, und warum ist diese Zeit gefährlich? Auch die Rebuild-Dauer wird gern berechnet."
       }
     },
@@ -236,7 +236,7 @@
       ],
       "debrief": {
         "problem": "Die Platten im Server waren defekt. Gesichert war mit einer Vollsicherung und differenziellen Sicherungen.",
-        "why": "Die letzte differenzielle Sicherung enthält {days} × {change} GB = {size} GB, also alle Änderungen seit Sonntag. Es genügen zwei Sicherungen. Verloren ist nur die Zeit seit der letzten Sicherung: {loss}.",
+        "why": "Die letzte differenzielle Sicherung enthält {days} × {change} GB = {size} GB, also alle Änderungen seit Sonntag. Es genügen zwei Sicherungen. Verloren ist nur die Zeit seit der letzten Sicherung: {loss}.",
         "exam": "Frage nach den nötigen Sicherungen: differenziell immer zwei (Voll und letzte), inkrementell Voll und alle danach."
       }
     },
@@ -274,7 +274,7 @@
       ],
       "debrief": {
         "problem": "Im RAID 10 waren zwei Platten ausgefallen, zum Glück in verschiedenen Spiegeln.",
-        "why": "Jeder Spiegel hatte noch eine gute Platte, deshalb waren alle {net} TB weiter lesbar. Hätte es zwei Platten desselben Spiegels getroffen, wäre alles weg gewesen. Beim Rebuild wird nur vom Partner kopiert. Bei {k} TB und 100 MB/s dauert das mindestens rund {hours} Stunden.",
+        "why": "Jeder Spiegel hatte noch eine gute Platte, deshalb waren alle {net} TB weiter lesbar. Hätte es zwei Platten desselben Spiegels getroffen, wäre alles weg gewesen. Beim Rebuild wird nur vom Partner kopiert. Bei {k} TB und 100 MB/s dauert das mindestens rund {hours} Stunden.",
         "exam": "Typische Frage: Wie viele Platten dürfen bei RAID 10 ausfallen? Garantiert eine, im besten Fall eine je Spiegel."
       }
     },
@@ -288,12 +288,12 @@
       "brief": "Anruf von **{firma}**: „Eine Platte ist kaputt. Aber dafür haben wir doch extra eine Reserveplatte im Server! Warum meldet er dann immer noch einen Fehler?“ Finde heraus, was da nicht zusammenpasst.",
       "hints": [
         "Die Reserveplatte ist heil. Vergleiche sie genau mit den anderen Platten im RAID.",
-        "Der Hot-Spare in Schacht {spareBay} hat nur {small} TB, das RAID nutzt auf jeder Platte {k} TB. Im Lager liegen zwei Platten, davon passt nur eine.",
-        "Ziehe die defekte Platte in **Schacht {bay}** und setze die Platte mit **{k} TB** ein. Danach den Rebuild bis 100 % laufen lassen. Die kleine Platte hilft hier nicht."
+        "Der Hot-Spare in Schacht {spareBay} hat nur {small} TB, das RAID nutzt auf jeder Platte {k} TB. Im Lager liegen zwei Platten, davon passt nur eine.",
+        "Ziehe die defekte Platte in **Schacht {bay}** und setze die Platte mit **{k} TB** ein. Danach den Rebuild bis 100 % laufen lassen. Die kleine Platte hilft hier nicht."
       ],
       "debrief": {
         "problem": "Die Platte in Schacht {bay} war defekt, und der Hot-Spare konnte nicht einspringen, weil er zu klein war.",
-        "why": "Beim Rebuild wird die Ersatzplatte mit {k} TB vollgeschrieben. Auf {small} TB passt das nicht, darum lehnt der Controller sie ab. Eine Ersatzplatte muss mindestens so groß sein wie die kleinste Platte im RAID. Größer geht, der Rest bleibt dann ungenutzt.",
+        "why": "Beim Rebuild wird die Ersatzplatte mit {k} TB vollgeschrieben. Auf {small} TB passt das nicht, darum lehnt der Controller sie ab. Eine Ersatzplatte muss mindestens so groß sein wie die kleinste Platte im RAID. Größer geht, der Rest bleibt dann ungenutzt.",
         "exam": "Gefragt wird, was ein Hot-Spare macht und welche Bedingung er erfüllen muss. In der Nettokapazität zählt er nie mit."
       }
     },
@@ -323,11 +323,11 @@
       "topic": "sicherheit.backup",
       "scene": "overflow",
       "title": "Mitten in der Woche ist Schluss",
-      "brief": "Anruf von **{firma}**: „Unser Sicherungsprogramm schickt ab {day} jede Nacht eine Fehlermail. Am Sonntag ist dann wieder alles gut.“ Auf dem Server liegen {full} GB, täglich ändern sich {change} GB. Aufbewahrt wird eine Woche. Sieh dir den Plan an und repariere ihn.",
+      "brief": "Anruf von **{firma}**: „Unser Sicherungsprogramm schickt ab {day} jede Nacht eine Fehlermail. Am Sonntag ist dann wieder alles gut.“ Auf dem Server liegen {full} GB, täglich ändern sich {change} GB. Aufbewahrt wird eine Woche. Sieh dir den Plan an und repariere ihn.",
       "hints": [
         "Am Anfang der Woche klappt es, später nicht mehr. Was wird im Laufe der Woche immer weniger?",
-        "Auf das Ziel passen {limit} GB. Sieben Vollsicherungen brauchen {all} GB. Schon nach {fit} Vollsicherungen passt keine weitere mehr.",
-        "Lass eine **Vollsicherung** stehen und stelle die anderen Tage auf **Inkrementell** ({inkr} GB in der Woche) oder **Differenziell** ({diff} GB). Beides passt."
+        "Auf das Ziel passen {limit} GB. Sieben Vollsicherungen brauchen {all} GB. Schon nach {fit} Vollsicherungen passt keine weitere mehr.",
+        "Lass eine **Vollsicherung** stehen und stelle die anderen Tage auf **Inkrementell** ({inkr} GB in der Woche) oder **Differenziell** ({diff} GB). Beides passt."
       ],
       "debrief": {
         "problem": "Jede Nacht lief eine Vollsicherung. Nach {fit} Stück war das Ziel voll, und die restlichen Nächte blieben ohne Sicherung.",
@@ -369,7 +369,7 @@
       ],
       "debrief": {
         "problem": "Eine Platte war ausgefallen, eine zweite meldete über SMART viele defekte Sektoren.",
-        "why": "RAID 5 verträgt genau eine fehlende Platte, und eine Platte im Rebuild zählt noch als fehlend. Darum immer nacheinander tauschen. Jeder Rebuild dauert bei {k} TB und 100 MB/s mindestens rund {hours} Stunden und belastet alle Platten. Bei großen Platten nimmt man deshalb lieber RAID 6. Vor so einem Tausch prüft man die Sicherung.",
+        "why": "RAID 5 verträgt genau eine fehlende Platte, und eine Platte im Rebuild zählt noch als fehlend. Darum immer nacheinander tauschen. Jeder Rebuild dauert bei {k} TB und 100 MB/s mindestens rund {hours} Stunden und belastet alle Platten. Bei großen Platten nimmt man deshalb lieber RAID 6. Vor so einem Tausch prüft man die Sicherung.",
         "exam": "Auf Prüfungsniveau sollst du begründen, warum der Rebuild bei RAID 5 riskant ist und was RAID 6 daran ändert."
       }
     },
@@ -380,11 +380,11 @@
       "topic": "hardware.raid",
       "scene": "lost",
       "title": "Alles neu",
-      "brief": "Anruf von **{firma}**: „Das Laufwerk mit allen Daten ist verschwunden!“ Bisher lief dort ein RAID 5. Im Schrank liegt eine Sicherung der letzten Nacht mit {need} TB, daneben drei neue Platten. Baue einen Speicher auf, der wieder eine Platte verlieren darf, und bring die Daten zurück.",
+      "brief": "Anruf von **{firma}**: „Das Laufwerk mit allen Daten ist verschwunden!“ Bisher lief dort ein RAID 5. Im Schrank liegt eine Sicherung der letzten Nacht mit {need} TB, daneben drei neue Platten. Baue einen Speicher auf, der wieder eine Platte verlieren darf, und bring die Daten zurück.",
       "hints": [
         "Dieses RAID kann kein Rebuild mehr retten. Warum nicht? Zähle, wie viele Platten fehlen.",
         "Schacht {a} und {b} sind defekt. Löse das alte RAID auf, tausche beide Platten und lege ein neues an. Achte auf die Größe der neuen Platten.",
-        "RAID auflösen, **Schacht {a}** und **{b}** ziehen, dort die beiden Platten mit {k} TB einsetzen, **RAID 5** anlegen: ({n} − 1) × {k} TB = {net} TB. Zum Schluss die **Sicherung zurückspielen**. Die Platte mit {small} TB bleibt im Lager."
+        "RAID auflösen, **Schacht {a}** und **{b}** ziehen, dort die beiden Platten mit {k} TB einsetzen, **RAID 5** anlegen: ({n} − 1) × {k} TB = {net} TB. Zum Schluss die **Sicherung zurückspielen**. Die Platte mit {small} TB bleibt im Lager."
       ],
       "debrief": {
         "problem": "Im RAID 5 waren zwei Platten ausgefallen. Damit war der ganze Verbund verloren.",
@@ -417,7 +417,7 @@
       "topic": "hardware.raid",
       "scene": "raidFree",
       "title": "Der Server zum Kaputtmachen",
-      "brief": "Hier darfst du alles. Ein paar Ideen:\n\n- Baue ein RAID 10 und zieh zwei Platten. Welche beiden übersteht es, welche nicht?\n- Zieh während eines Rebuilds noch eine Platte.\n- Mische Platten mit 4 und 8 TB und schau, was ungenutzt bleibt.\n- Lösche den Ordner oder lass Ransomware los. Hilft das RAID?"
+      "brief": "Hier darfst du alles. Ein paar Ideen:\n\n- Baue ein RAID 10 und zieh zwei Platten. Welche beiden übersteht es, welche nicht?\n- Zieh während eines Rebuilds noch eine Platte.\n- Mische Platten mit 4 und 8 TB und schau, was ungenutzt bleibt.\n- Lösche den Ordner oder lass Ransomware los. Hilft das RAID?"
     },
     {
       "id": "sp-frei-backup",
