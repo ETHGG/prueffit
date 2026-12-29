@@ -438,8 +438,9 @@ export function mount(el, api) {
       build,
       update(state) {
         const plan = breakEven(state);
+        const divisor = state.teiler === 'preis' ? state.price : plan.db;
         text.textContent = plan.be === null ? 'Der Deckungsbeitrag ist nicht positiv. Die Fixkosten werden nie gedeckt.'
-          : `${eur(plan.fix)} ÷ ${eur(state.teiler === 'preis' ? state.price : plan.db)} = ${quotient(plan.fix, state.teiler === 'preis' ? state.price : plan.db)}, ${state.runden === 'auf' ? 'aufgerundet' : 'abgerundet'} ${de(plan.be)}`;
+          : `${eur(plan.fix)} ÷ ${eur(divisor)} ${plan.fix * 100 % divisor ? '≈' : '='} ${quotient(plan.fix, divisor)}, ${state.runden === 'auf' ? 'aufgerundet' : 'abgerundet'} ${de(plan.be)}`;
         state.items.forEach((x, k) => sheet.set(`k${k}`, eur(x.v), x.kind === 'fix' ? 'fix' : 'variabel'));
         sheet.set('preis', eur(state.price));
         sheet.set('db', eur(plan.db));

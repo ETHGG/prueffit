@@ -424,7 +424,7 @@ test('numbers on screen: one day, rounded quotient', async ({ page }) => {
   await expect(page.locator('.systemhaus-suppliers')).toContainText(/Lieferzeit: 1 Tag(?!e)/);
   await openTask(page, 'sys-r12', 1);
   await openRow(page, 'be');
-  await expect(page.locator('#sys-panel-be')).toContainText('86,43');
+  await expect(page.locator('#sys-panel-be')).toContainText('≈ 86,43');
 });
 
 test('a weight takes whole numbers only and does not rewrite the input while typing', async ({ page }) => {

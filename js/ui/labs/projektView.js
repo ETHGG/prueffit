@@ -349,7 +349,7 @@ export function mount(el, api) {
     const fine = late ? (end - state.deadline) * (state.penalty ?? 0) : 0;
     redraw(summary,
       state.deadline === null ? chip('Ende', end === null ? 'nie' : `Tag ${end}`)
-        : chip('Ende', end === null ? 'nie' : `Tag ${end} / ${state.deadline}`, end === null || late ? 'bad' : 'ok'),
+        : chip('Ende', end === null ? 'nie' : `Tag ${end} / ${state.deadline}`, end === null ? 'bad' : !late ? 'ok' : state.penalty ? null : 'bad'), // with a penalty being late is allowed, only the sum counts
       state.penalty ? chip('Kosten + Strafe', `${euro(cost + fine)} / ${euro(state.limit)}`, cost + fine > state.limit ? 'bad' : 'ok')
         : state.budget !== null ? chip('Kosten', `${euro(cost)} / ${euro(state.budget)}`, cost > state.budget ? 'bad' : 'ok')
           : cost ? chip('Mehrkosten', euro(cost)) : null, noteLine);

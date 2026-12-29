@@ -579,3 +579,9 @@ test('own values with a circle in the plan: nothing is called wrong, the check s
   await expect(page.locator('#lab-bench')).toContainText('Solange der Plan einen Kreis hat');
   await expect(box(page, 'A').locator('.is-wrong, .is-ok')).toHaveCount(0);
 });
+
+test('with a penalty being late is no broken limit, only the sum is', async ({ page }) => {
+  await open(page, 'pr-b7', 5);
+  await expect(page.locator('.projekt-chip', { hasText: 'Ende' })).toHaveText(/^Ende Tag \d+ \/ \d+$/);
+  await expect(page.locator('.projekt-chip', { hasText: 'Kosten + Strafe' })).toContainText('✗');
+});
