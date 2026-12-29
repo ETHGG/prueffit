@@ -274,10 +274,14 @@ test('sheet: a value set back leaves no step, keeps the focus and stays the same
 
 test('Gantt chart: impossible values stay inside the page', async ({ page }) => {
   await open(page, 'pr-r8');
-  for (const [id, field, value] of [['F', 'fez', '-99'], ['A', 'faz', '-99'], ['B', 'faz', '999'], ['C', 'sez', '-9']]) {
+  for (const [id, field, value] of [['F', 'fez', '-99'], ['A', 'faz', '-99'], ['B', 'faz', '9999'], ['C', 'sez', '-9']]) {
     await box(page, id).click();
     await page.locator(`#projekt-${field}`).fill(value);
   }
+  await box(page, 'B').click();
+  const faz = page.locator('#projekt-faz');
+  await expect(faz).toHaveValue('9999');
+  expect(await faz.evaluate((x) => x.scrollWidth <= x.clientWidth)).toBe(true); // four digits can be read
   await page.locator('#projekt-tool-gantt').check();
   await expect(page.locator('.projekt-row')).not.toHaveCount(0);
   await expectNoHorizontalOverflow(page);

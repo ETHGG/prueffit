@@ -287,7 +287,7 @@ const ACTIONS = {
   },
   entry(state, { id, field, value }) {
     if (state.calc === 'auto' || !nodeById(state, id) || !state.open.includes(field)) return state;
-    if (value !== null && !isInt(value, -999, 999)) return state;
+    if (value !== null && !isInt(value, -9999, 9999)) return state; // the longest chain ends on day 1080
     const old = state.entries[id] ?? {};
     if (state.calc === 'sheet') {
       if (value === null || schedule(state, state.entries).rows[id][field] === value) return state;

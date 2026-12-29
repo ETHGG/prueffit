@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  lab, schedule, criticalPaths, problems, findCycle, reaches, ruleText, diagnose, mark, shownRows, duration, totalCost, allRescues, costOf, FIELDS, MAX_NODES, isMilestone,
+  lab, schedule, criticalPaths, problems, findCycle, reaches, ruleText, diagnose, mark, shownRows, duration, totalCost, allRescues, costOf, FIELDS, MAX_NODES, MAX_DUR, MAX_LATE, isMilestone,
 } from '../js/labs/projekt.js';
 import { layout } from '../js/ui/labs/projektView.js';
 import { isSolved, visibleStatus, safeApply, fillText } from '../js/labs/engine.js';
@@ -376,6 +376,20 @@ describe('actions', () => {
     expect(s.nodes.length).toBe(MAX_NODES);
     for (const n of s.nodes) s = run(s, { type: 'remove', id: n.id });
     expect(s.nodes.length).toBe(1);
+  });
+  it('every value of the longest possible plan can be entered by hand', () => {
+    let s = lab.create(task('pr-f1'), 1).state;
+    for (let i = 0; i < MAX_NODES; i += 1) s = run(s, { type: 'add' });
+    for (const [from, to] of s.edges) s = run(s, { type: 'unlink', from, to });
+    s.nodes.forEach((n, i) => {
+      s = run(s, { type: 'dur', id: n.id, value: MAX_DUR }, { type: 'late', id: n.id, value: MAX_LATE });
+      if (i) s = run(s, { type: 'link', from: s.nodes[i - 1].id, to: n.id });
+    });
+    const last = s.nodes.at(-1).id;
+    const row = schedule(s).rows[last];
+    expect(row.fez).toBe(MAX_NODES * (MAX_DUR + MAX_LATE)); // 1080
+    s = run(s, { type: 'calc', on: true }, ...FIELDS.map((field) => ({ type: 'entry', id: last, field, value: row[field] })), { type: 'check' });
+    expect(FIELDS.map((f) => mark(s, last, f))).toEqual(FIELDS.map(() => 'ok'));
   });
   it('free scenes survive random play', () => {
     let seed = 7;

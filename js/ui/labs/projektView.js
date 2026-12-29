@@ -380,12 +380,12 @@ export function mount(el, api) {
         id, type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'next', 'aria-label': `${n.id}: ${FIELD_LABELS[f]}`,
         onInput: () => {
           const text = input.value.trim().replace('−', '-');
-          const value = text === '' && self() ? null : /^-?\d{1,3}$/.test(text) ? Number(text) : undefined;
+          const value = text === '' && self() ? null : /^-?\d{1,4}$/.test(text) ? Number(text) : undefined;
           input.classList.toggle('is-invalid', value === undefined);
           if (value !== undefined) act({ type: 'entry', id: n.id, field: f, value, merge: `${n.id}-${f}` });
         },
         onBlur: () => {
-          if (input.classList.contains('is-invalid')) api.toast('Trag eine ganze Zahl mit höchstens drei Stellen ein.');
+          if (input.classList.contains('is-invalid')) api.toast('Trag eine ganze Zahl mit höchstens vier Stellen ein.');
           sync(true);
         },
         onKeydown: (e) => {

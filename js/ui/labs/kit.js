@@ -87,7 +87,7 @@ export function numberField({ id, label, value, unit = '', min = 0, max = 1e9, s
     type: 'range', id: `${id}-range`, min, max, step, 'aria-label': `${label} (Schieberegler)`, class: 'lab-range',
     onInput: () => { if (!touch?.held) emit(Number(range.value), range); },
     onPointerdown: (e) => {
-      if (e.pointerType === 'mouse') touch = null; // a pen scrolls like a finger
+      if (e.pointerType === 'mouse') { if (touch?.held) release(); touch = null; } // a pen scrolls like a finger
       else if (!touch || e.isPrimary) touch = { id: e.pointerId, x: e.clientX, start: current, at: range.value, held: true };
     },
     onPointermove: (e) => {
