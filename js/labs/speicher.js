@@ -253,7 +253,7 @@ function raidStatus(st) {
       add('rebuild', 'warn', `Rebuild läuft: ${least * 25} %, noch mindestens ${de(rebuildHours(array.k) * (1 - least / ROWS), 1)} Stunden.`,
         rebuildReason(array.level));
     }
-    if (missing) {
+    if (missing) { // both branches: a reserve that cannot step in is one and the same fault
       const idle = st.bays.filter((id) => id && !memberOf(st, id) && diskOf(st, id).health !== 'defekt').map((id) => diskOf(st, id));
       if (idle.length) {
         const small = idle.find((d) => d.size < array.k);
@@ -263,7 +263,7 @@ function raidStatus(st) {
       }
     } else {
       const small = st.spares.map((id) => diskOf(st, id)).find((d) => d.size < array.k);
-      if (small) add('spare-small', 'warn', `Die Reserveplatte in Schacht ${bayNo(st, small.id)} kann nicht einspringen.`, `Sie hat nur ${num(small.size)} TB. Das RAID nutzt auf jeder Platte ${num(array.k)} TB, so groß muss auch die Reserve sein.`);
+      if (small) add('no-rebuild', 'warn', `Die Reserveplatte in Schacht ${bayNo(st, small.id)} kann nicht einspringen.`, `Sie hat nur ${num(small.size)} TB. Das RAID nutzt auf jeder Platte ${num(array.k)} TB, so groß muss auch die Reserve sein.`);
     }
     const weak = array.members.map((m) => diskOf(st, m.disk)).find((d) => d?.health === 'warn');
     if (weak) add('smart', 'warn', 'Im Protokoll steht eine Vorwarnung zu einer Platte.', `Die Platte in Schacht ${bayNo(st, weak.id)} meldet über SMART immer mehr defekte Sektoren. Sie läuft noch, sollte aber bald getauscht werden.`);
@@ -322,6 +322,10 @@ export const TARGETS = Object.freeze({
   cloud: { name: 'Cloud', place: 'im Rechen\u00adzentrum, unveränderbar', medium: 'Cloud', offsite: true, safe: true },
 });
 export const EVENTS = { disk: 'Platten defekt', file: 'Datei gelöscht', ransom: 'Ransomware', fire: 'Brand im Serverraum' };
+/** What the people notice; used in repairs, where the cause has to be found. */
+export const SYMPTOMS = { disk: 'Server ausgefallen', file: 'Datei verschwunden', ransom: 'Lösegeldforderung' };
+/** Repairs start in the middle of the incident, so there is no event to trigger. */
+export const isRepair = (st) => !st.events.length;
 const CELLS = 14; // seven days with two times each
 const MAX_POS = 28; // two weeks
 
@@ -523,7 +527,7 @@ const MESSAGES = {
   hole: ['Die Dateien passen nicht mehr zusammen, Teile fehlen.', 'Zwischen dem eingespielten Stand und dieser Sicherung fehlt mindestens eine andere. Fang noch einmal mit der passenden Vollsicherung an.'],
   older: ['Neuere Dateien wurden mit älteren überschrieben.', 'Du hast eine ältere Sicherung über einen neueren Stand gespielt. Fang mit der Vollsicherung an und geh der Zeit nach vorwärts.'],
   same: ['Es ändert sich nichts, dieser Stand ist schon da.', 'Alles aus dieser Sicherung ist bereits eingespielt. Schau nach einer neueren.'],
-  'not-in': ['In dieser Sicherung ist die Datei nicht.', 'Eine inkrementelle Sicherung enthält nur Änderungen seit der Sicherung davor, eine differenzielle alle seit der Vollsicherung. Und nach dem Löschen wird die Datei nicht mehr gesichert.'],
+  'not-in': ['In dieser Sicherung ist die Datei nicht.', 'Eine inkrementelle Sicherung enthält nur Änderungen seit der Sicherung davor, eine differenzielle alle seit der Vollsicherung. Und seit die Datei weg ist, wird sie nicht mehr gesichert.'],
   'same-file': ['Es ändert sich nichts, diese Fassung der Datei ist schon zurück.', 'Auf dem Server liegt bereits genau die Fassung aus dieser Sicherung.'],
   'too-late': ['Eine einzelne Datei hilft jetzt nicht mehr.', 'Auf dem ganzen Server sind die Dateien durcheinander.'],
 };
@@ -537,9 +541,17 @@ const FILE_WHY = {
   'too-late': `${MESSAGES['too-late'][1]} ${FILE_UNDO}`,
 };
 
+// Causes that were there from the start of a repair stay open: these answers only say where to look.
+const REPAIR_WHY = {
+  crypt: 'Mit dieser Kopie kommst du nicht weiter. Sieh nach, ob es noch eine lesbare gibt.',
+  dormant: 'Mit dieser Sicherung kam das Problem zurück. Vergleiche ihre Zeit mit dem Protokoll und setze den Server noch einmal neu auf.',
+  'no-server': 'Der Server läuft noch nicht. Bring ihn erst wieder zum Laufen.',
+};
+
 /** Why the last tap did not work; the advice fits what is still possible. */
 function messageWhy(st) {
   if (st.file && FILE_WHY[st.msg]) return FILE_WHY[st.msg];
+  if (isRepair(st) && REPAIR_WHY[st.msg]) return REPAIR_WHY[st.msg];
   if (st.msg === 'same' && st.server.stand === bestStand(st)) return 'Alles aus dieser Sicherung ist bereits eingespielt. Neuer geht es mit den vorhandenen Sicherungen nicht.';
   if (st.msg === 'dormant' && bestStand(st) === null) return 'In dieser Sicherung steckte die Schadsoftware schon. Sie war vor der Verschlüsselung eine Zeit lang unbemerkt auf dem Server. Einen älteren Stand gibt es nicht.';
   return MESSAGES[st.msg][1];
@@ -763,7 +775,7 @@ const SCENES = {
     const level = pick(rnd, [1, 5, 6]);
     const n = level === 1 ? 2 : int(rnd, level - 1, 5);
     const k = pick(rnd, [2, 4, 6, 8, 12]);
-    const st = runningRaid(level, n, Array(n + 1).fill(k), 6, { data: 'deleted', copy: 'ok', need: 1, want: { data: true, complete: true } });
+    const st = runningRaid(level, n, Array(n + 1).fill(k), 6, { data: 'deleted', copy: 'ok', need: 1, want: { data: true, complete: true, safe: level === 6 ? 2 : 1 } });
     const bad = int(rnd, 0, n - 1);
     return {
       state: raidActions.fail(st, { bay: bad }), vars: { level, n, k, bay: bad + 1 },

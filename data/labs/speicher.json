@@ -214,7 +214,7 @@
       "hints": [
         "Zurückspielen kann man nur auf einen Server, der läuft. Und dabei zählt die Reihenfolge.",
         "Ersetze zuerst die defekten Platten. Dann kommt die Vollsicherung dran. Jede inkrementelle Sicherung enthält nur einen einzigen Tag.",
-        "Neue Platten einbauen, dann der Zeit nach: **{path}**. Das sind zusammen {count} Sicherungen, keine darf fehlen."
+        "Tippe auf **Server reparieren** (er bekommt neue Platten), dann der Zeit nach: **{path}**. Das sind zusammen {count} Sicherungen, keine darf fehlen."
       ],
       "debrief": {
         "problem": "Die Platten im Server waren defekt. Die Daten steckten in einer Vollsicherung und {inkr} inkrementellen.",
@@ -233,7 +233,7 @@
       "hints": [
         "Schau dir an, wie groß die Sicherungen sind. Sie werden von Tag zu Tag größer. Was heißt das für ihren Inhalt?",
         "Jede differenzielle Sicherung enthält alles seit der Vollsicherung. Die Tage dazwischen kannst du überspringen.",
-        "Neue Platten einbauen, dann **{path}**. Mehr ist nicht nötig, denn die Sicherung vom {last} enthält die Änderungen aller {days} Tage."
+        "Tippe auf **Server reparieren** (er bekommt neue Platten), dann **{path}**. Mehr ist nicht nötig, denn die Sicherung vom {last} enthält die Änderungen aller {days} Tage."
       ],
       "debrief": {
         "problem": "Die Platten im Server waren defekt. Gesichert war mit einer Vollsicherung und differenziellen Sicherungen.",
@@ -347,7 +347,7 @@
       "hints": [
         "Sieh dir jede Sicherung an, bevor du loslegst. Eine Kette ist nur so gut wie ihr schwächstes Glied.",
         "Die Sicherung vom {broken} ist nicht lesbar. Alles danach baut auf ihr auf und lässt sich nicht mehr sauber einspielen.",
-        "Neue Platten einbauen, dann nur **{path}**. Danach ist Schluss. Der Stand vom {last}abend ist der jüngste, der noch vollständig ist."
+        "Tippe auf **Server reparieren** (er bekommt neue Platten), dann nur **{path}**. Danach ist Schluss. Der Stand vom {last}abend ist der jüngste, der noch vollständig ist."
       ],
       "debrief": {
         "problem": "Die inkrementelle Sicherung vom {broken} war beschädigt. Damit war die Kette an dieser Stelle zu Ende.",
