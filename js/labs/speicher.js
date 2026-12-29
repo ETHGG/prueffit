@@ -69,8 +69,10 @@ export function raidPreview(st) {
   const rule = RAID_RULES[st.level];
   let error = null;
   let why = null;
-  if (!rule) error = 'Wähle ein RAID-Level.';
-  else if (n < rule.min) {
+  if (!rule) {
+    error = 'Wähle ein RAID-Level.';
+    why = 'Das Level legt fest, wie viel Platz übrig bleibt und wie viele Platten ausfallen dürfen.';
+  } else if (n < rule.min) {
     error = `RAID ${st.level} braucht mindestens ${rule.min} Platten. Eingebaut ${n === 1 ? 'ist' : 'sind'} ${n}.`;
     why = MIN_WHY[st.level];
   } else if (st.level === 10 && n % 2) {
