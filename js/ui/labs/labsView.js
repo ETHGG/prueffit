@@ -277,10 +277,10 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     restartButton.disabled = !run.log.length;
 
     // Screen readers hear only what is new.
-    const bad = new Set(status.filter((x) => x.kind !== 'ok').map((x) => x.id));
+    const bad = new Set(status.filter((x) => x.kind !== 'ok').map((x) => x.id + x.text)); // the same message may name another cause now
     const reached = new Set(goals.filter((g) => g.ok).map((g) => g.id));
     const news = [
-      ...status.filter((x) => bad.has(x.id) && !knownBad.has(x.id)).map((x) => x.text),
+      ...status.filter((x) => bad.has(x.id + x.text) && !knownBad.has(x.id + x.text)).map((x) => x.text),
       ...goals.filter((g) => g.ok && !knownGoals.has(g.id)).map((g) => `Ziel erreicht: ${g.text}`),
     ];
     knownBad = bad;

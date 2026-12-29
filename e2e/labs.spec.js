@@ -29,7 +29,7 @@ export const lab = {
   create: (task, seed) => ({ state: { n: 0 }, vars: { ziel: 2 + (seed % 3), seed }, solution: Array.from({ length: 2 + (seed % 3) }, () => ({ type: 'plus' })) }),
   apply: (state, a) => (a.type === 'plus' ? { n: state.n + 1 } : a.type === 'set' && a.n !== state.n ? { n: a.n } : a.type === 'break' && state.n !== -9 ? { n: -9 } : state),
   status: (state, task, vars) => (state.n === vars.ziel ? [{ id: 'ok', kind: 'ok', text: 'Alles läuft.' }]
-    : [{ id: state.n === -9 ? 'broken' : 'start', kind: 'bad', text: state.n === -9 ? 'Es raucht.' : 'Es fehlt etwas.', why: state.n === -9 ? 'Weil du es kaputt gemacht hast.' : 'Weil die Zahl zu klein ist.' }]),
+    : [{ id: state.n === -9 ? 'broken' : 'start', kind: 'bad', text: state.n === -9 ? 'Es raucht.' : state.n > 4 ? 'Zu viel: ' + state.n : 'Es fehlt etwas.', why: state.n === -9 ? 'Weil du es kaputt gemacht hast.' : 'Weil die Zahl zu klein ist.' }]),
   goals: (state, task, vars) => (task.mode === 'frei' ? [] : [{ id: 'g', text: 'Zahl ' + vars.ziel + ' erreicht', ok: state.n === vars.ziel }]),
 };`;
 const STUB_VIEW = `
@@ -480,4 +480,12 @@ test('a number outside the limits is explained in words, not by colour alone', a
   await field.fill('7');
   await expect(page.locator('#sys-gewinn-note')).toBeHidden();
   await expect(page.locator('#sys-row-gewinn')).toContainText('7');
+});
+
+test('the same message with another text is announced again', async ({ page }) => {
+  await gotoApp(page, TASK);
+  for (const n of [5, 6]) {
+    while (await page.locator('#stub-n').textContent() !== String(n)) await page.locator('#stub-plus').click();
+    await expect(page.locator('p[aria-live="polite"].visually-hidden')).toHaveText(`Zu viel: ${n}`);
+  }
 });

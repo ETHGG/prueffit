@@ -729,6 +729,15 @@ describe('expert review: orders', () => {
     }
   });
 
+  it('first ping: the address of the other PC is no own one, also before the cable is in', () => {
+    const t = byId('netz-b1');
+    const m = lab.create(t, 77);
+    const { vars } = m;
+    const typed = (address) => lab.goals(run(m.state, ip('pc2', address)), t, vars).find((g) => g.id === 'addr').ok;
+    expect(typed(vars.ip1)).toBe(false);
+    expect(typed(vars.ip2)).toBe(true);
+  });
+
   it('new PC and first ping: only the mask of the plan counts', () => {
     for (const id of ['netz-b1', 'netz-b2']) {
       for (const seed of SEEDS) {

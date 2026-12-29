@@ -31,7 +31,7 @@
 .systemhaus-paper dl { margin: 0; font-size: .92rem; }
 .systemhaus-paper dl > div { display: flex; justify-content: space-between; gap: .75rem; padding: .15rem 0; }
 .systemhaus-paper dl > div + div { border-top: 1px dotted var(--border); }
-.systemhaus-paper dt { min-width: 0; hyphens: auto; }
+.systemhaus-paper dt { min-width: 0; -webkit-hyphens: auto; hyphens: auto; }
 .systemhaus-paper dd { margin: 0; flex: 0 1 auto; max-width: 60%; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: normal; }
 
 /* Worksheet */
@@ -45,7 +45,7 @@ div.systemhaus-line { padding-right: calc(10px + .7rem + .4rem); }
 .systemhaus-row.is-total { background: var(--surface-2); }
 .systemhaus-row.is-total .systemhaus-name, .systemhaus-row.is-total .systemhaus-value { font-weight: 700; }
 .systemhaus-sign { flex: none; width: 1rem; text-align: center; font-weight: 700; color: var(--muted); }
-.systemhaus-name { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.systemhaus-name { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
 .systemhaus-row.is-input .systemhaus-name > :first-child { text-decoration: underline; text-decoration-color: var(--primary); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .systemhaus-sub { hyphens: none; color: var(--muted); font-weight: 400; font-size: .9rem; }
 .systemhaus-sub.is-block { display: block; }
@@ -87,7 +87,7 @@ div.systemhaus-line { padding-right: calc(10px + .7rem + .4rem); }
 
 /* Utility analysis */
 .systemhaus-table { width: 100%; margin: 0 0 .75rem; border-collapse: collapse; font-size: .92rem; }
-.systemhaus-table th, .systemhaus-table td { padding: .3rem .25rem; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: normal; hyphens: auto; }
+.systemhaus-table th, .systemhaus-table td { padding: .3rem .25rem; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: normal; -webkit-hyphens: auto; hyphens: auto; }
 .systemhaus-table th:first-child { text-align: left; }
 .systemhaus-table tbody th { font-weight: 400; }
 .systemhaus-parts { margin: 0 0 .6rem; padding-left: 1.1rem; font-size: .95rem; }
@@ -120,7 +120,7 @@ div.systemhaus-line { padding-right: calc(10px + .7rem + .4rem); }
 .systemhaus-reply.is-schlecht { background: var(--bad-bg); color: var(--bad); }
 .systemhaus-figures { display: flex; gap: .75rem; }
 .systemhaus-figure { flex: 1 1 0; min-width: 0; display: grid; align-content: start; line-height: 1.25; }
-.systemhaus-figure-label { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; hyphens: auto; }
+.systemhaus-figure-label { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
 .systemhaus-figure strong { font-variant-numeric: tabular-nums; }
 .systemhaus-figure.is-minus strong { color: var(--bad); }
 .systemhaus-figure.is-first .systemhaus-figure-label { color: var(--text); font-weight: 700; }

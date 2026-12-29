@@ -497,7 +497,7 @@ function explainWay(w, r) {
     case 'rarp': return [`${me} fragt im Zielnetz nach ${dst}, aber niemand antwortet.`, `${me} hat eine Schnittstelle im Netz ${net}. In dieser Broadcast-Domäne meldet sich aber kein Gerät mit ${dst}.${elsewhere ? ` ${nameOf(w, elsewhere.node)} hängt in einem anderen VLAN oder an einem anderen Anschluss.` : ''}`];
     case 'noroute': return [`${me} kennt keinen Weg zu ${dst}.`, `${me} hat keine Schnittstelle in diesem Netz und auch keine Verbindung zum Internet.`];
     case 'private': return ['Das Paket geht zum Provider und wird dort verworfen.', `${dst} ist keine öffentliche Adresse. Der Router hat keine Schnittstelle in diesem Netz und schickt das Paket über die Standardroute ins Internet, dort werden solche Adressen nicht weitergeleitet.`];
-    default: return [`Im Internet antwortet niemand unter ${dst}.`, `Der Weg bis zum Provider stimmt, aber unter ${dst} gibt es kein Gerät.`];
+    default: return [`Im Internet antwortet niemand unter ${dst}.`, `Der Weg bis zum Provider stimmt, aber unter ${dst} gibt es kein Gerät. In diesem Labor antworten im Internet nur ${PUBLIC_DNS} und ${PUBLIC_NAME}.`];
   }
 }
 
@@ -923,7 +923,8 @@ const CHECKS = {
   },
   uplink: (w) => w.state.cables.filter((c) => [c.a, c.b].some(({ n, p }) => w.nodes.get(n).kind === 'router' && p !== WAN)).length === 1 || 'Zum Router soll genau ein Kabel führen.',
   fixed: (w, { node }) => ifacesOf(w, node)[0].via === 'static' || `${nameOf(w, node)} hat keine feste Adresse.`,
-  own: (w, { node }) => problems(w.state).find((p) => p.id.startsWith('dup-') && p.nodes.includes(node))?.why ?? true,
+  own: (w, { node }) => problems(w.state).find((p) => p.id.startsWith('dup-') && p.nodes.includes(node))?.why
+    ?? (![...w.ifaces.values()].some((i) => i.node !== node && i.ip !== null && ifacesOf(w, node).some((m) => m.ip === i.ip)) || `Die Adresse von ${nameOf(w, node, 'd')} hat schon ein anderes Gerät.`), // also before the cable is in
   sent: (w) => w.state.sent === true || 'Noch ist kein Ping angekommen.',
   /** No red message, and of the yellow ones none that would break a real network although it runs here. */
   clean: (w) => problems(w.state).find((p) => p.kind === 'bad' || /^(access|dhcp2)-/.test(p.id))?.why ?? true,

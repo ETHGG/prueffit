@@ -474,6 +474,16 @@ test('scrolling the page with the finger on a slider changes nothing, a tap and 
   });
   await swipe(0, 0, 0, part);
   await expect(value).toHaveValue('12,37');
+
+  // A drag the system breaks off is taken back, in the focused field as well.
+  await value.focus();
+  const r = await slider.boundingBox();
+  const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchCancel' ? [] : [{ x: r.x + r.width * x, y: r.y + r.height / 2 }] });
+  await touch('touchStart', 0.4);
+  for (const x of [0.5, 0.6, 0.7]) await touch('touchMove', x);
+  await expect(value).not.toHaveValue('12,37');
+  await touch('touchCancel');
+  await expect(value).toHaveValue('12,37');
 });
 
 test('every task can be solved with the controls on screen', async ({ page }, info) => {

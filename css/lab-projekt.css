@@ -36,7 +36,7 @@
 .projekt-dur { font-weight: 700; }
 .projekt-buffers { display: flex; align-items: center; justify-content: center; gap: .15rem; }
 .projekt-bar { color: var(--muted); }
-.projekt-name { display: grid; place-items: center; min-width: 0; overflow: hidden; padding: 0 .15rem; background: var(--surface-2); border: solid var(--border); border-width: 1px 0; hyphens: auto; overflow-wrap: anywhere; font-size: .75rem; }
+.projekt-name { display: grid; place-items: center; min-width: 0; overflow: hidden; padding: 0 .15rem; background: var(--surface-2); border: solid var(--border); border-width: 1px 0; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: anywhere; font-size: .75rem; }
 .projekt-cell.is-empty { color: var(--muted); }
 .projekt-cell.is-ok { color: var(--ok); font-weight: 700; }
 .projekt-cell.is-wrong { color: var(--bad); font-weight: 700; text-decoration: underline wavy; }

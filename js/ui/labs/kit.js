@@ -89,7 +89,7 @@ export function numberField({ id, label, value, unit = '', min = 0, max = 1e9, s
       if (!touch) return;
       const { start } = touch;
       touch = null;
-      emit(start, null);
+      emit(start, range);
       range.value = String(current);
     },
   }) : null;
