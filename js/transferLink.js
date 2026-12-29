@@ -87,10 +87,10 @@ export async function encodeTransferCode(exportData, { compress: useCompression 
 
 /**
  * Decodes a transfer code and checks it like an imported file (migration, normalisation).
- * @returns {Promise<{ ok: boolean, state: object|null, project: object|null, exportedAt: string|null, errors: string[] }>}
+ * @returns {Promise<{ ok: boolean, state: object|null, project: object|null, labs: object|null, exportedAt: string|null, errors: string[] }>}
  */
 export async function decodeTransferCode(code, { maxBytes = MAX_TRANSFER_BYTES } = {}) {
-  const fail = (msg) => ({ ok: false, state: null, project: null, exportedAt: null, errors: [msg] });
+  const fail = (msg) => ({ ok: false, state: null, project: null, labs: null, exportedAt: null, errors: [msg] });
   if (typeof code !== 'string' || code.length < 2) return fail('Der Link enthält keine Übertragungsdaten.');
   if (code.length > MAX_CODE_LENGTH) return fail('Die Übertragungsdaten sind zu groß.');
   const prefix = code[0];

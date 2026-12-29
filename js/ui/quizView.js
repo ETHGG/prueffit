@@ -20,6 +20,7 @@ import {
 } from './questionInputs.js';
 import { h, plural, formatNumber, formatPercent, DIFFICULTY_LABELS, append, focusHeading, cancelDialog, ignoreSecondTap } from './dom.js';
 import { fold } from './fold.js';
+import { labLink } from './labs/labsView.js';
 import { scenarioBox, scenarioByQuestion } from './scenario.js';
 
 // Kept in memory while the app is open, so switching tabs does not lose a running quiz.
@@ -653,6 +654,7 @@ function drawQuestion(root, ctx, draw, topicById) {
       h('p', {}, h('strong', { text: 'Erklärung: ' }), inline(q.explanation)),
       optionReviewBlock(q, result.response, { open: !result.correct, ui: uiFor(q) }),
       noteLink(ctx, q.topic),
+      result.correct ? null : labLink(ctx, q.topic),
       isGeneratedId(q.id) ? null : reportLink(q));
   }
 

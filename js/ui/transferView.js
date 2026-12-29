@@ -5,15 +5,13 @@ import { h, append, formatNumber, plural } from './dom.js';
 import {
   encodeTransferCode, decodeTransferCode, transferLink, transferQr, transferSummary, jobLockNotice, codeFromHash,
 } from '../transferLink.js';
-import { exportFileName, mergeProgress, mergeProject, mergeSummaryText, hasLocalData } from '../transfer.js';
+import { exportFileName, mergeProgress, mergeSummaryText } from '../transfer.js';
 import { qrSvgPath } from '../qr.js';
-import { PROJECT_KEY, parseProjectState } from '../projectGuide.js';
-import { progressExport, markBackedUp } from './backup.js';
+import { progressExport, markBackedUp, deviceHasData, mergeStats, importExtras, extrasNotSaved } from './backup.js';
 import { shareJson, shareLink, copyText } from './files.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const QR_BORDER = 4;
-export const PROJECT_NOT_SAVED = ' Achtung: Projekt-Checklisten und Notenrechner konnten nicht gespeichert werden (Speicher voll oder gesperrt).';
 
 const PRIVACY_TEXT = 'Datenschutz: Der Link und der QR-Code enthalten deinen kompletten Lernstand. Die Daten stehen nur im Teil nach „#“ – den schickt der Browser an keinen Server, auch nicht an GitHub. '
   + 'Wer den Link hat, kann den Lernstand aber lesen und übernehmen. Schicke ihn nur an dich selbst (z. B. per AirDrop oder als Notiz) und lösche ihn danach.';
@@ -117,9 +115,8 @@ export function render(root, ctx) {
       return;
     }
     const s = transferSummary(res.state, res.exportedAt);
-    const here = hasLocalData(ctx.progress, parseProjectState(ctx.localStore?.getItem(PROJECT_KEY)));
+    const here = deviceHasData(ctx);
     // Since 2.23: a device that already has progress can join both instead of replacing its own.
-    const merged = here ? mergeProgress(ctx.progress, res.state) : null;
     const take = (merge) => {
       try {
         // Merged again on the tap: another tab may have saved answers since the preview.
@@ -127,16 +124,8 @@ export function render(root, ctx) {
       } catch {
         return; // no backup possible: already reported, nothing changed
       }
-      let failed = false;
-      if (res.project) {
-        try {
-          const project = merge ? mergeProject(parseProjectState(ctx.localStore?.getItem(PROJECT_KEY)), res.project) : res.project;
-          ctx.localStore?.setItem(PROJECT_KEY, JSON.stringify(project));
-        } catch {
-          failed = true; // storage full or blocked: the progress itself is imported anyway
-        }
-      }
-      ctx.toast(`Fortschritt ${merge ? 'zusammengeführt' : 'übernommen'}.${failed ? PROJECT_NOT_SAVED : ''}`, failed ? { type: 'error', duration: 8000 } : undefined);
+      const failed = importExtras(ctx, res, merge);
+      ctx.toast(`Fortschritt ${merge ? 'zusammengeführt' : 'übernommen'}.${extrasNotSaved(failed)}`, failed.length ? { type: 'error', duration: 8000 } : undefined);
       leave();
     };
     const notice = jobLockNotice(ctx.progress, res.state);
@@ -150,11 +139,12 @@ export function render(root, ctx) {
         h('li', { text: plural(s.cards, 'Karteikarte', 'Karteikarten') }),
         h('li', { text: plural(s.exams, 'Prüfung', 'Prüfungen') }),
         s.job ? h('li', { text: `Beruf: ${s.job}` }) : null,
-        res.project ? h('li', { text: 'Projekt-Checklisten und Notenrechner' }) : null),
+        res.project ? h('li', { text: 'Projekt-Checklisten und Notenrechner' }) : null,
+        res.labs ? h('li', { text: `Werkstatt: ${plural(Object.keys(res.labs.solved).length, 'gelöster Auftrag', 'gelöste Aufträge')}` }) : null),
       notice ? h('p', { class: 'transfer-notice small', id: 'transfer-job-notice', text: notice }) : null,
       here
         ? h('p', { class: 'small', id: 'transfer-merge-info' },
-          `Auf diesem Gerät gibt es schon Fortschritt. ${mergeSummaryText(merged.stats)} „Ersetzen“ verwirft stattdessen den Stand dieses Geräts. Er wird in beiden Fällen vorher im Browser gesichert.`)
+          `Auf diesem Gerät gibt es schon Fortschritt. ${mergeSummaryText(mergeStats(ctx, res))} „Ersetzen“ verwirft stattdessen den Stand dieses Geräts. Er wird in beiden Fällen vorher im Browser gesichert.`)
         : h('p', { class: 'small' }, 'Auf diesem Gerät gibt es noch keinen Fortschritt.'),
       h('div', { class: 'button-row stack-narrow' },
         here ? h('button', { type: 'button', class: 'button', id: 'transfer-merge', onClick: () => take(true) }, 'Zusammenführen') : null,

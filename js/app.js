@@ -7,6 +7,7 @@ import { todayInBerlin } from './leitner.js';
 import { loadCatalog } from './questions.js';
 import { catalogForJob } from './jobCatalog.js';
 import { CUSTOM_KEY, normalizeCustom } from './transfer.js';
+import { LABS_KEY, backupLabs } from './labs/store.js';
 import { applyJobLock, TRANSFER_ROUTE } from './transferLink.js';
 import * as home from './ui/home.js';
 import * as quizView from './ui/quizView.js';
@@ -19,6 +20,7 @@ import * as projectView from './ui/projectView.js';
 import * as formulasView from './ui/formulasView.js';
 import * as searchView from './ui/searchView.js';
 import * as transferView from './ui/transferView.js';
+import * as labsView from './ui/labs/labsView.js';
 import * as jobSetup from './ui/jobSetup.js';
 import { h } from './ui/dom.js';
 
@@ -31,6 +33,7 @@ const ROUTES = {
   pruefung: { view: examView, title: 'Prüfung' },
   projekt: { view: projectView, title: 'Projektarbeit', tab: 'pruefung' },
   formeln: { view: formulasView, title: 'Formelsammlung', tab: 'lernzettel' },
+  werkstatt: { view: labsView, title: 'Werkstatt', tab: 'start' },
   suche: { view: searchView, title: 'Suche' },
   [TRANSFER_ROUTE]: { view: transferView, title: 'Fortschritt übernehmen', tab: 'einstellungen' },
   einstellungen: { view: settingsView, title: 'Einstellungen' },
@@ -252,7 +255,9 @@ const ctx = {
   },
   resetProgress() {
     const { settings } = progress;
+    if (!backupLabs(storage)) backupFailed();
     progress = resetProgress(storage) ?? backupFailed();
+    try { storage?.removeItem(LABS_KEY); } catch { /* storage blocked: nothing was stored either */ }
     if (!storage) progress = { ...progress, settings }; // nothing stored: keep the settings in memory
     lastStored = readStored();
   },

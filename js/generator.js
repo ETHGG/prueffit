@@ -12,16 +12,16 @@ const MAX_SEED = 2 ** 31 - 1;
 
 // Commercial rounding to cents: first round to 6 decimals to remove binary noise (e.g. 138,795
 // stored as 138,79499…), then half up. Adding Number.EPSILON alone fails above about 1 €.
-const round2 = (x) => Math.round(Math.round(x * 1e6) / 1e4) / 100;
-const de = (n, digits = 0) => n.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const eur = (n) => `${de(n, 2)} €`;
+export const round2 = (x) => Math.round(Math.round(x * 1e6) / 1e4) / 100;
+export const de = (n, digits = 0) => n.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+export const eur = (n) => `${de(n, 2)} €`;
 const pct = (n) => `${de(n, Number.isInteger(n) ? 0 : 2)}\u00a0%`;
 
 /** Random integer in [min, max]. */
-const int = (rnd, min, max) => min + Math.floor(rnd() * (max - min + 1));
-const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
+export const int = (rnd, min, max) => min + Math.floor(rnd() * (max - min + 1));
+export const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
 /** Fisher–Yates shuffle (copy); unlike sort(() => rnd() - 0.5) independent of the browser's sort. */
-function shuffle(rnd, list) {
+export function shuffle(rnd, list) {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rnd() * (i + 1));

@@ -2,11 +2,12 @@
 
 import { h } from './dom.js';
 import { updateSettings } from '../storage.js';
-import { buildProgressExport, exportFileName } from '../transfer.js';
+import { buildProgressExport, exportFileName, hasLocalData, mergeProgress, mergeProject } from '../transfer.js';
 import { backupReminder, BACKUP_SNOOZE_DAYS } from '../schedule.js';
 import { addDays, todayInBerlin } from '../leitner.js';
 import { downloadJson } from './files.js';
 import { PROJECT_KEY, parseProjectState } from '../projectGuide.js';
+import { LABS_KEY, backupLabs, parseLabs, mergeLabs } from '../labs/store.js';
 
 /** Downloads the progress file and remembers the day of the export. False if the learner closed the share sheet. */
 export async function exportProgressNow(ctx) {
@@ -17,9 +18,43 @@ export async function exportProgressNow(ctx) {
 
 /** The export object of the current progress (since 2.6 with project checklists and grade calculator). */
 export function progressExport(ctx) {
-  const project = parseProjectState(ctx.localStore?.getItem(PROJECT_KEY));
-  return buildProgressExport(ctx.progress, { appVersion: ctx.version, project });
+  return buildProgressExport(ctx.progress, { appVersion: ctx.version, project: storedProject(ctx), labs: storedLabs(ctx) });
 }
+
+const storedProject = (ctx) => parseProjectState(ctx.localStore?.getItem(PROJECT_KEY));
+const storedLabs = (ctx) => parseLabs(ctx.localStore?.getItem(LABS_KEY));
+
+/** True if an import would meet anything on this device. */
+export const deviceHasData = (ctx) => hasLocalData(ctx.progress, storedProject(ctx), storedLabs(ctx));
+
+/** What joining an import `res` (parseProgressImport) with this device would bring (for mergeSummaryText). */
+export function mergeStats(ctx, res) {
+  return { ...mergeProgress(ctx.progress, res.state).stats, labs: res.labs ? mergeLabs(storedLabs(ctx), res.labs).added : 0 };
+}
+
+/**
+ * Takes over the parts of an import that are stored next to the progress (project data, Werkstatt).
+ * Parts missing in the file stay as they are here. Returns the names of the parts that could not be stored.
+ */
+export function importExtras(ctx, res, merge) {
+  const failed = [];
+  const put = (name, write) => { try { write(); } catch { failed.push(name); } }; // storage full: the progress itself is imported anyway
+  if (res.project) {
+    put('Projekt-Checklisten und Notenrechner', () => ctx.localStore?.setItem(PROJECT_KEY,
+      JSON.stringify(merge ? mergeProject(storedProject(ctx), res.project) : res.project)));
+  }
+  if (res.labs) {
+    put('Werkstatt-Aufträge', () => {
+      if (!backupLabs(ctx.localStore)) throw new Error('no room for the backup');
+      ctx.localStore?.setItem(LABS_KEY, JSON.stringify(merge ? mergeLabs(storedLabs(ctx), res.labs).labs : res.labs));
+    });
+  }
+  return failed;
+}
+
+/** Warning for the toast, or ''. */
+export const extrasNotSaved = (failed) => (failed.length
+  ? ` Achtung: ${failed.join(' und ')} konnten nicht gespeichert werden (Speicher voll oder gesperrt).` : '');
 
 /** Remembers the day of a backup (file or transfer), the reminder starts again. */
 export function markBackedUp(ctx) {

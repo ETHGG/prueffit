@@ -9,6 +9,7 @@ import { mistakesButton, dailyPlanCard } from './suggestions.js';
 import { backupCard } from './backup.js';
 import { readinessHomeCard } from './readiness.js';
 import { weekPlanCard } from './weekPlan.js';
+import { labsHomeCard } from './labs/labsView.js';
 import { needsWelcome, welcomeCard, countdownCard } from './welcome.js';
 
 function greeting(date = new Date()) {
@@ -96,6 +97,7 @@ export function render(root, ctx) {
           cardsDue.fresh ? h('div', { class: 'kpi-sub' }, `+\u00a0${formatNumber(cardsDue.fresh)} neu`) : null)),
       mistakesButton(ctx, { secondary: true })),
 
+    welcome ? null : labsHomeCard(ctx),
     welcome ? null : readinessHomeCard(ctx),
     welcome ? null : weekPlanCard(ctx),
     notesSearchCard(ctx),

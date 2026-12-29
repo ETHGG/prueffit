@@ -1,0 +1,51 @@
+/* Werkstatt (since 2.24): frame around every lab. Each lab adds css/lab-<id>.css, loaded with the lab. */
+
+.lab-card h2 { margin-bottom: .35rem; }
+.lab-card-extra { min-height: 5.5rem; }
+.lab-count { margin: 0 0 .35rem; }
+.lab-next { margin: .5rem 0; }
+.lab-next a { display: inline-flex; align-items: center; min-height: 44px; }
+.lab-tasks { list-style: none; margin: 0; padding: 0; }
+.lab-tasks > li + li { border-top: 1px solid var(--border); }
+.lab-task { display: grid; gap: .3rem; min-height: 44px; padding: .7rem 0; color: inherit; text-decoration: none; }
+.lab-task-title { font-weight: 700; color: var(--primary); }
+.lab-task .question-meta { margin: 0; }
+.tag.lab-solved { background: var(--ok-bg); color: var(--ok); }
+.tag.lab-running { background: var(--partial-bg); color: var(--partial); }
+
+.lab-brief { outline: none; }
+.lab-brief > :last-child { margin-bottom: .5rem; }
+.lab-goals, .lab-status { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.lab-goals > li, .lab-status > li { display: flex; gap: .6rem; align-items: flex-start; }
+.lab-goals > li > :last-child, .lab-status > li > div { flex: 1; min-width: 0; }
+.lab-status p { margin: 0; }
+.lab-status-text { font-weight: 600; }
+.lab-mark { flex: none; display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; font-weight: 800; font-size: .9rem; line-height: 1; border: 2px solid currentcolor; }
+.lab-ok { color: var(--ok); background: var(--ok-bg); }
+.lab-bad { color: var(--bad); background: var(--bad-bg); }
+.lab-warn { color: var(--partial); background: var(--partial-bg); }
+.lab-open { color: var(--muted); }
+
+.lab-bench { margin: 0 0 1rem; outline: none; }
+.lab-tools { margin-bottom: 1rem; }
+.lab-hint { outline: none; margin-bottom: 1rem; padding: .75rem; border-left: 4px solid var(--primary); background: var(--surface-2); border-radius: 8px; }
+.lab-hint > :last-child { margin-bottom: 0; }
+.lab-debrief { border: 2px solid var(--ok); }
+.lab-debrief h2 { outline: none; color: var(--ok); }
+.lab-links { margin: 0 0 1rem; }
+.lab-links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Fields of kit.js */
+.lab-field { display: grid; gap: .3rem; margin: 0 0 .9rem; min-width: 0; }
+.lab-field > label { font-weight: 600; }
+.lab-field select, .lab-field input[type="text"] {
+  width: 100%; min-width: 0; min-height: 44px; font: inherit; font-size: 1rem; color: var(--text); background: var(--surface);
+  border: 2px solid var(--border); border-radius: 10px; padding: .35rem .6rem;
+}
+.lab-field input[aria-invalid="true"] { border-color: var(--bad); }
+.lab-field-row { display: flex; align-items: center; gap: .5rem; }
+.lab-field-row .lab-number { flex: 1 1 4rem; text-align: right; font-variant-numeric: tabular-nums; }
+.lab-unit { flex: none; min-width: 1.5rem; }
+.lab-step { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.lab-range { width: 100%; height: 44px; margin: 0; accent-color: var(--primary); touch-action: pan-y; }
+.lab-choice { margin-bottom: .9rem; }

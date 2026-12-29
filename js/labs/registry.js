@@ -1,0 +1,40 @@
+// Labs of the "Werkstatt" (since 2.24). Only finished labs are listed here: what is not in LABS is
+// invisible in the app. The logic module, the view and the content file of a lab share its id and are
+// loaded when the lab is opened (js/labs/<id>.js, js/ui/labs/<id>View.js, data/labs/<id>.json).
+
+/** `topics`: topics whose notes and quiz questions link to the lab (every task topic is among them). */
+export const LABS = Object.freeze([
+  {
+    id: 'netzwerk', short: 'Netzwerk', title: 'Netzwerk-Labor', icon: '🌐',
+    text: 'Geräte verkabeln, IP-Adressen und VLANs einstellen, mit ping und tracert auf Fehlersuche gehen.',
+    topics: ['netzwerke.subnetting', 'netzwerke.dienste', 'netzwerke.vlan', 'netzwerke.routing', 'netzwerke.osi', 'vernetzung.diagnose'],
+  },
+  {
+    id: 'speicher', short: 'Speicher und Backup', title: 'Speicher- und Backup-Labor', icon: '💾',
+    text: 'RAID aus Platten bauen, Platten im Betrieb ziehen, Sicherungen planen und nach dem Ernstfall zurückspielen.',
+    topics: ['hardware.raid', 'sicherheit.backup'],
+  },
+  {
+    id: 'systemhaus', short: 'Systemhaus', title: 'Systemhaus-Labor', icon: '🧮',
+    text: 'Angebote kalkulieren, Lieferanten vergleichen und die Firma über die Gewinnschwelle bringen.',
+    topics: ['wirtschaft.kalkulation', 'wirtschaft.nutzwert', 'wirtschaft.klr', 'wirtschaft.beschaffung'],
+  },
+  {
+    id: 'projekt', short: 'Projekt', title: 'Projekt-Labor', icon: '📅',
+    text: 'Netzpläne bauen, den kritischen Pfad finden und ein verspätetes Projekt retten.',
+    topics: ['projekt.planung', 'projekt.risiko'],
+  },
+]);
+
+export const LAB_ROUTE = 'werkstatt';
+
+export const labById = (id) => LABS.find((l) => l.id === id) ?? null;
+
+/** Labs with at least one topic of the learner's catalog. */
+export function labsForTopics(topicIds) {
+  const set = topicIds instanceof Set ? topicIds : new Set(topicIds);
+  return LABS.filter((l) => l.topics.some((t) => set.has(t)));
+}
+
+/** First lab about a topic, or null. */
+export const labForTopic = (topic) => LABS.find((l) => l.topics.includes(topic)) ?? null;

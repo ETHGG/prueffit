@@ -7,6 +7,7 @@ import { loadState, normalizeState } from './storage.js';
 import { validateQuestion, validateFlashcard } from './questions.js';
 import { todayInBerlin, lastReviewDay } from './leitner.js';
 import { pruneDaily, mergeStreak } from './stats.js';
+import { normalizeLabs, hasLabsData } from './labs/store.js';
 import { parseProjectState } from './projectGuide.js';
 
 export const EXPORT_FORMAT = 'prueffit-export';
@@ -40,43 +41,46 @@ export function exportFileName(kind, now = new Date()) {
 
 const hasProjectData = (project) => ['checked', 'points', 'ratings'].some((k) => Object.keys(project?.[k] ?? {}).length > 0);
 
-/** True if an import would meet anything on this device: progress (also only counted training) or project data. */
-export function hasLocalData(state, project = null) {
-  return state.exams.length > 0 || hasProjectData(project)
+/** True if an import would meet anything on this device: progress (also only counted training), project data or labs. */
+export function hasLocalData(state, project = null, labs = null) {
+  return state.exams.length > 0 || hasProjectData(project) || hasLabsData(labs)
     || [state.answers, state.cards, state.daily].some((x) => Object.keys(x).length > 0);
 }
 
 /**
  * Progress export. Since 2.6 it can carry the project data (checklists, grade calculator) next to the
- * progress (`project`, outside `data`, so the progress schema stays unchanged).
+ * progress (`project`, outside `data`, so the progress schema stays unchanged), since 2.24 the Werkstatt (`labs`).
  */
-export function buildProgressExport(state, { project = null, ...options } = {}) {
+export function buildProgressExport(state, { project = null, labs = null, ...options } = {}) {
   const out = wrap('fortschritt', state, options);
   if (hasProjectData(project)) {
     out.project = parseProjectState(JSON.stringify(project));
   }
+  if (hasLabsData(labs)) out.labs = normalizeLabs(labs);
   return out;
 }
 
 /**
  * Reads an exported progress file (or a bare progress object).
  * Older schema versions are migrated, unknown/invalid parts are dropped.
- * The optional project data (since 2.6) is checked like stored data; `project` is null if absent.
- * @returns {{ ok: boolean, state: object|null, project: object|null, errors: string[] }}
+ * The optional project data (since 2.6) and labs (since 2.24) are checked like stored data, null if absent.
+ * @returns {{ ok: boolean, state: object|null, project: object|null, labs: object|null, errors: string[] }}
  */
 export function parseProgressImport(text) {
-  const fail = (msg) => ({ ok: false, state: null, project: null, errors: [msg] });
+  const fail = (msg) => ({ ok: false, state: null, project: null, labs: null, errors: [msg] });
   const { value, error } = parseJson(text);
   if (error) return fail(error);
   if (!isPlainObject(value)) return fail('Die Datei ist kein PrüfFit-Fortschritt.');
 
   let data = value;
   let project = null;
+  let labs = null;
   if ('format' in value) {
     if (value.format !== EXPORT_FORMAT) return fail('Die Datei stammt nicht aus PrüfFit.');
     if (value.kind !== 'fortschritt') return fail('Die Datei enthält keinen Fortschritt (sondern z. B. eigene Fragen).');
     data = value.data;
     if (isPlainObject(value.project)) project = parseProjectState(JSON.stringify(value.project));
+    if (isPlainObject(value.labs)) labs = normalizeLabs(value.labs);
   }
   if (!isPlainObject(data) || !Number.isInteger(data.schemaVersion)) return fail('Die Datei enthält keinen gültigen Fortschritt.');
   if (data.schemaVersion > SCHEMA_VERSION) {
@@ -88,7 +92,7 @@ export function parseProgressImport(text) {
   const backend = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v), removeItem: (k) => memory.delete(k) };
   const { state, status } = loadState(backend);
   if (status === 'corrupt' || status === 'migration-failed') return fail('Der Fortschritt konnte nicht übernommen werden.');
-  return { ok: true, state, project, errors: [] };
+  return { ok: true, state, project, labs, errors: [] };
 }
 
 // ---------------------------------------------------------------- merge (since 2.23)
@@ -180,6 +184,7 @@ export function mergeSummaryText(stats) {
   if (answers) parts.push(n(answers, 'Fragen-Statistik', 'Fragen-Statistiken'));
   if (cards) parts.push(n(cards, 'Karteikarte', 'Karteikarten'));
   if (stats.examsAdded) parts.push(n(stats.examsAdded, 'Prüfung', 'Prüfungen'));
+  if (stats.labs) parts.push(n(stats.labs, 'Werkstatt-Auftrag', 'Werkstatt-Aufträge'));
   if (!parts.length) return 'Dieses Gerät ist schon auf dem neueren Stand – beim Zusammenführen kommt nichts Neues dazu.';
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} und ${parts.at(-1)}` : parts[0];
   return `Zusammenführen bringt ${list} neu oder mit neuerem Stand auf dieses Gerät; alles andere bleibt, wie es hier ist.`;

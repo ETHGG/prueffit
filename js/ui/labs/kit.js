@@ -1,0 +1,119 @@
+// Building blocks shared by the lab views (since 2.24): SVG elements, number fields, choices, redraw.
+
+import { h } from '../dom.js';
+import { parseNumberInput } from '../../grading.js';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** Like h(), for SVG elements: s('rect', { x: 0, class: 'node' }, …). `onClick` etc. become listeners. */
+export function s(tag, attrs = {}, ...children) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attrs ?? {})) {
+    if (value === null || value === undefined || value === false) continue;
+    if (key === 'text') el.textContent = value;
+    else if (key.startsWith('on') && typeof value === 'function') el.addEventListener(key.slice(2).toLowerCase(), value);
+    else el.setAttribute(key, value === true ? '' : String(value));
+  }
+  for (const child of children.flat(Infinity)) {
+    if (child === null || child === undefined || child === false) continue;
+    el.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return el;
+}
+
+/** Makes an SVG group work like a button: focusable, Enter/Space, label. */
+export function svgButton(attrs, onPress, ...children) {
+  return s('g', {
+    role: 'button', tabindex: 0, ...attrs,
+    onClick: onPress,
+    onKeydown: (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      onPress(e);
+    },
+  }, ...children);
+}
+
+/**
+ * Replaces the children of `el` and keeps the focus (element found by id or data-key) and the
+ * horizontal scroll position of every element with data-scroll.
+ */
+export function redraw(el, ...children) {
+  const active = el.contains(document.activeElement) ? document.activeElement : null;
+  const find = active?.id ? `#${CSS.escape(active.id)}` : active?.dataset?.key ? `[data-key="${CSS.escape(active.dataset.key)}"]` : null;
+  const scroll = new Map([...el.querySelectorAll('[data-scroll]')].map((x) => [x.dataset.scroll, x.scrollLeft]));
+  el.replaceChildren(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
+  for (const x of el.querySelectorAll('[data-scroll]')) x.scrollLeft = scroll.get(x.dataset.scroll) ?? 0;
+  if (find) el.querySelector(find)?.focus({ preventScroll: true });
+}
+
+const show = (v) => v.toLocaleString('de-DE', { maximumFractionDigits: 2, useGrouping: false });
+
+/**
+ * Number field with − and + (and a slider with `slider: true`). `onChange(value)` is called with a valid
+ * number inside [min, max]; other input is marked and changes nothing. Returns { el, set(value) }.
+ */
+export function numberField({ id, label, value, unit = '', min = 0, max = 1e9, step = 1, slider = false, onChange }) {
+  let current = value;
+  const clamp = (v) => Math.min(max, Math.max(min, Math.round(v * 100) / 100));
+  const input = h('input', {
+    id, type: 'text', inputmode: min < 0 ? 'text' : 'decimal', autocomplete: 'off', class: 'lab-number', 'aria-describedby': unit ? `${id}-unit` : null,
+    onInput: () => {
+      const v = parseNumberInput(input.value);
+      const ok = v !== null && v >= min && v <= max;
+      input.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      if (ok) emit(v, input);
+    },
+    onBlur: () => { input.value = show(current); input.setAttribute('aria-invalid', 'false'); },
+  });
+  const range = slider ? h('input', {
+    type: 'range', id: `${id}-range`, min, max, step, 'aria-label': `${label} (Schieberegler)`, class: 'lab-range',
+    onInput: () => emit(Number(range.value), range),
+  }) : null;
+  const draw = (source) => {
+    if (input !== source && (input !== document.activeElement || source)) input.value = show(current);
+    if (range && range !== source) range.value = String(current);
+  };
+  const emit = (v, source) => {
+    if (v === current) return;
+    current = v;
+    draw(source);
+    onChange(v);
+  };
+  const button = (sign, text) => h('button', {
+    type: 'button', class: 'lab-step', 'aria-label': `${label} ${text}`,
+    onClick: (e) => { emit(clamp(current + sign * step), e.currentTarget); },
+  }, sign < 0 ? '−' : '+');
+  draw(null);
+  return {
+    el: h('div', { class: 'lab-field' },
+      h('label', { for: id }, label),
+      h('div', { class: 'lab-field-row' }, button(-1, 'verringern'), input, unit ? h('span', { class: 'lab-unit', id: `${id}-unit`, text: unit }) : null, button(1, 'erhöhen')),
+      range),
+    /** Shows a value that changed elsewhere (undo, restart); the field being typed in is left alone if equal. */
+    set(v) {
+      if (v === current) return;
+      current = v;
+      input.value = show(v);
+      input.setAttribute('aria-invalid', 'false');
+      if (range) range.value = String(v);
+    },
+  };
+}
+
+/** Labelled <select>; options: [{ value, label }]. */
+export function selectField({ id, label, value, options, onChange }) {
+  return h('div', { class: 'lab-field' },
+    h('label', { for: id }, label),
+    h('select', { id, onChange: (e) => onChange(e.target.value) },
+      options.map((o) => h('option', { value: o.value, selected: String(o.value) === String(value) }, o.label))));
+}
+
+/** Row of radio buttons in the look of the app (.segmented). */
+export function choiceField({ name, label, value, options, onChange }) {
+  return h('fieldset', { class: 'lab-choice' },
+    h('legend', { text: label }),
+    h('div', { class: 'segmented' }, options.map((o) => h('label', {},
+      h('input', { type: 'radio', name, id: `${name}-${o.value}`, value: o.value, checked: String(o.value) === String(value), onChange: () => onChange(o.value) }),
+      h('span', { text: o.label })))));
+}
