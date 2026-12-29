@@ -484,6 +484,20 @@ test('scrolling the page with the finger on a slider changes nothing, a tap and 
   await expect(value).not.toHaveValue('12,37');
   await touch('touchCancel');
   await expect(value).toHaveValue('12,37');
+
+  // Two fingers: whichever is lifted first, the slider and the field show the same value.
+  for (const left of [0, 1]) {
+    await value.fill('5');
+    await value.blur();
+    const at = (x, id) => ({ x: r.x + r.width * x, y: r.y + r.height / 2, id });
+    const points = [at(0.6, 0), at(0.8, 1)];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [points[0]] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [points[left]] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(value).not.toHaveValue('5');
+    await expect(value).toHaveValue((await slider.inputValue()).replace('.', ','));
+  }
 });
 
 test('every task can be solved with the controls on screen', async ({ page }, info) => {
