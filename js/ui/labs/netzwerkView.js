@@ -223,7 +223,7 @@ export function mount(el, api) {
           },
         }, vlans.map((v) => h('option', { value: v, selected: !p.trunk && p.vlan === v }, `VLAN ${v}`)), h('option', { value: 'trunk', selected: p.trunk }, 'Trunk')))))
         : h('p', { class: 'small', text: 'Hier steckt noch kein Kabel. Tippe oben auf „Kabel“ und verbinde Geräte mit dem Switch.' }),
-      h('p', { class: 'small muted', text: `${n.ports.length - used.length} von ${n.ports.length} Ports sind frei. Ein VLAN-Port (Access) gehört zu einem VLAN. Ein Trunk überträgt alle VLANs mit Tag.` }),
+      h('p', { class: 'small muted', text: `${n.ports.length - used.length} von ${n.ports.length} Ports sind frei. Ein VLAN-Port (Access) gehört zu einem VLAN. Ein Trunk überträgt alle VLANs: VLAN 1 ohne Tag (Native VLAN), die anderen mit Tag.` }),
     ];
   }
 
@@ -419,11 +419,18 @@ export function mount(el, api) {
     api.say(note);
   }
 
+  /** Address line under the name of a device, '' if there is none. */
+  const addrText = (n) => (n.kind === 'switch' || n.kind === 'internet' || !known(n.id) ? '' : addressOf(api.state, n.id).ip ?? 'keine IP');
+
   function drawCable(c, showVlan) {
     const [a, b] = [node(c.a.n), node(c.b.n)];
     const [[x1, y1], [x2, y2]] = [center(a), center(b)];
     const len = Math.hypot(x2 - x1, y2 - y1);
-    const lamp = (x, y, dx, dy) => s('circle', { cx: x + (dx / len) * 38, cy: y + (dy / len) * (dx ? 34 : dy > 0 ? 24 : 30), r: 5, class: `netzwerk-lamp ${c.broken ? 'is-off' : 'is-on'}` });
+    // A cable straight down starts below the text of the upper device, not behind it.
+    const below = (n) => (addrText(n) ? 57 : 42);
+    const top = x1 === x2 ? (y1 < y2 ? a : b) : null;
+    const start = (n, y) => (n === top ? y + below(n) : y);
+    const lamp = (n, x, y, dx, dy) => s('circle', { cx: x + (dx / len) * 38, cy: n === top ? start(n, y) + 5 : y + (dy / len) * (dx ? 34 : 30), r: 5, class: `netzwerk-lamp ${c.broken ? 'is-off' : 'is-on'}` });
     // VLAN of the switch end, or both ends if they differ
     const labels = [[a, c.a.p], [b, c.b.p]].filter(([n]) => n.kind === 'switch' && known(n.id)).map(([n, p]) => (n.ports[p].trunk ? 'Trunk' : `V${n.ports[p].vlan}`));
     const label = [...new Set(labels)].join('/');
@@ -432,16 +439,17 @@ export function mount(el, api) {
     const [ux, uy, lx, ly] = y1 <= y2 ? [x1, y1, x2, y2] : [x2, y2, x1, y1];
     const w = 12 + label.length * 8.6;
     const far = Math.abs(a.y - b.y) > 1 ? 0.5 : t;
-    return { cable: s('line', { x1, y1, x2, y2, class: 'netzwerk-cable' }), signs: [
-      lamp(x1, y1, x2 - x1, y2 - y1), lamp(x2, y2, x1 - x2, y1 - y2),
-      showVlan && label ? s('g', { transform: `translate(${ux + (lx - ux) * far} ${uy + (ly - uy) * far})`, class: 'netzwerk-vlan' }, box(-w / 2, -9, w, 18, 'netzwerk-vlan-box', 5), s('text', { y: 5, 'text-anchor': 'middle', text: label })) : null,
+    // Next to a vertical cable, away from the signs of slanted cables and inside the table
+    const side = top ? (top.x === COLS - 1 ? -1 : 1) * (w / 2 + 8) : 0;
+    return { cable: s('line', { x1, y1: start(a, y1), x2, y2: start(b, y2), class: 'netzwerk-cable' }), signs: [
+      lamp(a, x1, y1, x2 - x1, y2 - y1), lamp(b, x2, y2, x1 - x2, y1 - y2),
+      showVlan && label ? s('g', { transform: `translate(${ux + (lx - ux) * far + side} ${uy + (ly - uy) * far})`, class: 'netzwerk-vlan' }, box(-w / 2, -9, w, 18, 'netzwerk-vlan-box', 5), s('text', { y: 5, 'text-anchor': 'middle', text: label })) : null,
     ] };
   }
 
   function drawNode(n, badge) {
     const [cx, cy] = center(n);
-    const a = addressOf(api.state, n.id);
-    const ip = n.kind === 'switch' || n.kind === 'internet' ? '' : !known(n.id) ? '' : a.ip ?? 'keine IP';
+    const ip = addrText(n);
     const active = n.id === selected || n.id === picked;
     const seen = known(n.id) || n.kind === 'switch' ? '' : ', noch nicht untersucht';
     return svgButton({

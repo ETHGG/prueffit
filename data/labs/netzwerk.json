@@ -6,9 +6,10 @@
     "Der DHCP-Server überspringt Adressen, die in seinem Netz schon jemand benutzt. Ein DHCP-Relay gibt es nicht: Jedes Netz mit DHCP braucht einen eigenen Bereich am Router oder Server.",
     "Ein Trunk-Port lässt immer alle VLANs durch. VLAN 1 läuft darauf ohne Tag (Native VLAN), alle anderen mit Tag.",
     "Router kennen nur ihre eigenen Netze und die Standardroute ins Internet. Weitere statische Routen gibt es nicht. NAT ist immer eingeschaltet.",
+    "Der Router leitet hier keine DNS-Anfragen weiter. Viele echte Router können das und tragen sich per DHCP selbst als DNS-Server ein.",
     "Neue Einstellungen wirken sofort. DHCP-Leases, ARP- und DNS-Cache laufen nicht ab.",
     "Windows trägt auch ein Gateway außerhalb des eigenen Netzes nach einer Warnung ein. Hier ist es dann nie erreichbar.",
-    "Im Internet gibt es nur 9.9.9.9 (DNS) und www.beispiel.de. Die Laufzeiten im Ping sind fest."
+    "Im Internet antworten nur 9.9.9.9 (DNS), www.beispiel.de und der Router des Providers. Die Laufzeiten im Ping sind fest."
   ],
   "tasks": [
     {
@@ -89,7 +90,7 @@
     {
       "id": "netz-b6", "mode": "bauen", "level": 3, "topic": "netzwerke.vlan", "scene": "stick",
       "title": "Zwei VLANs, ein Router-Kabel",
-      "brief": "**{firma}** will zwei getrennte VLANs, die nur über den Router miteinander sprechen. Zum Router führt nur **ein** Kabel.\n\n- {pc1}: **VLAN {va}**, Netz `{net1}`, Gateway `{gw1}`\n- {pc2}: **VLAN {vb}**, Netz `{net2}`, Gateway `{gw2}`\n\nDie PCs sind schon fertig eingestellt. Richte Switch und Router ein. Beide PCs sollen sich erreichen und ins Internet kommen.",
+      "brief": "**{firma}** will zwei getrennte VLANs, die nur über den Router miteinander sprechen. Vom Netz zum Router führt nur **ein** Kabel, ein zweites kommt nicht dazu.\n\n- {pc1}: **VLAN {va}**, Netz `{net1}`, Gateway `{gw1}`\n- {pc2}: **VLAN {vb}**, Netz `{net2}`, Gateway `{gw2}`\n\nDie PCs sind schon fertig eingestellt. Richte Switch und Router ein. Beide PCs sollen sich erreichen und ins Internet kommen.",
       "hints": [
         "Über ein Kabel sollen Frames aus zwei VLANs laufen. Woran erkennt der Router, zu welchem VLAN ein Frame gehört?",
         "Der Port zum Router wird ein **Trunk**, die Ports der PCs werden Access-Ports. Am Router legst du unter **+ VLAN** für jedes VLAN eine eigene Schnittstelle an LAN 1 an. Sie bekommt die Gateway-Adresse dieses VLANs.",
@@ -118,10 +119,10 @@
     },
     {
       "id": "netz-r2", "mode": "reparieren", "level": 1, "topic": "netzwerke.dienste", "scene": "dns",
-      "title": "Internet kaputt? Oder nur der Name?",
-      "brief": "Bei **{firma}** öffnet ein PC keine Internetseite mehr. Die Kollegin nebenan surft ganz normal.\n\nTeste an beiden PCs: Kommst du mit der IP-Adresse `9.9.9.9` durch? Und mit dem Namen `www.beispiel.de`?",
+      "title": "Keine Seite lädt",
+      "brief": "Bei **{firma}** öffnet ein PC keine Internetseite mehr. Die Kollegin nebenan surft ganz normal.\n\nVergleiche die beiden PCs in der Konsole und finde heraus, wo es hakt.",
       "hints": [
-        "Vergleiche zwei Pings am selben PC: einmal auf eine IP-Adresse und einmal auf einen Namen. Was sagt dir der Unterschied?",
+        "Vergleiche zwei Pings am selben PC: einmal auf die IP-Adresse `9.9.9.9` und einmal auf den Namen `www.beispiel.de`. Was sagt dir der Unterschied?",
         "An {pc} klappt der Ping auf `9.9.9.9`, aber kein Name wird gefunden. Also stimmen Kabel, Adresse und Gateway. Vergleiche mit `ipconfig /all`, welchen DNS-Server die beiden PCs benutzen.",
         "An {pc} steht als DNS-Server `{wrong}`. Dort läuft kein DNS-Dienst. Trage `{right}` ein, das ist der Server der Firma. Er kennt auch die internen Namen wie `drucker.firma.internal`."
       ],
@@ -134,7 +135,7 @@
     {
       "id": "netz-r3", "mode": "reparieren", "level": 2, "topic": "netzwerke.routing", "scene": "gateway",
       "title": "Drucken ja, Surfen nein",
-      "brief": "Bei **{firma}** hat ein Praktikant einen PC neu eingerichtet. Drucker und Server gehen dort, das Internet nicht. Alle anderen PCs laufen.\n\nFinde den falschen Wert und stelle ihn richtig.",
+      "brief": "Bei **{firma}** hat ein Praktikant einen PC neu eingerichtet. Drucker und Server gehen dort, das Internet nicht. Alle anderen PCs laufen.\n\nFinde die Ursache und behebe sie.",
       "hints": [
         "Im eigenen Netz geht alles, nach draußen nichts. Welche Einstellung braucht ein PC nur für Ziele in fremden Netzen?",
         "Lies an {pc} mit `ipconfig` das Standardgateway ab. Vergleiche es mit der Adresse des Routers oder mit einem PC, der funktioniert.",
@@ -164,7 +165,7 @@
     {
       "id": "netz-r5", "mode": "reparieren", "level": 2, "topic": "netzwerke.vlan", "scene": "vlan",
       "title": "Die neue Dose",
-      "brief": "Bei **{firma}** ist jemand an einen anderen Platz gezogen. Seitdem geht dort nichts mehr. Das Kabel ist neu und die Lampe leuchtet.\n\nAlle Büro-Geräte sollen im selben VLAN liegen. Finde den Fehler.",
+      "brief": "Bei **{firma}** ist jemand an einen anderen Platz gezogen. Seitdem geht dort nichts mehr. Das Kabel ist neu und die Lampe leuchtet.\n\nFinde heraus, was an diesem Platz anders ist als an den anderen.",
       "hints": [
         "Die Lampe leuchtet, also ist Schicht 1 in Ordnung. Stimmen die IP-Einstellungen am PC? Wenn ja, liegt der Fehler dazwischen, auf Schicht 2.",
         "Sieh dir am Switch die Ports an. Zu welchem VLAN gehört der Port von {pc}, zu welchem die anderen?",
@@ -223,8 +224,8 @@
     },
     {
       "id": "netz-r9", "mode": "reparieren", "level": 3, "topic": "netzwerke.routing", "scene": "rueckweg",
-      "title": "Hin ja, zurück nein",
-      "brief": "**{firma}** hat zwei Netze: `{netA}` an LAN 1 und `{netB}` an LAN 2. Der Server `{srv}` steht im zweiten Netz.\n\n{pc2} arbeitet mit dem Server ohne Probleme. {pc1} bekommt keine Antwort, obwohl das Internet dort geht. Beobachte genau, wie weit das Paket kommt.",
+      "title": "Der Server antwortet nur nebenan",
+      "brief": "**{firma}** hat zwei Netze: `{netA}` an LAN 1 und `{netB}` an LAN 2. Der Server `{srv}` steht im zweiten Netz.\n\n{pc2} arbeitet mit dem Server ohne Probleme. {pc1} bekommt keine Antwort, obwohl das Internet dort geht. Finde heraus, woran es liegt.",
       "hints": [
         "Ein Ping besteht aus zwei Wegen: Anfrage und Antwort. Schau im Ping-Modus, wo das Paket hängen bleibt. Liegt der Fehler wirklich bei {pc1}?",
         "Die Anfrage kommt beim Server an, aber die Antwort findet nicht zurück. {pc2} liegt im selben Netz wie der Server, {pc1} nicht. Prüfe die IP-Einstellungen am Server: Maske und Gateway.",
@@ -247,7 +248,7 @@
       ],
       "debrief": {
         "problem": "Die Verbindung der Switches war auf beiden Seiten ein Access-Port in VLAN {va}. Für VLAN {vb} gab es keinen Weg.",
-        "why": "Ein Trunk hängt an jeden Frame ein 802.1Q-Tag mit der VLAN-Nummer. Der andere Switch weiß dadurch, in welches VLAN der Frame gehört. Beide Enden müssen gleich eingestellt sein, sonst verwirft der Access-Port die Frames mit Tag.",
+        "why": "Ein Trunk hängt an die Frames ein 802.1Q-Tag mit der VLAN-Nummer (nur VLAN 1 läuft hier als Native VLAN ohne Tag). Der andere Switch weiß dadurch, in welches VLAN der Frame gehört. Beide Enden müssen gleich eingestellt sein, sonst verwirft der Access-Port die Frames mit Tag.",
         "exam": "Typisch: „Erklären Sie, warum zwischen zwei Switches ein Trunk nötig ist.“ Nenne den Transport mehrerer VLANs über eine Leitung und die Kennzeichnung mit IEEE 802.1Q."
       }
     },

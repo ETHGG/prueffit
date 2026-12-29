@@ -83,7 +83,7 @@ export function checkPool(pool, ip, prefix) {
   if (own === null) add('from', 'Das Gerät braucht erst selbst eine feste IP-Adresse, bevor es Adressen verteilen kann.');
   else if (from === null) add('from', 'Die erste Adresse des Bereichs fehlt oder ist ungültig.');
   else if (to === null) add('to', 'Die letzte Adresse des Bereichs fehlt oder ist ungültig.');
-  else if (from > to) add('to', 'Die letzte Adresse muss größer sein als die erste.');
+  else if (from > to) add('to', 'Die letzte Adresse darf nicht kleiner sein als die erste.');
   else if (!sameNet(from, own, prefix) || !sameNet(to, own, prefix)) add('from', `Der Bereich muss im Netz ${netText(own, prefix)} liegen, denn dort verteilt das Gerät die Adressen.`);
   else if (from === netOf(own, prefix)) add('from', `${toIp(from)} ist die Netzadresse. Beginne eine Adresse später.`);
   else if (to === broadcastOf(own, prefix)) add('to', `${toIp(to)} ist die Broadcastadresse. Höre eine Adresse früher auf.`);
@@ -295,6 +295,7 @@ function nameOf(w, id, form = 'N') {
   return `${{ N: it ? 'Das' : 'Der', n: it ? 'das' : 'der', d: 'dem' }[form]} ${name}`;
 }
 /** 'beim Drucker', 'bei PC Lager'. */
+const zu = (w, id) => `zu ${nameOf(w, id, 'd')}`.replace('zu dem ', 'zum ');
 const at = (w, id, b = 'b') => `${b}ei ${nameOf(w, id, 'd')}`.replace('ei dem ', 'eim ');
 
 /**
@@ -334,15 +335,14 @@ function segment(w, iface) {
 
 const poolWorks = (i) => i.pool?.on && !i.dhcp && i.ip !== null && !checkPool(i.pool, toIp(i.ip), i.prefix).length;
 
-/** DHCP for one client: first server in the broadcast domain, first address nobody there uses; else 169.254.x.x. */
+/** DHCP for one client: first server in the broadcast domain with a free address, first address nobody there uses; else 169.254.x.x. */
 function lease(w, i) {
   if (!isUp(w, i)) return;
   const near = segment(w, i);
   const servers = near.filter((s) => poolWorks(s.iface));
   const used = new Set(near.map((s) => s.iface.ip));
-  const { iface: s } = servers[0] ?? {};
-  i.offer = s ? 'full' : 'none';
-  if (s) {
+  i.offer = servers.length ? 'full' : 'none';
+  for (const { iface: s } of servers) {
     for (let ip = toNum(s.pool.from); ip <= toNum(s.pool.to); ip += 1) {
       if (used.has(ip)) continue;
       const router = w.nodes.get(s.node).kind === 'router';
@@ -364,12 +364,14 @@ function arp(w, iface, ip) {
 /** One way from a device to an address: { ok, node, path, routers } or { ok: false, reason, at, path, flood? }. */
 function send(w, id, dst) {
   const own = ifacesOf(w, id);
-  if (own.some((i) => i.ip === dst)) return { ok: true, node: id, path: [id], routers: [], dup: null };
+  // Without a link Windows takes the address off the adapter, so not even the own address answers.
+  if (own.some((i) => i.ip === dst && isUp(w, i))) return { ok: true, node: id, path: [id], routers: [], dup: null };
   if (w.nodes.get(id).kind === 'router') return route(w, id, dst, { path: [id], routers: [], dup: null });
   const [i] = own;
   const fail = (reason, extra = {}) => ({ ok: false, reason, at: id, dst, path: [id], routers: [], iface: i, dup: null, ...extra });
   if (!isUp(w, i)) return fail('nolink');
   if (i.ip === null) return fail('noip');
+  if (dst < 2 ** 24 || dst >= 224 * 2 ** 24) return fail('special');
   const local = sameNet(i.ip, dst, i.prefix);
   if (!local && i.gw === null) return fail('nogw');
   if (!local && !sameNet(i.ip, i.gw, i.prefix)) return fail('gwout');
@@ -392,7 +394,7 @@ function route(w, id, dst, { path, routers, dup }) {
   }
   const wan = w.links.get(`${id}:${WAN}`);
   if (!wan) return fail('noroute');
-  if (PUBLIC.some((p) => toNum(p.ip) === dst)) return { ok: true, node: wan.n, path: [...path, wan.n], routers, dup };
+  if (dst === toNum(PROVIDER_IP) || PUBLIC.some((p) => toNum(p.ip) === dst)) return { ok: true, node: wan.n, path: [...path, wan.n], routers, dup };
   return fail(isPrivate(dst) ? 'private' : 'nohost', { at: wan.n, path: [...path, wan.n] });
 }
 
@@ -401,14 +403,17 @@ function route(w, id, dst, { path, routers, dup }) {
  * (`by` reports it), timeout.
  */
 function roundtrip(w, id, dst) {
-  if (Math.floor(dst / 2 ** 24) === 127) dst = ifacesOf(w, id)[0]?.ip ?? dst;
+  if (Math.floor(dst / 2 ** 24) === 127) { // loopback needs neither a cable nor an address
+    const self = { ok: true, node: id, path: [id], routers: [], dup: null };
+    return { from: id, dst, srcIp: dst, there: self, back: self, by: null, ok: true, kind: 'ok' };
+  }
   const own = ifacesOf(w, id);
   const srcIp = (own.find((i) => i.ip !== null && isUp(w, i) && sameNet(i.ip, dst, i.prefix)) ?? own.find((i) => i.ip !== null))?.ip ?? null;
   const there = send(w, id, dst);
   const res = { from: id, dst, srcIp, there, back: null, by: null, ok: false };
   if (!there.ok) {
     const { reason } = there;
-    if (['nolink', 'noip', 'nogw'].includes(reason)) return { ...res, kind: 'general' };
+    if (['nolink', 'noip', 'nogw', 'special'].includes(reason)) return { ...res, kind: 'general' };
     if (['arp', 'gwarp', 'gwout'].includes(reason)) return { ...res, kind: 'unreach', by: srcIp };
     // The router's error message must find its way back, too.
     if (['rarp', 'noroute'].includes(reason) && there.routers.length && send(w, there.at, srcIp).node === id) {
@@ -423,9 +428,12 @@ function roundtrip(w, id, dst) {
     back = router === id ? { ok: true, node: id, path: [id], routers: [], dup: null } : send(w, router, srcIp);
     back = { ...back, path: [there.node, ...back.path] };
   } else back = send(w, there.node, srcIp);
-  const dup = there.dup ?? (back.ok ? back.dup : null);
+  // A double address answers at times only if at least one of its owners can answer at all.
+  const twin = there.dup !== null && !back.ok && [...w.nodes.keys()].some((n) => n !== there.node && ifacesOf(w, n).some((i) => i.ip === dst) && send(w, n, srcIp).node === id);
+  const dup = back.ok || twin ? there.dup ?? back.dup : null;
   if (dup !== null) return { ...res, back, kind: 'flaky', dupIp: dup };
-  return { ...res, back, ok: back.ok, kind: back.ok ? 'ok' : 'timeout' };
+  const ok = back.ok && back.node === id; // else another device on another side has the sender's address
+  return { ...res, back, ok, kind: ok ? 'ok' : 'timeout' };
 }
 
 /** DNS lookup by a device: { ip } or { error: 'nodns' | 'timeout' | 'noservice' | 'servfail' | 'unknown' }. */
@@ -449,13 +457,20 @@ function resolve(w, id, name, server = undefined) {
 
 // ---------------------------------------------------------------- explanations
 
+const ifText = (i) => (i.vlan === null ? `LAN ${i.port + 1}` : `VLAN ${i.vlan}`);
+
 function explainWay(w, r) {
   const [me, inside] = [nameOf(w, r.at), nameOf(w, r.at, 'n')];
   const dst = toIp(r.dst);
   const i = r.iface;
   const net = i && i.ip !== null ? netText(i.ip, i.prefix) : '';
   const elsewhere = [...w.ifaces.values()].find((x) => x.ip === r.dst);
+  const edge = i && i.ip !== null && ['arp', 'rarp'].includes(r.reason) ? { [netOf(i.ip, i.prefix)]: 'Netzadresse', [broadcastOf(i.ip, i.prefix)]: 'Broadcastadresse' }[r.dst] : null;
+  if (edge) return [`${dst} gehört keinem einzelnen Gerät.`, `Das ist die ${edge} des Netzes ${net}. Ping am besten die Adresse eines Geräts an.`];
+  const other = r.reason === 'rarp' ? ifacesOf(w, r.at).find((x) => x !== i && x.ip !== null && sameNet(x.ip, r.dst, x.prefix)) : null;
+  if (other) return [`${me} sucht ${dst} auf der falschen Seite.`, `${ifText(i)} und ${ifText(other)} am Router liegen im selben Netz. ${me} fragt nur an ${ifText(i)} nach ${dst}. Jede Schnittstelle braucht ein eigenes Netz.`];
   switch (r.reason) {
+    case 'special': return [`${dst} gehört keinem einzelnen Gerät.`, 'Adressen, die mit 0 oder mit 224 und mehr beginnen, sind für besondere Zwecke reserviert. Ping am besten die Adresse eines Geräts an.'];
     case 'nolink': return [`${me} hat keine Verbindung. Die Link-Lampe ist aus.`, `Schicht 1 fehlt: ${at(w, r.at, 'B')} steckt kein Kabel oder das Kabel ist defekt.`];
     case 'noip': return [`${me} hat keine IP-Adresse und kann nichts senden.`, 'Ohne eigene Adresse kann ein Gerät weder senden noch eine Antwort bekommen.'];
     case 'nogw': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt nicht im eigenen Netz ${net}. Für fremde Netze braucht ${inside} ein Standardgateway, es ist aber keins eingetragen.`];
@@ -478,6 +493,7 @@ function explain(w, r) {
     const [where, why] = explainWay(w, r.there);
     return { where, why };
   }
+  if (r.back.ok) return { where: `Das Paket kommt ${at(w, r.there.node)} an, aber die Antwort landet ${at(w, r.back.node)}.`, why: `Auch ${nameOf(w, r.back.node, 'n')} hat die Adresse ${toIp(r.srcIp)}. Jede Adresse darf es nur einmal geben.` };
   const [, why] = explainWay(w, r.back);
   return { where: `Das Paket kommt ${at(w, r.there.node)} an, aber die Antwort findet nicht zurück.`, why: `Auch der Rückweg muss stimmen. ${why}` };
 }
@@ -487,7 +503,7 @@ function explainName(w, id, name, r) {
   switch (r.error) {
     case 'nodns': return `${at(w, id, 'B')} ist kein DNS-Server eingetragen. Niemand übersetzt ${name} in eine IP-Adresse.`;
     case 'timeout': return `Der eingetragene DNS-Server ${server} antwortet nicht. ${explain(w, r.trip).why}`;
-    case 'noservice': return `${server} gehört zu ${nameOf(w, r.node, 'd')}. Dort läuft kein DNS-Dienst.`;
+    case 'noservice': return w.nodes.get(r.node).kind === 'internet' ? `Unter ${server} läuft kein DNS-Dienst.` : `${server} gehört ${zu(w, r.node)}. Dort läuft kein DNS-Dienst.`;
     case 'servfail': return `${nameOf(w, r.node)} kennt ${name} nicht selbst und erreicht keinen DNS-Server im Internet.`;
     default: return `Der DNS-Server ${server} hat keinen Eintrag für ${name}.`;
   }
@@ -552,24 +568,27 @@ export function consoleTargets(state, id) {
 
 // ---------------------------------------------------------------- Windows console
 
+const MAX_PINGS = 20;
 const dots = (label) => `   ${label}${Array.from({ length: 23 - label.length }, (_, i) => ((label.length + i) % 2 ? '.' : ' ')).join('')}: `;
 
 function ipconfig(w, id, arg) {
   const [i] = ifacesOf(w, id);
   const all = arg === '/all';
   const head = ['Windows-IP-Konfiguration', '', 'Ethernet-Adapter Ethernet:', ''];
-  if (arg === '/renew' && i.dhcp && i.via !== 'dhcp') {
+  const change = arg === '/renew' || arg === '/release';
+  if (change && i.dhcp && (i.via !== 'dhcp' && arg === '/renew' || !isUp(w, i))) {
     return [head[0], '', isUp(w, i)
       ? 'Beim Aktualisieren der Schnittstelle "Ethernet" ist folgender Fehler aufgetreten: Es kann keine Verbindung mit dem DHCP-Server hergestellt werden. Anforderung wurde wegen Zeitüberschreitung abgebrochen.'
       : 'Es kann kein Vorgang auf Ethernet ausgeführt werden, solange dessen Medium nicht verbunden ist.'];
   }
-  if (arg === '/renew' && !i.dhcp) return [head[0], '', 'Der Vorgang ist fehlgeschlagen, da kein Adapter in dem für diesen Vorgang zulässigen Zustand ist.'];
+  if (change && !i.dhcp) return [head[0], '', 'Der Vorgang ist fehlgeschlagen, da kein Adapter in dem für diesen Vorgang zulässigen Zustand ist.'];
   if (!isUp(w, i)) return [...head, `${dots('Medienstatus')}Medium getrennt`];
+  if (arg === '/release') return [...head, dots('Standardgateway')];
   const ip = i.ip === null ? '' : toIp(i.ip);
   return [
     ...head,
     all ? `${dots('DHCP aktiviert')}${i.dhcp ? 'Ja' : 'Nein'}` : null,
-    i.via === 'apipa' ? `   Automatisch konfig. IPv4-Adresse: ${ip}` : `${dots('IPv4-Adresse')}${ip}`,
+    i.via === 'apipa' ? `   IPv4-Adresse (Auto. Konfiguration): ${ip}` : `${dots('IPv4-Adresse')}${ip}`,
     `${dots('Subnetzmaske')}${i.ip === null ? '' : maskText(i.prefix)}`,
     `${dots('Standardgateway')}${i.gw === null ? '' : toIp(i.gw)}`,
     all && i.via === 'dhcp' ? `${dots('DHCP-Server')}${toIp(i.from)}` : null,
@@ -586,7 +605,8 @@ function lookup(w, id, target) {
   return r.error ? { error: r } : { ip: r.ip, label: `${target} [${toIp(r.ip)}]` };
 }
 
-function ping(w, id, target) {
+/** `count` answers; `endless` is ping -t, which stops here by itself. */
+function ping(w, id, target, count = 4, endless = false) {
   const to = lookup(w, id, target);
   if (to.error) return { lines: [`Ping-Anforderung konnte Host "${target}" nicht finden. Überprüfen Sie den Namen, und versuchen Sie es erneut.`], note: `${target} ist ein Name. ${explainName(w, id, target, to.error)}` };
   const r = roundtrip(w, id, to.ip);
@@ -600,17 +620,17 @@ function ping(w, id, target) {
     ok: answer, general: 'PING: Fehler bei der Übertragung. Allgemeiner Fehler.', timeout: lost,
     unreach: `Antwort von ${r.by === null ? '' : toIp(r.by)}: Zielhost nicht erreichbar.`, netunreach: `Antwort von ${r.by === null ? '' : toIp(r.by)}: Zielnetz nicht erreichbar.`,
   }[r.kind];
-  const four = r.kind === 'flaky' ? [answer, lost, answer, lost] : [line, line, line, line];
-  const got = { ok: 4, flaky: 2, unreach: 4, netunreach: 4 }[r.kind] ?? 0;
+  const answers = Array.from({ length: count }, (_, k) => (r.kind === 'flaky' ? [answer, lost][k % 2] : line));
+  const got = { ok: count, flaky: Math.ceil(count / 2), unreach: count, netunreach: count }[r.kind] ?? 0;
   const ms = far ? 12 : 0;
   const e = explain(w, r);
   return {
     lines: [
-      `Ping wird ausgeführt für ${to.label} mit 32 Bytes Daten:`, ...four, '', `Ping-Statistik für ${ip}:`,
-      `    Pakete: Gesendet = 4, Empfangen = ${got}, Verloren = ${4 - got}`, `    (${(4 - got) * 25}% Verlust)${r.kind === 'ok' || r.kind === 'flaky' ? ',' : ''}`,
+      `Ping wird ausgeführt für ${to.label} mit 32 Bytes Daten:`, ...answers, ...(endless ? ['^C'] : []), '', `Ping-Statistik für ${ip}:`,
+      `    Pakete: Gesendet = ${count}, Empfangen = ${got}, Verloren = ${count - got}`, `    (${Math.floor(((count - got) * 100) / count)}% Verlust),`,
       ...(r.kind === 'ok' || r.kind === 'flaky' ? ['Ca. Zeitangaben in Millisek.:', `    Minimum = ${ms}ms, Maximum = ${ms}ms, Mittelwert = ${ms}ms`] : []),
     ],
-    where: `${e.where}${r.kind === 'unreach' || r.kind === 'netunreach' ? ' Achtung: „Empfangen = 4“ zählt hier nur die Fehlermeldungen.' : ''}`,
+    where: `${e.where}${r.kind === 'unreach' || r.kind === 'netunreach' ? ` Achtung: „Empfangen = ${count}“ zählt hier nur die Fehlermeldungen.` : ''}${endless ? ` In echt läuft ping -t, bis du Strg+C drückst. Hier ist nach ${count} Versuchen Schluss.` : ''}`,
     note: e.why,
   };
 }
@@ -633,7 +653,7 @@ function tracert(w, id, target) {
   n += 1;
   if (r.kind === 'unreach' || r.kind === 'netunreach') return done([`${String(n).padStart(3)}  ${toIp(r.by)}  meldet: ${r.kind === 'unreach' ? 'Zielhost' : 'Zielnetz'} nicht erreichbar.`, '', 'Ablaufverfolgung beendet.']);
   const far = w.nodes.get(r.there.path.at(-1)).kind === 'internet';
-  if (far && send(w, r.there.routers.at(-1).node, r.srcIp).node === id) { lines.push(hop(n, ' 8 ms', PROVIDER_IP)); n += 1; }
+  if (far && to.ip !== toNum(PROVIDER_IP) && send(w, r.there.routers.at(-1).node, r.srcIp).node === id) { lines.push(hop(n, ' 8 ms', PROVIDER_IP)); n += 1; }
   if (r.ok || r.kind === 'flaky') return done([hop(n, far ? '12 ms' : '<1 ms', toIp(to.ip)), '', 'Ablaufverfolgung beendet.']);
   return done([stars(n), stars(n + 1), '    … so geht es bis Hop 30 weiter.']);
 }
@@ -662,18 +682,31 @@ export function runCommand(state, id, line) {
   const [raw = '', ...rest] = String(line ?? '').trim().slice(0, 120).split(/\s+/);
   const cmd = raw.toLowerCase().replace(/\.exe$/, '');
   const args = rest.filter((a) => a !== '-d' && a !== '-4');
+  let count;
+  const endless = cmd === 'ping' && args.includes('-t');
+  if (cmd === 'ping') {
+    if (endless) args.splice(args.indexOf('-t'), 1);
+    const k = args.indexOf('-n');
+    if (k >= 0) {
+      const [, value = ''] = args.splice(k, 2);
+      if (!/^[1-9]\d?$/.test(value) || Number(value) > MAX_PINGS) return { lines: [`Ungültiger Wert für Option -n. Hier gehen 1 bis ${MAX_PINGS}.`] };
+      count = Number(value);
+    }
+    if (endless) count = 8;
+  }
   switch (cmd) {
     case '': return { lines: [] };
     case 'cls': return { lines: [], clear: true };
-    case 'help': return { lines: ['Diese Befehle gibt es hier:', 'ipconfig, ipconfig /all, ipconfig /renew', 'ping <Ziel>', 'tracert <Ziel>', 'nslookup <Name> [DNS-Server]', 'cls'] };
+    case 'help': return { lines: ['Diese Befehle gibt es hier:', 'ipconfig, ipconfig /all, ipconfig /release, ipconfig /renew', 'ping <Ziel>, dazu -n <Anzahl> oder -t', 'tracert <Ziel>', 'nslookup <Name> [DNS-Server]', 'cls'] };
     case 'ipconfig': {
       const arg = (args[0] ?? '').toLowerCase();
       if (arg === '/flushdns') return { lines: ['Windows-IP-Konfiguration', '', 'Der DNS-Auflösungscache wurde geleert.'] };
-      return ['', '/all', '/renew'].includes(arg) ? { lines: ipconfig(w, id, arg) } : { lines: ['Fehler: Unbekannte oder unvollständige Befehlszeile. Hier gehen ipconfig, ipconfig /all, ipconfig /renew und ipconfig /flushdns.'] };
+      if (arg === '/release' && addressOf(state, id).via === 'dhcp') return { lines: ipconfig(w, id, arg), where: 'Der PC gibt seine Adresse an den DHCP-Server zurück.', note: 'In echt hat er danach keine Adresse, bis du ipconfig /renew eingibst. Hier holt er sich sofort wieder eine.' };
+      return ['', '/all', '/release', '/renew'].includes(arg) ? { lines: ipconfig(w, id, arg) } : { lines: ['Fehler: Unbekannte oder unvollständige Befehlszeile. Hier gehen ipconfig, ipconfig /all, ipconfig /release, ipconfig /renew und ipconfig /flushdns.'] };
     }
     case 'ping': case 'tracert':
       if (args.length !== 1) return { lines: [`Syntax: ${cmd} Zielname`, `Beispiel: ${cmd} 9.9.9.9`] };
-      return cmd === 'ping' ? ping(w, id, args[0]) : tracert(w, id, args[0]);
+      return cmd === 'ping' ? ping(w, id, args[0], count, endless) : tracert(w, id, args[0]);
     case 'nslookup':
       if (args.length < 1 || args.length > 2) return { lines: ['Syntax: nslookup Name [DNS-Server]', `Beispiel: nslookup ${PUBLIC_NAME}`] };
       return nslookup(w, id, args[0], args[1]);
@@ -687,7 +720,7 @@ export function runCommand(state, id, line) {
 export function problems(state) {
   const w = world(state);
   const out = [];
-  const add = (id, kind, nodes, text, why) => out.push({ id, kind, nodes, text, why });
+  const add = (id, kind, nodes, text, why) => { if (!out.some((p) => p.id === id)) out.push({ id, kind, nodes, text, why }); };
   const hosts = state.nodes.filter(isHost);
   for (const n of hosts) {
     const [i] = ifacesOf(w, n.id);
@@ -746,7 +779,13 @@ export function problems(state) {
   }
 
   for (const i of w.ifaces.values()) {
-    if (i.pool?.on && !poolWorks(i)) add(`pool-${key(i.node, i.port, i.vlan)}`, 'bad', [i.node], `${nameOf(w, i.node)} verteilt keine IP-Adressen mehr.`, `Der DHCP-Bereich ${i.pool.from} bis ${i.pool.to} passt nicht zur eigenen Adresse des Geräts.`);
+    if (i.pool?.on && !poolWorks(i)) add(`pool-${key(i.node, i.port, i.vlan)}`, 'bad', [i.node], `${nameOf(w, i.node)} verteilt keine IP-Adressen mehr.`, i.dhcp ? 'Ein DHCP-Server braucht selbst eine feste IP-Adresse. Er steht aber auf „Automatisch (DHCP)“.' : `Der DHCP-Bereich ${i.pool.from} bis ${i.pool.to} passt nicht zur eigenen Adresse des Geräts.`);
+  }
+  for (const n of state.nodes.filter((x) => x.kind === 'router')) {
+    const own = ifacesOf(w, n.id).filter((i) => i.ip !== null);
+    own.forEach((i, k) => own.slice(k + 1).forEach((o) => {
+      if (sameNet(i.ip, o.ip, Math.min(i.prefix, o.prefix))) add(`lan-${key(n.id, i.port, i.vlan)}-${key(n.id, o.port, o.vlan)}`, 'bad', [n.id], `${ifText(i)} und ${ifText(o)} am Router überschneiden sich.`, `${netText(i.ip, i.prefix)} und ${netText(o.ip, o.prefix)} enthalten dieselben Adressen. Der Router weiß dann nicht, auf welcher Seite ein Gerät steht. Jede Schnittstelle braucht ein eigenes Netz, echte Router lehnen das meist ab.`);
+    }));
   }
   for (const c of state.cables) {
     if (c.broken) continue;
@@ -759,16 +798,22 @@ export function problems(state) {
     const [sw, port, host] = a.kind === 'switch' ? [a, c.a.p, b] : [b, c.b.p, a];
     if (sw.kind === 'switch' && isHost(host) && sw.ports[port].trunk) add(`access-${host.id}`, 'warn', [sw.id, host.id], `${nameOf(w, host.id)} hängt an einem Trunk-Port.`, 'Ein Trunk schickt die Frames der VLANs mit Tag. Ein normales Endgerät versteht nur Frames ohne Tag, es gehört an einen Access-Port.');
   }
-  // Redundant cables between switches: more links than a tree needs
-  const group = new Map(state.nodes.filter((n) => n.kind === 'switch').map((n) => [n.id, n.id]));
-  const top = (id) => (group.get(id) === id ? id : top(group.get(id)));
-  for (const c of state.cables) {
-    if (c.broken || !group.has(c.a.n) || !group.has(c.b.n)) continue;
-    if (top(c.a.n) === top(c.b.n)) add(`loop-${c.id}`, 'warn', [c.a.n, c.b.n], 'Deine Switches sind im Kreis verkabelt.', 'Ohne Spanning Tree gäbe es einen Broadcast-Sturm. Hier ist STP eingeschaltet und blockiert den überflüssigen Weg, bis er gebraucht wird.');
-    else group.set(top(c.a.n), top(c.b.n));
+  // Redundant cables between switches, for each VLAN on its own: more links than a tree needs
+  const switches = state.nodes.filter((n) => n.kind === 'switch');
+  for (const vlan of new Set(switches.flatMap((n) => n.ports.map((p) => p.vlan)))) {
+    const group = new Map(switches.map((n) => [n.id, n.id]));
+    const top = (id) => (group.get(id) === id ? id : top(group.get(id)));
+    const carries = ({ n, p }) => { const port = w.nodes.get(n).ports[p]; return port.trunk || port.vlan === vlan; };
+    for (const c of state.cables) {
+      if (c.broken || !group.has(c.a.n) || !group.has(c.b.n) || !carries(c.a) || !carries(c.b)) continue;
+      if (top(c.a.n) === top(c.b.n)) add(`loop-${c.id}`, 'warn', [c.a.n, c.b.n], 'Deine Switches sind im Kreis verkabelt.', 'Ohne Spanning Tree gäbe es einen Broadcast-Sturm. Hier ist STP eingeschaltet und blockiert den überflüssigen Weg, bis er gebraucht wird.');
+      else group.set(top(c.a.n), top(c.b.n));
+    }
   }
   return out;
 }
+
+const listText = (names) => names.join(', ').replace(/, ([^,]*)$/, ' und $1');
 
 /** Checks of the goals by name: true or the reason why the check fails. */
 const CHECKS = {
@@ -806,9 +851,23 @@ const CHECKS = {
     const port = peer && w.nodes.get(peer.n).ports?.[peer.p];
     return (port && !port.trunk && port.vlan === vlan) || `${nameOf(w, node)} hängt nicht in VLAN ${vlan}.`;
   },
+  uplink: (w) => w.state.cables.filter((c) => [c.a, c.b].some(({ n, p }) => w.nodes.get(n).kind === 'router' && p !== WAN)).length === 1 || 'Zum Router soll genau ein Kabel führen.',
+  /** Everything answers, but with an address or mask that does not fit: not finished. */
+  clean: (w) => problems(w.state).find((p) => /^(mask|dup|lan)-/.test(p.id))?.why ?? true,
 };
 
 const failed = (w, goal) => goal.checks.map((c) => CHECKS[c.t](w, c)).find((r) => r !== true) ?? null;
+
+/**
+ * What people report in a repair task: { id, text, checks } or, with `parts` [{ name, checks }], `text` while the
+ * same parts fail as at the start and afterwards `later` [singular, plural] with the parts that still fail.
+ */
+function report(w, r) {
+  if (!r.parts) return { text: r.text, why: failed(w, r) };
+  const open = r.parts.filter((p) => failed(w, p) !== null).map((p) => p.name);
+  if (!open.length) return { why: null };
+  return { text: open.join() === r.said ? r.text : r.later[open.length > 1 ? 1 : 0].replace('{x}', listText(open)), why: failed(w, r.parts.find((p) => p.name === open[0])) };
+}
 
 function goals(state, task, vars) {
   const w = world(state);
@@ -819,13 +878,15 @@ function status(state, task, vars) {
   const w = world(state);
   const out = [];
   if (task.mode === 'reparieren') {
-    for (const g of vars.goals) {
-      const why = failed(w, g);
-      if (why) out.push({ id: `goal-${g.id}`, kind: 'bad', text: g.complaint, why });
+    for (const g of vars.reports) {
+      const { text, why } = report(w, g);
+      if (why) out.push({ id: `goal-${g.id}`, kind: 'bad', text, why });
     }
   }
   // In a repair task the faults built in at the start show up only through the complaints.
   out.push(...problems(state).filter((p) => !state.given.includes(p.id)).map(({ id, kind, text, why }) => ({ id, kind, text, why })));
+  const open = task.mode === 'reparieren' && !out.length ? vars.goals.find((g) => failed(w, g) !== null) : null;
+  if (open) out.push({ id: 'goal-open', kind: 'bad', text: 'Die Administration meldet: „Es passen noch nicht alle Einstellungen zusammen.“', why: failed(w, open) });
   if (task.mode !== 'reparieren' || !out.length) {
     const net = state.nodes.filter((n) => isHost(n) && state.nodes.some((i) => i.kind === 'internet' && CHECKS.ping(w, { from: n.id, to: i.id, name: PUBLIC_NAME }) === true));
     if (net.length) out.push({ id: 'internet', kind: 'ok', text: `Ins Internet kommen: ${net.map((n) => n.name).join(', ')}.`, why: null });
@@ -910,14 +971,22 @@ const officeChecks = (id) => [
   { t: 'ping', from: id, to: 'printer', name: PRINTER_NAME },
 ];
 
-/** Goals of the office scenes: the affected device first, then everybody else. */
-function officeGoals(o, hurt, complaint) {
-  const name = (id) => o.plan.node(id).name;
-  const rest = o.pcs.filter((id) => !hurt.includes(id));
-  return [
-    ...hurt.map((id) => ({ id, complaint: complaint(id), text: `${name(id)} erreicht Internet, Server und Drucker über den Namen.`, checks: officeChecks(id) })),
-    ...(rest.length ? [{ id: 'rest', text: `Bei den anderen läuft weiter alles (${rest.map(name).join(', ')}).`, complaint: 'Jetzt meldet sich noch jemand: Bei mir ging es vorhin noch!', checks: rest.flatMap(officeChecks) }] : []),
-  ];
+const CLEAN = { t: 'clean' };
+const LATER = (who) => [`${who}: „{x} geht bei mir noch nicht.“`, `${who}: „{x} gehen bei mir noch nicht.“`];
+
+/** Goals and reports of the office scenes. The goals name no device, that would give the search away. */
+function officeCase(o, hurt, text) {
+  const rest = o.pcs.filter((id) => id !== hurt);
+  return {
+    goals: [
+      { id: 'web', text: `Alle PCs öffnen ${PUBLIC_NAME}.`, checks: o.pcs.map((id) => officeChecks(id)[0]) },
+      { id: 'names', text: 'Alle PCs erreichen Server und Drucker über den Namen, und es bleibt kein Fehler zurück.', checks: [...o.pcs.flatMap((id) => officeChecks(id).slice(1)), CLEAN] },
+    ],
+    reports: [
+      { id: 'hurt', text: `${o.who[0]}: „${text}“`, later: LATER(o.who[0]), parts: officeChecks(hurt).map((c, i) => ({ name: ['Internet', 'Server', 'Drucker'][i], checks: [c] })) },
+      { id: 'rest', text: 'Jetzt meldet sich noch jemand: Bei mir ging es vorhin noch!', checks: rest.flatMap(officeChecks) },
+    ],
+  };
 }
 
 const REPAIR = {
@@ -927,7 +996,7 @@ const REPAIR = {
     const hurt = pick(rnd, o.pcs);
     const cable = cablesOf(o.plan.state, hurt)[0];
     cable.broken = true;
-    return { o, vars: { pc: o.plan.node(hurt).name }, goals: officeGoals(o, [hurt], () => `${o.who[0]}: „Bei mir geht gar nichts. Kein Drucker, kein Server, kein Internet.“`), solution: [{ type: 'disconnect', cable: cable.id }, { type: 'connect', a: hurt, b: 'sw' }] };
+    return { o, vars: { pc: o.plan.node(hurt).name }, ...officeCase(o, hurt, 'Bei mir geht gar nichts. Kein Drucker, kein Server, kein Internet.'), solution: [{ type: 'disconnect', cable: cable.id }, { type: 'connect', a: hurt, b: 'sw' }] };
   },
   /** Wrong DNS server on one PC. */
   dns(rnd) {
@@ -937,7 +1006,7 @@ const REPAIR = {
     const right = n.cfg.dns;
     const wrong = pick(rnd, [o.net(200 + int(rnd, 0, 40)), o.gw, o.printer]);
     n.cfg.dns = wrong;
-    return { o, vars: { pc: n.name, wrong, right }, goals: officeGoals(o, [hurt], () => `${o.who[0]}: „Bei mir öffnet sich keine Internetseite und der Drucker wird nicht gefunden.“`), solution: [setIp(hurt, n.cfg, { dns: right })] };
+    return { o, vars: { pc: n.name, wrong, right }, ...officeCase(o, hurt, 'Bei mir öffnet sich keine Internetseite und der Drucker wird nicht gefunden.'), solution: [setIp(hurt, n.cfg, { dns: right })] };
   },
   /** Wrong gateway on one PC. */
   gateway(rnd) {
@@ -946,7 +1015,7 @@ const REPAIR = {
     const n = o.plan.node(hurt);
     const wrong = pick(rnd, [o.net(200 + int(rnd, 0, 40)), o.net(200 + int(rnd, 0, 40)), o.printer]);
     n.cfg.gw = wrong;
-    return { o, vars: { pc: n.name, wrong, right: o.gw }, goals: officeGoals(o, [hurt], () => `${o.who[0]}: „Drucken geht, der Server auch. Nur ins Internet komme ich nicht.“`), solution: [setIp(hurt, n.cfg, { gw: o.gw })] };
+    return { o, vars: { pc: n.name, wrong, right: o.gw }, ...officeCase(o, hurt, 'Drucken geht, der Server auch. Nur ins Internet komme ich nicht.'), solution: [setIp(hurt, n.cfg, { gw: o.gw })] };
   },
   /** A PC with the address of another device. */
   doppelt(rnd) {
@@ -956,10 +1025,9 @@ const REPAIR = {
     const n = o.plan.node(hurt);
     n.cfg.ip = o.plan.node(twin).cfg.ip;
     const free = o.net(70 + int(rnd, 0, 20));
-    const spec = officeGoals(o, [hurt], () => `${o.who[0]}: „Mal geht das Netz, mal nicht. Heute früh war mein PC neu dran, seitdem spinnt es.“`);
-    spec[1].complaint = `${o.who[1]}: „Bei uns im Netz hakt es seit heute auch ständig.“`;
-    spec[1].text = 'Auch alle anderen haben eine stabile Verbindung.';
-    return { o, vars: { pc: n.name, twin: o.plan.node(twin).name, dup: n.cfg.ip, free }, goals: spec, solution: [setIp(hurt, n.cfg, { ip: free })] };
+    const spec = officeCase(o, hurt, 'Mal geht das Netz, mal nicht. Seit gestern Abend steht hier mein neuer PC.');
+    spec.reports[1].text = `${o.who[1]}: „Bei uns im Netz hakt es auch ständig.“`;
+    return { o, vars: { pc: n.name, twin: o.plan.node(twin).name, dup: n.cfg.ip, free }, ...spec, solution: [setIp(hurt, n.cfg, { ip: free })] };
   },
   /** Switch port in the wrong VLAN. */
   vlan(rnd) {
@@ -969,7 +1037,7 @@ const REPAIR = {
     const c = cablesOf(o.plan.state, hurt)[0];
     const port = c.a.n === 'sw' ? c.a.p : c.b.p;
     o.plan.node('sw').ports[port].vlan = wrong;
-    return { o, vars: { pc: o.plan.node(hurt).name, right, wrong, port: port + 1 }, goals: officeGoals(o, [hurt], () => `${o.who[0]}: „Seit dem Umzug an die neue Dose geht nichts mehr. Das Kabel steckt und die Lampe leuchtet.“`), solution: [{ type: 'port', node: 'sw', port, vlan: right }] };
+    return { o, vars: { pc: o.plan.node(hurt).name, right, wrong, port: port + 1 }, ...officeCase(o, hurt, 'Seit dem Umzug an die neue Dose geht nichts mehr. Das Kabel steckt und die Lampe leuchtet.'), solution: [{ type: 'port', node: 'sw', port, vlan: right }] };
   },
   /** DHCP service off or range used up. */
   dhcp(rnd) {
@@ -994,8 +1062,12 @@ const REPAIR = {
         loesung: off ? 'Schalte am Server unter „DHCP“ den Dienst wieder ein und übernimm die Einstellung.' : `Setze am Server unter „DHCP“ die letzte Adresse höher, zum Beispiel auf ${good.to}, und übernimm die Einstellung.`,
       },
       goals: [
-        { id: 'lease', text: 'Alle PCs bekommen ihre Adresse vom DHCP-Server.', complaint: `${o.who[0]}: „${off ? 'Seit dem Neustart des Servers kommt keiner mehr ins Netz.' : `Zwei PCs laufen, nur ${name('pc3')} bekommt keine Verbindung.`}“`, checks: o.pcs.map((node) => ({ t: 'dhcp', node })) },
-        { id: 'all', text: 'Alle PCs erreichen Internet, Server und Drucker über den Namen.', complaint: `${o.who[1]}: „${off ? 'Internet und Drucker gehen bei uns allen nicht.' : `Internet und Drucker gehen an ${name('pc3')} nicht.`}“`, checks: o.pcs.flatMap(officeChecks) },
+        { id: 'lease', text: 'Alle PCs bekommen ihre Adresse vom DHCP-Server.', checks: o.pcs.map((node) => ({ t: 'dhcp', node })) },
+        { id: 'all', text: 'Alle PCs erreichen Internet, Server und Drucker über den Namen, und es bleibt kein Fehler zurück.', checks: [...o.pcs.flatMap(officeChecks), CLEAN] },
+      ],
+      reports: [
+        { id: 'lease', text: `${o.who[0]}: „${off ? 'Seit dem Neustart des Servers kommt keiner mehr ins Netz.' : `Zwei PCs laufen, nur ${name('pc3')} bekommt keine Verbindung.`}“`, later: [`${o.who[0]}: „{x} hat noch keine Adresse vom Server.“`, `${o.who[0]}: „{x} haben noch keine Adresse vom Server.“`], parts: o.pcs.map((node) => ({ name: name(node), checks: [{ t: 'dhcp', node }] })) },
+        { id: 'all', text: `${o.who[1]}: „${off ? 'Internet und Drucker gehen bei uns allen nicht.' : `Internet und Drucker gehen an ${name('pc3')} nicht.`}“`, later: Array(2).fill(`${o.who[1]}: „An {x} geht noch nicht alles.“`), parts: o.pcs.map((id) => ({ name: name(id), checks: officeChecks(id) })) },
       ],
       solution: [{ type: 'pool', node: 'server', pool: good }],
     };
@@ -1006,11 +1078,17 @@ const REPAIR = {
     const server = o.plan.node('server');
     const old = o.net(200 + int(rnd, 0, 40));
     server.dns.records[1].ip = old;
+    const print = o.pcs.map((from) => ({ t: 'ping', from, to: 'printer', name: PRINTER_NAME }));
+    const rest = o.pcs.flatMap((id) => officeChecks(id).slice(0, 2));
     return {
       o, vars: { old, right: o.printer, name: PRINTER_NAME },
       goals: [
-        { id: 'print', text: `Alle PCs erreichen den Drucker unter ${PRINTER_NAME}.`, complaint: `${o.who[0]}: „Seit der Drucker umgezogen ist, kann hier niemand mehr drucken. Er ist aber an.“`, checks: o.pcs.map((from) => ({ t: 'ping', from, to: 'printer', name: PRINTER_NAME })) },
-        { id: 'rest', text: 'Internet und Server laufen weiter.', complaint: 'Jetzt meldet sich noch jemand: Internet und Server gingen vorhin noch!', checks: o.pcs.flatMap((id) => officeChecks(id).slice(0, 2)) },
+        { id: 'print', text: `Alle PCs erreichen den Drucker unter ${PRINTER_NAME}.`, checks: print },
+        { id: 'rest', text: 'Internet und Server laufen weiter, und es bleibt kein Fehler zurück.', checks: [...rest, CLEAN] },
+      ],
+      reports: [
+        { id: 'print', text: `${o.who[0]}: „Seit der Drucker umgezogen ist, klappt das Drucken nicht mehr. Er ist aber an.“`, checks: print },
+        { id: 'rest', text: 'Jetzt meldet sich noch jemand: Internet und Server gingen vorhin noch!', checks: rest },
       ],
       solution: [{ type: 'record', node: 'server', name: PRINTER_NAME, ip: o.printer }],
     };
@@ -1022,13 +1100,15 @@ const REPAIR = {
     const hurt = pick(rnd, o.pcs);
     const n = o.plan.node(hurt);
     n.cfg.prefix = prefix + 1;
-    const spec = officeGoals(o, [hurt], () => `${o.who[0]}: „Den Drucker kann ich anpingen, aber Server und Internet sind weg.“`);
+    const spec = officeCase(o, hurt, 'Den Drucker kann ich anpingen, aber Server und Internet sind weg.');
     const net = toIp(netOf(toNum(o.gw), prefix));
-    spec.splice(1, 0, { id: 'plan', text: `${n.name} nutzt die Maske aus dem Netzplan (${net}/${prefix}).`, complaint: 'Die Administration sagt: „Bitte alles genau nach dem Netzplan einstellen.“', checks: [{ t: 'net', node: hurt, net, prefix }] });
+    const plan = o.pcs.map((node) => ({ t: 'net', node, net, prefix }));
+    spec.goals.push({ id: 'plan', text: 'Alle PCs sind nach dem Netzplan eingestellt.', checks: plan });
+    spec.reports.push({ id: 'plan', text: 'Die Administration sagt: „Bitte alles genau nach dem Netzplan einstellen.“', checks: plan });
     return {
       o,
       vars: { pc: n.name, net, prefix, right: maskText(prefix), wrong: maskText(prefix + 1), wrongPrefix: prefix + 1, wrongNet: netText(toNum(n.cfg.ip), prefix + 1), wrongEnd: toIp(broadcastOf(toNum(n.cfg.ip), prefix + 1)), gw: o.gw, block: 2 ** (32 - prefix), mask: 256 - 2 ** (32 - prefix) },
-      goals: spec, solution: [setIp(hurt, n.cfg, { prefix })],
+      ...spec, solution: [setIp(hurt, n.cfg, { prefix })],
     };
   },
   /** Server in another network cannot answer: gateway missing or mask too short. */
@@ -1048,6 +1128,8 @@ const REPAIR = {
     if (fault === 'falsch') n.cfg.gw = b(200 + int(rnd, 0, 40));
     if (fault === 'maske') n.cfg.prefix = 16;
     const [p1, p2] = [plan.node('pc1').name, plan.node('pc2').name];
+    const [far, near] = ['pc1', 'pc2'].map((from) => ({ t: 'ping', from, to: 'server' }));
+    const rest = [...['pc1', 'pc2'].map((from) => ({ t: 'ping', from, to: 'net', name: PUBLIC_NAME })), { t: 'ping', from: 'pc1', to: 'pc2' }];
     const text = {
       fehlt: [`Am Server war kein Standardgateway eingetragen.`, `Trage am Server das Gateway ${b(1)} ein.`],
       falsch: [`Am Server war das falsche Standardgateway ${n.cfg.gw} eingetragen.`, `Trage am Server das Gateway ${b(1)} ein.`],
@@ -1056,9 +1138,13 @@ const REPAIR = {
     return {
       o, vars: { pc1: p1, pc2: p2, srv, netA: `${a(0)}/24`, netB: `${b(0)}/24`, ursache: text[0], loesung: text[1] },
       goals: [
-        { id: 'far', text: `${p1} erreicht den Server.`, complaint: `${o.who[0]} (${p1}): „Der Server ist für mich tot. Internet geht.“`, checks: [{ t: 'ping', from: 'pc1', to: 'server' }] },
-        { id: 'near', text: `${p2} erreicht den Server weiterhin.`, complaint: `${o.who[1]} (${p2}): „Jetzt ist der Server bei mir auch weg!“`, checks: [{ t: 'ping', from: 'pc2', to: 'server' }] },
-        { id: 'rest', text: `Beide PCs kommen ins Internet und erreichen sich gegenseitig.`, complaint: 'Jetzt meldet sich noch jemand: Internet oder die Verbindung zwischen den PCs geht nicht mehr!', checks: [...['pc1', 'pc2'].map((from) => ({ t: 'ping', from, to: 'net', name: PUBLIC_NAME })), { t: 'ping', from: 'pc1', to: 'pc2' }] },
+        { id: 'far', text: 'Beide PCs erreichen den Server, und es bleibt kein Fehler zurück.', checks: [far, near, CLEAN] },
+        { id: 'rest', text: 'Beide PCs kommen ins Internet und erreichen sich gegenseitig.', checks: rest },
+      ],
+      reports: [
+        { id: 'far', text: `${o.who[0]} (${p1}): „Der Server ist für mich tot. Internet geht.“`, later: LATER(`${o.who[0]} (${p1})`), parts: [{ name: 'Server', checks: [far] }, { name: 'Internet', checks: [rest[0]] }] },
+        { id: 'near', text: `${o.who[1]} (${p2}): „Jetzt ist der Server bei mir auch weg!“`, checks: [near] },
+        { id: 'rest', text: 'Jetzt meldet sich noch jemand: Internet oder die Verbindung zwischen den PCs geht nicht mehr!', checks: rest.slice(1) },
       ],
       solution,
     };
@@ -1081,12 +1167,20 @@ const REPAIR = {
       ports[2].vlan = vb;
     }
     const who = shuffle(rnd, PEOPLE);
+    const guest = [{ t: 'ping', from: 'tel1', to: 'tel2' }];
+    const staff = [{ t: 'ping', from: 'pc1', to: 'pc2' }];
+    const apart = [{ t: 'apart', a: ['pc1', 'pc2'], b: ['tel1', 'tel2'] }];
     return {
       o: { plan, company: pick(rnd, COMPANIES), who }, vars: { va, vb },
       goals: [
-        { id: 'guest', text: `Gast EG und Gast OG erreichen sich (VLAN ${vb}).`, complaint: `${who[0]}: „Die Gäste-PCs im Erdgeschoss und im Obergeschoss finden sich nicht.“`, checks: [{ t: 'ping', from: 'tel1', to: 'tel2' }] },
-        { id: 'office', text: `PC EG und PC OG erreichen sich (VLAN ${va}).`, complaint: `${who[1]}: „Jetzt sehen sich auch die Büro-PCs nicht mehr!“`, checks: [{ t: 'ping', from: 'pc1', to: 'pc2' }] },
-        { id: 'apart', text: 'Büro und Gäste bleiben getrennt.', complaint: 'Die Datenschutzbeauftragte meldet: Gäste hängen im selben Netz wie das Büro!', checks: [{ t: 'apart', a: ['pc1', 'pc2'], b: ['tel1', 'tel2'] }] },
+        { id: 'guest', text: `Gast EG und Gast OG erreichen sich (VLAN ${vb}).`, checks: guest },
+        { id: 'office', text: `PC EG und PC OG erreichen sich (VLAN ${va}).`, checks: staff },
+        { id: 'apart', text: 'Büro und Gäste bleiben getrennt, und es bleibt kein Fehler zurück.', checks: [...apart, CLEAN] },
+      ],
+      reports: [
+        { id: 'guest', text: `${who[0]}: „Die Gäste-PCs im Erdgeschoss und im Obergeschoss finden sich nicht.“`, checks: guest },
+        { id: 'office', text: `${who[1]}: „Jetzt sehen sich die Büro-PCs nicht mehr!“`, checks: staff },
+        { id: 'apart', text: 'Die Datenschutzbeauftragte meldet: Gäste hängen im selben Netz wie das Büro!', checks: apart },
       ],
       solution: ['sw1', 'sw2'].map((node) => ({ type: 'port', node, port: 0, trunk: true })),
     };
@@ -1118,7 +1212,7 @@ const BUILD = {
       o: { plan, company: pick(rnd, COMPANIES) }, vars: { pc1: `PC ${r1}`, pc2: `PC ${r2}`, ip1: net(own), ip2: net(free), mask: maskText(24) },
       goals: [
         { id: 'link', text: `PC ${r2} ist verkabelt.`, checks: [{ t: 'link', node: 'pc2' }] },
-        { id: 'ping', text: `PC ${r2} erreicht PC ${r1} per Ping.`, checks: [{ t: 'ping', from: 'pc2', to: 'pc1' }] },
+        { id: 'ping', text: `PC ${r2} nutzt die Maske ${maskText(24)} und erreicht PC ${r1} per Ping.`, checks: [{ t: 'net', node: 'pc2', net: net(0), prefix: 24 }, CLEAN, { t: 'ping', from: 'pc2', to: 'pc1' }] },
       ],
       solution: [{ type: 'connect', a: 'pc2', b: 'sw' }, setIp('pc2', fix(net(free), 24).cfg)],
     };
@@ -1134,10 +1228,10 @@ const BUILD = {
       o,
       vars: { pc: n.name, net: o.net(0), mask: maskText(24), gw: o.gw, dns: o.srv, used: [o.gw, o.srv, other.cfg.ip, o.printer].join(', '), free: good.ip },
       goals: [
-        { id: 'local', text: `${n.name} erreicht den Server und den Drucker.`, checks: [{ t: 'ping', from: 'pc2', to: 'server' }, { t: 'ping', from: 'pc2', to: 'printer' }] },
+        { id: 'local', text: `${n.name} liegt im Netz ${o.net(0)}/24 und erreicht Server und Drucker.`, checks: [{ t: 'net', node: 'pc2', net: o.net(0), prefix: 24 }, { t: 'ping', from: 'pc2', to: 'server' }, { t: 'ping', from: 'pc2', to: 'printer' }] },
         { id: 'gw', text: `${n.name} erreicht das Internet (9.9.9.9).`, checks: [{ t: 'ping', from: 'pc2', to: 'net' }] },
         { id: 'dns', text: `${n.name} öffnet ${PUBLIC_NAME} und findet ${PRINTER_NAME}.`, checks: [officeChecks('pc2')[0], officeChecks('pc2')[2]] },
-        { id: 'rest', text: `${other.name} funktioniert weiter.`, checks: officeChecks('pc1') },
+        { id: 'rest', text: `${other.name} funktioniert weiter, und es bleibt kein Fehler zurück.`, checks: [...officeChecks('pc1'), CLEAN] },
       ],
       solution: [setIp('pc2', good)],
     };
@@ -1159,9 +1253,9 @@ const BUILD = {
       o: { plan, company: pick(rnd, COMPANIES) },
       vars: { pc1: `PC ${r1}`, pc2: `PC ${r2}`, min, printer: net(printer), gw: net(1), from: net(from), to: net(from + min - 1) },
       goals: [
-        { id: 'lease', text: 'Beide PCs bekommen ihre Adresse automatisch per DHCP.', checks: all.map((node) => ({ t: 'dhcp', node })) },
+        { id: 'lease', text: `Beide PCs bekommen ihre Adresse automatisch per DHCP, aus dem Netz ${net(0)}/24.`, checks: all.flatMap((node) => [{ t: 'dhcp', node }, { t: 'net', node, net: net(0), prefix: 24 }]) },
         { id: 'pool', text: `Der DHCP-Bereich hat mindestens ${min} Adressen und lässt die feste Adresse des Druckers aus.`, checks: [{ t: 'pool', min, avoid: ['printer'] }] },
-        { id: 'print', text: 'Beide PCs erreichen den Drucker.', checks: all.map((id) => ({ t: 'ping', from: id, to: 'printer' })) },
+        { id: 'print', text: 'Beide PCs erreichen den Drucker, und es bleibt kein Fehler zurück.', checks: [...all.map((id) => ({ t: 'ping', from: id, to: 'printer' })), CLEAN] },
         { id: 'www', text: `Beide PCs öffnen ${PUBLIC_NAME}.`, checks: all.map((id) => ({ t: 'ping', from: id, to: 'net', name: PUBLIC_NAME })) },
       ],
       solution: [
@@ -1188,7 +1282,7 @@ const BUILD = {
       goals: [
         { id: 'office', text: `PC Büro und Drucker Büro liegen in VLAN ${va} und erreichen sich.`, checks: [...['pc', 'printer'].map((node) => ({ t: 'vlan', node, vlan: va })), { t: 'ping', from: 'pc', to: 'printer' }] },
         { id: 'guest', text: `Gast 1 und Gast 2 liegen in VLAN ${vb} und erreichen sich.`, checks: [...['g1', 'g2'].map((node) => ({ t: 'vlan', node, vlan: vb })), { t: 'ping', from: 'g1', to: 'g2' }] },
-        { id: 'apart', text: 'Gäste und Büro sind auf Schicht 2 getrennt.', checks: [{ t: 'apart', a: ['pc', 'printer'], b: ['g1', 'g2'] }] },
+        { id: 'apart', text: 'Gäste und Büro sind auf Schicht 2 getrennt, und es bleibt kein Fehler zurück.', checks: [{ t: 'apart', a: ['pc', 'printer'], b: ['g1', 'g2'] }, CLEAN] },
       ],
       solution: [['pc', va], ['printer', va], ['g1', vb], ['g2', vb]].map(([id, vlan]) => ({ type: 'port', node: 'sw', port: port(id), vlan })),
     };
@@ -1239,6 +1333,8 @@ const BUILD = {
       vars: { va, vb, pc1: `PC ${r1}`, pc2: `PC ${r2}`, gw1: at(va, gwLast), gw2: at(vb, gwLast), net1: `${at(va, 0)}/24`, net2: `${at(vb, 0)}/24` },
       goals: [
         { id: 'vlan', text: `PC ${r1} liegt in VLAN ${va}, PC ${r2} in VLAN ${vb}.`, checks: [{ t: 'vlan', node: 'pc1', vlan: va }, { t: 'vlan', node: 'pc2', vlan: vb }] },
+        { id: 'uplink', text: 'Vom Netz zum Router führt nur ein Kabel (das zum Internet zählt nicht mit).', checks: [{ t: 'uplink' }] },
+        { id: 'gw', text: 'Der Router liegt mit je einer Schnittstelle in beiden Netzen, und es bleibt kein Fehler zurück.', checks: [...[va, vb].map((v) => ({ t: 'net', node: 'router', net: at(v, 0), prefix: 24 })), CLEAN] },
         { id: 'route', text: 'Die beiden PCs erreichen sich über den Router.', checks: [{ t: 'apart', a: ['pc1'], b: ['pc2'] }, { t: 'ping', from: 'pc1', to: 'pc2' }] },
         { id: 'www', text: `Beide PCs öffnen ${PUBLIC_NAME}.`, checks: ['pc1', 'pc2'].map((from) => ({ t: 'ping', from, to: 'net', name: PUBLIC_NAME })) },
       ],
@@ -1280,11 +1376,14 @@ const FREE = {
 function create(task, seed) {
   const rnd = createSeededRandom(seed);
   const table = { bauen: BUILD, reparieren: REPAIR, frei: FREE }[task.mode];
-  const { o, vars, goals: spec = [], solution = [] } = table[task.scene](rnd);
+  const { o, vars, goals: spec = [], reports = [], solution = [] } = table[task.scene](rnd);
   const { state } = o.plan;
   if (task.mode === 'frei') state.nodes.forEach((n) => { n.fixed = false; });
-  if (task.mode === 'reparieren') state.given = problems(state).map((p) => p.id);
-  return { state: JSON.parse(JSON.stringify(state)), vars: { firma: o.company ?? '', ...vars, goals: spec }, solution };
+  if (task.mode === 'reparieren') {
+    state.given = problems(state).map((p) => p.id);
+    for (const x of reports) if (x.parts) x.said = x.parts.filter((p) => failed(world(state), p) !== null).map((p) => p.name).join();
+  }
+  return { state: JSON.parse(JSON.stringify(state)), vars: { firma: o.company ?? '', ...vars, goals: spec, reports }, solution };
 }
 
 export const lab = { create, apply, status, goals };
