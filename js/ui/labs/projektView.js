@@ -384,7 +384,7 @@ export function mount(el, api) {
           if (value !== undefined) act({ type: 'entry', id: n.id, field: f, value, merge: `${n.id}-${f}` });
         },
         onBlur: () => {
-          if (input.classList.contains('is-invalid')) api.toast('Hier zählen nur ganze Tage.');
+          if (input.classList.contains('is-invalid')) api.toast('Trag eine ganze Zahl mit höchstens drei Stellen ein.');
           sync(true);
         },
         onKeydown: (e) => {

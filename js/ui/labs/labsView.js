@@ -166,7 +166,7 @@ function renderLab(root, ctx, entry, params) {
       return [
         solved ? h('span', { class: 'tag lab-solved', text: `✓ gelöst, ${HELP_LABELS[solved.help]}` }) : null,
         run && isOpen(run) ? h('span', { class: 'tag lab-running', text: '▶ angefangen' }) : null,
-        !solved && !run?.log.length && t.mode !== 'frei' ? h('span', { class: 'tag', text: 'offen' }) : null,
+        !solved && !(run && isOpen(run)) && t.mode !== 'frei' ? h('span', { class: 'tag', text: 'offen' }) : null,
       ];
     };
     const list = (mode) => {
