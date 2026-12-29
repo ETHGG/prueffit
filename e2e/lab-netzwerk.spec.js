@@ -805,3 +805,25 @@ test('solution table: an address of full length is never broken in the middle', 
   expect(await cells.evaluateAll((list) => list.filter((x) => { const r = document.createRange(); r.selectNodeContents(x); return new Set([...r.getClientRects()].map((b) => b.top)).size > 1; }).map((x) => x.textContent))).toEqual([]);
   await expectNoHorizontalOverflow(page);
 });
+
+test('a refused input: the reason disappears when the fields get other values or the service is switched off', async ({ page }) => {
+  await openTask(page, 'netz-f2');
+  await node(page, 'server').click();
+  await tab(page, 'DNS');
+  const panel = page.locator('#netzwerk-panel');
+  const error = panel.locator('.is-error');
+  await panel.locator('#netzwerk-server-dns-name').fill('bad name!');
+  await panel.locator('#netzwerk-server-dns-ip').fill('1.2');
+  await panel.getByRole('button', { name: 'Eintrag speichern' }).click();
+  await expect(error).not.toHaveCount(0);
+  await panel.getByRole('button', { name: 'server.firma.internal ändern' }).click();
+  await expect(error).toHaveCount(0);
+
+  await tab(page, 'DHCP');
+  await panel.locator('#netzwerk-server-pool-from').fill('10.9.9.9');
+  await panel.locator('#netzwerk-server-pool-to').fill('10.9.9.1');
+  await panel.getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(error).not.toHaveCount(0);
+  await panel.getByText('DHCP-Dienst eingeschaltet').click();
+  await expect(error).toHaveCount(0);
+});
