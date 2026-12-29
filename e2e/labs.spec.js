@@ -256,6 +256,15 @@ test('backup: exported, merged and replaced by file and link; old backups leave 
   expect(problems.list()).toEqual([]);
 });
 
+test('the undo of a restart goes away with the next step', async ({ page }) => {
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.locator('#lab-restart').click();
+  await expect(page.locator('.toast button')).toHaveText('Rückgängig');
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('.toast')).toHaveCount(0);
+});
+
 test('everything is reset in another tab: the open task starts again and writes nothing old back', async ({ page }) => {
   await gotoApp(page, TASK);
   await page.locator('#stub-plus').click();

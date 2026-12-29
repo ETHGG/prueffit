@@ -197,8 +197,9 @@ describe('delays and rescue', () => {
     expect(lab.status(s, t, {}).find((x) => x.id === 'path').text).toContain('Der kritische Pfad hat gewechselt. Kritischer Pfad: A → C → D → E');
     // B 5 against C 4: of two days saved in B... only one counts.
     const wide = { ...base, nodes: base.nodes.map((n) => (n.id === 'C' ? { ...n, dur: 4 } : n.id === 'B' ? { ...n, crash: { max: 2, cost: 200 } } : n)) };
-    const x = lab.status(run(wide, { type: 'cut', id: 'B', value: 2 }), t, {}).find((y) => y.id === 'useless-B');
-    expect(x.text).toContain('nur 1 von 2');
+    const x = (mode) => lab.status(run(wide, { type: 'cut', id: 'B', value: 2 }), { mode }, {}).find((y) => y.id === 'useless-B');
+    expect(x('frei').text).toContain('nur 1 von 2');
+    expect(x('bauen').text).toContain('nicht alle 2 eingesparten Tage'); // how many is the task
   });
 
   it('two critical paths: shortening one of them does nothing, both together help', () => {
@@ -261,13 +262,13 @@ describe('calculating by hand', () => {
   it('names typical mistakes', () => {
     expect(why('A', 'faz', 1)).toContain('startet bei 0');
     expect(why('E', 'faz', 6)).toContain('kleinsten FEZ');
-    expect(why('B', 'faz', 3)).toContain('Ein Tag zu viel');
-    expect(why('B', 'fez', 4)).toContain('Ein Tag zu wenig');
+    expect(why('B', 'faz', 3)).toContain('beginnt genau dort, wo der Vorgänger aufhört');
+    expect(why('B', 'fez', 4)).toContain('immer die ganze Dauer addiert');
     expect(why('A', 'sez', 3)).toContain('größten SAZ');
     expect(why('B', 'sez', 5)).toContain('FAZ des Nachfolgers');
     expect(why('B', 'saz', 4)).toContain('ganze Dauer abgezogen');
-    expect(why('B', 'gp', 0)).toContain('Das ist der freie Puffer');
-    expect(why('B', 'fp', 1)).toContain('Das ist der Gesamtpuffer');
+    expect(why('B', 'gp', 0)).toContain('nicht mit dem freien Puffer');
+    expect(why('B', 'fp', 1)).toContain('nicht mit dem Gesamtpuffer');
     expect(why('C', 'fez', 99)).toBe('FEZ = FAZ + Dauer.');
   });
   it('recognizes a value that is only wrong because of an earlier one', () => {
@@ -457,7 +458,7 @@ describe('texts fit every variant', () => {
     // One of two saved days counts; five wrong fields.
     const base = plan({ A: 5, B: 4, C: 1 }, ['AC', 'BC'], { state: { rescue: true, deadline: 6, budget: 900 } });
     base.nodes[0].crash = { max: 2, cost: 100 };
-    expect(lab.status(run(base, { type: 'cut', id: 'A', value: 2 }), { mode: 'bauen' }, {}).find((x) => x.id === 'useless-A').text).toContain('bringt nur 1 von 2');
+    expect(lab.status(run(base, { type: 'cut', id: 'A', value: 2 }), { mode: 'frei' }, {}).find((x) => x.id === 'useless-A').text).toContain('bringt nur 1 von 2');
     let s = plan({ A: 2, B: 3 }, ['AB'], { state: { can: {}, calc: 'self', open: [...FIELDS] } });
     for (const field of FIELDS.slice(0, 5)) s = run(s, { type: 'entry', id: 'A', field, value: 50 });
     expect(lab.status(run(s, { type: 'check' }), { mode: 'bauen' }, {}).at(-1).text).toBe('Noch ein weiteres Feld stimmt nicht.');
@@ -651,6 +652,13 @@ describe('messages while repairing', () => {
     const wrong = run(q.state, { type: 'dur', id: n.id, value: n.real + 1 });
     expect(visibleStatus(lab, four, { ...q, start: q.state, state: wrong }, false).find((y) => y.id === `dur-${n.id}`).why).toContain(`Dauer von ${n.id} im Plan`);
   });
+  it('a negative value has a real minus sign', () => {
+    const t = task('pr-r6');
+    const r = lab.create(t, 5);
+    const own = r.state.nodes.find((n) => n.id !== r.vars.vorgang).id;
+    const x = lab.status(run(r.state, { type: 'entry', id: own, field: 'fp', value: -1 }), t, r.vars).find((y) => y.id === `box-${own}-fp`);
+    expect(x.why).toContain('freier Puffer −1.');
+  });
   it('free buffer of the last activity: nobody comes after it', () => {
     const t = task('pr-r8');
     const r = lab.create(t, 5);
@@ -778,6 +786,9 @@ function ways(nodes, edges, dur) {
   return { start, end, buffer, paths };
 }
 
+/** For the run over all measures. Seed 16 of pr-b6 had a contradiction. Longer run by hand: LAB_SEEDS=60. */
+const SEEDS = process.env.LAB_SEEDS ? Array.from({ length: Number(process.env.LAB_SEEDS) }, (_, i) => i + 1) : [1, 2, 3, 4, 16];
+
 describe('every claim of every message is true', () => {
   const DAY = '(\\d+) Tage?';
   const money = (x) => Number(x.replaceAll('.', ''));
@@ -847,7 +858,9 @@ describe('every claim of every message is true', () => {
         is(numbers(`dauert ${DAY} länger`), [node(a).late]);
         if (node(a).out) return is(x.why.includes('Fremdfirma'), true);
         is(numbers(`${DAY} Gesamtpuffer`), [plain.buffer[a]]);
-        return is(numbers(`= ${DAY}\\.$`), [calc(first, (n) => ({ late: n.id === a ? n.late : 0, cut: 0, out: false })).end - plain.end]);
+        const shift = calc(first, (n) => ({ late: n.id === a ? n.late : 0, cut: 0, out: false })).end - plain.end;
+        is(x.why.endsWith(' Der Puffer fängt die Verzögerung ganz auf.'), shift === 0);
+        return is(numbers(`= ${DAY}\\.`), [shift]);
       },
       deadline() {
         if (x.kind === 'ok') { is(numbers('Ende an Tag (\\d+), vereinbart ist Tag (\\d+)'), [now.end, s.deadline]); return is(now.end <= s.deadline, true); }
@@ -858,13 +871,28 @@ describe('every claim of every message is true', () => {
       budget() { const [spent, allowed] = numbers('([\\d.]+)\u00a0€ Mehrkosten, freigegeben sind nur ([\\d.]+)'); is([spent, allowed], [s.nodes.reduce((sum, n) => sum + (n.out ? n.ext.cost : n.cut * (n.crash?.cost ?? 0)), 0), s.budget]); is(spent > allowed, true); },
       useless() {
         const n = node(a);
+        // Always the plan as it is, with only this measure changed.
+        const end = (cut) => calc(s, (y) => (y.id === a ? { out: false, cut } : {})).end;
+        const offPath = () => {
+          is(new RegExp(`${a} liegt nicht auf dem kritischen Pfad`).test(x.why), true);
+          is(now.paths.some((p) => p.split(' → ').includes(a)), false);
+          is(now.buffer[a] > 0, true);
+          is(numbers(`sondern hat ${DAY} Gesamtpuffer`), [now.buffer[a]]);
+          paths(now);
+        };
+        if (x.text.includes('nicht alle')) {
+          // Some of the days help, but not all of them.
+          is([mode, end(n.cut - 1) <= now.end, end(0) > now.end], ['bauen', true, true]);
+          is(numbers('nicht alle (\\d+)'), [n.cut]);
+          return offPath();
+        }
         const useful = Number(/nur (\d+) von/.exec(x.text)?.[1] ?? 0);
-        is(calc(s, (y) => (y.id === a ? { out: false, cut: useful } : {})).end <= now.end, true);
+        if (useful) is(numbers('nur (\\d+) von (\\d+)'), [useful, n.cut]); else is(x.text.includes('keinen Tag früher'), true);
+        is(end(useful) <= now.end, true);
+        if (useful) is(end(useful - 1) > now.end, true);
         is(numbers('([\\d.]+)\u00a0€'), [n.out ? n.ext.cost : (n.cut - useful) * n.crash.cost]);
         if (x.why.includes('nicht schneller')) return is(numbers(`${DAY}, das eigene Team ${DAY}`), [n.ext.dur, own(n, { out: false })]);
-        is(now.buffer[a] > 0, true);
-        is(numbers(`${DAY} Gesamtpuffer`), [now.buffer[a]]);
-        return paths(now);
+        return offPath();
       },
       double() { is(linked(s.edges.filter(([p, q]) => p !== a || q !== b), a, b), true); is(linked(s.needs, a, b), true); },
       path() {
@@ -897,13 +925,52 @@ describe('every claim of every message is true', () => {
           const messages = lab.status(s, t, r.vars);
           for (const m of messages) { verify(s, t.mode, m, `${t.id} ${seed}/${i}`); count[m.id.split('-')[0]] = (count[m.id.split('-')[0]] ?? 0) + 1; }
           // All advice about useless measures followed at once: no later end.
-          const cuts = Object.fromEntries(messages.filter((m) => m.id.startsWith('useless')).map((m) => [m.id.at(-1), Number(/nur (\d+) von/.exec(m.text)?.[1] ?? 0)]));
+          const cuts = Object.fromEntries(lab.status(s, { mode: 'frei' }, r.vars).filter((m) => m.id.startsWith('useless')).map((m) => [m.id.at(-1), Number(/nur (\d+) von/.exec(m.text)?.[1] ?? 0)]));
           if (Object.keys(cuts).length) expect(calc(s, (n) => (n.id in cuts ? { out: false, cut: cuts[n.id] } : {})).end, `${t.id} ${seed}/${i} together`).toBeLessThanOrEqual(calc(s).end);
         }
       }
     }
     expect(Object.keys(count).sort()).toEqual(['budget', 'cycle', 'deadline', 'double', 'dur', 'extra', 'late', 'loose', 'missing', 'path', 'useless']);
   }, 60000);
+
+  it('pr-b5 to pr-b7, pr-f2: every combination of measures, also with a removed arrow', () => {
+    const count = { useless: 0, partly: 0, shared: 0, states: 0 };
+    for (const id of ['pr-b5', 'pr-b6', 'pr-b7', 'pr-f2']) {
+      const t = task(id);
+      for (const seed of SEEDS) {
+        const r = lab.create(t, seed);
+        const late = (...list) => run(r.state, ...list.map(([x, value]) => ({ type: 'late', id: x, value })));
+        const starts = id === 'pr-f2' ? [r.state, late(['B', 1 + (seed % 4)]), late(['C', 1 + (seed % 3)], ['E', 2]), late(['D', 2], ['F', 1 + (seed % 5)])] : [r.state];
+        for (const start of starts) {
+          for (const { actions } of allRescues(start)) {
+            const s = run(start, ...actions);
+            const list = lab.status(s, t, r.vars);
+            for (const m of list) verify(s, t.mode, m, `${id} ${seed} ${JSON.stringify(actions)}`);
+            const useless = list.filter((m) => m.id.startsWith('useless'));
+            // Something that can be taken back without a later end is always reported.
+            const { end } = calc(s);
+            const vain = s.nodes.filter((n) => (n.out || n.cut) && calc(s, (y) => (y.id === n.id ? { out: false, cut: Math.max(0, n.cut - 1) } : {})).end <= end);
+            if (Boolean(vain.length) !== Boolean(useless.length)) expect(`${id} ${seed} ${JSON.stringify(actions)}`).toBe(vain.length ? 'reported' : 'not reported');
+            count.states += 1;
+            count.useless += useless.length;
+            count.partly += useless.filter((m) => /nicht alle|nur \d/.test(m.text)).length;
+            count.shared += Number(vain.length > useless.length);
+          }
+        }
+      }
+    }
+    expect(Math.min(...Object.values(count)), JSON.stringify(count)).toBeGreaterThan(0);
+  }, 15000 * SEEDS.length);
+
+  it('pr-b6, seed 16: a contractor that is slower does not make the other measures useless', () => {
+    const t = task('pr-b6');
+    const { state, vars } = lab.create(t, 16);
+    const s = run(state, { type: 'out', id: 'C', on: true }, { type: 'cut', id: 'D', value: 2 }, { type: 'cut', id: 'F', value: 1 });
+    expect(schedule(run(s, { type: 'cut', id: 'F', value: 0 })).end).toBe(schedule(s).end + 1);
+    const list = lab.status(s, t, vars);
+    expect(ids(list)).not.toContain('useless-F');
+    expect(list.find((x) => x.id === 'useless-C').why).toContain('nicht schneller');
+  });
 
   it('pr-b1, seed 8: the team of C does not claim day 0 while A is still needed', () => {
     const t = task('pr-b1');
@@ -1023,5 +1090,144 @@ describe('there is always something to report', () => {
         }
       }
     }
+  });
+});
+
+/** Random steps with everything the order allows. */
+function* play(start, seed, count) {
+  let x = seed * 15485863;
+  const rnd = (n) => { x = (x * 1103515245 + 12345) % 2147483648; return Math.floor((x / 2147483648) * n); };
+  let s = start;
+  for (let i = 0; i < count; i += 1) {
+    const [id, to] = [s.nodes[rnd(s.nodes.length)].id, s.nodes[rnd(s.nodes.length)].id];
+    const [from, end] = s.edges[rnd(s.edges.length)] ?? [];
+    s = lab.apply(s, [{ type: 'link', from: id, to }, { type: 'unlink', from, to: end }, { type: 'dur', id, value: rnd(7) }, { type: 'cut', id, value: rnd(4) }, { type: 'out', id, on: rnd(2) === 1 }][rnd(5)]);
+    yield s;
+  }
+}
+
+describe('building: no message gives away what is asked for', () => {
+  const building = content.tasks.filter((t) => t.mode === 'bauen');
+  it('pr-b1, pr-b2, pr-b5 to pr-b7: neither the missing arrow, the duration, the useless arrow nor the right number of days', () => {
+    const seen = new Set();
+    for (const t of building.filter((x) => !x.plan.open)) {
+      for (let seed = 1; seed <= 40; seed += 1) {
+        const r = lab.create(t, seed);
+        const states = [r.state, ...play(r.state, seed, 60)];
+        for (const s of states) {
+          for (const x of lab.status(s, t, r.vars)) {
+            const all = `${x.text} ${x.why ?? ''}`;
+            const [kind, a, b] = x.id.split('-');
+            const at = `${t.id} ${seed}: ${all}`;
+            seen.add(kind);
+            if (kind === 'missing' && all.match(/\b[A-H]\b/g).some((c) => c !== b)) expect(all, at).toBe('only the team that waits');
+            if (kind === 'dur' && s.nodes.find((n) => n.id === a).effort && /\d/.test(all)) expect(all, at).toBe('no number');
+            if (kind === 'useless' && /nur \d/.test(all)) expect(all, at).toBe('no number of useful days');
+            if (t.id === 'pr-b6' && kind === 'extra') expect(all, at).toBe('no hint at the useless arrow');
+          }
+        }
+      }
+    }
+    for (const kind of ['missing', 'dur', 'useless', 'late', 'deadline', 'budget']) expect([...seen]).toContain(kind);
+  });
+
+  it('pr-b3, pr-b4: "Prüfen" explains every wrong value without the right one', () => {
+    for (const t of building.filter((x) => x.plan.open)) {
+      for (let seed = 1; seed <= 25; seed += 1) {
+        const r = lab.create(t, seed);
+        const { rows } = schedule(r.state);
+        for (const n of r.state.nodes) {
+          for (const field of r.state.open) {
+            // Every value that means something somewhere in the plan, and one beside the right one.
+            const right = rows[n.id][field];
+            for (const value of new Set([0, 1, right - 1, right + 1, 30, ...Object.values(rows).flatMap(Object.values)])) {
+              if (value === right) continue;
+              for (const before of [[], r.solution.filter((a) => a.id !== n.id)]) {
+                const s = run(r.state, ...before, { type: 'entry', id: n.id, field, value }, { type: 'check' });
+                const x = lab.status(s, t, r.vars).find((y) => y.id === `entry-${n.id}-${field}`);
+                // The start at 0 is in the order; everything else has to be calculated.
+                const said = x.why.replace('startet bei 0, nicht bei 1', '').replace('startet bei 0', '').replace('hat deshalb FAZ 0', '').replace('FAZ = 0, weil', '').replace('zählen ab 0', '');
+                if (/\d|Tage? zu |Das ist der (freie|Gesamt)|Du hast/.test(said)) expect(x.why, `${t.id} ${seed} ${n.id} ${field} ${value}`).toBe('only the rule');
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('the explanation is true for every way to solve an order', () => {
+  it('orders without measures: every solution has the dates and the critical path of the reference', () => {
+    let others = 0;
+    for (const t of content.tasks.filter((x) => x.mode !== 'frei' && !x.plan.rescue && !x.plan.open && !x.plan.faults?.[0].startsWith('box'))) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const r = lab.create(t, seed);
+        const reference = run(r.state, ...r.solution);
+        const facts = (s) => JSON.stringify([schedule(s).rows, schedule(s).end, criticalPaths(s, schedule(s)).map(String).sort()]);
+        const list = reference.nodes.map((n) => n.id);
+        // Every pair of further arrows, and every step away from the solution.
+        const links = list.flatMap((from) => list.map((to) => ({ type: 'link', from, to })));
+        for (const one of [...links, ...reference.edges.map(([from, to]) => ({ type: 'unlink', from, to }))]) {
+          // A wrong arrow stays wrong with a further one; a removed one could be replaced.
+          if (one.type === 'link' && !solved(t, r, lab.apply(reference, one))) continue;
+          for (const two of links) {
+            const s = run(reference, one, two);
+            if (s === reference || !solved(t, r, s)) continue;
+            others += 1;
+            // Every needed direct arrow is there, as the explanation says.
+            if (facts(s) !== facts(reference) || !s.needs.every(([a, b]) => s.edges.some(([p, q]) => p === a && q === b))) expect(`${t.id} ${seed} ${JSON.stringify([one, two])}`).toBe('like the reference');
+          }
+        }
+      }
+    }
+    expect(others).toBeGreaterThan(1000);
+  }, 60000);
+
+  it('pr-b5 to pr-b7: every combination of measures that solves the order', () => {
+    const count = { rest: 0, none: 0, others: 0 };
+    for (const id of ['pr-b5', 'pr-b6', 'pr-b7']) {
+      const t = task(id);
+      for (let seed = 1; seed <= 30; seed += 1) {
+        const r = lab.create(t, seed);
+        const at = `${id} ${seed}`;
+        const start = r.state;
+        const first = criticalPaths(start, schedule(start)).map(String);
+        const { gp } = schedule({ ...start, nodes: start.nodes.map((n) => ({ ...n, late: 0 })) }).rows[r.vars.vorgang];
+        // "Er hat keinen Puffer" / "größer als sein Gesamtpuffer"
+        expect(id === 'pr-b5' ? gp === 0 : start.nodes.find((n) => n.id === r.vars.vorgang).late > gp, at).toBe(true);
+        if (id === 'pr-b6') expect(r.vars.pfad, at).toContain('F → G');
+        const sum = (x) => x.cost + Math.max(0, x.end - start.deadline) * (start.penalty ?? 0);
+        const ways = allRescues(start);
+        if (id === 'pr-b7') {
+          // "Nur die Strafe zu zahlen ist zu teuer. Jeden möglichen Tag einzusparen aber auch"
+          const most = Math.max(...ways.map((x) => x.cost));
+          for (const x of ways.filter((y) => !y.actions.length || y.cost === most)) expect(sum(x), at).toBeGreaterThan(start.limit);
+        }
+        const right = ways.filter((x) => solved(t, r, run(start, ...x.actions)));
+        expect(right.length, at).toBeGreaterThan(0);
+        count.others += right.length - 1;
+        for (const x of right) {
+          const s = run(start, ...x.actions);
+          const now = schedule(s);
+          const paths = criticalPaths(s, now).map(String);
+          if (id === 'pr-b5') expect(now.rows.C.fez, at).toBeLessThan(now.rows.B.fez); // "wartet danach trotzdem auf den Server"
+          if (id === 'pr-b6') { // "Das Lösen des Pfeils ist kostenlos. Danach entscheidet ein anderer Weg"
+            expect(x.actions.some((a) => a.type === 'unlink'), at).toBe(true);
+            expect(paths.some((p) => first.includes(p)), at).toBe(false);
+          }
+          if (id === 'pr-b7') { // only on the critical path, no day dearer than the fine
+            for (const a of x.actions) {
+              expect(first[0].split(','), at).toContain(a.id);
+              expect(start.nodes.find((n) => n.id === a.id).crash.cost, at).toBeLessThanOrEqual(start.penalty);
+            }
+            count[now.end > start.deadline ? 'rest' : 'none'] += 1;
+          }
+        }
+      }
+    }
+    // Both happen: a rest of the delay, and none at all if a day costs exactly as much as the fine.
+    expect(Math.min(count.rest, count.none, count.others)).toBeGreaterThan(0);
+    expect(task('pr-b7').debrief.why).toContain('nicht mehr kostet als die {strafe} Strafe. Bleibt danach noch Verspätung übrig');
   });
 });
