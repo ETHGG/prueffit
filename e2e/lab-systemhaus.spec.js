@@ -439,6 +439,33 @@ test('a weight takes whole numbers only and does not rewrite the input while typ
   await expect(weight).toHaveValue('12');
 });
 
+test('scrolling the page with the finger on a slider changes nothing, a tap and a sideways drag do', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone-se-chromium', 'real touches need Chromium with a touch screen');
+  await openTask(page, 'sys-f1', 5);
+  await openRow(page, 'gewinn');
+  const slider = page.locator('#sys-gewinn-range');
+  const value = page.locator('#sys-gewinn');
+  const before = await value.inputValue();
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (dx, dy, steps) => {
+    await slider.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const r = await slider.boundingBox();
+    const [x, y] = [r.x + r.width * 0.7, r.y + r.height / 2];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= steps; i += 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * i, y: y + dy * i }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  await swipe(0, -11, 20);
+  await expect(value).toHaveValue(before);
+  await expect(page.locator('#lab-undo')).toBeDisabled();
+  await swipe(0, 0, 0);
+  await expect(value).not.toHaveValue(before);
+  const tapped = await value.inputValue();
+  await swipe(-8, 0, 12);
+  await expect(value).not.toHaveValue(tapped);
+  await expect(value).not.toHaveValue(before);
+});
+
 test('every task can be solved with the controls on screen', async ({ page }, info) => {
   test.skip(info.project.name !== 'iphone-se-chromium', 'the smallest screen is enough');
   test.setTimeout(180_000);

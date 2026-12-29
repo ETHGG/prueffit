@@ -360,7 +360,8 @@ export function mount(el, api) {
     if (!act({ type: 'check' }) && countEntries(state) && JSON.stringify(state.entries) !== JSON.stringify(state.checked)) return; // no room for another step
     const marks = api.state.nodes.flatMap((n) => api.state.open.map((f) => mark(api.state, n.id, f)));
     const wrong = marks.filter((m) => m === 'wrong').length;
-    const text = !countEntries(api.state) ? 'Trag zuerst etwas ein.' : wrong ? `${wrong} ${wrong === 1 ? 'Feld stimmt' : 'Felder stimmen'} noch nicht (✗).` : 'Alles richtig, was du bisher eingetragen hast.';
+    const text = !countEntries(api.state) ? 'Trag zuerst etwas ein.' : wrong ? `${wrong} ${wrong === 1 ? 'Feld stimmt' : 'Felder stimmen'} noch nicht (✗).`
+      : schedule(api.state).cycle ? 'Solange der Plan einen Kreis hat, lässt sich nicht alles prüfen.' : 'Alles richtig, was du bisher eingetragen hast.';
     tell(text);
     update();
     api.say(text);

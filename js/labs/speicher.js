@@ -157,7 +157,7 @@ function dropDisk(st, id) {
 const raidActions = {
   insert(st, { disk, bay }) {
     const d = typeof disk === 'string' ? diskOf(st, disk) : null;
-    if (!d || st.bays.includes(disk) || st.bays[bay] !== null || !Number.isInteger(bay)) return st;
+    if (!d || st.bays.includes(disk) || !Number.isInteger(bay) || st.bays[bay] !== null) return st;
     return assign({ ...st, bays: withAt(st.bays, bay, disk) }, [disk]);
   },
   pull(st, { bay }) {

@@ -80,6 +80,17 @@ describe('forward and backward pass', () => {
     expect(duration(most.nodes.find((n) => n.id === id))).toBe(1);
   });
 
+  it('own values are not marked as wrong while a circle leaves nothing to compare them with', () => {
+    const { state } = lab.create(task('pr-f1'), 5);
+    const { A } = schedule(state).rows;
+    const typed = run(state, { type: 'calc', on: true }, ...FIELDS.map((field) => ({ type: 'entry', id: 'A', field, value: A[field] })), { type: 'check' });
+    expect(FIELDS.map((f) => mark(typed, 'A', f))).toEqual(FIELDS.map(() => 'ok'));
+    const [, next] = state.edges.find(([a]) => a === 'A');
+    const ring = run(typed, { type: 'link', from: next, to: 'A' });
+    expect(schedule(ring).cycle).not.toBeNull();
+    expect(FIELDS.map((f) => mark(ring, 'A', f))).toEqual(FIELDS.map(() => null));
+  });
+
   it('handles milestones, a single activity and an unconnected one', () => {
     const p = schedule(plan({ A: 3, M: 0 }, ['AM']));
     expect(row(p, 'M')).toEqual([3, 3, 3, 3, 0, 0]);

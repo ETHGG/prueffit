@@ -564,3 +564,18 @@ test('free mode: the milestone sign follows the duration, in both directions', a
   await expect(box(page, 'A')).toContainText('◆');
   await expect(box(page, 'A')).toHaveAttribute('aria-label', /Meilenstein/);
 });
+
+test('own values with a circle in the plan: nothing is called wrong, the check says why', async ({ page }) => {
+  await open(page, 'pr-f1');
+  await page.locator('#projekt-calc').click();
+  await box(page, 'A').click();
+  await page.locator('#projekt-faz').fill('0');
+  await page.locator('#projekt-check').click();
+  await expect(box(page, 'A').locator('.is-ok')).toHaveCount(1);
+  await page.locator('#projekt-pred').selectOption('B');
+  await expect(box(page, 'A').locator('.is-wrong, .is-ok')).toHaveCount(0);
+  await page.locator('#projekt-faz').fill('1');
+  await page.locator('#projekt-check').click();
+  await expect(page.locator('#lab-bench')).toContainText('Solange der Plan einen Kreis hat');
+  await expect(box(page, 'A').locator('.is-wrong, .is-ok')).toHaveCount(0);
+});

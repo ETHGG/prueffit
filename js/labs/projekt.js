@@ -308,7 +308,7 @@ const ACTIONS = {
 };
 
 function apply(state, action) {
-  if (!action || typeof action !== 'object' || !Object.hasOwn(ACTIONS, action.type)) return state;
+  if (!action || typeof action !== 'object' || typeof action.type !== 'string' || !Object.hasOwn(ACTIONS, action.type)) return state;
   return ACTIONS[action.type](state, action);
 }
 
@@ -318,7 +318,9 @@ export const countEntries = (state) => Object.values(state.entries).reduce((n, r
 export function mark(state, id, field) {
   const value = state.entries[id]?.[field];
   if (state.calc !== 'self' || value === undefined || state.checked[id]?.[field] !== value) return null;
-  return value === schedule(state).rows[id][field] ? 'ok' : 'wrong';
+  const right = schedule(state).rows[id][field];
+  if (right === null) return null; // a circle: nothing to compare with
+  return value === right ? 'ok' : 'wrong';
 }
 
 /** The fields a box shows; null = empty. While the learner calculates, only what comes before the asked fields is given. */
