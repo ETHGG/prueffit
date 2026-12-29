@@ -18,6 +18,7 @@ Den Rahmen (Auftrag, Ziele, Rückgängig, Neu starten, Hilfe, Auflösung, Speich
 - `apply(state, action)` → neuer Zustand; bei unbekannten, unmöglichen oder wirkungslosen Aktionen **dasselbe** Objekt `state`. Nie werfen, nie `state` verändern. Aktionen sind kleines JSON `{ type, … }`; gespeichert wird nur Seed + Aktionsliste. `apply` prüft alle Werte selbst (sie können aus einer defekten Sicherung stammen).
 - `merge: 'name'` in der Aktion: Wiederholungen direkt hintereinander ersetzen sich (Schieberegler, Zahlenfeld). Eine solche Aktion setzt einen Wert, sie ändert ihn nicht relativ.
 - `status(state, task, vars)` → was gerade passiert: `{ id, kind: 'bad'|'warn'|'ok', text, why }`. `text` = sichtbare Folge bzw. Meldung der Leute, `why` = warum. Beim Reparieren zeigt der Rahmen `why` der Fehler, die schon am Anfang da waren, erst nach der Lösung. `id` bleibt gleich, solange es derselbe Fehler ist; `text` darf die Ursache nicht verraten.
+- Meldungen, Reaktionen von Personen und Ziele dürfen sich nie widersprechen: Zustimmung nur, wenn keine Vorgabe verletzt ist; „gelöst“ nur ohne rote Meldung; eine Beschwerde behauptet nur, was gerade stimmt; ein Rat ist im aktuellen Zustand ausführbar. Jedes Labor prüft das mit Zufallszuständen.
 - `goals(state, task, vars)` → `{ id, text, ok }`; gelöst, wenn alle `ok` sind. Geprüft wird das Ergebnis, nicht der Weg. Im freien Modus `[]`.
 
 ## Auftrag in der JSON-Datei
@@ -29,7 +30,7 @@ Den Rahmen (Auftrag, Ziele, Rückgängig, Neu starten, Hilfe, Auflösung, Speich
 `mode`: `bauen`, `reparieren`, `frei` (ohne `level`, `hints`, `debrief`). `level`: 1 ganz einfach, 2 mittel, 3 Prüfungsniveau. Texte im Markdown-Teilumfang der Lernzettel. Die Reihenfolge in der Datei ist die Reihenfolge der Vorschläge; der erste Auftrag erklärt die Bedienung in unter zwei Minuten. Weitere Felder (`scene`, `fault` …) wertet nur das Labor aus. Ein Beruf sieht nur Aufträge, deren `topic` er hat; jeder Beruf, der das Labor sieht, braucht auch eine freie Szene.
 
 ## Oberfläche
-- `api`: `state` (immer der aktuelle), `act(aktion)` → `true`, wenn sich etwas geändert hat, `task`, `vars`, `mode`, `isDone`, `say(text)` (Screenreader), `toast(text)`. Nach jeder Änderung ruft der Rahmen `update()` auf, auch nach Rückgängig und Neu starten.
+- `api`: `state` (immer der aktuelle), `act(aktion)` → `true`, wenn sich etwas geändert hat, `task`, `vars`, `mode`, `isDone`, `say(text)` (Screenreader), `toast(text)`. Nach jeder Änderung ruft der Rahmen `update()` auf, auch nach Rückgängig und Neu starten; danach muss alles Sichtbare zum Zustand passen, auch Rückmeldungen und zugeklappte Teile.
 - Bausteine in `js/ui/labs/kit.js`: `s()` und `svgButton()` für SVG, `redraw()` (behält Fokus über `id`/`data-key`), `numberField()`, `selectField()`, `choiceField()`.
 - iPhone zuerst (390 px, auch 320 px): Tippflächen ≥ 44 px, Schrift in Eingaben ≥ 16 px, Text im SVG am Handy ≥ 11 px, kein waagerechtes Scrollen der Seite. Verbinden und Verschieben auch durch Antippen, alles auch per Tastatur. Kein Hover nötig, `touch-action` so, dass die Seite scrollbar bleibt.
 - Nur die Farbvariablen aus `css/styles.css` (hell/dunkel). Zustände nie nur über Farbe zeigen (Zeichen, Text, Strichart).
@@ -42,4 +43,4 @@ npx vitest run tests/lab-netzwerk.test.js
 # eigener Port, damit mehrere Arbeitskopien gleichzeitig testen können:
 E2E_PORT=8081 PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node node_modules/playwright/cli.js test -c scripts/offline/playwright-port.config.js e2e/lab-netzwerk.spec.js --project=iphone-13-dark-chromium
 ```
-`#/werkstatt/<labor>/<auftrag>?seed=5` öffnet eine feste Variante.
+`#/werkstatt/<labor>/<auftrag>?seed=5` öffnet eine feste Variante. Ist der Auftrag schon mit anderen Werten angefangen, bleibt der angefangene Stand.
