@@ -1,0 +1,146 @@
+/* Werkstatt: storage and backup lab (since 2.24), loaded with the lab */
+
+.speicher-card { padding: .85rem; }
+.speicher-card p { margin: 0; }
+.speicher-hint { color: var(--muted); font-size: .9rem; min-height: 1.4rem; }
+.speicher-card > * + * { margin-top: .75rem; }
+
+/* Server with drive bays */
+.speicher-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.speicher-tile { background: var(--surface-2); border-radius: 8px; padding: .4rem .5rem; line-height: 1.25; }
+.speicher-tile strong { display: block; font-size: .95rem; }
+.speicher-tile-label { font-size: .75rem; color: var(--muted); }
+.speicher-tile.is-bad { background: var(--bad-bg); }
+.speicher-tile.is-bad strong { color: var(--bad); }
+.speicher-chassis {
+  display: grid; grid-template-columns: repeat(var(--bays), minmax(0, 1fr)); gap: 4px; padding: 6px;
+  border: 2px solid var(--muted); border-radius: 10px; background: var(--bg);
+}
+.speicher-chassis.is-lost { border-color: var(--bad); border-style: dashed; }
+.speicher-bay {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 9.6rem; padding: 4px 3px; min-width: 0;
+  font: inherit; color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 7px; cursor: pointer; touch-action: manipulation; text-align: center;
+}
+.speicher-bay[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+.speicher-bay.is-bad { border-color: var(--bad); border-style: dashed; }
+.speicher-bay.is-empty { background: transparent; border-style: dashed; justify-content: space-between; color: var(--muted); }
+.speicher-bay.is-target { border-color: var(--primary); color: var(--primary); background: var(--surface-2); }
+.speicher-plus { font-size: 1.5rem; font-weight: 700; margin: auto; }
+.speicher-size { font-weight: 700; font-size: .85rem; line-height: 1.1; white-space: nowrap; overflow-wrap: normal; }
+.speicher-size small { font-size: .7rem; font-weight: 600; }
+.speicher-blocks { display: grid; gap: 2px; flex: 1; }
+.speicher-block { display: grid; place-items: center; min-height: 1.15rem; border-radius: 3px; font-size: .72rem; font-weight: 700; line-height: 1; background: var(--surface-2); color: var(--muted); }
+.speicher-block.is-data { background: var(--primary); color: var(--on-primary); }
+.speicher-block.is-parity { background: var(--partial-bg); color: var(--partial); border: 1px solid var(--partial); }
+.speicher-led { align-self: center; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; font-size: .8rem; font-weight: 800; line-height: 1; border: 2px solid currentcolor; color: var(--muted); }
+.speicher-led.is-ok { color: var(--ok); background: var(--ok-bg); }
+.speicher-led.is-bad { color: var(--bad); background: var(--bad-bg); }
+.speicher-led.is-warn { color: var(--partial); background: var(--partial-bg); }
+.speicher-led.is-spare { color: var(--primary); }
+.speicher-bayno { font-size: .72rem; color: var(--muted); line-height: 1; }
+.speicher-mirror { font-size: .72rem; font-weight: 700; text-align: center; line-height: 1.2; }
+.speicher-mirror.is-m1 { border-top: 4px solid var(--primary); }
+.speicher-mirror.is-m0 { border-top: 4px double var(--partial); }
+.speicher-panel, .speicher-setpanel { background: var(--surface-2); border-radius: 10px; padding: .7rem; display: grid; gap: .6rem; }
+.speicher-time { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.speicher-card .button { padding: .5rem .6rem; }
+.speicher-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; }
+.speicher-bar span { flex: 1 1 0; }
+.speicher-legend { display: flex; flex-wrap: wrap; gap: .1rem .9rem; font-size: .85rem; margin-top: .35rem !important; }
+.speicher-legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin-right: .3rem; vertical-align: -1px; }
+.is-net { background: var(--primary); }
+.is-extra { background: var(--partial); }
+.is-unused { background: repeating-linear-gradient(45deg, var(--muted) 0 3px, var(--surface-2) 3px 6px); }
+.speicher-shelf { display: flex; flex-wrap: wrap; gap: .5rem; }
+.speicher-chip {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 48px; padding: .3rem .8rem .3rem .5rem; font: inherit; font-weight: 700;
+  color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 10px; cursor: pointer; touch-action: manipulation;
+}
+.speicher-chip[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+.speicher-chip.is-bad { border-style: dashed; border-color: var(--bad); color: var(--bad); }
+.speicher-chip-disk { width: 22px; height: 28px; border: 2px solid currentcolor; border-radius: 4px; background: radial-gradient(circle at 50% 42%, currentcolor 0 2px, transparent 2.5px 6px, currentcolor 6px 7px, transparent 7.5px); }
+.speicher-level .lab-choice { margin-bottom: .6rem; }
+.speicher-level .segmented label { min-width: 44px; }
+.speicher-level .speicher-hint { margin-top: .5rem; }
+.speicher-copy, .speicher-serverrow { display: flex; align-items: center; gap: .75rem; }
+.speicher-copy > p, .speicher-serverrow > div { flex: 1; min-width: 0; }
+
+/* Drawings */
+.speicher-pic { width: 48px; height: 36px; flex: none; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+.speicher-pic .fill { fill: var(--surface-2); }
+.speicher-pic .thin { stroke-width: 1.5; }
+.speicher-pic .dot { fill: currentcolor; stroke: none; }
+.speicher-server { width: 84px; height: 60px; flex: none; fill: var(--surface-2); stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.speicher-server .thin { stroke-width: 1.5; fill: none; }
+.speicher-server .dot { stroke: none; fill: var(--ok); }
+.speicher-server .badge { fill: var(--ok-bg); stroke: var(--ok); }
+.speicher-server .sign { fill: none; stroke: var(--ok); stroke-width: 3; }
+.speicher-server.is-bad .dot, .speicher-server.is-lock .dot { fill: var(--bad); }
+.speicher-server.is-bad .badge, .speicher-server.is-lock .badge { fill: var(--bad-bg); stroke: var(--bad); }
+.speicher-server.is-bad .sign, .speicher-server.is-lock .sign { stroke: var(--bad); }
+.speicher-server .sign-fill { fill: var(--bad); stroke: none; }
+.speicher-server.is-empty .badge { fill: var(--partial-bg); stroke: var(--partial); }
+.speicher-server.is-empty .sign { stroke: var(--partial); }
+.speicher-servertitle { font-weight: 700; font-size: 1.05rem; }
+.speicher-serversub { color: var(--muted); font-size: .9rem; }
+.speicher-log h3, .speicher-eventhead { font-size: .9rem; margin: 0 0 .25rem; }
+.speicher-log ul { margin: 0; padding: 0; list-style: none; font-size: .9rem; display: grid; gap: .25rem; }
+
+/* Weekly plan */
+.speicher-brush .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.speicher-brush .lab-choice { margin: 0; }
+.speicher-week { display: grid; grid-template-columns: 1.8rem minmax(0, 1fr); gap: 4px .4rem; align-items: center; }
+.speicher-week.has-2 { grid-template-columns: 1.8rem minmax(0, 1fr) minmax(0, 1fr); }
+.speicher-weekhead { font-size: .85rem; color: var(--muted); }
+.speicher-day { font-weight: 700; }
+.speicher-all { min-height: 44px; border: 2px solid var(--primary); border-radius: 10px; background: transparent; color: var(--primary); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.speicher-cell {
+  display: flex; align-items: center; gap: .5rem; width: 100%; min-width: 0; min-height: 44px; padding: .2rem .4rem; font: inherit; text-align: left;
+  color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 10px;
+}
+button.speicher-cell { cursor: pointer; touch-action: manipulation; }
+span.speicher-cell { min-height: 32px; border-width: 1px; }
+.speicher-cell.is-bad { border-color: var(--bad); border-style: dashed; }
+.speicher-none { color: var(--muted); padding-left: .4rem; }
+.speicher-kind { flex: none; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 6px; font-weight: 800; font-size: .9rem; }
+.speicher-kind.is-voll, .speicher-sizebar .is-voll { background: var(--primary); color: var(--on-primary); }
+.speicher-kind.is-diff { background: var(--partial-bg); color: var(--partial); border: 2px solid var(--partial); }
+.speicher-sizebar .is-diff { background: var(--partial); }
+.speicher-kind.is-inkr { background: var(--surface-2); color: var(--text); border: 2px dashed var(--muted); }
+.speicher-sizebar .is-inkr { background: var(--muted); }
+.speicher-cellsize { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: .8rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.speicher-sizebar { display: block; height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.speicher-sizebar > span { display: block; height: 100%; }
+.speicher-targets { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; }
+.speicher-target {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; min-height: 44px; padding: .6rem; font: inherit; text-align: left;
+  color: var(--text); background: var(--surface); border: 2px dashed var(--border); border-radius: 12px; cursor: pointer; touch-action: manipulation;
+}
+.speicher-target[aria-pressed="true"] { border: 2px solid var(--primary); background: var(--surface-2); }
+.speicher-target[aria-pressed="true"] .speicher-pic { color: var(--primary); }
+.speicher-target-text strong { display: block; }
+.speicher-place { font-size: .82rem; color: var(--muted); line-height: 1.3; display: block; }
+
+/* Backup sets and incident */
+.speicher-sets { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.speicher-set { border-left: 5px solid var(--border); border-radius: 6px; }
+.speicher-set.is-in, .speicher-set.is-stand { border-left-color: var(--ok); }
+.speicher-set.is-missing { border-left: 5px dotted var(--bad); }
+.speicher-set > button {
+  display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 46px; padding: .25rem .5rem; font: inherit; text-align: left; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; touch-action: manipulation;
+}
+.speicher-set > button[aria-expanded="true"] { border-color: var(--primary); background: var(--surface-2); }
+.speicher-setpanel { margin: 4px 0 6px; }
+.speicher-when { flex: none; min-width: 4.4rem; font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.speicher-flag { flex: none; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.speicher-set.is-stand .speicher-flag { color: var(--ok); }
+.speicher-incident { display: flex; align-items: center; gap: .5rem; min-height: 40px; padding: .25rem .75rem; border-radius: 8px; background: var(--bad-bg); color: var(--bad); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .speicher-block.is-new { animation: speicher-write .5s ease-out; }
+  .speicher-bay, .speicher-target, .speicher-chip { transition: border-color .15s, background-color .15s; }
+  .speicher-bay.is-target .speicher-plus { animation: speicher-drop 1.2s ease-in-out infinite; }
+  @keyframes speicher-write { from { transform: scaleX(0); transform-origin: left; } }
+  @keyframes speicher-drop { 50% { transform: translateY(5px); } }
+}
