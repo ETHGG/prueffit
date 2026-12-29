@@ -887,6 +887,69 @@ describe('no message contradicts the network', () => {
     }
   };
 
+  /** What works only once the built-in fault is gone: the fault is still there and still does harm. */
+  function stillBroken(s) {
+    const good = healed(s);
+    const works = (x, from, to, name) => (name ? byName(x, from, [to, name]) : byIp(x, from, to)) === 'ok';
+    const targets = [...s.nodes.filter((n) => n.kind !== 'switch').map((n) => [n.id]), ...Object.values(NAMES).filter(([id]) => nodeById(s, id))];
+    return s.nodes.filter((n) => n.cfg).flatMap((n) => targets
+      .filter(([to, name]) => to !== n.id && !(name && n.kind === 'printer') && !works(s, n.id, to, name) && works(good, n.id, to, name))
+      .map(([to, name]) => `${n.id} → ${name ?? to}`));
+  }
+
+  /** Ways around a fault: a device gets another place, port or the settings of a neighbour. */
+  function detour(s, rnd) {
+    const any = (l) => l[Math.floor(rnd() * l.length)];
+    const hosts = s.nodes.filter((n) => n.cfg);
+    const [n, other] = [any(hosts), any(hosts)];
+    const free = (address) => address.replace(/\d+$/, String(2 + Math.floor(rnd() * 250)));
+    const c = any(hosts.filter((h) => h.cfg.ip))?.cfg;
+    const sw = any(s.nodes.filter((x) => x.kind === 'switch'));
+    const router = nodeById(s, 'router');
+    const cable = cablesOf(s, n.id)[0];
+    const move = [cable && { type: 'disconnect', cable: cable.id }, plug(n.id, sw.id)].filter(Boolean);
+    const like = c && { type: 'ip', node: n.id, ...c, dhcp: false, ip: free(c.ip), gw: any([c.gw, other.cfg.gw, router?.ifs[0].ip ?? '']) };
+    return any([
+      () => [...move, like], () => [...move, like], () => [like], () => move,
+      () => [{ type: 'ip', node: n.id, ...n.cfg, dhcp: false, gw: any([...(router?.ifs ?? []).map((f) => f.ip), '']) }],
+      () => (c ? [{ type: 'ip', node: n.id, ...n.cfg, ip: c.ip }, { type: 'ip', node: other.id, ...other.cfg, ip: free(c.ip) }] : []),
+      () => [vlan(sw.id, Math.floor(rnd() * 6), any(sw.ports).vlan)], () => sw.ports.map((_, i) => vlan(sw.id, i, any(sw.ports).vlan)),
+      () => [trunk(sw.id, Math.floor(rnd() * 6))], () => sw.ports.slice(0, 6).map((_, i) => trunk(sw.id, i)),
+      () => (router ? [iface(0, router.ifs[0].ip, router.ifs[0].prefix, pool(free(router.ifs[0].ip), router.ifs[0].ip.replace(/\d+$/, '250'), { dns: any(['9.9.9.9', nodeById(s, 'server')?.cfg.ip ?? '']) }))] : []),
+      () => hosts.filter((h) => h.kind === 'pc').map((h) => ({ type: 'ip', node: h.id, ...h.cfg, dhcp: false, ...(c ? { dns: any([c.dns, '9.9.9.9']) } : {}) })),
+    ])().filter(Boolean);
+  }
+
+  it('repairs: no order is solved while the built-in fault is still there and still does harm', () => {
+    const wrong = [];
+    let solved = 0;
+    for (const t of tasks.filter((x) => x.mode === 'reparieren')) {
+      const check = (s, m, at) => {
+        if (!solvedIn(s, t, m.vars)) return;
+        solved += 1;
+        const hurt = stillBroken(s);
+        if (hurt.length) wrong.push(`${hurt.join(', ')} – ${at}`);
+      };
+      walk(t, 40, check);
+      for (let seed = 1; seed <= 40; seed += 1) { // enough to meet every variant of every fault
+        const m = lab.create(t, seed);
+        const rnd = random(seed * 104729);
+        for (let way = 0; way < 60; way += 1) {
+          let s = m.state;
+          const log = [];
+          for (let i = 0; i < 3; i += 1) {
+            const actions = detour(s, rnd);
+            s = actions.reduce(lab.apply, s);
+            log.push(JSON.stringify(actions));
+            check(s, m, `${t.id} ${seed} ${log.join(' ')}`);
+          }
+        }
+      }
+    }
+    expect(wrong.length, wrong.slice(0, 12).join('\n')).toBe(0);
+    expect(solved).toBeGreaterThan(300);
+  }, 60000);
+
   it('repairs: every sentence of every complaint is true in thousands of states', () => {
     const wrong = [];
     const seen = new Set();
@@ -1055,6 +1118,39 @@ describe('expert review: every detail of an order counts, no cause leaks', () =>
     expect(problems(state).filter((p) => p.id.startsWith('fixed-'))).toEqual([]);
     const s = run(state, ip(printer, '192.168.1.120', 24, '192.168.1.1'));
     expect(problems(s).find((p) => p.id.startsWith('fixed-')).why).toContain('darin: 192.168.1.120.');
+  });
+
+  it('way back: moving the PC next to the server does not repair the server', () => {
+    const t = byId('netz-r9');
+    for (const seed of SEEDS) {
+      const m = lab.create(t, seed);
+      const { ip: near, gw } = nodeById(m.state, 'pc2').cfg;
+      const detour = run(m.state, { type: 'disconnect', cable: cablesOf(m.state, 'pc1')[0].id }, plug('pc1', 'sw2'), ip('pc1', near.replace(/\d+$/, '177'), 24, gw, '9.9.9.9'));
+      expect(pingNodes(detour, 'pc1', 'server').ok).toBe(true);
+      expect(solvedIn(detour, t, m.vars), `seed ${seed}`).toBe(false);
+      expect(lab.status(detour, t, m.vars).some((x) => x.kind === 'bad')).toBe(true); // never open without a message
+      expect(solvedIn(m.solution.reduce(lab.apply, detour), t, m.vars)).toBe(true);
+    }
+  });
+
+  it('a device at a trunk port or a second DHCP server is a fault that stays', () => {
+    const [r5, r6] = ['netz-r5', 'netz-r6'].map(byId);
+    for (const seed of SEEDS) {
+      const m = lab.create(r5, seed);
+      const all = nodeById(m.state, 'sw').ports.reduce((s, _, i) => lab.apply(s, trunk('sw', i)), m.state);
+      expect(pingNodes(all, 'pc1', 'pc2').ok && pingNodes(all, 'pc1', 'server').ok).toBe(true);
+      expect(solvedIn(all, r5, m.vars)).toBe(false);
+      expect(lab.status(all, r5, m.vars).some((x) => x.text.includes('Trunk-Port') && x.why)).toBe(true);
+
+      const n = lab.create(r6, seed);
+      const done = end(n);
+      const [lan] = nodeById(done, 'router').ifs;
+      const at = (k) => lan.ip.replace(/\d+$/, String(k));
+      const two = run(done, iface(0, lan.ip, 24, pool(at(231), at(240), { dns: nodeById(done, 'server').cfg.ip })));
+      expect(solvedIn(done, r6, n.vars)).toBe(true);
+      expect(solvedIn(two, r6, n.vars)).toBe(false);
+      expect(lab.status(two, r6, n.vars).some((x) => x.id.startsWith('dhcp2-') && x.why)).toBe(true);
+    }
   });
 
   it('arp -a lists the neighbours with their hardware address, a double address twice', () => {
