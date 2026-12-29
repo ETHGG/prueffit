@@ -1,15 +1,17 @@
 // Stored state of the Werkstatt (since 2.24), key `prueffit.labs`, separate from the progress:
 //   { v: 1,
 //     solved: { <task>: { count, help, last } },            help = best (lowest) help level, 0 = none … 3 = solution
-//     runs:   { <task>: { lab, seed, log, help, done, demo, at } } }
+//     runs:   { <task>: { lab, topic?, seed, log, help, done, demo, at } } }
 // A run is stored as seed + list of actions; the state is computed again from them (engine.js).
 // Pure functions, no DOM access. Broken parts are dropped, never thrown.
 
 export const LABS_KEY = 'prueffit.labs';
 export const LABS_BACKUP_KEY = 'prueffit.backup.labs';
 export const MAX_LOG = 1000;
-/** Newest runs that are kept. */
-export const MAX_RUNS = 12;
+/** More runs than there are tasks, so an unfinished one is never pushed out. */
+export const MAX_RUNS = 200;
+// shortcut: beyond this size the oldest runs go (finished and empty ones first); over 11 full logs, no real use gets there
+const MAX_RUNS_CHARS = 1_000_000;
 const MAX_ACTION_CHARS = 1000;
 const MAX_SOLVED = 1000;
 export const MAX_SEED = 2 ** 31 - 1;
@@ -19,6 +21,10 @@ const isId = (v) => typeof v === 'string' && /^[a-z][a-z0-9-]{1,40}$/.test(v);
 const isHelp = (v) => Number.isInteger(v) && v >= 0 && v <= 3;
 const isTime = (v) => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v));
 const isAction = (a) => isPlainObject(a) && typeof a.type === 'string' && JSON.stringify(a).length <= MAX_ACTION_CHARS;
+
+const isTopic = (v) => typeof v === 'string' && /^[a-z0-9.-]{1,60}$/.test(v);
+/** Work in progress: at least one step, not finished. */
+export const isOpen = (r) => Array.isArray(r.log) && r.log.length > 0 && r.done !== true;
 
 export const emptyLabs = () => ({ v: 1, solved: {}, runs: {} });
 
@@ -35,11 +41,13 @@ export function normalizeLabs(raw) {
   if (isPlainObject(raw.runs)) {
     const runs = Object.entries(raw.runs)
       .filter(([id, r]) => isId(id) && isPlainObject(r) && isId(r.lab) && Number.isInteger(r.seed) && r.seed >= 1 && r.seed <= MAX_SEED && isTime(r.at))
-      .sort(([, a], [, b]) => Date.parse(b.at) - Date.parse(a.at))
+      .sort(([, a], [, b]) => isOpen(b) - isOpen(a) || Date.parse(b.at) - Date.parse(a.at))
       .slice(0, MAX_RUNS);
+    let size = 0;
     for (const [id, r] of runs) {
-      out.runs[id] = {
+      const run = {
         lab: r.lab,
+        ...(isTopic(r.topic) ? { topic: r.topic } : {}),
         seed: r.seed,
         log: Array.isArray(r.log) ? r.log.slice(0, MAX_LOG).filter(isAction) : [],
         help: isHelp(r.help) ? r.help : 0,
@@ -47,6 +55,9 @@ export function normalizeLabs(raw) {
         demo: r.demo === true,
         at: r.at,
       };
+      size += JSON.stringify(run.log).length;
+      if (size > MAX_RUNS_CHARS) break;
+      out.runs[id] = run;
     }
   }
   return out;
@@ -57,11 +68,39 @@ export function parseLabs(text) {
   try { return normalizeLabs(JSON.parse(text ?? 'null')); } catch { return emptyLabs(); }
 }
 
-/** Copies the stored text before it is replaced or deleted. False if there is no room for the copy. */
+// ---- access to the storage; every part of the app reads and writes through these ----
+
+let unsaved = null; // latest text while the storage is blocked or full; valid until the app is closed
+
+export function readLabs(store) {
+  if (unsaved !== null) return parseLabs(unsaved);
+  try { return parseLabs(store?.getItem(LABS_KEY)); } catch { return emptyLabs(); }
+}
+
+/** False if it could only be kept in memory. */
+export function writeLabs(store, labs) {
+  const text = JSON.stringify(labs);
+  try {
+    if (!store) throw new Error('storage blocked');
+    store.setItem(LABS_KEY, text);
+    unsaved = null;
+    return true;
+  } catch {
+    unsaved = text;
+    return false;
+  }
+}
+
+export function clearLabs(store) {
+  unsaved = null;
+  try { store?.removeItem(LABS_KEY); } catch { /* storage blocked: nothing was stored either */ }
+}
+
+/** Copies the current state before it is replaced or deleted. False if there is no room for the copy. */
 export function backupLabs(store) {
   try {
-    const raw = store?.getItem(LABS_KEY);
-    if (raw) store.setItem(LABS_BACKUP_KEY, raw);
+    const raw = unsaved ?? store?.getItem(LABS_KEY);
+    if (raw) store?.setItem(LABS_BACKUP_KEY, raw);
     return true;
   } catch {
     return false;
@@ -90,17 +129,17 @@ export function withSolved(labs, taskId, help, now = new Date()) {
 }
 
 /**
- * Joins two devices without adding up a shared history: best help level, higher count, later run.
+ * Joins two devices without adding up a shared history: best help level, higher count, later run
+ * (a run in progress always wins over an empty or finished one).
  * @returns {{ labs: object, added: number }} `added` = solved tasks and runs this device did not have
  */
 export function mergeLabs(local, incoming) {
   const a = normalizeLabs(local);
   const b = normalizeLabs(incoming);
-  let added = 0;
   const solved = { ...a.solved };
   for (const [id, e] of Object.entries(b.solved)) {
     const mine = solved[id];
-    if (!mine) { solved[id] = e; added += 1; continue; }
+    if (!mine) { solved[id] = e; continue; }
     solved[id] = {
       count: Math.max(mine.count, e.count),
       help: Math.min(mine.help, e.help),
@@ -109,9 +148,12 @@ export function mergeLabs(local, incoming) {
   }
   const runs = { ...a.runs };
   for (const [id, r] of Object.entries(b.runs)) {
-    if (runs[id] && Date.parse(runs[id].at) >= Date.parse(r.at)) continue;
+    const mine = runs[id];
+    if (mine && (isOpen(mine) - isOpen(r) || Date.parse(mine.at) - Date.parse(r.at)) >= 0) continue;
     runs[id] = r;
-    added += 1;
   }
-  return { labs: normalizeLabs({ solved, runs }), added };
+  const labs = normalizeLabs({ solved, runs });
+  const added = Object.keys(labs.solved).filter((id) => !a.solved[id]).length
+    + Object.entries(labs.runs).filter(([id, r]) => r.at !== a.runs[id]?.at || r.seed !== a.runs[id]?.seed).length;
+  return { labs, added };
 }

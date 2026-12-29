@@ -1,9 +1,9 @@
 // Stored state of the Werkstatt (js/labs/store.js) and the shared engine (js/labs/engine.js).
 import { describe, it, expect } from 'vitest';
 import {
-  emptyLabs, normalizeLabs, parseLabs, withRun, withSolved, mergeLabs, hasLabsData, backupLabs, LABS_KEY, LABS_BACKUP_KEY, MAX_LOG, MAX_RUNS,
+  emptyLabs, normalizeLabs, parseLabs, withRun, withSolved, mergeLabs, hasLabsData, backupLabs, readLabs, writeLabs, clearLabs, LABS_KEY, LABS_BACKUP_KEY, MAX_LOG, MAX_RUNS,
 } from '../js/labs/store.js';
-import { fillText, newRun, replay, appendAction, isSolved, visibleStatus, suggestTask, tasksForTopics } from '../js/labs/engine.js';
+import { fillText, newRun, replay, step, appendAction, isSolved, visibleStatus, suggestTask, tasksForTopics } from '../js/labs/engine.js';
 
 const at = (n) => new Date(Date.UTC(2026, 11, 1, 0, n)).toISOString();
 const run = (over = {}) => ({ lab: 'demo', seed: 5, log: [{ type: 'add', n: 1 }], help: 1, done: false, demo: false, at: at(1), ...over });
@@ -46,6 +46,45 @@ describe('labs store', () => {
     expect(res.runs['t-0']).toBeUndefined();
     expect(res.runs[`t-${MAX_RUNS + 4}`]).toBeDefined();
     expect(normalizeLabs({ runs: { a1: run({ log: Array(MAX_LOG + 9).fill({ type: 'x' }) }) } }).runs.a1.log).toHaveLength(MAX_LOG);
+  });
+
+  it('keeps every unfinished run, finished and empty ones go first when the size limit is reached', () => {
+    const started = Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`t-${i}`, run({ at: at(i) })]));
+    expect(Object.keys(withRun({ ...emptyLabs(), runs: started }, 'neu', run({ log: [], at: at(50) })).runs)).toHaveLength(14);
+    const big = Array.from({ length: MAX_LOG }, () => ({ type: 'x', t: 'y'.repeat(380) }));
+    const kept = normalizeLabs({ runs: { alt: run({ log: big, at: at(1) }), neu: run({ log: big, at: at(2) }), fertig: run({ log: big, done: true, at: at(9) }) } }).runs;
+    expect(Object.keys(kept)).toEqual(['neu', 'alt']);
+  });
+
+  it('storage blocked or full: the state stays in memory until a write works again', () => {
+    const map = new Map();
+    let full = true;
+    const store = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => { if (full) throw new Error('full'); map.set(k, v); }, removeItem: (k) => map.delete(k) };
+    const solved = withSolved(emptyLabs(), 'demo-b1', 0, new Date(at(1)));
+    for (const s of [store, null]) {
+      expect(writeLabs(s, solved)).toBe(false);
+      expect(readLabs(s)).toEqual(solved);
+      clearLabs(s);
+      expect(readLabs(s)).toEqual(emptyLabs());
+    }
+    writeLabs(store, solved);
+    full = false;
+    expect(backupLabs(store)).toBe(true);
+    expect(JSON.parse(map.get(LABS_BACKUP_KEY))).toEqual(solved);
+    expect(writeLabs(store, solved)).toBe(true);
+    map.set(LABS_KEY, 'null'); // another tab: read from the storage again
+    expect(readLabs(store)).toEqual(emptyLabs());
+    expect(readLabs({ getItem: () => { throw new Error('blocked'); } })).toEqual(emptyLabs());
+  });
+
+  it('mergeLabs: work in progress is never replaced by an empty or finished run, both ways', () => {
+    const open = { runs: { r1: run({ at: at(1) }) } };
+    for (const over of [{ log: [] }, { done: true }]) {
+      const newer = { runs: { r1: run({ at: at(9), seed: 9, ...over }) } };
+      expect(mergeLabs(open, newer).labs.runs.r1.seed).toBe(5);
+      expect(mergeLabs(open, newer).added).toBe(0);
+      expect(mergeLabs(newer, open).labs.runs.r1.seed).toBe(5);
+    }
   });
 
   it('withSolved counts and keeps the best help level', () => {
@@ -106,6 +145,28 @@ describe('labs engine', () => {
     expect(appendAction(Array(MAX_LOG).fill({ type: 'x' }), { type: 'x' })).toBeNull();
   });
 
+  it('the live state is always what a reload computes, also when a setting replaces the last step', () => {
+    // set after "check": the check depends on the value before it
+    const l = { ...lab, create: () => ({ state: { n: 1, seen: null }, vars: {}, solution: [] }), apply: (s, a) => (a.type === 'check' ? { ...s, seen: s.n } : a.n === s.n ? s : { ...s, n: a.n, seen: null }) };
+    let r = newRun('demo', 7);
+    let model = replay(l, task, r);
+    const act = (a) => { const next = step(l, task, r, model, a); if (next) { r = { ...r, log: next.log }; model = next.model; } return next; };
+    act({ type: 'check' });
+    act({ type: 'set', n: 2, merge: 'p' });
+    act({ type: 'set', n: 1, merge: 'p' }); // back to the old value: the step is gone, the check counts again
+    expect(r.log).toEqual([{ type: 'check' }]);
+    expect(model.state).toEqual({ n: 1, seen: 1 });
+    let x = 7;
+    for (let i = 0; i < 2000; i += 1) {
+      x = (x * 16807) % 2147483647;
+      if (r.log.length > 30) { r = newRun('demo', 7); model = replay(l, task, r); }
+      act(x % 4 ? { type: 'set', n: x % 3, merge: x % 5 ? 'p' : 'q' } : { type: 'check' });
+      expect(model).toEqual(replay(l, task, r));
+    }
+    r = { ...r, log: Array(MAX_LOG).fill({ type: 'check' }) };
+    expect(step(l, task, r, replay(l, task, r), { type: 'set', n: 9 }).log).toBeNull();
+  });
+
   it('hides only the causes that were there from the start', () => {
     const model = replay(lab, task, { ...newRun('demo', 7), log: [{ type: 'add', n: -1 }] });
     const why = (list) => Object.fromEntries(list.map((s) => [s.id, s.why]));
@@ -119,6 +180,7 @@ describe('labs engine', () => {
     const list = visibleStatus(mixed, { mode: 'bauen' }, { start: {}, state: {}, vars: {} }, false);
     expect(list.map((s) => s.id)).toEqual(['bad1', 'bad2', 'warn1', 'ok1', 'ok2']);
   });
+
   it('isSolved needs at least one goal', () => {
     expect(isSolved([])).toBe(false);
     expect(isSolved([{ ok: true }, { ok: false }])).toBe(false);

@@ -9,9 +9,9 @@ import { fold } from '../fold.js';
 import { renderNoteContent } from '../notesView.js';
 import { recordPractice } from '../../storage.js';
 import { LAB_ROUTE, labById, labsForTopics, labForTopic } from '../../labs/registry.js';
-import { LABS_KEY, MAX_SEED, parseLabs, withRun, withSolved } from '../../labs/store.js';
+import { LABS_KEY, MAX_SEED, isOpen, readLabs, writeLabs, withRun, withSolved } from '../../labs/store.js';
 import {
-  fillText, newRun, randomSeed, replay, safeApply, appendAction, isSolved, visibleStatus, tasksForTopics, suggestTask,
+  fillText, newRun, randomSeed, replay, step, isSolved, visibleStatus, tasksForTopics, suggestTask,
 } from '../../labs/engine.js';
 
 export const MODE_LABELS = { bauen: 'Bauen', reparieren: 'Reparieren', frei: 'Freies Basteln' };
@@ -23,19 +23,8 @@ const STATUS_MARKS = { bad: ['✗', 'Problem'], warn: ['!', 'Achtung'], ok: ['�
 
 // ---- stored state ----
 
-let memory = null; // used when the browser blocks the storage
-
-export function readLabs(ctx) {
-  if (!ctx.localStore) return parseLabs(memory);
-  try { return parseLabs(ctx.localStore.getItem(LABS_KEY)); } catch { return parseLabs(memory); }
-}
-
 /** Reads, changes and stores in one step, so another tab's solved tasks are not overwritten. */
-function updateLabs(ctx, fn) {
-  const text = JSON.stringify(fn(readLabs(ctx)));
-  memory = text;
-  try { ctx.localStore?.setItem(LABS_KEY, text); return true; } catch { return false; }
-}
+const updateLabs = (ctx, fn) => writeLabs(ctx.localStore, fn(readLabs(ctx.localStore)));
 
 // ---- loading (only when a lab is opened) ----
 
@@ -84,11 +73,12 @@ export function labLink(ctx, topic) {
 
 /** Start-page card. */
 export function labsHomeCard(ctx) {
-  const labs = labsForTopics(topicIdsOf(ctx));
+  const topics = topicIdsOf(ctx);
+  const labs = labsForTopics(topics);
   if (!labs.length) return null;
-  const stored = readLabs(ctx);
+  const stored = readLabs(ctx.localStore);
   const solved = Object.keys(stored.solved).length;
-  const [runId, run] = Object.entries(stored.runs).filter(([, r]) => r.log.length && !r.done && labs.some((l) => l.id === r.lab))
+  const [runId, run] = Object.entries(stored.runs).filter(([, r]) => isOpen(r) && topics.has(r.topic) && labs.some((l) => l.id === r.lab))
     .sort(([, a], [, b]) => Date.parse(b.at) - Date.parse(a.at))[0] ?? [];
   return h('section', { class: 'card labs-home', 'aria-labelledby': 'home-labs' },
     h('h2', { id: 'home-labs', text: 'Werkstatt' }),
@@ -135,7 +125,7 @@ function progressBar(done, total, label) {
 
 function renderOverview(root, ctx, labs) {
   let active = true;
-  const stored = readLabs(ctx);
+  const stored = readLabs(ctx.localStore);
   append(root,
     h('h1', { text: 'Werkstatt' }),
     h('p', { class: 'muted' }, 'Hier baust du Systeme selbst zusammen, machst sie kaputt und reparierst sie wieder. Alles wird wirklich durchgerechnet, mehrere Lösungen sind möglich, und Fehlversuche kosten nichts.'),
@@ -165,7 +155,7 @@ function renderLab(root, ctx, entry, params) {
   document.title = `${entry.title} – PrüfFit`;
   loadContent(entry.id).then((content) => {
     if (!active) return;
-    const stored = readLabs(ctx);
+    const stored = readLabs(ctx.localStore);
     const topic = params.get('thema');
     const all = visibleTasks(ctx, content);
     const orders = all.filter((t) => t.mode !== 'frei');
@@ -175,7 +165,7 @@ function renderLab(root, ctx, entry, params) {
       const solved = stored.solved[t.id];
       return [
         solved ? h('span', { class: 'tag lab-solved', text: `✓ gelöst, ${HELP_LABELS[solved.help]}` }) : null,
-        run?.log.length && !run.done ? h('span', { class: 'tag lab-running', text: '▶ angefangen' }) : null,
+        run && isOpen(run) ? h('span', { class: 'tag lab-running', text: '▶ angefangen' }) : null,
         !solved && !run?.log.length && t.mode !== 'frei' ? h('span', { class: 'tag', text: 'offen' }) : null,
       ];
     };
@@ -335,7 +325,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   }
 
   function nextTaskLink() {
-    const next = suggestTask(visibleTasks(ctx, content).filter((t) => t.id !== task.id), readLabs(ctx));
+    const next = suggestTask(visibleTasks(ctx, content).filter((t) => t.id !== task.id), readLabs(ctx.localStore));
     return next ? h('a', { class: 'button secondary', href: taskHref(entry.id, next) }, `Weiter: ${next.title}`)
       : h('a', { class: 'button secondary', href: `#/${LAB_ROUTE}/${entry.id}` }, 'Zur Auftragsliste');
   }
@@ -368,15 +358,14 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   }
 
   function act(action) {
-    const state = safeApply(lab, model.state, action);
-    if (state === model.state) return false;
-    const log = appendAction(run.log, action);
-    if (!log) {
+    const next = step(lab, task, run, model, action);
+    if (!next) return false;
+    if (!next.log) {
       ctx.toast('So viele Schritte kann die Werkstatt nicht speichern. Bitte neu starten.', { type: 'error' });
       return false;
     }
-    model = { ...model, state };
-    run = { ...run, log };
+    model = next.model;
+    run = { ...run, log: next.log };
     save();
     const goals = refresh();
     if (!run.done && isSolved(goals)) finish(false);
@@ -430,7 +419,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   function start(seed) {
     closeToast?.();
     if (location.hash.includes('?')) history.replaceState(null, '', `#/${LAB_ROUTE}/${entry.id}/${task.id}`);
-    useRun(newRun(entry.id, seed));
+    useRun(fresh(seed));
     save();
     open();
     window.scrollTo(0, 0);
@@ -438,10 +427,13 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   }
 
   // ---- start ----
+  const fresh = (seed) => ({ ...newRun(entry.id, seed), topic: task.topic });
   const useRun = (next) => { run = next; model = replay(lab, task, run); };
   {
-    const stored = readLabs(ctx).runs[task.id];
-    useRun(stored && stored.lab === entry.id && (wantedSeed === null || stored.seed === wantedSeed) ? stored : newRun(entry.id, wantedSeed ?? randomSeed()));
+    const stored = readLabs(ctx.localStore).runs[task.id];
+    const other = stored && wantedSeed !== null && stored.seed !== wantedSeed; // a link with other values
+    useRun(stored?.lab === entry.id && (!other || isOpen(stored)) ? stored : fresh(wantedSeed ?? randomSeed()));
+    if (other && run === stored) ctx.toast('Diesen Auftrag hast du schon angefangen, deshalb geht es mit deinen Werten weiter.');
     // An update changed the task so that the old steps solve it already: begin again.
     if (!run.done && !free && isSolved(lab.goals(model.state, task, model.vars))) useRun({ ...run, log: [] });
     if (run !== stored) save(); // a reload before the first step keeps the same values
@@ -466,7 +458,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   // The same task was changed in another tab: show that state instead of overwriting it.
   const onStorage = (e) => {
     if (e.key !== LABS_KEY && e.key !== null) return;
-    const other = readLabs(ctx).runs[task.id];
+    const other = readLabs(ctx.localStore).runs[task.id];
     if (!other || other.at === run.at) return;
     useRun(other);
     open();

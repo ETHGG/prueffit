@@ -80,7 +80,8 @@ export function parseProgressImport(text) {
     if (value.kind !== 'fortschritt') return fail('Die Datei enthält keinen Fortschritt (sondern z. B. eigene Fragen).');
     data = value.data;
     if (isPlainObject(value.project)) project = parseProjectState(JSON.stringify(value.project));
-    if (isPlainObject(value.labs)) labs = normalizeLabs(value.labs);
+    // Unreadable or empty: treated like a file without the Werkstatt, so it never empties the one on this device.
+    if (hasLabsData(normalizeLabs(value.labs))) labs = normalizeLabs(value.labs);
   }
   if (!isPlainObject(data) || !Number.isInteger(data.schemaVersion)) return fail('Die Datei enthält keinen gültigen Fortschritt.');
   if (data.schemaVersion > SCHEMA_VERSION) {

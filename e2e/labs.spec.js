@@ -237,3 +237,49 @@ test('backup: exported, merged and replaced by file and link; old backups leave 
   await expect.poll(() => stored(page)).toBeNull();
   expect(problems.list()).toEqual([]);
 });
+
+test('a link with other values never replaces a task in progress', async ({ page }) => {
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.goto('./#/werkstatt/netzwerk/stub-b1?seed=4');
+  await expect(page.locator('.toast')).toContainText('schon angefangen');
+  await expect(page.locator('.lab-brief')).toContainText('Variante 3');
+  await expect(page.locator('#stub-n')).toHaveText('1');
+});
+
+test('start page offers to go on only with tasks of the own job', async ({ page }) => {
+  await skipWelcome(page);
+  await page.goto(TASK);
+  await page.locator('#stub-plus').click();
+  await page.goto('./#/start');
+  await expect(page.locator('.labs-home a[href="#/werkstatt/netzwerk/stub-b1"]')).toBeVisible();
+  await page.evaluate(() => {
+    const labs = JSON.parse(localStorage.getItem('prueffit.labs'));
+    labs.runs['stub-fidv'] = { ...labs.runs['stub-b1'], topic: 'vernetzung.diagnose', at: new Date(Date.now() + 1000).toISOString() };
+    localStorage.setItem('prueffit.labs', JSON.stringify(labs));
+  });
+  await page.reload();
+  await expect(page.locator('.labs-home a[href="#/werkstatt/netzwerk/stub-b1"]')).toBeVisible();
+});
+
+test('blocked storage: solved tasks stay until the app is closed, are exported and can be reset', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
+  await gotoApp(page);
+  await page.locator('input[value="kits"]').check();
+  await page.getByRole('button', { name: 'Beruf festlegen' }).click();
+  await page.locator('#confirm-dialog').getByRole('button', { name: 'Festlegen' }).click();
+  await expect(page.locator('.tabbar')).toBeVisible();
+  await page.goto(TASK);
+  await page.locator('#stub-plus').click();
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('#lab-debrief-title')).toHaveText(/^Gelöst/);
+  await page.goto('./#/werkstatt/netzwerk');
+  await expect(page.locator('[data-task="stub-b1"]')).toContainText('gelöst');
+  await page.goto('./#/einstellungen');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Fortschritt exportieren' }).click()]);
+  expect(JSON.parse(readFileSync(await download.path(), 'utf8')).labs.solved['stub-b1'].count).toBe(1);
+  await page.getByRole('button', { name: /zurücksetzen/i }).first().click();
+  await page.locator('#confirm-dialog').getByRole('button', { name: /zurücksetzen|löschen/i }).first().click();
+  await page.goto('./#/werkstatt/netzwerk');
+  await expect(page.locator('.lab-count')).toHaveText('0 von 2 Aufträgen gelöst');
+});

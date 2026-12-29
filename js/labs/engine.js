@@ -30,7 +30,29 @@ export function safeApply(lab, state, action) {
 /** State after all actions of the run. */
 export function replay(lab, task, run) {
   const start = lab.create(task, run.seed);
-  return { ...start, start: start.state, state: run.log.reduce((s, a) => safeApply(lab, s, a), start.state) };
+  let before = start.state; // state before the last action
+  let { state } = start;
+  for (const action of run.log) {
+    before = state;
+    state = safeApply(lab, state, action);
+  }
+  return { ...start, start: start.state, before, state };
+}
+
+/**
+ * One action on a running task: { model, log }, log null if it is full, or null if nothing changes.
+ * The model is always exactly what replay() computes from the log, also when the action replaces the last one.
+ */
+export function step(lab, task, run, model, action) {
+  if (safeApply(lab, model.state, action) === model.state) return null;
+  const log = appendAction(run.log, action);
+  if (!log || log.length > run.log.length) {
+    return { log, model: log && { ...model, before: model.state, state: safeApply(lab, model.state, action) } };
+  }
+  const state = safeApply(lab, model.before, action);
+  if (state !== model.before) return { log, model: { ...model, state } };
+  const shorter = log.slice(0, -1); // set back to the old value: no step for "Rückgängig" that does nothing
+  return { log: shorter, model: replay(lab, task, { ...run, log: shorter }) };
 }
 
 /** Appends an action to the log, or null if the log is full. */

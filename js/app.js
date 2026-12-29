@@ -7,7 +7,7 @@ import { todayInBerlin } from './leitner.js';
 import { loadCatalog } from './questions.js';
 import { catalogForJob } from './jobCatalog.js';
 import { CUSTOM_KEY, normalizeCustom } from './transfer.js';
-import { LABS_KEY, backupLabs } from './labs/store.js';
+import { backupLabs, clearLabs } from './labs/store.js';
 import { applyJobLock, TRANSFER_ROUTE } from './transferLink.js';
 import * as home from './ui/home.js';
 import * as quizView from './ui/quizView.js';
@@ -258,7 +258,7 @@ const ctx = {
     const { settings } = progress;
     if (!backupLabs(storage)) backupFailed();
     progress = resetProgress(storage) ?? backupFailed();
-    try { storage?.removeItem(LABS_KEY); } catch { /* storage blocked: nothing was stored either */ }
+    clearLabs(storage);
     if (!storage) progress = { ...progress, settings }; // nothing stored: keep the settings in memory
     lastStored = readStored();
   },

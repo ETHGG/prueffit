@@ -7,7 +7,7 @@ import { backupReminder, BACKUP_SNOOZE_DAYS } from '../schedule.js';
 import { addDays, todayInBerlin } from '../leitner.js';
 import { downloadJson } from './files.js';
 import { PROJECT_KEY, parseProjectState } from '../projectGuide.js';
-import { LABS_KEY, backupLabs, parseLabs, mergeLabs } from '../labs/store.js';
+import { backupLabs, mergeLabs, readLabs, writeLabs } from '../labs/store.js';
 
 /** Downloads the progress file and remembers the day of the export. False if the learner closed the share sheet. */
 export async function exportProgressNow(ctx) {
@@ -22,7 +22,7 @@ export function progressExport(ctx) {
 }
 
 const storedProject = (ctx) => parseProjectState(ctx.localStore?.getItem(PROJECT_KEY));
-const storedLabs = (ctx) => parseLabs(ctx.localStore?.getItem(LABS_KEY));
+const storedLabs = (ctx) => readLabs(ctx.localStore);
 
 /** True if an import would meet anything on this device. */
 export const deviceHasData = (ctx) => hasLocalData(ctx.progress, storedProject(ctx), storedLabs(ctx));
@@ -46,7 +46,7 @@ export function importExtras(ctx, res, merge) {
   if (res.labs) {
     put('Werkstatt-Aufträge', () => {
       if (!backupLabs(ctx.localStore)) throw new Error('no room for the backup');
-      ctx.localStore?.setItem(LABS_KEY, JSON.stringify(merge ? mergeLabs(storedLabs(ctx), res.labs).labs : res.labs));
+      if (!writeLabs(ctx.localStore, merge ? mergeLabs(storedLabs(ctx), res.labs).labs : res.labs)) throw new Error('only kept in memory');
     });
   }
   return failed;
