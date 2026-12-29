@@ -122,6 +122,33 @@ describe('labs store', () => {
     expect(normalizeLabs({ solved: { x1: { count: 1, help: 0, seeds: { a: 1, 0: 2, 5: 'x' } } } }).solved.x1).toEqual({ count: 1, help: 0, last: null });
   });
 
+  it('reset or replaced in another tab: what this tab could not store does not bring the old state back', () => {
+    const map = new Map();
+    let full = false;
+    const store = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => { if (full) throw new Error('full'); map.set(k, v); }, removeItem: (k) => map.delete(k) };
+    const old = withSolved(withSolved(emptyLabs(), 'demo-b1', 0, new Date(at(1)), 3), 'demo-b3', 0, new Date(at(1)), 4);
+    const other = withSolved(emptyLabs(), 'demo-b1', 0, new Date(at(2)), 9); // as often solved, but with other values
+    for (const now of [null, emptyLabs(), other]) {
+      full = false;
+      writeLabs(store, old);
+      full = true;
+      expect(writeLabs(store, withRun(old, 'demo-b2', run()))).toBe(false);
+      expect(readLabs(store).runs['demo-b2']).toBeTruthy();
+      if (now) map.set(LABS_KEY, JSON.stringify(now));
+      else map.delete(LABS_KEY);
+      expect(readLabs(store)).toEqual(now ?? emptyLabs());
+    }
+    // One more solved task in the other tab is no reset: both are kept.
+    full = false;
+    writeLabs(store, old);
+    full = true;
+    writeLabs(store, withRun(old, 'demo-b2', run()));
+    map.set(LABS_KEY, JSON.stringify(withSolved(old, 'demo-b1', 0, new Date(at(5)), 77)));
+    expect(readLabs(store).runs['demo-b2']).toBeTruthy();
+    expect(readLabs(store).solved['demo-b1'].count).toBe(2);
+    clearLabs(store);
+  });
+
   it('a full storage: the solved run does not come back as an open one', () => {
     const map = new Map([[LABS_KEY, JSON.stringify({ solved: {}, runs: { 'demo-b1': run({ seed: 7, at: at(1), done: false, log: [{ type: 'a' }] }) } })]]);
     const store = { getItem: (k) => map.get(k) ?? null, setItem: () => { throw new Error('full'); }, removeItem: (k) => map.delete(k) };

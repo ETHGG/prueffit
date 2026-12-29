@@ -224,11 +224,10 @@ const ctx = {
     const today = todayInBerlin();
     const before = dailyProgress(progress.daily, today, progress.settings.dailyGoal).reached;
     progress = fn(progress);
-    if (!before && dailyProgress(progress.daily, today, progress.settings.dailyGoal).reached && (progress.daily[today] ?? 0) > 0) {
-      toast(`Tagesziel erreicht: ${progress.settings.dailyGoal} Aufgaben heute. Stark!`);
-    }
+    const reached = !before && dailyProgress(progress.daily, today, progress.settings.dailyGoal).reached && (progress.daily[today] ?? 0) > 0;
     const stored = saveProgress();
     if (!stored && orNothing) progress = previous;
+    else if (reached) toast(`Tagesziel erreicht: ${progress.settings.dailyGoal} Aufgaben heute. Stark!`);
     return stored;
   },
   get custom() { return custom; },

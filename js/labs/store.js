@@ -82,10 +82,23 @@ export function parseLabs(text) {
 // ---- access to the storage; every part of the app reads and writes through these ----
 
 let unsaved = null; // latest text while the storage is blocked or full; valid until the app is closed
+let base = null; // what was stored at that time
+
+const storedText = (store) => { try { return store?.getItem(LABS_KEY) ?? null; } catch { return null; } };
+
+/** Solved tasks only ever get more. Less than before: another tab has reset or replaced everything. */
+function discardedElsewhere(text, stored) {
+  if (base === null || base === text) return false;
+  return text === null || Object.entries(parseLabs(base).solved).some(([id, old]) => {
+    const { count = 0, seeds = {} } = stored.solved[id] ?? {};
+    return count < old.count || (Object.keys(seeds).length < MAX_SEEDS && Object.keys(old.seeds ?? {}).some((seed) => !(seed in seeds)));
+  });
+}
 
 export function readLabs(store) {
-  let stored = emptyLabs();
-  try { stored = parseLabs(store?.getItem(LABS_KEY)); } catch { /* blocked */ }
+  const text = storedText(store);
+  const stored = parseLabs(text);
+  if (unsaved !== null && discardedElsewhere(text, stored)) dropUnsaved();
   // Joined, not replaced: another tab may have stored more in the meantime.
   return unsaved === null ? stored : mergeLabs(stored, parseLabs(unsaved)).labs;
 }
@@ -100,6 +113,7 @@ export function writeLabs(store, labs) {
     return true;
   } catch {
     unsaved = text;
+    base = storedText(store);
     return false;
   }
 }
