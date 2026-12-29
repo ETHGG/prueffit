@@ -351,11 +351,12 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
       title?.scrollIntoView({ block: 'start' });
       title?.focus({ preventScroll: true });
     };
-    if (demoed) show();
-    else {
-      closeToast?.();
-      closeToast = ctx.toast('Auftrag gelöst!', { duration: 6000, action: { label: 'Auflösung', onClick: show } });
+    if (demoed) { // first the solution itself, the text on request
+      benchEl.scrollIntoView({ block: 'start' });
+      benchEl.focus({ preventScroll: true });
     }
+    closeToast?.();
+    closeToast = ctx.toast(demoed ? 'So sieht die Lösung aus.' : 'Auftrag gelöst!', { duration: 6000, action: { label: 'Auflösung', onClick: show } });
   }
 
   function act(action) {

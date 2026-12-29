@@ -138,6 +138,9 @@ test('help in three steps, best level is stored, the demonstration does not coun
   await expect(page.locator('.lab-hint')).toHaveCount(3); // help is not free after a reload
   await page.locator('#lab-demo').click();
   await expect(page.locator('#lab-debrief-title')).toHaveText('So sieht die Lösung aus');
+  await expect(page.locator('#stub-n')).toBeInViewport(); // the solution itself is shown first
+  await page.locator('.toast').getByRole('button', { name: 'Auflösung' }).click();
+  await expect(page.locator('#lab-debrief-title')).toBeFocused();
   expect((await stored(page)).solved).toEqual({});
   expect(Object.keys((await stored(page, 'prueffit.v1'))?.daily ?? {})).toEqual([]);
   await page.locator('#lab-restart').click(); // same values, now by hand: counts, with the help that was used

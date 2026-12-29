@@ -37,17 +37,17 @@
 .lab-link { display: flex; align-items: center; gap: .4rem; }
 .lab-link a { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* Fields of kit.js */
+/* Fields of kit.js; border at least 3:1 */
 .lab-field { display: grid; gap: .3rem; margin: 0 0 .9rem; min-width: 0; }
 .lab-field > label { font-weight: 600; }
 .lab-field select, .lab-field input[type="text"] {
   width: 100%; min-width: 0; min-height: 44px; font: inherit; font-size: 1rem; color: var(--text); background: var(--surface);
-  border: 2px solid var(--border); border-radius: 10px; padding: .35rem .6rem;
+  border: 2px solid var(--muted); border-radius: 10px; padding: .35rem .6rem;
 }
 .lab-field input[aria-invalid="true"] { border-color: var(--bad); }
 .lab-field-row { display: flex; align-items: center; gap: .5rem; }
 .lab-field-row .lab-number { flex: 1 1 4rem; text-align: right; font-variant-numeric: tabular-nums; }
 .lab-unit { flex: none; min-width: 1.5rem; }
-.lab-step { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.lab-step { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--muted); background: var(--surface); color: var(--text); font: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
 .lab-range { width: 100%; height: 44px; margin: 0; accent-color: var(--primary); touch-action: pan-y; }
 .lab-choice { margin-bottom: .9rem; }
