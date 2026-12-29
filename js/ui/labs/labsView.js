@@ -247,6 +247,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   let knownBad = new Set();
   let knownGoals = new Set();
   let saveFailed = false;
+  let closeToast = null; // its button belongs to this page
 
   const save = (extra = (labs) => labs) => {
     run = { ...run, at: new Date().toISOString() };
@@ -360,7 +361,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
       title?.focus({ preventScroll: true });
     };
     if (demoed) show();
-    else ctx.toast('Auftrag gelöst!', { duration: 6000, action: { label: 'Auflösung', onClick: show } });
+    else closeToast = ctx.toast('Auftrag gelöst!', { duration: 6000, action: { label: 'Auflösung', onClick: show } });
   }
 
   function act(action) {
@@ -395,7 +396,8 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     const { seed } = run;
     setLog([]);
     benchEl.focus({ preventScroll: true });
-    ctx.toast('Zurück auf Anfang.', { action: { label: 'Rückgängig', onClick: () => { if (benchEl.isConnected && run.seed === seed && !run.log.length) setLog(old); } } });
+    closeToast?.();
+    closeToast = ctx.toast('Zurück auf Anfang.', { action: { label: 'Rückgängig', onClick: () => { if (benchEl.isConnected && run.seed === seed && !run.log.length) setLog(old); } } });
   }
 
   function demo() {
@@ -423,6 +425,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   }
 
   function start(seed) {
+    closeToast?.();
     if (location.hash.includes('?')) history.replaceState(null, '', `#/${LAB_ROUTE}/${entry.id}/${task.id}`);
     useRun(newRun(entry.id, seed));
     save();
@@ -468,6 +471,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   window.addEventListener('storage', onStorage);
   return () => {
     window.removeEventListener('storage', onStorage);
+    closeToast?.();
     view?.destroy?.();
     // A finished task starts with new values next time; a reload keeps the explanation.
     if (run.done || (!run.log.length && !run.help)) updateLabs(ctx, (labs) => withRun(labs, task.id, null));

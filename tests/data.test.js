@@ -48,16 +48,17 @@ describe('data/: all files', () => {
   it('contains only known file locations', () => {
     const unexpected = allFiles.filter(
       (f) => f !== 'topics.json' && !/^questions\/[a-z]+\.json$/.test(f) && !/^flashcards\/[a-z]+\.json$/.test(f)
-        && !/^notes\/[a-z]+\.json$/.test(f) && f !== 'glossary.json' && f !== 'scenarios.json' && f !== 'formulas.json',
+        && !/^notes\/[a-z]+\.json$/.test(f) && f !== 'glossary.json' && f !== 'scenarios.json' && f !== 'formulas.json'
+        && !/^labs\/[a-z]+\.json$/.test(f),
     );
     expect(unexpected).toEqual([]);
   });
 
   for (const file of allFiles) {
-    it(`${file} is valid JSON and an array`, () => {
+    it(`${file} is valid JSON and an array (Werkstatt files: an object, see labs.test.js)`, () => {
       const content = parsed.get(file);
       expect(content instanceof Error ? content.message : 'ok', file).toBe('ok');
-      expect(Array.isArray(content), file).toBe(true);
+      expect(Array.isArray(content), file).toBe(!file.startsWith('labs/'));
     });
   }
 });

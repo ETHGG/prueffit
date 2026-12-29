@@ -161,6 +161,7 @@ function toast(message, { type = 'info', action = null, duration = 3500 } = {}) 
   }
   toastEl.append(el);
   if (duration > 0) setTimeout(() => el.remove(), duration);
+  return () => el.remove();
 }
 
 /** Shared dialog: resolves with 'ok', 'alt' (only if `altLabel` is given) or '' (cancelled, Escape). */
