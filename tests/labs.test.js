@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { LABS } from '../js/labs/registry.js';
-import { replay, newRun, fillText, isSolved, visibleStatus, appendAction, safeApply } from '../js/labs/engine.js';
+import { replay, newRun, fillText, isSolved, visibleStatus, appendAction } from '../js/labs/engine.js';
 import { normalizeLabs } from '../js/labs/store.js';
 import { JOB_IDS, topicsForJob } from '../js/curriculum.js';
 
@@ -110,7 +110,7 @@ for (const entry of LABS) {
             return list;
           };
           const before = checkStatus(m.state);
-          for (const junk of [{ type: 'gibt-es-nicht' }, { type: 'constructor' }, { type: '' }]) expect(safeApply(lab, m.state, junk) === m.state, `${at}: junk`).toBe(true);
+          for (const junk of [{ type: 'gibt-es-nicht' }, { type: 'constructor' }, { type: '' }]) expect(lab.apply(m.state, junk) === m.state, `${at}: junk`).toBe(true);
           if (task.mode === 'frei') { expect(lab.goals(m.state, task, m.vars), at).toEqual([]); continue; }
 
           expect(isSolved(lab.goals(m.state, task, m.vars)), `${at}: already solved`).toBe(false);

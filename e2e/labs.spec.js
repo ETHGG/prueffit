@@ -93,6 +93,12 @@ test('start page → Werkstatt → lab → task → solved, counts for the day b
   expect(progress.streak.current).toBe(1);
   await page.locator('#stub-plus').click(); // playing on after the solution counts nothing more
   expect(Object.values((await stored(page, 'prueffit.v1')).daily)).toEqual([1]);
+  await page.locator('#lab-restart').click(); // the same values again: a new try, but not counted twice
+  await expect(page.locator('#lab-debrief')).toBeEmpty();
+  await page.locator('#stub-plus').click();
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  expect(Object.values((await stored(page, 'prueffit.v1')).daily)).toEqual([1]);
   expect((await stored(page)).solved['stub-b1']).toMatchObject({ count: 1, help: 0 });
 
   await page.goto('./#/werkstatt/netzwerk');
@@ -134,6 +140,12 @@ test('help in three steps, best level is stored, the demonstration does not coun
   await expect(page.locator('#lab-debrief-title')).toHaveText('So sieht die Lösung aus');
   expect((await stored(page)).solved).toEqual({});
   expect(Object.keys((await stored(page, 'prueffit.v1'))?.daily ?? {})).toEqual([]);
+  await page.locator('#lab-restart').click(); // same values, now by hand: counts, with the help that was used
+  await expect(page.locator('#lab-debrief')).toBeEmpty();
+  await page.locator('#stub-plus').click();
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('#lab-debrief-title')).toHaveText('Gelöst, mit Lösung!');
+  expect((await stored(page)).solved['stub-b1']).toMatchObject({ count: 1, help: 3 });
   await page.locator('#lab-again').click();
   await expect(page.locator('#stub-n')).toHaveText('0');
   await expect(page.locator('.lab-hint')).toHaveCount(0);
@@ -214,8 +226,8 @@ test('backup: exported, merged and replaced by file and link; old backups leave 
   file.labs.solved['stub-r1'] = { count: 2, help: 1, last: '2026-12-01T10:00:00.000Z' };
   file.labs.runs = {};
   await importFile(file, 'Zusammenführen');
+  await expect.poll(async () => (await stored(page)).solved['stub-r1']?.count).toBe(2);
   let labs = await stored(page);
-  expect(labs.solved['stub-r1'].count).toBe(2);
   expect(Object.keys(labs.runs)).toEqual(['stub-b1']);
 
   const link = await page.evaluate(async (f) => {
@@ -280,6 +292,7 @@ test('blocked storage: solved tasks stay until the app is closed, are exported a
   expect(JSON.parse(readFileSync(await download.path(), 'utf8')).labs.solved['stub-b1'].count).toBe(1);
   await page.getByRole('button', { name: /zurücksetzen/i }).first().click();
   await page.locator('#confirm-dialog').getByRole('button', { name: /zurücksetzen|löschen/i }).first().click();
+  await expect(page.locator('.toast', { hasText: 'zurückgesetzt' })).toBeVisible();
   await page.goto('./#/werkstatt/netzwerk');
   await expect(page.locator('.lab-count')).toHaveText('0 von 2 Aufträgen gelöst');
 });

@@ -131,8 +131,12 @@ export function calculate({ dir, v, m }) {
 }
 
 const VALUES = ['list', 'rabatt', 'skonto', 'bezug', 'hk', 'gewinn', 'kskonto', 'krabatt', 'vk'];
-const PERCENT_LIMITS = { rabatt: [0, 5000, 100], skonto: [0, 1000, 50], hk: [0, 10000, 100], gewinn: [0, 5000, 100], kskonto: [0, 1000, 50], krabatt: [0, 5000, 100] };
+// Below 100 %: "im Hundert" divides by 100 % − p.
+const PERCENT_LIMITS = { rabatt: [0, 5000, 100], skonto: [0, 1000, 50], hk: [0, 9900, 100], gewinn: [0, 5000, 100], kskonto: [0, 1000, 50], krabatt: [0, 5000, 100] };
 const sheet = (dir, v) => ({ dir, v, m: rightMethods(dir) });
+
+/** A price below zero: more was taken off than there is. */
+const impossible = (r) => PRICES.some((p) => r[p] < 0);
 
 /** What happens to the money: costs and discounts as agreed, calculated the right way. */
 export function kalkReality(state) {
@@ -421,6 +425,7 @@ export function outcome(state) {
     const [, budget] = state.facts.vk;
     if (budget !== null && r.lvp > budget) return { kind: 'schlecht', text: `Zu teuer! Mehr als ${eur(budget)} zahle ich nicht. Ich kaufe woanders.`, money: 0 };
     if (state.facts.list && r.list < (state.facts.list[0] ?? 0)) return { kind: 'schlecht', text: 'Ihr könnt nicht liefern? Schade, dann frage ich woanders.', money: 0 };
+    if (impossible(r)) return { kind: 'schlecht', text: 'Ein Preis unter 0\u00a0€? Da stimmt etwas nicht. So unterschreibe ich nichts.', money: 0 };
     for (const f of ['krabatt', 'kskonto']) {
       const fact = state.facts[f];
       if (fact && fact[0] !== null && state.v[f] < fact[0]) return { kind: 'schlecht', text: `Und mein ${f === 'krabatt' ? 'Rabatt' : 'Skonto'}? Unter ${pct(fact[0])} unterschreibe ich nicht.`, money: 0 };
@@ -473,8 +478,12 @@ function kalkStatus(state, repair) {
   const [, budget] = state.facts.vk;
   const floor = state.facts.list?.[0] ?? null;
   const out = [];
-  if (r.list < 0 || r.bar < 0) out.push(entry('negativ', 'bad', 'Bei diesem Preis dürfte die Ware nichts mehr kosten.', 'Deine Kosten, dein Gewinn und die Nachlässe sind zusammen höher als der Verkaufspreis.'));
-  else if (floor !== null && r.list < floor) {
+  if (impossible(r)) {
+    return [state.dir === 'rueck'
+      ? entry('negativ', 'bad', 'Bei diesem Preis dürfte die Ware nichts mehr kosten.', 'Deine Kosten, dein Gewinn und die Nachlässe sind zusammen höher als der Verkaufspreis.')
+      : entry('negativ', 'bad', 'Auf dem Blatt steht ein Preis unter 0\u00a0€.', 'An einer Stelle wird mehr abgezogen, als überhaupt da ist.')];
+  }
+  if (floor !== null && r.list < floor) {
     out.push(entry('limit', 'bad', `Der Einkauf findet niemanden: Für ${eur(r.list)} liefert kein Distributor.`, `Unter ${eur(floor)} Listenpreis verkauft keiner. Je mehr du für Kosten, Gewinn und Nachlässe einplanst, desto weniger bleibt für den Einkauf.`));
   }
   if (budget !== null && r.lvp > budget) out.push(entry('teuer', 'bad', `${state.kunde}: „Das ist ${eur(r.lvp - budget)} teurer, als ich zahlen will.“`, `Die Grenze liegt bei ${eur(budget)}. Jeder Zuschlag im Schema landet am Ende im Preis.`));

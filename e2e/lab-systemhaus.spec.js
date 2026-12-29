@@ -140,6 +140,29 @@ test('slider and comma input recalculate the whole sheet', async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
+test('no impossible price: 100 % im Hundert is not possible, a price below zero is refused', async ({ page }) => {
+  await openTask(page, 'sys-f1');
+  await openRow(page, 'hk');
+  await page.locator('#sys-panel-hk summary').click();
+  await choose(page, 'sys-how-hk', 'im');
+  await type(page, 'hk', 100);
+  await expect(page.locator('#lab-main, main').first()).not.toContainText('NaN');
+  await expect(page.locator('#sys-hk')).not.toHaveValue('100');
+  await openRow(page, 'rabatt');
+  await page.locator('#sys-panel-rabatt summary').click();
+  await choose(page, 'sys-how-rabatt', 'im');
+  await type(page, 'rabatt', 50);
+  await openRow(page, 'skonto');
+  await type(page, 'skonto', 10);
+  await page.locator('#sys-panel-skonto summary').click();
+  await page.selectOption('#sys-base-skonto', 'list');
+  await openRow(page, 'bezug');
+  await type(page, 'bezug', 0);
+  await page.click('#sys-send');
+  await expect(page.locator('.systemhaus-reply')).toContainText('Ein Preis unter 0');
+  await expectNoHorizontalOverflow(page);
+});
+
 test('repair a wrong calculation, state survives a reload', async ({ page }) => {
   const problems = watchProblems(page);
   await openTask(page, 'sys-r2');

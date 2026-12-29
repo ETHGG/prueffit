@@ -338,10 +338,11 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   };
 
   function finish(demoed) {
-    run = { ...run, done: true, demo: demoed };
-    save((labs) => (demoed ? labs : withSolved(labs, task.id, run.help)));
+    const counts = !demoed && !run.counted; // once per run, also if it is solved again after a restart
+    run = { ...run, done: true, demo: demoed, ...(counts ? { counted: true } : {}) };
+    save((labs) => (counts ? withSolved(labs, task.id, run.help) : labs));
     // Counts for the daily goal and the streak only; never stored under `answers`.
-    if (!demoed) ctx.updateProgress((p) => recordPractice(p));
+    if (counts) ctx.updateProgress((p) => recordPractice(p));
     refresh(); // causes may be shown now
     drawHelp();
     drawDebrief();
@@ -372,11 +373,17 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     return true;
   }
 
-  function setLog(log) {
-    useRun({ ...run, log });
+  function setRun(next) {
+    const doneBefore = run.done;
+    useRun(next);
     save();
     refresh();
+    if (run.done === doneBefore) return;
+    drawHelp();
+    drawDebrief();
   }
+  // Back at the start: the causes are hidden again and it can be solved (again), also after the demonstration.
+  const setLog = (log) => setRun({ ...run, log, ...(log.length ? {} : { done: false, demo: false }) });
 
   function undo() {
     if (run.log.length) setLog(run.log.slice(0, -1));
@@ -384,12 +391,11 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   }
 
   function restart() {
-    const old = run.log;
-    const { seed } = run;
+    const old = run;
     setLog([]);
     benchEl.focus({ preventScroll: true });
     closeToast?.();
-    closeToast = ctx.toast('Zurück auf Anfang.', { action: { label: 'Rückgängig', onClick: () => { if (benchEl.isConnected && run.seed === seed && !run.log.length) setLog(old); } } });
+    closeToast = ctx.toast('Zurück auf Anfang.', { action: { label: 'Rückgängig', onClick: () => { if (benchEl.isConnected && run.seed === old.seed && !run.log.length) setRun({ ...old, help: run.help }); } } });
   }
 
   function demo() {
