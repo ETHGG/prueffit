@@ -9,7 +9,7 @@
     "Der Router leitet hier keine DNS-Anfragen weiter. Viele echte Router können das und tragen sich per DHCP selbst als DNS-Server ein.",
     "Neue Einstellungen wirken sofort. DHCP-Leases, ARP- und DNS-Cache laufen nicht ab.",
     "Windows trägt auch ein Gateway außerhalb des eigenen Netzes nach einer Warnung ein. Hier ist es dann nie erreichbar.",
-    "Im Internet antworten nur 9.9.9.9 (DNS), www.beispiel.de und der Router des Providers. Die Laufzeiten im Ping sind fest."
+    "Im Internet antworten nur 9.9.9.9 (DNS), www.beispiel.de und der Router des Providers. Zu einer IP-Adresse findet nslookup nur bei 9.9.9.9 einen Namen. Die Laufzeiten im Ping sind fest."
   ],
   "tasks": [
     {
@@ -203,7 +203,7 @@
       ],
       "debrief": {
         "problem": "Der A-Eintrag für `{name}` zeigte noch auf die alte Adresse `{old}`. Der Drucker war inzwischen auf `{right}` umgezogen.",
-        "why": "Der DNS-Server lief und antwortete, nur eben mit einer veralteten Adresse. Die PCs suchten den Drucker dort, wo er nicht mehr ist. Mit dem neuen Eintrag stimmt es für alle gleichzeitig. Genau dafür nutzt man Namen statt Adressen.",
+        "why": "Der DNS-Server lief und antwortete, nur eben mit einer veralteten Adresse. Die PCs suchten den Drucker dort, wo er nicht mehr ist. Sobald Eintrag und Drucker wieder zusammenpassen, klappt es für alle gleichzeitig. Genau dafür nutzt man Namen statt Adressen.",
         "exam": "Du solltest die Eintragstypen kennen: **A** für IPv4, **AAAA** für IPv6, **CNAME** als Alias, **MX** für Mail. Und den Unterschied: DNS-Server antwortet nicht, Name unbekannt oder Name zeigt auf die falsche Adresse."
       }
     },

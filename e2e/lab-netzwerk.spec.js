@@ -624,6 +624,13 @@ test('Netzwerk-Labor: Enter in a field works like the button of the form', async
   await page.getByLabel('Subnetzmaske').press('Enter');
   await expect(page.locator('.netzwerk-saved').first()).toContainText('übernommen');
   await expect(page.getByLabel('Subnetzmaske')).toBeFocused();
+  // Once more without a change: the confirmation stays. After typing the same value again it says so.
+  await page.getByLabel('Subnetzmaske').press('Enter');
+  await expect(page.locator('.netzwerk-saved').first()).toContainText('✓');
+  await field.fill('1.2.3');
+  await field.fill(vars.ip2);
+  await field.press('Enter');
+  await expect(page.locator('.netzwerk-saved').first()).toHaveText('Das war schon so eingestellt.');
 
   await openTask(page, 'netz-f2');
   await node(page, 'server').click();

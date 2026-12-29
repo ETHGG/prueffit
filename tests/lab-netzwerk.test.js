@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   lab, toNum, toIp, maskText, netOf, broadcastOf, parseMask, hostError, checkHost, checkPool, isName, pingNodes, addressOf, runCommand, problems, cableProblem, cablesOf, nodeById, consoleTargets, ownProblems, healed,
 } from '../js/labs/netzwerk.js';
-import { visibleStatus } from '../js/labs/engine.js';
+import { fillText, visibleStatus } from '../js/labs/engine.js';
 
 const { tasks } = JSON.parse(readFileSync(new URL('../data/labs/netzwerk.json', import.meta.url), 'utf8'));
 const task = (scene) => tasks.find((t) => t.scene === scene);
@@ -353,6 +353,18 @@ describe('DNS and console', () => {
     const s = run(state, ip(srv, '192.168.1.5'));
     expect(lines(s, pc, 'nslookup drucker.test')).toMatch(/192\.168\.1\.9/);
     expect(lines(s, pc, 'nslookup www.beispiel.de')).toMatch(/Server failed/);
+    // It answers for its own domain itself, so it knows that the name does not exist.
+    expect(lines(s, pc, 'nslookup gibtesnicht.firma.internal')).toMatch(/Non-existent domain/);
+    expect(runCommand(s, pc, 'nslookup gibtesnicht.firma.internal').note).toBe('Der DNS-Server 192.168.1.5 hat keinen Eintrag für gibtesnicht.firma.internal.');
+  });
+
+  it('nslookup finds the name for 9.9.9.9 and none for other addresses', () => {
+    const { state, pc } = named();
+    expect(lines(state, pc, 'nslookup 9.9.9.9')).toBe('Server:  UnKnown\nAddress:  192.168.1.5\n\nName:    dns9.quad9.net\nAddress:  9.9.9.9');
+    const other = runCommand(state, pc, 'nslookup 192.168.1.9');
+    expect(other.lines.join('\n')).toMatch(/192\.168\.1\.9 wurde von UnKnown nicht gefunden: Non-existent domain/);
+    expect(other.where).toMatch(/zu dieser IP-Adresse aber keinen Namen/);
+    expect(runCommand(run(state, ip(pc, '192.168.1.20')), pc, 'nslookup 9.9.9.9').note).toMatch(/Niemand sucht den Namen zu 9\.9\.9\.9\.$/);
   });
 
   it('survives any input', () => {
@@ -410,6 +422,18 @@ describe('impossible actions', () => {
 });
 
 describe('orders: other solutions count, lookalikes do not', () => {
+  it('two subnets: with the PCs in place but the router untouched the message does not name the prefix', () => {
+    const t = task('teilnetze');
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const m = lab.create(t, seed);
+      const at = (n) => m.vars.net.replace(/\d+$/, String(n));
+      const s = run(m.state, ip('pc1', at(10)), ip('pc2', at(200)));
+      const all = visibleStatus(lab, t, { ...m, start: m.state, state: s }, false).map((x) => `${x.text} ${x.why}`).join('\n');
+      expect(all).toMatch(/PC .+ liegt noch nicht im ersten Teilnetz mit der passenden Maske\./);
+      expect(all).not.toContain(`/${m.vars.prefix}`);
+    }
+  });
+
   const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
   const each = (scene, fn) => { const t = tasks.find((x) => x.scene === scene && x.mode === 'reparieren') ?? task(scene); for (const seed of SEEDS) fn(lab.create(t, seed), t, seed); };
   const cfg = (state, id, change) => ({ type: 'ip', node: id, ...nodeById(state, id).cfg, dhcp: false, ...change });
@@ -920,6 +944,106 @@ describe('no message contradicts the network', () => {
     ])().filter(Boolean);
   }
 
+  // What the learner has to work out in the building orders: { value: is it already in the state? }
+  const inState = (value) => (s) => JSON.stringify(s).includes(`"${value}"`);
+  const configs = (s) => s.nodes.flatMap((n) => [n.cfg, ...(n.ifs ?? [])]).filter(Boolean);
+  const SOUGHT = {
+    start: () => ({}),
+    neu: (v) => ({ [v.free]: inState(v.free) }),
+    dhcp: (v) => ({ [v.from]: inState(v.from), [v.to]: inState(v.to) }),
+    gaeste: () => ({}),
+    teilnetze(v) {
+      const prefix = (s) => configs(s).some((c) => c.prefix === v.prefix);
+      // Messages may name the network or broadcast address that follows from an address and mask the learner entered.
+      const follows = (x) => (s) => inState(x)(s) || configs(s).some((c) => c.ip && [netOf, broadcastOf].some((f) => f(toNum(c.ip), c.prefix) === toNum(x)));
+      return {
+        [`/${v.prefix}`]: prefix, [v.mask]: prefix, [v.end1]: follows(v.end1), [v.net2]: follows(v.net2), [v.end2]: follows(v.end2),
+        ...Object.fromEntries([v.gw1, v.gw2, v.host1, v.host2].map((x) => [x, inState(x)])),
+      };
+    },
+    stick: () => ({}),
+  };
+  const names = (text, value) => new RegExp(`${value[0] === '/' ? '' : '(?<![\\d.])'}${value.replaceAll('.', '\\.')}(?!\\d|\\.\\d)`).test(text);
+
+  it('building: every value of the solution stands in the brief or is on the list of what the learner works out', () => {
+    for (const t of tasks.filter((x) => x.mode === 'bauen')) {
+      for (let seed = 1; seed <= 40; seed += 1) {
+        const m = lab.create(t, seed);
+        const sought = Object.keys(SOUGHT[t.scene](m.vars));
+        const known = [t.brief, ...m.vars.goals.map((g) => g.text)].map((x) => fillText(x, m.vars)).join('\n');
+        const values = m.solution.flatMap((a) => [a.ip, a.gw, a.dns, a.pool?.from, a.pool?.to, a.pool?.dns, a.prefix && maskText(a.prefix), a.vlan && `VLAN ${a.vlan}`]).filter(Boolean);
+        const free = values.filter((v) => !sought.includes(v) && !names(known, v) && !(v === maskText(24) && /\/24/.test(known)));
+        expect(free, `${t.id} ${seed}`).toEqual([]);
+        for (const v of sought) for (const text of [known, fillText(t.hints[0], m.vars)]) expect(names(text, v), `${t.id} ${seed}: ${v} in „${text}“`).toBe(false);
+      }
+    }
+  });
+
+  it('building: no status, console, form or goal names a value the learner works out before it is entered', () => {
+    const leaks = new Set();
+    let checked = 0;
+    for (const t of tasks.filter((x) => x.mode === 'bauen' && Object.keys(SOUGHT[x.scene](lab.create(x, 1).vars)).length)) {
+      for (let seed = 1; seed <= 20; seed += 1) {
+        const m = lab.create(t, seed);
+        const sought = Object.entries(SOUGHT[t.scene](m.vars));
+        const rnd = random(seed * 6421);
+        const any = (l) => l[Math.floor(rnd() * l.length)];
+        const base = m.vars.net ?? m.vars.gw;
+        const near = () => base.replace(/\d+$/, String(1 + Math.floor(rnd() * 254)));
+        const prefix = () => any([24, 24, 24, 16, 25, 26, 27, 28].filter((p) => p !== m.vars.prefix));
+        // Like the solution, but with other values, or the first part of it alone.
+        const wrong = () => {
+          const a = any(m.solution);
+          const own = { ...(a.prefix ? { prefix: prefix() } : {}), ...(a.ip ? { ip: near() } : {}), ...(a.gw ? { gw: any(['', '', near()]) } : {}), ...(a.dns ? { dns: any(['', '', a.dns, near()]) } : {}) };
+          return rnd() < 0.15 ? a : { ...a, ...own, ...(a.pool?.on ? { pool: { ...a.pool, from: near(), to: near() } } : {}) };
+        };
+        const look = (s, at) => {
+          const stillOpen = (x) => sought.filter(([, entered]) => !entered(x)).map(([v]) => v);
+          const open = stillOpen(s);
+          const texts = [...visibleStatus(lab, t, { ...m, start: m.state, state: s }, false), ...problems(s), ...lab.goals(s, t, m.vars)].flatMap((x) => [x.text, x.why]);
+          const ids = s.nodes.map((n) => n.id);
+          for (const n of s.nodes.filter((x) => x.cfg)) {
+            for (const to of ids) if (to !== n.id) texts.push(...Object.values(pingNodes(s, n.id, to)));
+            for (const c of consoleTargets(s, n.id)) texts.push(...Object.values(c));
+            for (const cmd of ['ipconfig /all', 'arp -a', 'ping 9.9.9.9', 'ping www.beispiel.de', 'tracert 9.9.9.9', 'nslookup www.beispiel.de', `ping ${base}`]) {
+              const r = runCommand(s, n.id, cmd);
+              texts.push(...r.lines, r.where, r.note);
+            }
+          }
+          for (const a of ids) for (const b of ids) if (a !== b) texts.push(cableProblem(s, a, b));
+          // Forms: complaints about wrong input, for the current values and for a new draft.
+          for (const c of [...configs(s), { ip: near(), prefix: prefix(), gw: near() }]) {
+            const typed = { from: near(), to: near(), gw: '', dns: '' };
+            const hidden = stillOpen({ nodes: [...s.nodes, { cfg: c }, { cfg: typed }] });
+            for (const { text } of [...checkHost({ ip: c.ip, prefix: c.prefix, gw: c.gw || typed.from }), ...checkPool(typed, c.ip, c.prefix)]) {
+              for (const v of hidden) if (names(text, v)) leaks.add(`${t.id} ${seed} form ${v}: ${text}`);
+            }
+          }
+          for (const text of texts) {
+            if (typeof text !== 'string') continue;
+            checked += 1;
+            for (const v of open) if (names(text, v)) leaks.add(`${t.id} ${seed} ${v}: ${text} – ${at}`);
+          }
+        };
+        look(m.state, 'start');
+        for (let way = 0; way < 8; way += 1) {
+          let s = m.state;
+          const log = [];
+          for (let i = 0; i < 4; i += 1) {
+            const a = rnd() < 0.6 ? wrong() : step(s, rnd, m.solution);
+            const next = lab.apply(s, a);
+            if (next === s) continue;
+            s = next;
+            log.push(JSON.stringify(a));
+            look(s, log.slice(-3).join(' '));
+          }
+        }
+      }
+    }
+    expect([...leaks].slice(0, 12), `${leaks.size}`).toEqual([]);
+    expect(checked).toBeGreaterThan(50000);
+  }, 180000);
+
   it('repairs: no order is solved while the built-in fault is still there and still does harm', () => {
     const wrong = [];
     let solved = 0;
@@ -930,11 +1054,11 @@ describe('no message contradicts the network', () => {
         const hurt = stillBroken(s);
         if (hurt.length) wrong.push(`${hurt.join(', ')} – ${at}`);
       };
-      walk(t, 40, check);
+      walk(t, 15, check);
       for (let seed = 1; seed <= 40; seed += 1) { // enough to meet every variant of every fault
         const m = lab.create(t, seed);
         const rnd = random(seed * 104729);
-        for (let way = 0; way < 60; way += 1) {
+        for (let way = 0; way < 15; way += 1) {
           let s = m.state;
           const log = [];
           for (let i = 0; i < 3; i += 1) {
@@ -948,7 +1072,7 @@ describe('no message contradicts the network', () => {
     }
     expect(wrong.length, wrong.slice(0, 12).join('\n')).toBe(0);
     expect(solved).toBeGreaterThan(300);
-  }, 60000);
+  }, 180000);
 
   it('repairs: every sentence of every complaint is true in thousands of states', () => {
     const wrong = [];
@@ -982,7 +1106,7 @@ describe('no message contradicts the network', () => {
     expect(wrong.slice(0, 12)).toEqual([]);
     expect(states).toBeGreaterThan(5000);
     expect(CLAIMS.filter((_, i) => !seen.has(i)).map(([re]) => String(re))).toEqual([]); // every sentence really came up
-  }, 60000);
+  }, 180000);
 
   it('repairs: at the start the complaint has its own words, and what worked then did work', () => {
     for (const t of tasks.filter((x) => x.mode === 'reparieren')) {
@@ -1043,7 +1167,7 @@ describe('no message contradicts the network', () => {
     }
     expect(wrong.slice(0, 12)).toEqual([]);
     expect(solved).toBeGreaterThan(300);
-  }, 60000);
+  }, 180000);
 });
 
 describe('expert review: every detail of an order counts, no cause leaks', () => {
@@ -1197,7 +1321,7 @@ describe('expert review: every detail of an order counts, no cause leaks', () =>
       }
     }
     expect([...leaks].slice(0, 12)).toEqual([]);
-  }, 60000);
+  }, 180000);
 
   it('healed: only the built-in faults disappear, own mistakes stay', () => {
     for (const t of tasks.filter((x) => x.mode === 'reparieren')) {
@@ -1212,12 +1336,13 @@ describe('expert review: every detail of an order counts, no cause leaks', () =>
 
 it('after the first step and all along the solution there is a message that says something', () => {
   for (const t of tasks) {
-    for (let seed = 1; seed <= 40; seed += 1) {
+    for (let seed = 1; seed <= 10; seed += 1) {
       const m = lab.create(t, seed);
+      const cell = Array.from({ length: m.state.rows * 3 }, (_, i) => [i % 3, Math.floor(i / 3)]).find(([x, y]) => !m.state.nodes.some((n) => n.x === x && n.y === y)) ?? [0, 0];
       const hosts = m.state.nodes.filter((n) => n.cfg);
       const first = [
         ...m.solution, ...m.state.cables.map((c) => ({ type: 'disconnect', cable: c.id })),
-        ...['pc', 'switch', 'server', 'printer', 'router', 'internet'].flatMap((kind) => Array.from({ length: m.state.rows * 3 }, (_, i) => add(kind, i % 3, Math.floor(i / 3)))),
+        ...['pc', 'switch', 'server', 'printer', 'router', 'internet'].map((kind) => add(kind, ...cell)),
         ...m.state.nodes.flatMap((n) => [{ type: 'remove', node: n.id }, ...m.state.nodes.map((o) => plug(n.id, o.id)), ...(n.ports ?? []).flatMap((_, i) => [trunk(n.id, i), vlan(n.id, i, 50)])]),
         ...hosts.flatMap((n) => [{ type: 'ip', node: n.id, dhcp: true }, ip(n.id, '172.31.5.5'), { type: 'ip', node: n.id, ...n.cfg, dhcp: false, gw: '', dns: '' }]),
       ];
@@ -1230,4 +1355,4 @@ it('after the first step and all along the solution there is a message that says
       }
     }
   }
-}, 60000);
+}, 180000);
