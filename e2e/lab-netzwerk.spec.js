@@ -761,3 +761,15 @@ test('Netzwerk-Labor: too many interfaces and a full log are not called „schon
   await expect(page.locator('.netzwerk-saved')).toHaveCount(0);
   await expect(page.locator('#netzwerk-server-dns-name')).toHaveValue('neu.firma.internal');
 });
+
+test('a refused address: the field with its reason comes into view, also on a low screen', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openTask(page, 'netz-b2');
+  await setAddress(page, 'pc2', { ip: '192.168.1.300', mask: '/24' });
+  const reason = page.locator('.netzwerk-field-note.is-error');
+  await expect(reason).toBeInViewport({ ratio: 1 });
+  await expect.poll(async () => {
+    const [bar, field] = [await page.locator('header').first().boundingBox(), await page.locator('.lab-field', { has: reason }).boundingBox()];
+    return field.y >= bar.y + bar.height;
+  }).toBe(true);
+});

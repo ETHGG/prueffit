@@ -127,7 +127,9 @@ export function mount(el, api) {
       d.errors = showWhy() ? all : hard; // a soft hint could name the fault that is searched
       saved.id = null;
       draw();
-      el.querySelector(`#netzwerk-${id}-${hard[0].field}`)?.focus({ preventScroll: true });
+      const field = el.querySelector(`#netzwerk-${id}-${hard[0].field}`);
+      field?.focus({ preventScroll: true });
+      field?.closest('.lab-field')?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); // with its message
       api.say(hard[0].text);
       return;
     }
