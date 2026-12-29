@@ -325,7 +325,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
       h('h3', { text: 'Was war das Problem?' }), text(task.debrief.problem),
       h('h3', { text: 'Warum hilft die Lösung?' }), text(task.debrief.why),
       h('h3', { text: 'So fragt es die IHK-Prüfung' }), text(task.debrief.exam),
-      h('ul', { class: 'plain-list lab-links', onClick: (e) => { keepResult = Boolean(e.target.closest('a')); } }, // still there on the way back
+      h('ul', { class: 'plain-list lab-links', onClick: (e) => { keepResult = Boolean(e.target.closest('a')) && !(e.ctrlKey || e.metaKey || e.shiftKey); } }, // still there on the way back
         note ? h('li', {}, h('a', { href: `#/lernzettel/${encodeURIComponent(note.id)}` }, `Lernzettel: ${note.title}`)) : null,
         questions ? h('li', {}, h('a', { href: `#/quiz?thema=${encodeURIComponent(task.topic)}` }, `${plural(questions, 'Quizfrage', 'Quizfragen')} zum Thema üben`)) : null),
       h('div', { class: 'button-row' },

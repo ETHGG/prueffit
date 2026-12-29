@@ -87,10 +87,12 @@ export function mount(el, api) {
   };
   const pause = () => { clearInterval(ui.timer); ui.timer = null; };
   // Every tick draws the buttons anew. While one is being pressed the clock waits, otherwise the click would be lost.
-  let pressed = false;
+  let pressed = null;
+  const letGo = () => { pressed?.abort(); pressed = null; };
   const press = () => {
-    pressed = true;
-    for (const type of ['pointerup', 'pointercancel', 'keyup', 'blur']) window.addEventListener(type, () => { pressed = false; }, { once: true });
+    letGo();
+    pressed = new AbortController();
+    for (const type of ['pointerup', 'pointercancel', 'keyup', 'blur']) window.addEventListener(type, letGo, { signal: pressed.signal });
   };
   el.addEventListener('pointerdown', press);
   el.addEventListener('keydown', press);
@@ -420,6 +422,7 @@ export function mount(el, api) {
     },
     destroy() {
       pause();
+      letGo();
       el.removeEventListener('pointerdown', press);
       el.removeEventListener('keydown', press);
     },

@@ -499,6 +499,18 @@ test('scrolling the page with the finger on a slider changes nothing, a tap and 
     await expect(value).not.toHaveValue('5');
     await expect(value).toHaveValue((await slider.inputValue()).replace('.', ','));
   }
+
+  // The mouse joins a resting finger at the same place: both show the same value.
+  await value.fill('5');
+  await value.blur();
+  const [x, y] = [r.x + r.width * 0.6, r.y + r.height / 2];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.up();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(value).not.toHaveValue('5');
+  await expect(value).toHaveValue((await slider.inputValue()).replace('.', ','));
 });
 
 test('every task can be solved with the controls on screen', async ({ page }, info) => {

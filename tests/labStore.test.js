@@ -113,6 +113,10 @@ describe('labs store', () => {
     }
     expect(mergeLabs(open(1, 8), solved).labs.runs['demo-b1'].seed).toBe(8);
     expect(mergeLabs(open(3), solved).labs.runs['demo-b1'].seed).toBe(7);
+    // Counted before and opened again by "undo": cannot count twice, so the work stays.
+    const again = open(1);
+    again.runs['demo-b1'].counted = true;
+    expect(mergeLabs(again, solved).labs.runs['demo-b1'].seed).toBe(7);
     // Other values solved since then do not bring it back, on either side; the list stays short.
     let later = solved;
     for (let s = 8; s < 7 + MAX_SEEDS; s += 1) later = withSolved(later, 'demo-b1', 0, new Date(at(s)), s);
@@ -138,6 +142,16 @@ describe('labs store', () => {
       else map.delete(LABS_KEY);
       expect(readLabs(store)).toEqual(now ?? emptyLabs());
     }
+    // Replaced by a backup from before variants were remembered: only the number tells.
+    const many = { solved: { 'demo-b1': { count: 3, help: 0, last: at(3) } }, runs: {} };
+    const few = { solved: { 'demo-b1': { count: 1, help: 0, last: at(1) } }, runs: {} };
+    full = false;
+    writeLabs(store, many);
+    full = true;
+    writeLabs(store, withRun(many, 'demo-b2', run()));
+    map.set(LABS_KEY, JSON.stringify(few));
+    expect(readLabs(store).solved).toEqual(few.solved);
+    expect(readLabs(store).runs).toEqual({});
     // One more solved task in the other tab is no reset: both are kept.
     full = false;
     writeLabs(store, old);
