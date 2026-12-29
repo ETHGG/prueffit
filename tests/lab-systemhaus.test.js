@@ -709,6 +709,8 @@ describe('people agree only if nothing that was agreed is violated', () => {
       const check = (s, where) => {
         const list = lab.status(s, t, vars);
         expect(list.length, `${seed} ${where}`).toBeGreaterThan(0);
+        // Repairs: only green if handing it in would be accepted.
+        if (t.mode === 'reparieren' && list.every((x) => x.kind === 'ok')) expect(solved(lab.apply(s, s.scene === 'nutz' ? { type: 'zuschlag', nr: utility(s).winners[0] } : SEND), t), `${seed} ${where} only green`).toBe(true);
         // "Everything fits, hand it in" only if that is accepted.
         if (list.some((x) => x.id === 'probe' && x.kind === 'ok') && !s.sent) expect(solved(lab.apply(s, SEND), t), `${seed} ${where}`).toBe(true);
       };
@@ -716,6 +718,107 @@ describe('people agree only if nothing that was agreed is violated', () => {
       for (const start of [state, run(state, solution)]) {
         let s = start;
         for (let i = 0; i < 25; i += 1) { s = lab.apply(s, step(s, rnd)); check(s, `random ${i}`); }
+      }
+    }
+  });
+
+  const BUILD = tasks.filter((t) => t.mode === 'bauen').map((t) => [t.id, t]);
+  const EUROS = /[\d.]+,\d\d\u00a0€/g;
+
+  it.each(BUILD)('%s: before the last hint nothing names a result the learner has to find', (_, t) => {
+    const rnd = createSeededRandom(83);
+    const bad = new Set();
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { state, vars, solution } = lab.create(t, seed);
+      const papers = [fillText(t.brief, vars), state.wish, JSON.stringify(state.docs), ...(state.suppliers ?? []).flatMap((x) => [eur(x.list), eur(x.bezug)]), ...(state.extras ?? []).map((x) => eur(x.price))].join('\n').match(EUROS) ?? [];
+      const check = (s) => {
+        // Known: the task, the papers and what the own sheet shows. The result of a plan also with the agreed costs, that is no answer.
+        const own = s.scene === 'kalk' ? Object.values({ ...calculate(s), over: calculate(s).lvp - (s.facts.vk[1] ?? 0) })
+          : s.scene === 'be' ? [breakEven(s), realPlan(s)].flatMap((p) => [p.variable, p.db, p.result, p.fix, ...(s.extras ?? []).map((x) => x.n * (p.variable - x.price)), p.revenue + (s.extras ?? []).reduce((sum, x) => sum + (x.on ? x.n * x.price : 0), 0)]).concat(s.price)
+            : s.offers.flatMap((o) => o.raw.map((x) => x));
+        const known = new Set([...papers, ...own.map((x) => eur(Math.abs(x))), eur(Math.abs(account(s)))]);
+        const said = [outcome(s).text, ...lab.goals(s, t).map((g) => g.text), ...lab.status(s, t, vars).flatMap((x) => [x.text, x.why ?? ''])];
+        for (const text of said) for (const x of text.match(EUROS) ?? []) if (!known.has(x)) bad.add(`${x} in „${text}“`);
+        // Choices: only what the learner has in hand may be named.
+        const names = t.id === 'sys-b10' ? [vars.lieferant].filter((x) => x !== s.suppliers[s.supplier].name)
+          : t.id === 'sys-b3' ? [vars.sieger].filter((x) => !utility(s).winners.some((i) => s.offers[i].name === x) && s.offers[s.order]?.name !== x)
+            : t.id === 'sys-b9' ? s.extras.filter((x) => !x.on).map((x) => x.name) : [];
+        for (const x of names) for (const text of said) if (text.includes(x)) bad.add(`${x} in „${text}“`);
+      };
+      for (const start of [state, run(state, solution)]) {
+        let s = start;
+        check(s);
+        for (let i = 0; i < 25; i += 1) {
+          s = lab.apply(s, step(s, rnd));
+          check(s);
+          check(lab.apply(s, s.scene === 'nutz' ? { type: 'zuschlag', nr: i % 3 } : SEND));
+        }
+      }
+    }
+    expect([...bad].slice(0, 6).join('\n')).toBe('');
+  });
+
+  it.each(tasks.filter((t) => t.debrief).map((t) => [t.id, t]))('%s: the debrief is true for every way the task was solved', (_, t) => {
+    const rnd = createSeededRandom(97);
+    const bad = new Set();
+    let others = 0;
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const { state, vars, solution } = lab.create(t, seed);
+      // Amounts and percentages of one certain solution need a sentence that says so.
+      const amounts = Object.values(t.debrief).join(' ').split(/(?<=[.!?:]) (?=[A-ZÄÖÜ{])/).filter((x) => !/zum Beispiel|Jeder Preis zwischen/.test(x))
+        .flatMap((x) => (x.match(/\{\w+\}/g) ?? []).flatMap((y) => fillText(y, vars).match(/[\d.]+(,\d+)?\u00a0[€%]/g) ?? []));
+      const sheetOf = (s) => (s.scene === 'kalk' ? Object.values(calculate(s)) : s.scene === 'be' ? [...Object.values(breakEven(s)), s.price] : []).map((x) => eur(Math.abs(x ?? 0)));
+      const percents = (s) => (s.scene === 'kalk' ? Object.values(s.v).flatMap((x) => [pct(x), pct(10000 - x), pct(10000 + x)]) : []);
+      const good = run(state, solution);
+      // Results the debrief may add, calculated here from the start.
+      const extra = {
+        b6: () => sheetOf(run(state, solution.slice(0, 2))), b9: () => [eur(divRound(state.menge * breakEven(state).variable + breakEven(state).fix, state.menge))],
+        r8: () => [eur(calculate(good).lvp - calculate(state).lvp)], r14: () => [eur(state.items[3].v / 12)],
+      }[t.id.slice(4)]?.() ?? [];
+      const first = [fillText(t.brief, vars), JSON.stringify(state.docs), ...sheetOf(state), ...percents(state), ...extra];
+      const claims = {
+        b1: (s) => calculate(s).lvp >= calculate(good).bvp,
+        b3: (s) => s.offers[s.order].name !== vars.vorher,
+        b4: () => breakEven(state).result < 0,
+        b5: (s) => calculate(s).lvp <= s.facts.vk[1],
+        b6: (s) => s.v.rabatt > state.v.rabatt && calculate(s).lvp <= s.facts.vk[1],
+        b7: (s) => {
+          const diff = (name) => { const k = s.crit.findIndex((c) => c.name === name); const at = (o) => utility(s).points[k][s.offers.findIndex((x) => x.name === o)]; return at(vars.anderer) - at(vars.sieger); };
+          return diff(vars.hoch) > diff(vars.runter);
+        },
+        b8: () => breakEven(state).result < 0,
+        b9: (s) => s.extras.every((x) => x.name !== vars.falle || !x.on),
+        b10: (s) => s.suppliers[s.supplier].name === vars.lieferant,
+      }[t.id.slice(4)] ?? (() => true);
+      for (let i = 0; i < 60; i += 1) {
+        let s = good;
+        const start = JSON.stringify(sheetOf(s));
+        for (let n = 1 + Math.floor(rnd() * 4); n > 0; n -= 1) {
+          const next = lab.apply(s, step(s, rnd));
+          const sent = s.scene !== 'nutz' ? lab.apply(next, SEND) : next.flip ? next : lab.apply(next, { type: 'zuschlag', nr: utility(next).winners[0] });
+          if (solved(sent, t)) s = sent;
+        }
+        if (JSON.stringify(sheetOf(s)) !== start) others += 1;
+        const known = ` ${[...first, ...sheetOf(s), ...percents(s)].join(' ')}`;
+        for (const x of amounts) if (!new RegExp(`[^\\d.,]${x.replaceAll('.', '\\.')}`).test(known)) bad.add(`${seed}: ${x}`);
+        if (!claims(s)) bad.add(`${seed}: claim`);
+      }
+    }
+    expect([...bad].slice(0, 6).join('\n')).toBe('');
+    if (['sys-b1', 'sys-b2', 'sys-b4', 'sys-b5', 'sys-b6', 'sys-b8', 'sys-b10'].includes(t.id)) expect(others).toBeGreaterThan(20);
+  });
+
+  it('r1, r5, r8: a changed but still wrong value is not all green', () => {
+    for (const [id, field, value] of [['r1', 'bezug', 95], ['r8', 'bezug', 95], ['r5', 'list', 0]]) {
+      const t = task(id);
+      for (let seed = 1; seed <= 20; seed += 1) {
+        const { state, vars, solution } = lab.create(t, seed);
+        const right = solution.find((a) => a.field === field)?.value;
+        if (right === undefined) continue; // r8 has two faults out of five
+        const s = run(state, [...solution.slice(0, -1), { type: 'set', field, value: value || right + 10 }]);
+        const list = lab.status(s, t, vars);
+        expect(list.some((x) => x.kind !== 'ok'), `${id} ${seed}`).toBe(true);
+        expect(list.map((x) => x.text).join(' '), `${id} ${seed}`).not.toMatch(/Bezugskosten|Listeneinkaufspreis/);
       }
     }
   });

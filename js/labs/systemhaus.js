@@ -262,7 +262,7 @@ function kalkDeviations(state) {
     if (!diff) continue; // same amount to the cent: another way to the same result
     out.push({
       id: `weg-${id}`, name: NAMES[id],
-      text: `${NAMES[id]}: Der Betrag ist um ${eur(Math.abs(diff))} zu ${diff < 0 ? 'niedrig' : 'hoch'}.`,
+      text: `${NAMES[id]}: Der Betrag ist zu ${diff < 0 ? 'niedrig' : 'hoch'}.`, // not by how much: that would be the result
       why: METHOD_WHY[id],
     });
   }
@@ -473,6 +473,9 @@ export function outcome(state) {
 const inTime = (state) => state.suppliers.filter((s) => s.tage <= state.tage);
 const cheapest = (state) => inTime(state).every((s) => supplierPrice(s) >= supplierPrice(state.suppliers[state.supplier]));
 
+/** As the boss says it: the amount would be a result of the sheet. */
+const leastProfit = (state) => `${pct(state.facts.gewinn[0])} der Selbstkosten`;
+
 function kalkAnswer(state) {
   const r = calculate(state);
   const real = kalkReality(state);
@@ -490,7 +493,7 @@ function kalkAnswer(state) {
   const wrong = kalkDeviations(state);
   const first = wrong.find((d) => d.id !== 'wert-gewinn');
   if (first) return boss(`Halt, das geht so nicht raus. ${first.text}`);
-  if (!real.ok) return boss(real.profit < 0 ? `Halt, das geht so nicht raus. Am Ende fehlen uns ${eur(-real.profit)}.` : `Halt, das geht so nicht raus. ${real.exact ? `Nur ${eur(real.profit)} Gewinn?` : `Am Ende bleiben nur ${eur(real.profit)} übrig.`} Ich will mindestens ${eur(real.goal)}.`);
+  if (!real.ok) return boss(real.profit < 0 ? `Halt, das geht so nicht raus. ${real.exact ? `Am Ende fehlen uns ${eur(-real.profit)}.` : 'Wir zahlen dabei drauf.'}` : `Halt, das geht so nicht raus. ${real.exact ? `Nur ${eur(real.profit)} Gewinn?` : 'Am Ende bleibt zu wenig übrig.'} Ich will mindestens ${leastProfit(state)}.`);
   if (wrong.length) return boss(`Halt, das geht so nicht raus. ${wrong[0].text}`);
   return yes('Abgemacht, ich nehme das Angebot an.', real.profit);
 }
@@ -538,7 +541,7 @@ export const account = (state) => state.konto + outcome(state).money;
 
 const entry = (id, kind, text, why) => ({ id, kind, text, why });
 
-function kalkStatus(state, repair) {
+function kalkStatus(state, repair, build) {
   const r = calculate(state);
   const real = kalkReality(state);
   const [, budget] = state.facts.vk;
@@ -560,10 +563,15 @@ function kalkStatus(state, repair) {
   const { exact } = real;
   const why = exact ? `Der Kunde zahlt am Ende ${eur(real.income)}. Deine Selbstkosten sind ${eur(real.cost)}. Die Differenz ist dein Gewinn.`
     : `Abgerechnet wird, was vereinbart ist, nicht was im Blatt steht: Der Kunde zahlt am Ende ${eur(real.income)}, und der Auftrag kostet dich ${eur(real.cost)}.`;
+  if (build && !exact) {
+    // The real amounts are what the learner is about to find out, so only the direction is told.
+    const [kind, text] = real.profit < 0 ? ['bad', 'zahlst du bei diesem Auftrag drauf'] : real.ok ? ['ok', 'bleibt genug Gewinn übrig'] : ['warn', `bleibt zu wenig übrig. Deine Chefin will mindestens ${leastProfit(state)}`];
+    return [...out, entry('gewinn', kind, `Mit dem, was wirklich vereinbart ist, ${text}.`, 'Abgerechnet wird, was vereinbart ist, nicht was im Blatt steht. Wie viel übrig bleibt, siehst du, sobald alle Angaben stimmen.')];
+  }
   const left = `${eur(real.profit)} ${exact ? 'Gewinn' : 'übrig'}`;
   const really = exact ? '' : 'wirklich ';
   if (real.profit < 0) out.push(entry('gewinn', 'bad', `${after} fehlen ${really}${eur(-real.profit)}. Du zahlst bei diesem Auftrag drauf.`, why));
-  else if (!real.ok) out.push(entry('gewinn', repair ? 'bad' : 'warn', `${after} bleiben ${really}nur ${left}. Deine Chefin will mindestens ${eur(real.goal)}.`, why));
+  else if (!real.ok) out.push(entry('gewinn', repair ? 'bad' : 'warn', `${after} bleiben ${really}nur ${left}. Deine Chefin will mindestens ${leastProfit(state)}.`, why));
   else if (!repair || !out.length) out.push(entry('gewinn', 'ok', `${after} bleiben ${really}${left}${exact && real.pct !== null ? ` (${pct(real.pct)} der Selbstkosten)` : ''}.`, why));
   return out;
 }
@@ -606,9 +614,8 @@ function beStatus(state, repair) {
     const still = covered === left >= 0 ? '' : 'trotzdem ';
     out.push(entry('plan', 'bad', `${claim} Im Probemonat gab es ${contracts(state.probe)}, und ${left < 0 ? `es fehlten ${still}${eur(-left)}` : `das Geld hat ${still}gereicht`}.`, `Wirklich gedeckt sind die Kosten ab ${contracts(real.be, 'Verträgen')}.`));
   }
-  if (repair && plan.be === real.be) {
-    if (beDeviations(state).length) out.push(entry('probe', 'warn', 'Die Gewinnschwelle passt zum Probemonat, aber etwas im Plan weicht noch von den Unterlagen ab.', null));
-    else out.push(entry('probe', 'ok', `Der Plan passt jetzt zum Probemonat.${state.sent ? '' : ' Leg ihn der Chefin vor.'}`, `Gedeckt sind die Kosten ab ${contracts(real.be, 'Verträgen')}.`));
+  if (repair && plan.be === real.be && !beDeviations(state).length) {
+    out.push(entry('probe', 'ok', `Der Plan passt jetzt zum Probemonat.${state.sent ? '' : ' Leg ihn der Chefin vor.'}`, `Gedeckt sind die Kosten ab ${contracts(real.be, 'Verträgen')}.`));
   }
   if (state.capacity && usedCapacity(state) > state.capacity) out.push(entry('kapazitaet', 'bad', `Das Team schafft ${contracts(state.capacity)}, geplant sind ${de(usedCapacity(state))}.`, 'Mit mehr Leuten würden auch die Fixkosten steigen. Freie Kapazität ist die Voraussetzung für Zusatzaufträge unter den Selbstkosten.'));
   for (const [i, x] of (state.extras ?? []).entries()) {
@@ -623,6 +630,10 @@ function beStatus(state, repair) {
   return out;
 }
 
+const OPEN = {
+  kalk: 'Die Kalkulation passt noch nicht zu den Unterlagen.', nutz: 'Die Auswertung passt noch nicht zum Gesprächsprotokoll.', be: 'Der Plan passt noch nicht zu den Unterlagen.',
+};
+
 export function status(state, task) {
   const repair = task.mode === 'reparieren';
   let extra = deviations(state);
@@ -634,10 +645,13 @@ export function status(state, task) {
       extra = [{ id: 'unterlagen', text: `Passt noch nicht zu den Unterlagen: ${open.map((d) => d.name).join(', ')}.`, why: 'Abgerechnet wird, was vereinbart ist, nicht was in deiner Kalkulation steht.' }, ...extra.filter((d) => !open.includes(d))];
     }
   }
-  const list = { kalk: kalkStatus, nutz: nutzStatus, be: beStatus }[state.scene](state, repair);
+  const list = { kalk: kalkStatus, nutz: nutzStatus, be: beStatus }[state.scene](state, repair, task.mode === 'bauen');
   const said = outcome(state);
   const sent = said.kind === 'offen' ? [] : [entry('antwort', said.kind === 'gut' ? 'ok' : 'bad', `${said.wer}: „${said.text}“${said.money ? ` Kontostand: ${eur(account(state))}.` : ''}`, said.kind === 'gut' ? null : 'Ändere etwas und versuche es gleich noch einmal. Das kostet dich hier nichts.')];
-  return [...sent, ...list, ...extra.map((d) => entry(d.id, 'warn', d.text, d.why))];
+  const all = [...sent, ...list, ...extra.map((d) => entry(d.id, 'warn', d.text, d.why))];
+  // Only green although the searched fault is still there: say so, but not where.
+  const open = repair && all.every((x) => x.kind === 'ok') && !(state.scene === 'kalk' ? kalkIsRight(state) : deviations(state).length === 0);
+  return open ? [entry('offen', 'warn', OPEN[state.scene], null), ...all] : all;
 }
 
 // ---------------------------------------------------------------- goals

@@ -25,7 +25,7 @@
       ],
       "debrief": {
         "problem": "Zum Bezugspreis kamen nur die Handlungskosten dazu. Damit waren alle Kosten bezahlt, aber es blieb kein Gewinn übrig.",
-        "why": "Der Gewinn wird auf die Selbstkosten aufgeschlagen: {sk} + {gewinn} = {bvp}. Jeder Preis zwischen {bvp} und {budget} ist hier richtig.",
+        "why": "Der Gewinn wird auf die Selbstkosten aufgeschlagen, zum Beispiel {sk} + {gewinn} = {bvp}. Jeder Preis zwischen {bvp} und {budget} ist hier richtig.",
         "exam": "Oft sind Bezugspreis, Handlungskosten und Gewinn gegeben, gesucht ist der Verkaufspreis. Wichtig ist die Basis: Handlungskosten vom Bezugspreis, Gewinn von den Selbstkosten."
       }
     },
@@ -85,8 +85,8 @@
       ],
       "debrief": {
         "problem": "Ohne die Nachlässe im Preis hätte {wer} sie von deinem Gewinn abgezogen. Rabatt und Skonto müssen vorher eingerechnet sein.",
-        "why": "Der Kunde rechnet von oben nach unten: {lvp} minus {krabatt} Rabatt, davon minus {kskonto} Skonto. Übrig bleiben genau {bvp}. Weil du rückwärts dorthin willst, rechnest du beide im Hundert.",
-        "exam": "Das ganze Schema auszufüllen ist eine klassische Aufgabe. Schreibe jeden Zwischenschritt auf und runde ihn auf Cent. Skonto und Rabatt an den Kunden immer im Hundert rechnen."
+        "why": "Der Kunde rechnet vom Listenverkaufspreis aus, zum Beispiel mit den Mindestwerten {lvp} minus {krabatt} Rabatt, davon minus {kskonto} Skonto, macht {bvp}. Vorwärts kennst du zuerst nur den Rest nach den Abzügen. Darum rechnest du dort beide im Hundert.",
+        "exam": "Das ganze Schema auszufüllen ist eine klassische Aufgabe. Schreibe jeden Zwischenschritt auf und runde ihn auf Cent. In der Vorwärtskalkulation rechnest du Skonto und Rabatt an den Kunden immer im Hundert."
       }
     },
     {
@@ -124,8 +124,8 @@
         "Mit {markt}, {krabatt} Rabatt, {kskonto} Skonto und {gewinn} Gewinn darf der Listeneinkaufspreis höchstens {grenze} sein. Unter {boden} verkauft aber niemand. Alles dazwischen funktioniert, du könntest also auch ein kleines bisschen mehr Gewinn einplanen oder mit dem Verkaufspreis etwas heruntergehen."
       ],
       "debrief": {
-        "problem": "Der Verkaufspreis war vorgegeben. Ein Aufschlag von unten nach oben hilft dann nicht weiter, weil der Markt den Preis bestimmt.",
-        "why": "Rückwärts gehst du vom Listenverkaufspreis aus nach oben. Rabatt und Skonto des Kunden rechnest du jetzt vom Hundert. Gewinn und Handlungskosten rechnest du auf Hundert: Der Barverkaufspreis ist {mehrGewinn} der Selbstkosten.",
+        "problem": "Der Markt gibt vor, was das Gerät höchstens kosten darf. Gesucht ist dann nicht der Verkaufspreis, sondern das Limit für den Einkauf.",
+        "why": "Rückwärts gehst du vom Listenverkaufspreis aus nach oben. Rabatt und Skonto des Kunden rechnest du dabei vom Hundert. Gewinn und Handlungskosten rechnest du auf Hundert: Bei {gewinn} Gewinn ist der Barverkaufspreis zum Beispiel {mehrGewinn} der Selbstkosten.",
         "exam": "Hinweis auf eine Rückwärtskalkulation: „Der Marktpreis beträgt … Wie hoch darf der Listeneinkaufspreis höchstens sein?“ Es ist dasselbe Schema, nur von unten nach oben gerechnet."
       }
     },
@@ -145,7 +145,7 @@
       ],
       "debrief": {
         "problem": "Der Deckungsbeitrag aller Verträge zusammen war kleiner als die Fixkosten. Darum gab es jeden Monat {verlust} Verlust.",
-        "why": "Weniger variable Kosten machen jeden einzelnen Vertrag wertvoller. Weniger Fixkosten senken die Hürde. Der Preis wirkt in zwei Richtungen: Der Deckungsbeitrag steigt, die Menge sinkt.",
+        "why": "Weniger variable Kosten machen jeden einzelnen Vertrag wertvoller. Weniger Fixkosten senken die Hürde. Ein höherer Preis wirkt in zwei Richtungen: Der Deckungsbeitrag steigt, die Menge sinkt.",
         "exam": "In der Prüfung sollst du oft Maßnahmen nennen, um die Gewinnschwelle zu senken, und eine davon durchrechnen: Preis erhöhen, variable Kosten senken oder Fixkosten senken."
       }
     },
@@ -164,7 +164,7 @@
         "Mit {krabatt} Kundenrabatt und {kskonto} Kundenskonto bleibt zuerst {vorher}. Erhöhe den Lieferrabatt auf {rabattMax}. Dann sind die Selbstkosten {sk} und der Barverkaufspreis {bvp}. Die Differenz ist dein Gewinn: {rest}, das sind {restProzent}."
       ],
       "debrief": {
-        "problem": "Einkaufspreis und Verkaufspreis waren fest. Nach den Nachlässen für den Kunden blieb zu wenig übrig: {vorher}.",
+        "problem": "Der Listeneinkaufspreis und die Preisgrenze des Kunden standen fest. Mit seinen Nachlässen und dem ersten Angebot des Distributors blieb zu wenig übrig: {vorher}.",
         "why": "In der Differenzkalkulation ist der Gewinn das, was zwischen Barverkaufspreis und Selbstkosten liegt. Mehr Lieferrabatt senkt die Selbstkosten, und die Differenz wird größer.",
         "exam": "Die Aufgabe nennt Einkaufs- und Verkaufspreis und fragt nach dem Gewinn in Euro und Prozent. Den Prozentsatz immer auf die Selbstkosten beziehen und das Ergebnis kurz bewerten."
       }
@@ -184,8 +184,8 @@
         "Setze {hoch} auf {hochNeu} % und {runter} auf {runterNeu} %. Zwischen diesen beiden Kriterien reichen schon {schritt} Prozentpunkte, und {anderer} liegt vorn. Andere Verschiebungen in diesem Rahmen sind auch richtig."
       ],
       "debrief": {
-        "problem": "Der Vorsprung von {sieger} war klein. Schon {schritt} Prozentpunkte Verschiebung ändern den Sieger.",
-        "why": "Jedes Prozent Gewicht wirkt mit den Punkten des Kriteriums. {anderer} ist bei {hoch} stärker als bei {runter}, jedenfalls im Vergleich zu {sieger}. Darum kippt es hier.",
+        "problem": "Der Vorsprung von {sieger} war klein. Schon {schritt} Prozentpunkte, von {runter} zu {hoch} verschoben, ändern den Sieger.",
+        "why": "Jedes Prozent Gewicht wirkt mit den Punkten des Kriteriums. Im Vergleich zu {sieger} steht {anderer} bei {hoch} besser da als bei {runter}. Darum hilft es {anderer}, wenn Gewicht von {runter} zu {hoch} wandert.",
         "exam": "Eine typische Frage: „Nennen Sie einen Nachteil der Nutzwertanalyse.“ Gewichte und Punkte sind subjektiv. Bei knappem Abstand rechnet man mit anderen Gewichten gegen, bevor man entscheidet."
       }
     },
