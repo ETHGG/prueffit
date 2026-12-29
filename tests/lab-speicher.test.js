@@ -5,7 +5,7 @@ import {
   lab, blocksOf, raidPreview, raidFigures, remainingSafe, rebuildHours, usableSpare, planInfo, chainOf, bestStand, fileIn, OLD_VERSION, timeText, lossText,
 } from '../js/labs/speicher.js';
 import { generateTask } from '../js/generator.js';
-import { isSolved } from '../js/labs/engine.js';
+import { isSolved, visibleStatus } from '../js/labs/engine.js';
 import { createSeededRandom } from '../js/questions.js';
 import { mount } from '../js/ui/labs/speicherView.js';
 
@@ -161,7 +161,7 @@ describe('RAID: failures', () => {
     expect(st.array.members[2]).toEqual({ disk: 'p5', rows: 0 });
     expect(st.spares).toEqual([]);
     const small = run(build(5, FOUR), insert('p7', 4), { type: 'spare', bay: 4, on: true });
-    expect(ids(small)).toContain('spare-small');
+    expect(ids(small)).toContain('no-rebuild');
     expect(run(small, { type: 'fail', bay: 2 }).array.members[2].disk).toBe(null);
   });
 
@@ -564,6 +564,14 @@ describe('messages never contradict the state', () => {
   };
 
   /** Every rule that a message has to keep, whatever has been tapped before. */
+  // Wording that would give away what was broken from the start. The log and the labels of the sets are evidence, not listed here.
+  const CAUSES = {
+    'sp-fix-kette': /Platten? defekt|[Nn]eue Platten|Platten im Server|Hardware/, 'sp-fix-diff': /Platten? defekt|[Nn]eue Platten|Platten im Server|Hardware/,
+    'sp-fix-luecke': /Platten? defekt|[Nn]eue Platten|Platten im Server|Hardware/,
+    'sp-fix-datei': /gelöscht|Löschen/, 'sp-fix-ransom': /dauerhaft|steckte|Ransomware|schon auf dem Server/, 'sp-fix-trotzraid': /gelöscht|Löschen|Eine Platte fehlt/,
+    'sp-fix-reserve': /hat nur \d|so groß|muss mindestens/, 'sp-fix-voll': /passen aber nur|Ziel voll/, 'sp-fix-smart': /meldet über SMART/,
+  };
+
   function contradictions(st, t) {
     const list = lab.status(st, t);
     const out = [];
@@ -632,11 +640,13 @@ describe('messages never contradict the state', () => {
     const rnd = createSeededRandom(seed);
     const toast = vi.fn();
     const path = [];
+    const said = [];
+    const begin = lab.create(t, seed);
     let view = null;
     const el = document.createElement('div');
     document.body.replaceChildren(el);
     const api = {
-      state: start(t, seed, rnd), task: t, mode: t.mode, vars: {}, isDone: false, say() {}, toast,
+      state: start(t, seed, rnd), task: t, mode: t.mode, vars: {}, isDone: false, say: (text) => said.push(text), toast,
       act(action) {
         path.push(JSON.stringify(action));
         const next = lab.apply(api.state, action);
@@ -646,7 +656,7 @@ describe('messages never contradict the state', () => {
         return true;
       },
     };
-    const check = (changed = true) => {
+    const check = (html, changed = true) => {
       const where = `${t.id} seed ${seed}: ${path.slice(-6).join(' ')}`;
       if (changed) {
         expect(contradictions(api.state, t), where).toEqual([]);
@@ -654,13 +664,18 @@ describe('messages never contradict the state', () => {
       }
       expect(el.textContent, where).not.toMatch(/undefined|NaN/);
       const open = api.state.file && el.querySelector('[data-key^="set-"][aria-expanded="true"]')?.dataset.key.slice(4);
+      if (CAUSES[t.id] && !isSolved(lab.goals(api.state, t))) {
+        const shown = visibleStatus(lab, t, { start: begin.state, state: api.state, vars: begin.vars }, false).map((x) => `${x.text} ${x.why ?? ''}`);
+        const bench = html.replace(/<div class="speicher-log">.*?<\/ul>/, ''); // with labels and tooltips
+        expect([...shown, ...said, bench].join(' | '), where).not.toMatch(CAUSES[t.id]);
+      }
       if (open) expect(/in einer alten Fassung dabei/.test(el.textContent), where).toBe(fileIn(api.state, api.state.backups.find((b) => b.id === open)) === OLD_VERSION);
       if (api.state.file && api.state.server.data === 'mixed') expect(el.textContent, where).toContain(UNDO);
     };
     view = mount(el, api);
-    check();
     const look = () => [el.innerHTML, JSON.stringify(lab.status(api.state, t))];
     let before = look();
+    check(before[0]);
     for (let i = 0; i < taps; i += 1) {
       const all = [...el.getElementsByTagName('button'), ...el.getElementsByTagName('input')].filter((x) => !x.disabled && !x.checked);
       // Leaving the incident or the array ends the interesting part, so it happens rarely.
@@ -671,8 +686,8 @@ describe('messages never contradict the state', () => {
       const old = api.state;
       toast.mockClear();
       node.click();
-      check(api.state !== old);
       const now = look();
+      check(now[0], api.state !== old);
       const answered = now[0] !== before[0] || now[1] !== before[1] || toast.mock.calls.length || /"id":"(msg-|platz)/.test(now[1]) || node.type === 'radio';
       expect(Boolean(answered), `${t.id} seed ${seed}: „${name}“ does nothing and says nothing`).toBe(true);
       before = now;
@@ -701,7 +716,21 @@ describe('messages never contradict the state', () => {
       vi.useRealTimers();
       vi.unstubAllGlobals();
     }
-  }, 20000 * Number(process.env.LAB_WALKS ?? 1));
+  }, 60000 * Number(process.env.LAB_WALKS ?? 1)); // takes 2 to 3 s, but far longer on a busy machine
+
+  it('trotzraid: a new RAID without protection is no repair', () => {
+    let tried = 0;
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { state, solution } = lab.create(task('sp-fix-trotzraid'), seed);
+      const { level } = state.array;
+      const bad = solution.find((a) => a.type === 'pull').bay;
+      const again = (l) => run(state, { type: 'destroy' }, pull(bad), insert(solution.find((a) => a.type === 'insert').disk, bad), { type: 'level', level: l }, { type: 'create' }, { type: 'restore' });
+      expect(solved(again(0), 'sp-fix-trotzraid'), `seed ${seed}`).toBe(false);
+      expect(solved(again(level), 'sp-fix-trotzraid'), `seed ${seed}`).toBe(true);
+      if (level === 6) { tried += 1; expect(solved(again(5), 'sp-fix-trotzraid')).toBe(false); }
+    }
+    expect(tried).toBeGreaterThan(0);
+  });
 
   it('RAID 10 with three mirrors: a lost mirror is not half of the blocks', () => {
     const { state } = lab.create(task('sp-fix-spiegel'), 3);

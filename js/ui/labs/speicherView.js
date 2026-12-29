@@ -7,7 +7,7 @@ import { s, redraw, choiceField } from './kit.js';
 import { de } from '../../generator.js';
 import {
   lab, LEVELS, ROWS, blocksOf, diskOf, shelfOf, raidFigures, remainingSafe, rebuildHours,
-  DAYS, KINDS, SLOT_HOURS, TARGETS, EVENTS, planInfo, bestStand, fileIn, OLD_VERSION, timeText, lossText,
+  DAYS, KINDS, SLOT_HOURS, TARGETS, EVENTS, SYMPTOMS, isRepair, planInfo, bestStand, fileIn, OLD_VERSION, timeText, lossText,
 } from '../../labs/speicher.js';
 
 const num = (v) => de(v, Number.isInteger(v) ? 0 : 1);
@@ -175,7 +175,7 @@ export function mount(el, api) {
     const disks = (n) => (n === 0 ? 'keine' : n === 1 ? '1 Platte' : `${n} Platten`);
     const lost = array?.lost;
     // What the frame lists further down is repeated here if it is the direct result of a tap on a bay.
-    const note = lab.status(st).find((x) => ['lost', 'no-rebuild', 'spare-small'].includes(x.id));
+    const note = lab.status(st).find((x) => ['lost', 'no-rebuild'].includes(x.id));
     const server = h('section', { class: 'card speicher-card', 'aria-label': 'Server' },
       h('div', { class: 'speicher-tiles' },
         tile('RAID', array ? `RAID ${array.level}` : st.level === null ? 'noch keins' : `RAID ${st.level} geplant`),
@@ -307,7 +307,7 @@ export function mount(el, api) {
     }[data];
     return h('section', { class: 'card speicher-card', 'aria-label': 'Server' },
       h('div', { class: 'speicher-serverrow' }, serverPicture(look), h('div', {}, h('p', { class: 'speicher-servertitle', text: title }), h('p', { class: 'speicher-serversub', text }))),
-      type === 'disk' ? h('div', { class: 'button-row' }, stepButton('hw', 'Neue Platten einbauen', 'Neue Platten eingebaut')) : null,
+      type === 'disk' ? h('div', { class: 'button-row' }, isRepair(st) ? stepButton('hw', 'Server reparieren', 'Server repariert') : stepButton('hw', 'Neue Platten einbauen', 'Neue Platten eingebaut')) : null,
       type === 'fire' ? h('div', { class: 'button-row' }, stepButton('hw', 'Ersatzserver aufstellen', 'Ersatzserver steht')) : null,
       st.msg === 'spread' ? h('p', { class: 'speicher-note', text: `! ${lab.status(st).find((x) => x.id === 'msg-spread').text}` }) : null,
       type === 'ransom' ? h('div', { class: 'button-row' }, stepButton('isolate', 'Vom Netz trennen', 'Vom Netz getrennt'), stepButton('clean', 'Server neu aufsetzen', 'Neu aufgesetzt')) : null,
@@ -347,7 +347,7 @@ export function mount(el, api) {
           }, h('span', { class: 'speicher-when', text: timeText(b.t) }), kindChip(b.type), h('span', { class: 'speicher-cellsize' }, sizeBar(b.size, st.full, b.type), h('span', { text: `${num(b.size)} GB` })),
           h('span', { class: 'speicher-flag', text: mark === ' is-stand' ? '◀ Stand' : open ? '▴' : '▾' })),
           open ? setPanel(st, b) : null);
-      }), crisis ? h('li', { class: 'speicher-incident' }, h('span', { class: 'speicher-when', text: timeText(st.incident.t) }), h('strong', { text: `⚡ ${EVENTS[st.incident.type]}` })) : null));
+      }), crisis ? h('li', { class: 'speicher-incident' }, h('span', { class: 'speicher-when', text: timeText(st.incident.t) }), h('strong', { text: `⚡ ${(isRepair(st) ? SYMPTOMS : EVENTS)[st.incident.type]}` })) : null));
   }
 
   function drawBackup(st) {
