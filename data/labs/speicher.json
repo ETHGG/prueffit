@@ -286,15 +286,15 @@
       "topic": "hardware.raid",
       "scene": "smallSpare",
       "title": "Die Reserve tut nichts",
-      "brief": "Anruf von **{firma}**: „Eine Platte ist kaputt. Aber dafür haben wir doch extra eine Reserveplatte im Server! Warum meldet er dann immer noch einen Fehler?“ Finde heraus, was da nicht zusammenpasst.",
+      "brief": "Anruf von **{firma}**: „Eine Platte ist kaputt. Aber dafür haben wir doch extra eine Reserveplatte im Server! Warum meldet er dann immer noch einen Fehler?“ Finde heraus, was da nicht zusammenpasst. Am Ende soll wieder eine Reserve bereitstehen, die wirklich einspringt.",
       "hints": [
         "Die Reserveplatte ist heil. Vergleiche sie genau mit den anderen Platten im RAID.",
-        "Der Hot-Spare in Schacht {spareBay} hat nur {small} TB, das RAID nutzt auf jeder Platte {k} TB. Im Lager liegen zwei Platten, davon passt nur eine.",
-        "Ziehe die defekte Platte in **Schacht {bay}** und setze die Platte mit **{k} TB** ein. Danach den Rebuild bis 100 % laufen lassen. Die kleine Platte hilft hier nicht."
+        "Der Hot-Spare in Schacht {spareBay} hat nur {small} TB, das RAID nutzt auf jeder Platte {k} TB. Im Lager liegen drei Platten, davon passen zwei.",
+        "Ziehe die defekte Platte in **Schacht {bay}** und setze die Platte mit **{k} TB** ein. Lass den Rebuild bis 100 % laufen. Tausche dann auch die Reserve in **Schacht {spareBay}** gegen eine Platte mit **{k} TB** und richte sie als **Hot-Spare** ein."
       ],
       "debrief": {
         "problem": "Die Platte in Schacht {bay} war defekt, und der Hot-Spare konnte nicht einspringen, weil er zu klein war.",
-        "why": "Beim Rebuild wird die Ersatzplatte mit {k} TB vollgeschrieben. Auf {small} TB passt das nicht, darum lehnt der Controller sie ab. Eine Ersatzplatte muss mindestens so groß sein wie die kleinste Platte im RAID. Größer geht, der Rest bleibt dann ungenutzt.",
+        "why": "Beim Rebuild wird die Ersatzplatte mit {k} TB vollgeschrieben. Auf {small} TB passt das nicht, darum lehnt der Controller sie ab. Eine Ersatzplatte muss mindestens so groß sein wie die kleinste Platte im RAID. Größer geht, der Rest bleibt dann ungenutzt. Deshalb war auch eine neue Reserve nötig, sonst stünde beim nächsten Ausfall wieder keine bereit.",
         "exam": "Gefragt wird, was ein Hot-Spare macht und welche Bedingung er erfüllen muss. In der Nettokapazität zählt er nie mit."
       }
     },

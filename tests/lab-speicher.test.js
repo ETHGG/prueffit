@@ -572,6 +572,40 @@ describe('messages never contradict the state', () => {
     'sp-fix-reserve': /hat nur \d|so groß|muss mindestens/, 'sp-fix-voll': /passen aber nur|Ziel voll/, 'sp-fix-smart': /meldet über SMART/,
   };
 
+  /** What was wrong at the beginning and still is. */
+  const leftOver = (begin, st, t) => {
+    const before = lab.status(begin, t).filter((x) => x.kind !== 'ok').map((x) => x.id);
+    return lab.status(st, t).filter((x) => x.kind !== 'ok' && before.includes(x.id)).map((x) => x.id);
+  };
+
+  it('a finished repair leaves nothing of the first fault', () => {
+    for (const t of content.tasks.filter((x) => x.mode === 'reparieren')) {
+      for (let seed = 1; seed <= 100; seed += 1) {
+        const { state, solution } = lab.create(t, seed);
+        expect(leftOver(state, run(state, solution), t), `${t.id} seed ${seed}`).toEqual([]);
+      }
+    }
+  });
+
+  it('reserve: solved only when a reserve can step in, in any order', () => {
+    const t = task('sp-fix-reserve');
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { state, solution, vars } = lab.create(t, seed);
+      const [bad, old] = [vars.bay - 1, vars.spareBay - 1];
+      const [first, second] = solution.filter((a) => a.type === 'insert').map((a) => a.disk);
+      const half = run(state, pull(bad), insert(first, bad), ticks(4));
+      expect(solved(half, t.id), `seed ${seed}`).toBe(false); // whole again, but the reserve is as useless as before
+      expect(ids(half)).toContain('no-rebuild');
+      const other = run(state, pull(old), insert(first, old), ticks(4), pull(bad), insert(second, bad), { type: 'spare', bay: bad, on: true });
+      expect(solved(other, t.id), `seed ${seed}`).toBe(true);
+      if (half.bays.includes(null)) { // the small one may stay if a second reserve works
+        const both = run(half, insert(second, half.bays.indexOf(null)), { type: 'spare', bay: half.bays.indexOf(null), on: true });
+        expect(solved(both, t.id)).toBe(true);
+        expect(ids(both)).not.toContain('no-rebuild');
+      }
+    }
+  });
+
   function contradictions(st, t) {
     const list = lab.status(st, t);
     const out = [];
@@ -663,6 +697,7 @@ describe('messages never contradict the state', () => {
       if (changed) {
         expect(contradictions(api.state, t), where).toEqual([]);
         for (const id of ids(api.state)) seen.add(id);
+        if (t.mode === 'reparieren' && isSolved(lab.goals(api.state, t))) expect(leftOver(begin.state, api.state, t), where).toEqual([]);
       }
       expect(el.textContent, where).not.toMatch(/undefined|NaN/);
       const open = api.state.file && el.querySelector('[data-key^="set-"][aria-expanded="true"]')?.dataset.key.slice(4);

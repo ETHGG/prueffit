@@ -263,7 +263,7 @@ function raidStatus(st) {
       }
     } else {
       const small = st.spares.map((id) => diskOf(st, id)).find((d) => d.size < array.k);
-      if (small) add('no-rebuild', 'warn', `Die Reserveplatte in Schacht ${bayNo(st, small.id)} kann nicht einspringen.`, `Sie hat nur ${num(small.size)} TB. Das RAID nutzt auf jeder Platte ${num(array.k)} TB, so groß muss auch die Reserve sein.`);
+      if (small && !usableSpare(st)) add('no-rebuild', 'warn', `Die Reserveplatte in Schacht ${bayNo(st, small.id)} kann nicht einspringen.`, `Sie hat nur ${num(small.size)} TB. Das RAID nutzt auf jeder Platte ${num(array.k)} TB, so groß muss auch die Reserve sein.`);
     }
     const weak = array.members.map((m) => diskOf(st, m.disk)).find((d) => d?.health === 'warn');
     if (weak) add('smart', 'warn', 'Im Protokoll steht eine Vorwarnung zu einer Platte.', `Die Platte in Schacht ${bayNo(st, weak.id)} meldet über SMART immer mehr defekte Sektoren. Sie läuft noch, sollte aber bald getauscht werden.`);
@@ -753,12 +753,15 @@ const SCENES = {
     const n = int(rnd, 3, 5);
     const k = pick(rnd, [4, 6, 8, 12, 16]);
     const small = k / 2;
-    let st = runningRaid(5, n, [...Array(n).fill(k), small, ...shuffle(rnd, [k, small])], 6, { want: { complete: true, data: true } });
+    let st = runningRaid(5, n, [...Array(n).fill(k), small, ...shuffle(rnd, [k, k, small])], 6, { want: { complete: true, data: true, spare: true } });
     const bad = int(rnd, 0, n - 1);
     st = raidActions.spare(raidActions.insert(st, put(`p${n + 1}`, n)), { bay: n, on: true });
     st = raidActions.fail(st, { bay: bad });
-    const good = shelfOf(st).find((d) => d.size === k).id;
-    return { state: st, vars: { n, k, small, bay: bad + 1, spareBay: n + 1 }, solution: [{ type: 'pull', bay: bad }, put(good, bad), ...ticks(ROWS)] };
+    const good = shelfOf(st).filter((d) => d.size === k).map((d) => d.id);
+    return {
+      state: st, vars: { n, k, small, bay: bad + 1, spareBay: n + 1 },
+      solution: [{ type: 'pull', bay: bad }, put(good[0], bad), ...ticks(ROWS), { type: 'pull', bay: n }, put(good[1], n), { type: 'spare', bay: n, on: true }],
+    };
   },
   mirrors(rnd) {
     const k = pick(rnd, [2, 4, 6, 8, 10, 12]);
