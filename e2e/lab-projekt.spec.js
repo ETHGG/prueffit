@@ -519,3 +519,35 @@ test('renaming: one step for "Rückgängig", an emptied field keeps the old name
   await expect(name).toHaveValue('Vorgang B');
   await expect(page.locator('#lab-undo')).toBeDisabled();
 });
+
+test('keyboard: whatever has the focus is not behind the dock', async ({ page }, info) => {
+  if (info.project.name === 'desktop-chromium') await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, 'pr-r1', 5);
+  /** Presses the key until the focus is in the dock or above the lab; every stop must be uncovered. */
+  const walk = async (key) => {
+    const seen = [];
+    for (let i = 0; i < 20; i += 1) {
+      await page.keyboard.press(key);
+      const at = await page.evaluate(async () => {
+        await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+        const e = document.activeElement;
+        if (!e.closest('.projekt-bench') || e.closest('.projekt-dock')) return null;
+        const [a, d] = [e.getBoundingClientRect(), document.querySelector('.projekt-dock').getBoundingClientRect()];
+        const covered = a.bottom > d.top && a.top < d.bottom && a.right > d.left && a.left < d.right;
+        return { name: e.dataset.key || e.id || e.tagName, covered: covered || a.top < 0 || a.bottom > window.innerHeight };
+      });
+      if (!at) break;
+      seen.push(at);
+    }
+    expect(seen.filter((x) => x.covered)).toEqual([]);
+    return seen;
+  };
+  await box(page, 'B').press('Enter');
+  const down = await walk('Tab');
+  expect(down.map((x) => x.name)).toEqual(['box-C', 'box-D', 'box-E', 'SUMMARY']);
+  await page.locator('#projekt-prev').focus();
+  expect((await walk('Shift+Tab')).length).toBeGreaterThan(5);
+  await page.locator('#projekt-tool-gantt').check();
+  await page.locator('[data-key="bar-B"]').press('Enter');
+  expect((await walk('Tab')).length).toBeGreaterThanOrEqual(4);
+});

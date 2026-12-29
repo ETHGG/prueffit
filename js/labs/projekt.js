@@ -519,7 +519,10 @@ function selfStatus(state) {
   const list = wrong.slice(0, 4);
   if (right === total) list.unshift({ id: 'right', kind: 'ok', text: `Alle ${total} Felder sind richtig.` });
   else if (right) list.unshift({ id: 'right', kind: 'ok', text: `${right} von ${total} Feldern geprüft und richtig.` });
-  else if (filled && !wrong.length) list.push({ id: 'filled', kind: 'warn', text: `${filled} von ${total} Feldern ausgefüllt, noch nicht geprüft.`, why: 'Mit „Prüfen“ siehst du, welche Werte stimmen.' });
+  else if (!wrong.length) {
+    list.push(filled ? { id: 'filled', kind: 'warn', text: `${filled} von ${total} Feldern ausgefüllt, noch nicht geprüft.`, why: 'Mit „Prüfen“ siehst du, welche Werte stimmen.' }
+      : { id: 'empty', kind: 'warn', text: 'Noch ist kein Feld ausgefüllt.', why: 'Tippe einen Vorgang an und trag deine Werte ein.' });
+  }
   if (wrong.length > 4) list.push({ id: 'more', kind: 'warn', text: wrong.length === 5 ? 'Noch ein weiteres Feld stimmt nicht.' : `Noch ${wrong.length - 4} weitere Felder stimmen nicht.`, why: 'Rechne der Reihe nach. Oft verschwinden spätere Fehler von selbst, wenn der erste behoben ist.' });
   return list;
 }

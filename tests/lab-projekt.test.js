@@ -570,7 +570,7 @@ describe('no display gives the answer away', () => {
   it('calculating: no "all right" for empty or unchecked fields', () => {
     const t = task('pr-b3');
     const r = lab.create(t, 5);
-    expect(lab.status(r.state, t, r.vars)).toEqual([]);
+    expect(lab.status(r.state, t, r.vars).map((x) => [x.text, x.kind])).toEqual([['Noch ist kein Feld ausgefüllt.', 'warn']]);
     const one = run(r.state, { type: 'entry', id: 'A', field: 'faz', value: 7 });
     expect(lab.status(one, t, r.vars).map((x) => [x.id, x.kind])).toEqual([['filled', 'warn']]);
     expect(lab.status(run(one, { type: 'check' }), t, r.vars).map((x) => x.kind)).toEqual(['bad']);
@@ -1000,4 +1000,28 @@ describe('repair: no detour around the start fault', () => {
     }
     expect(tried).toBeGreaterThan(10000);
   }, 60000);
+});
+
+describe('there is always something to report', () => {
+  it('status is never empty: at the start, along the solution and after random steps', () => {
+    for (const t of content.tasks) {
+      for (let seed = 1; seed <= 15; seed += 1) {
+        const r = lab.create(t, seed);
+        let s = r.state;
+        const check = (at) => { if (!lab.status(s, t, r.vars).length) expect(`${t.id} seed ${seed} ${at}`).toBe('a message'); };
+        check('start');
+        for (const a of r.solution) { s = lab.apply(s, a); check(a.type); }
+        s = r.state;
+        let x = seed * 104729;
+        const rnd = (n) => { x = (x * 1103515245 + 12345) % 2147483648; return Math.floor((x / 2147483648) * n); };
+        for (let i = 0; i < 80; i += 1) {
+          const [id, to] = [s.nodes[rnd(s.nodes.length)].id, s.nodes[rnd(s.nodes.length)].id];
+          const a = [{ type: 'link', from: id, to }, { type: 'unlink', from: id, to }, { type: 'dur', id, value: rnd(6) }, { type: 'late', id, value: rnd(4) }, { type: 'cut', id, value: rnd(3) }, { type: 'out', id, on: rnd(2) === 1 },
+            { type: 'add' }, { type: 'remove', id }, { type: 'calc', on: rnd(2) === 1 }, { type: 'entry', id, field: FIELDS[rnd(6)], value: rnd(2) ? rnd(9) : null }, { type: 'check' }][rnd(11)];
+          s = lab.apply(s, a);
+          check(`${i} ${a.type}`);
+        }
+      }
+    }
+  });
 });
