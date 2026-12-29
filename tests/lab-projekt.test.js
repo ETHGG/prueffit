@@ -377,6 +377,15 @@ describe('actions', () => {
     for (const n of s.nodes) s = run(s, { type: 'remove', id: n.id });
     expect(s.nodes.length).toBe(1);
   });
+  it('a team without groundwork is not said to come too early', () => {
+    const { state } = lab.create(task('pr-r2'), 5);
+    const loose = (s, id) => lab.status(s, task('pr-r2')).find((m) => m.id === `loose-${id}`)?.text;
+    const s = run(state, { type: 'unlink', from: 'A', to: 'C' });
+    expect(loose(s, 'A')).toMatch(/ist fertig, aber im Plan wartet niemand auf das Ergebnis\.$/);
+    const late = s.needs.map(([, b]) => b).find((id) => !s.needs.some(([a]) => a === id)); // the last one waits for others
+    const cut = run(s, ...s.edges.filter((e) => e.includes(late)).map(([from, to]) => ({ type: 'unlink', from, to })), { type: 'link', from: 'A', to: 'C' });
+    expect(loose(cut, late)).toMatch(/„Was sollen wir hier schon\?“/);
+  });
   it('every value of the longest possible plan can be entered by hand', () => {
     let s = lab.create(task('pr-f1'), 1).state;
     for (let i = 0; i < MAX_NODES; i += 1) s = run(s, { type: 'add' });

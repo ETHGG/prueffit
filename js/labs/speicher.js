@@ -574,7 +574,7 @@ function tooMany(st) {
 /** Explains the number for the kinds that are in the plan; naming the others would give the answer away. */
 function setsWhy(st) {
   const [diff, inkr] = ['diff', 'inkr'].map((kind) => st.cells.includes(kind));
-  if (diff && inkr) return 'Du brauchst die Vollsicherung, die letzte differenzielle und alle inkrementellen danach.';
+  if (diff && inkr) return 'Du brauchst die Vollsicherung, die letzte differenzielle (falls es schon eine gibt) und alle inkrementellen danach.';
   if (diff) return 'Eine differenzielle Sicherung enthält alles seit der Vollsicherung. Du brauchst also Voll und nur die letzte.';
   if (inkr) return 'Eine inkrementelle Sicherung enthält nur die Änderungen seit der Sicherung davor. Du brauchst also Voll und alle danach.';
   return 'Jede Vollsicherung enthält alles.';

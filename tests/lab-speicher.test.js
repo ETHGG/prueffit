@@ -801,7 +801,7 @@ describe('messages never contradict the state', () => {
     };
     expect(why('inkr')).toContain('alle danach');
     expect(why('diff')).toContain('nur die letzte');
-    expect(why('diff', 'inkr')).toContain('die letzte differenzielle und alle inkrementellen danach');
+    expect(why('diff', 'inkr')).toContain('die letzte differenzielle (falls es schon eine gibt) und alle inkrementellen danach');
     expect(why()).toContain('enthält alles');
   });
 

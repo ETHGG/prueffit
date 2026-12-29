@@ -223,6 +223,23 @@ describe('router', () => {
     expect(lines(offline, pc, 'ping 9.9.9.9')).toMatch(/Antwort von 192\.168\.1\.1: Zielnetz nicht erreichbar/);
   });
 
+  it('a double address of server or gateway: names are found at times, the reason is the conflict', () => {
+    const { state, solution, vars } = lab.create(tasks.find((t) => t.id === 'netz-r1'), 5);
+    const done = run(state, ...solution);
+    const t = tasks.find((x) => x.id === 'netz-r1');
+    expect(solvedIn(done, t, vars)).toBe(true);
+    const own = addressOf(done, 'pc2');
+    const server = addressOf(done, 'server');
+    for (const [who, taken] of [['server', server.ip], ['router', server.gw]]) {
+      const s = run(done, { ...ip('pc2', taken, own.prefix, server.gw, server.ip) });
+      expect(pingNodes(s, 'server', 'net').kind, who).toBe('flaky');
+      const { lines: out, note } = runCommand(s, 'pc1', 'nslookup www.beispiel.de');
+      expect(`${out.join(' ')} ${note}`, who).not.toMatch(/failed|erreicht keinen DNS-Server/);
+      expect(problems(s).map((p) => `${p.text} ${p.why}`).join(' '), who).not.toMatch(/erreicht keinen DNS-Server/);
+      expect(solvedIn(s, t, vars), who).toBe(false);
+    }
+  });
+
   it('a pulled cable is named as the reason, not a missing interface or another VLAN', () => {
     const { state, solution } = lab.create(tasks.find((t) => t.id === 'netz-r9'), 5);
     const done = run(state, ...solution);

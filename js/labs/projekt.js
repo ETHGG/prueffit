@@ -358,8 +358,10 @@ function planStatus(state, plan, mode) {
     });
   } else {
     for (const id of p.loose) {
+      // Who waits for nobody comes at the right time; only the arrow to the next one is missing.
+      const early = state.needs.some(([a, b]) => b === id && nodeById(state, a));
       list.push({
-        id: `loose-${id}`, kind: 'bad', text: `${team(id)} kommt an Tag 0 und fragt: „Was sollen wir hier schon?“ Später fragt niemand mehr nach dem Ergebnis.`,
+        id: `loose-${id}`, kind: 'bad', text: `${team(id)} ${early ? 'kommt an Tag 0 und fragt: „Was sollen wir hier schon?“ Später fragt niemand mehr nach dem Ergebnis' : 'ist fertig, aber im Plan wartet niemand auf das Ergebnis'}.`,
         why: `${id} hat im Plan weder Vorgänger noch Nachfolger. Der Vorgang hängt in der Luft und wird bei der Terminrechnung nicht richtig eingeordnet.`,
       });
     }

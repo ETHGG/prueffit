@@ -466,7 +466,8 @@ function resolve(w, id, name, server = undefined) {
   if (mine) return { dns, ip: toNum(mine), open: false };
   if (n.endsWith(`.${ZONE}`)) return { error: 'unknown', dns };
   // Not its own zone: the server asks the DNS server on the internet.
-  if (!roundtrip(w, node.id, toNum(PUBLIC_DNS)).ok) return { error: 'servfail', dns, node: node.id };
+  const up = roundtrip(w, node.id, toNum(PUBLIC_DNS));
+  if (!up.ok && up.kind !== 'flaky') return { error: 'servfail', dns, node: node.id };
   return open ? { dns, ip: toNum(known(PUBLIC)), open } : { error: 'unknown', dns };
 }
 
