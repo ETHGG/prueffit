@@ -839,3 +839,33 @@ test('a refused input: the reason disappears when the fields get other values or
   await panel.getByText('DHCP-Dienst eingeschaltet').click();
   await expect(error).toHaveCount(0);
 });
+
+test('a refused input: typing and the mask buttons take the reason away, nothing moves', async ({ page }) => {
+  await openTask(page, 'netz-f2');
+  await tool(page, 'Einstellen');
+  await setAddress(page, 'pc2', { ip: '192.168.1.127', mask: '/25' });
+  const panel = page.locator('#netzwerk-panel');
+  const error = panel.locator('.is-error');
+  const ip = panel.getByLabel('IP-Adresse', { exact: true });
+  const mask = panel.getByLabel('Subnetzmaske');
+  const less = panel.getByRole('button', { name: 'Ein Netzbit weniger' });
+  await expect(error).toContainText('Broadcastadresse');
+  await expect(ip).toHaveAttribute('aria-invalid', 'true');
+  const from = await less.boundingBox();
+  await less.click();
+  await expect(mask).toHaveValue('255.255.255.0');
+  await expect(error).toHaveCount(0);
+  await expect(ip).toHaveAttribute('aria-invalid', 'false');
+  expect((await less.boundingBox()).y).toBeCloseTo(from.y, 0);
+
+  await setAddress(page, 'pc2', { ip: '300.1.1.1', mask: '/24' });
+  await expect(error).toHaveCount(1);
+  await ip.fill('192.168.1.60');
+  await expect(error).toHaveCount(0);
+  await expect(panel.getByText('Das ist keine IPv4-Adresse')).toBeHidden();
+
+  // From a mask outside of the buttons' range: to its neighbour, not to /23.
+  await mask.fill('/31');
+  await less.click();
+  await expect(mask).toHaveValue('255.255.255.252');
+});

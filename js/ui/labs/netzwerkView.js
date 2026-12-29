@@ -65,8 +65,23 @@ export function mount(el, api) {
   const isPending = (id) => JSON.stringify(drafts.get(id).values) !== drafts.get(id).base;
   const pendingText = (id) => (isPending(id) ? '! Noch nicht übernommen.' : '');
 
-  /** After typing (without a redraw): says that the input does not count yet; the last confirmation is over. */
+  /** After typing (without a redraw): says that the input does not count yet; the last answer is over. */
   function typed(id) {
+    const d = drafts.get(id);
+    if (d.errors.length) {
+      for (const { field } of d.errors) {
+        const input = el.querySelector(`#netzwerk-${id}-${field}`);
+        const text = el.querySelector(`#netzwerk-${id}-${field}-text`);
+        if (!text) continue; // a field that is not shown
+        const { hint } = text.dataset;
+        input.setAttribute('aria-invalid', 'false');
+        if (!hint) input.removeAttribute('aria-describedby');
+        text.classList.remove('is-error');
+        if (hint) text.textContent = hint;
+        else text.style.visibility = 'hidden'; // keeps its room: nothing moves away under the finger
+      }
+      d.errors = [];
+    }
     el.querySelector(`#netzwerk-${id}-pending`).textContent = pendingText(id);
     if (!isPending(id)) return;
     saved.id = null;
@@ -98,7 +113,8 @@ export function mount(el, api) {
     const step = (by, text) => h('button', {
       type: 'button', class: 'lab-step', 'aria-label': text,
       onClick: () => {
-        const p = Math.min(30, Math.max(8, (parseMask(d.values[name]).prefix ?? 24) + by));
+        const now = parseMask(d.values[name]).prefix ?? Number(/^\/?(\d{1,2})$/.exec(d.values[name])?.[1] ?? 24); // from /31 on to /30
+        const p = Math.min(30, Math.max(8, now + by));
         d.values[name] = maskText(p);
         input.value = d.values[name];
         showPrefix();
@@ -108,7 +124,7 @@ export function mount(el, api) {
     }, by < 0 ? '−' : '+');
     return h('div', { class: 'lab-field' }, h('label', { for: fieldId }, label),
       mask ? h('div', { class: 'lab-field-row netzwerk-mask' }, input, h('div', { class: 'lab-field-row' }, step(-1, 'Ein Netzbit weniger'), prefix, step(1, 'Ein Netzbit mehr'))) : input,
-      error || hint ? h('p', { id: `${fieldId}-text`, class: `small netzwerk-field-note${error ? ' is-error' : ''}`, text: error ? `${error.hard ? '✗' : '!'} ${error.text}` : hint }) : null);
+      error || hint ? h('p', { id: `${fieldId}-text`, 'data-hint': hint, class: `small netzwerk-field-note${error ? ' is-error' : ''}`, text: error ? `${error.hard ? '✗' : '!'} ${error.text}` : hint }) : null);
   }
 
   const applyButton = (id, onClick, label = 'Übernehmen') => [
