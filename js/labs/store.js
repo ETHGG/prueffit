@@ -1,8 +1,8 @@
 // Stored state of the Werkstatt (since 2.24), key `prueffit.labs`, separate from the progress:
 //   { v: 1,
-//     solved: { <task>: { count, help, last, seed? } },     help = best (lowest) help level, 0 = none … 3 = solution
+//     solved: { <task>: { count, help, last, seeds? } },    help = best (lowest) help level, 0 = none … 3 = solution
 //     runs:   { <task>: { lab, topic?, seed, log, help, done, demo, counted?, at } } }
-// `seed` in `solved` = values of the last solved run: an older open copy of it on another device is finished, too.
+// `seeds` in `solved` = { <seed>: time in ms } of the last solved runs: an older open copy on another device is finished, too.
 // A run is stored as seed + list of actions; the state is computed again from them (engine.js).
 // Pure functions, no DOM access. Broken parts are dropped, never thrown.
 
@@ -15,6 +15,8 @@ export const MAX_RUNS = 200;
 const MAX_RUNS_CHARS = 1_000_000;
 const MAX_ACTION_CHARS = 1000;
 const MAX_SOLVED = 1000;
+// shortcut: an open copy comes back if more variants than this were solved since; raise it if someone notices
+const MAX_SEEDS = 5;
 export const MAX_SEED = 2 ** 31 - 1;
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -29,6 +31,13 @@ export const isOpen = (r) => Array.isArray(r.log) && r.log.length > 0 && r.done 
 
 export const emptyLabs = () => ({ v: 1, solved: {}, runs: {} });
 
+/** Joins lists of solved values; the later time wins, only the newest stay. */
+const latestSeeds = (...lists) => {
+  const all = lists.flatMap((l) => Object.entries(isPlainObject(l) ? l : {})).filter(([k, t]) => /^[1-9]\d{0,9}$/.test(k) && Number.isFinite(t));
+  const seeds = Object.entries(Object.fromEntries(all.sort(([, s], [, t]) => s - t))).sort(([, s], [, t]) => t - s).slice(0, MAX_SEEDS);
+  return seeds.length ? { seeds: Object.fromEntries(seeds) } : {};
+};
+
 /** Well-formed copy of `raw` (parsed JSON). */
 export function normalizeLabs(raw) {
   const out = emptyLabs();
@@ -36,7 +45,7 @@ export function normalizeLabs(raw) {
   if (isPlainObject(raw.solved)) {
     for (const [id, e] of Object.entries(raw.solved).slice(0, MAX_SOLVED)) {
       if (!isId(id) || !isPlainObject(e) || !Number.isInteger(e.count) || e.count < 1 || !isHelp(e.help)) continue;
-      out.solved[id] = { count: e.count, help: e.help, last: isTime(e.last) ? e.last : null, ...(Number.isInteger(e.seed) ? { seed: e.seed } : {}) };
+      out.solved[id] = { count: e.count, help: e.help, last: isTime(e.last) ? e.last : null, ...latestSeeds(e.seeds) };
     }
   }
   if (isPlainObject(raw.runs)) {
@@ -128,7 +137,7 @@ export function withSolved(labs, taskId, help, now = new Date(), seed = undefine
   const old = labs.solved[taskId];
   return {
     ...labs,
-    solved: { ...labs.solved, [taskId]: { count: (old?.count ?? 0) + 1, help: Math.min(old?.help ?? 3, help), last: now.toISOString(), ...(seed ? { seed } : {}) } },
+    solved: { ...labs.solved, [taskId]: { count: (old?.count ?? 0) + 1, help: Math.min(old?.help ?? 3, help), last: now.toISOString(), ...latestSeeds(old?.seeds, seed ? { [seed]: now.getTime() } : null) } },
   };
 }
 
@@ -144,11 +153,11 @@ export function mergeLabs(local, incoming) {
   for (const [id, e] of Object.entries(b.solved)) {
     const mine = solved[id];
     if (!mine) { solved[id] = e; continue; }
-    const { last, seed } = Date.parse(e.last ?? '') > Date.parse(mine.last ?? '') || !mine.last ? e : mine;
-    solved[id] = { count: Math.max(mine.count, e.count), help: Math.min(mine.help, e.help), last, ...(seed ? { seed } : {}) };
+    const { last } = Date.parse(e.last ?? '') > Date.parse(mine.last ?? '') || !mine.last ? e : mine;
+    solved[id] = { count: Math.max(mine.count, e.count), help: Math.min(mine.help, e.help), last, ...latestSeeds(mine.seeds, e.seeds) };
   }
   // An open copy of a run that was solved later on the other side would count twice.
-  const isStale = (id, r) => isOpen(r) && !r.counted && [a, b].some(({ solved: { [id]: e } }) => e?.seed === r.seed && Date.parse(e.last ?? '') >= Date.parse(r.at));
+  const isStale = (id, r) => isOpen(r) && !r.counted && [a, b].some(({ solved: { [id]: e } }) => e?.seeds?.[r.seed] >= Date.parse(r.at));
   const runs = Object.fromEntries(Object.entries(a.runs).filter(([id, r]) => !isStale(id, r)));
   for (const [id, r] of Object.entries(b.runs)) {
     if (isStale(id, r)) continue;

@@ -109,10 +109,17 @@ describe('labs store', () => {
     for (const [x, y] of [[open(1), solved], [solved, open(1)]]) {
       const { labs } = mergeLabs(x, y);
       expect(labs.runs).toEqual({});
-      expect(labs.solved['demo-b1']).toMatchObject({ count: 1, seed: 7 });
+      expect(labs.solved['demo-b1']).toMatchObject({ count: 1, seeds: { 7: Date.parse(at(2)) } });
     }
     expect(mergeLabs(open(1, 8), solved).labs.runs['demo-b1'].seed).toBe(8);
     expect(mergeLabs(open(3), solved).labs.runs['demo-b1'].seed).toBe(7);
+    // Other values solved since then do not bring it back, on either side; the list stays short.
+    let later = solved;
+    for (let s = 8; s < 12; s += 1) later = withSolved(later, 'demo-b1', 0, new Date(at(s)), s);
+    for (const [x, y] of [[open(1), later], [later, open(1)], [mergeLabs(open(1), later).labs, open(1)]]) expect(mergeLabs(x, y).labs.runs).toEqual({});
+    expect(Object.keys(withSolved(later, 'demo-b1', 0, new Date(at(13)), 13).solved['demo-b1'].seeds)).toEqual(['8', '9', '10', '11', '13']);
+    expect(parseLabs(JSON.stringify(later))).toEqual(normalizeLabs(later));
+    expect(normalizeLabs({ solved: { x1: { count: 1, help: 0, seeds: { a: 1, 0: 2, 5: 'x' } } } }).solved.x1).toEqual({ count: 1, help: 0, last: null });
   });
 
   it('a full storage: the solved run does not come back as an open one', () => {
