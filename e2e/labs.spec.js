@@ -276,6 +276,10 @@ test('help opened after solving does not change the result; setting the value ba
   await expect(page.locator('.lab-hint')).toHaveCount(3);
   await page.reload();
   await expect(page.locator('#lab-debrief-title')).toHaveText('Gelöst, ohne Hilfe!');
+  await page.locator('.lab-links a').first().click();
+  await expect(page).toHaveURL(/#\/(lernzettel|quiz)/);
+  await page.goBack();
+  await expect(page.locator('#lab-debrief-title')).toHaveText('Gelöst, ohne Hilfe!');
   await page.locator('#lab-restart').click();
 
   await page.locator('#stub-two').click();

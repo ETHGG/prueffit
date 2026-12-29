@@ -263,7 +263,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   function drawState() {
     const goals = free ? [] : lab.goals(model.state, task, model.vars);
     goalsEl.replaceChildren(...goals.map((g) => h('li', { class: g.ok ? 'is-ok' : '' },
-      h('span', { class: `lab-mark ${g.ok ? 'lab-ok' : 'lab-open'}`, 'aria-hidden': 'true', text: g.ok ? '✓' : '○' }),
+      h('span', { class: `lab-mark ${g.ok ? 'lab-ok' : 'lab-open'}`, 'aria-hidden': 'true', text: g.ok ? '✓' : '–' }),
       h('span', { class: 'visually-hidden', text: g.ok ? 'Erreicht: ' : 'Offen: ' }), h('span', { text: g.text }))));
     const status = visibleStatus(lab, task, model, run.done);
     statusEl.replaceChildren(...status.map((x) => h('li', { class: `is-${x.kind}`, 'data-status': x.id },
@@ -310,6 +310,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
         shown === 3 && !run.done ? h('button', { type: 'button', class: 'button secondary', id: 'lab-demo', onClick: () => demo() }, 'Lösung vorführen') : null)));
   }
 
+  let keepResult = false;
   function drawDebrief() {
     debriefEl.replaceChildren();
     if (!run.done) return;
@@ -320,7 +321,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
       h('h3', { text: 'Was war das Problem?' }), text(task.debrief.problem),
       h('h3', { text: 'Warum hilft die Lösung?' }), text(task.debrief.why),
       h('h3', { text: 'So fragt es die IHK-Prüfung' }), text(task.debrief.exam),
-      h('ul', { class: 'plain-list lab-links' },
+      h('ul', { class: 'plain-list lab-links', onClick: (e) => { keepResult = Boolean(e.target.closest('a')); } }, // still there on the way back
         note ? h('li', {}, h('a', { href: `#/lernzettel/${encodeURIComponent(note.id)}` }, `Lernzettel: ${note.title}`)) : null,
         questions ? h('li', {}, h('a', { href: `#/quiz?thema=${encodeURIComponent(task.topic)}` }, `${plural(questions, 'Quizfrage', 'Quizfragen')} zum Thema üben`)) : null),
       h('div', { class: 'button-row' },
@@ -483,6 +484,6 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     closeToast?.();
     view?.destroy?.();
     // A finished task starts with new values next time; a reload keeps the explanation.
-    if (run.done || (!run.log.length && !run.help)) updateLabs(ctx, (labs) => withRun(labs, task.id, null));
+    if ((run.done && !keepResult) || (!run.log.length && !run.help)) updateLabs(ctx, (labs) => withRun(labs, task.id, null));
   };
 }
