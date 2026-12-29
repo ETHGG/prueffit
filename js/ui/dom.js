@@ -108,14 +108,20 @@ export function trafficDot(light) {
  * only blocked for taps, so quick mouse and keyboard users (detail 0) are not slowed down.
  */
 export function ignoreSecondTap(e) {
-  const off = () => document.removeEventListener('click', stop, true);
+  let touched = false; // WebKit reports the click of a tap as "mouse", only its pointerdown says "touch"
+  const down = (next) => { touched = next.pointerType === 'touch'; };
+  const off = () => {
+    document.removeEventListener('pointerdown', down, true);
+    document.removeEventListener('click', stop, true);
+  };
   const stop = (next) => {
     off();
-    const tap = next.detail > 0 && next.pointerType !== 'mouse';
+    const tap = touched || (next.detail > 0 && next.pointerType !== 'mouse');
     if (!next.target.closest?.(tap ? 'a, button' : 'a') || Math.hypot(next.clientX - e.clientX, next.clientY - e.clientY) > 25) return;
     next.preventDefault();
     next.stopPropagation();
   };
+  document.addEventListener('pointerdown', down, true);
   document.addEventListener('click', stop, true);
   setTimeout(off, 400);
 }

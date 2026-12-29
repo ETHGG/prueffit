@@ -2,6 +2,11 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.23.6] – 2026-12-29
+
+### Behoben
+- Der Schutz vor dem Doppeltipp („Antwort prüfen“, „Umdrehen“) aus 2.23.5 griff in WebKit, der Technik hinter Safari, nicht: WebKit meldet einen Fingertipp als Mausklick.
+
 ## [2.23.5] – 2026-12-28
 
 Komplette Fehlersuche in neun Runden (Code, Oberfläche, alle Fragen, Karten, Lernzettel, Situationen und Abbildungen).
