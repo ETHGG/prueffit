@@ -298,7 +298,16 @@ function render() {
 
   viewEl.replaceChildren();
   cleanup = view.render(viewEl, ctx) ?? null;
+  if (name === 'lernzettel') addLabLink();
   window.scrollTo(0, 0);
+}
+
+/** Workshop link on a study note. Not in notesView.js: that file is part of every PDF checksum. */
+function addLabLink() {
+  const id = decodeURIComponent(location.hash.split('?')[0].split('/')[2] ?? '');
+  const note = ctx.catalog.notes?.find((n) => n.id === id);
+  const link = note && labsView.labLink(ctx, note.topic);
+  if (link) viewEl.querySelector('.button-row')?.after(link);
 }
 
 /** One-time job choice instead of any view; the tab bar is hidden meanwhile. */

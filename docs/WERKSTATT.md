@@ -39,6 +39,7 @@ Den Rahmen (Auftrag, Ziele, Rückgängig, Neu starten, Hilfe, Auflösung, Speich
 ```bash
 npx vitest run tests/labs.test.js -t netzwerk   # alle Aufträge mit je 200 Varianten
 npx vitest run tests/lab-netzwerk.test.js
-E2E_PORT=8081 npx playwright test e2e/lab-netzwerk.spec.js --project=iphone-13-dark-chromium
+# eigener Port, damit mehrere Arbeitskopien gleichzeitig testen können:
+E2E_PORT=8081 PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node node_modules/playwright/cli.js test -c scripts/offline/playwright-port.config.js e2e/lab-netzwerk.spec.js --project=iphone-13-dark-chromium
 ```
 `#/werkstatt/<labor>/<auftrag>?seed=5` öffnet eine feste Variante.
