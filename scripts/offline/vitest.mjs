@@ -86,6 +86,7 @@ export const vi = {
     const calls = [];
     const f = (...args) => { calls.push(args); return impl(...args); };
     f.mock = { calls };
+    f.mockClear = () => { calls.length = 0; return f; };
     return f;
   },
 };

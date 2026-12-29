@@ -1,7 +1,6 @@
 // Storage and backup lab: every rule with its limits, expected values worked out by hand.
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { JSDOM } from 'jsdom';
 import {
   lab, blocksOf, raidPreview, raidFigures, remainingSafe, rebuildHours, usableSpare, planInfo, chainOf, bestStand, fileIn, OLD_VERSION, timeText, lossText,
 } from '../js/labs/speicher.js';
@@ -681,8 +680,10 @@ describe('messages never contradict the state', () => {
     view.destroy();
   }
 
-  it('random taps in every task', () => {
-    const { window } = new JSDOM('<!doctype html><body></body>');
+  it('random taps in every task', async () => {
+    const jsdom = await import('jsdom').catch(() => null);
+    if (!jsdom && !process.env.VITEST) return; // scripts/offline without npm install
+    const { window } = new jsdom.JSDOM('<!doctype html><body></body>');
     window.Element.prototype.scrollIntoView = () => {};
     vi.stubGlobal('document', window.document);
     vi.stubGlobal('Node', window.Node);
