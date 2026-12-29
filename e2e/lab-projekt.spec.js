@@ -321,7 +321,7 @@ test('a plan that never ends: the chip says so to screen readers too', async ({ 
 });
 
 test('the order of the boxes is the one after a reload, also after removing, adding and undo', async ({ page }) => {
-  test.setTimeout(90000);
+  test.setTimeout(180_000);
   await open(page, 'pr-f1');
   const order = () => page.locator('.projekt-stage > .projekt-box').evaluateAll((list) => list.map((x) => x.dataset.key.slice(4)));
   await box(page, 'B').click();

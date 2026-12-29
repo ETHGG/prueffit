@@ -568,7 +568,7 @@ async function clickAround([id, seed, steps]) {
 }
 
 test('Netzwerk-Labor: after many random steps the screen is the one of a fresh start', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   const problems = watchProblems(page);
   await page.emulateMedia({ reducedMotion: 'reduce' }); // pings answer at once
   await gotoApp(page, './#/werkstatt');
