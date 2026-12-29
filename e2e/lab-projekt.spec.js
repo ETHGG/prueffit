@@ -1,0 +1,140 @@
+// Project lab (Werkstatt, since 2.24): building, repairing, breaking and calculating through the real interface.
+import { test, expect } from 'playwright/test';
+import { gotoApp, watchProblems, expectNoHorizontalOverflow } from './helpers.js';
+
+const box = (page, id) => page.locator(`[data-key="box-${id}"]`);
+const goals = (page) => page.locator('#lab-goals > li');
+
+async function open(page, task, seed = 11) {
+  await gotoApp(page, `./#/werkstatt/projekt/${task}?seed=${seed}`);
+  await expect(box(page, 'A')).toBeVisible();
+}
+const connect = async (page, a, b) => { await box(page, a).click(); await box(page, b).click(); };
+const solution = (page, task, seed) => page.evaluate(async ([id, s]) => {
+  const { lab } = await import('./js/labs/projekt.js');
+  const { tasks } = await (await fetch('./data/labs/projekt.json')).json();
+  return lab.create(tasks.find((t) => t.id === id), s).solution;
+}, [task, seed]);
+
+test('first order: connect by tapping, reload in between, solved', async ({ page }) => {
+  const problems = watchProblems(page);
+  await open(page, 'pr-b1');
+  await page.locator('#projekt-tool-link').check();
+  await connect(page, 'A', 'C');
+  await expect(page.locator('[data-edge="A-C"]')).toBeAttached();
+  await page.reload();
+  await expect(page.locator('[data-edge="A-C"]')).toBeAttached();
+  await page.locator('#projekt-tool-link').check();
+  await connect(page, 'B', 'D');
+  await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
+  await connect(page, 'C', 'D');
+  await expect(page.locator('#lab-debrief-title')).toHaveText('Gelöst, ohne Hilfe!');
+  await expect(goals(page).filter({ hasText: 'Erreicht' })).toHaveCount(3);
+  // Critical path not only by color.
+  await expect(box(page, 'D')).toHaveAttribute('aria-label', /kritisch, wartet auf (B und C|C und B)/);
+  await expect(box(page, 'D')).toContainText('⚑');
+  await expectNoHorizontalOverflow(page);
+  expect(problems).toEqual([]);
+});
+
+test('repair a circle; breaking the plan further, undo and restart', async ({ page }) => {
+  const problems = watchProblems(page);
+  await open(page, 'pr-r1');
+  const [fix] = await solution(page, 'pr-r1', 11);
+  const status = page.locator('#lab-status');
+  await expect(status.locator('[data-status="cycle"]')).toBeVisible();
+  await expect(status).not.toContainText('Warum?');
+  await expect(page.locator('.projekt-summary')).toContainText('Ende nie');
+  // Break something else on purpose: that is explained at once.
+  await box(page, 'E').click();
+  await page.locator('[data-key="pred-D"]').click();
+  await expect(status.locator('[data-status^="missing-D-E"], [data-status="loose-E"]')).toContainText('Warum?');
+  await page.locator('#lab-restart').click();
+  await expect(status.locator('li')).toHaveCount(1);
+  await expect(page.locator(`[data-edge="${fix.from}-${fix.to}"]`)).toBeAttached();
+  await box(page, fix.to).click();
+  await page.locator(`[data-key="pred-${fix.from}"]`).click();
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  expect(problems).toEqual([]);
+});
+
+test('calculate by hand: wrong values are explained, right ones solve', async ({ page }) => {
+  const problems = watchProblems(page);
+  await open(page, 'pr-b3');
+  await box(page, 'A').click();
+  await page.locator('#projekt-faz').fill('1');
+  await page.locator('#projekt-check').click();
+  await expect(page.locator('.projekt-wrong')).toContainText('startet bei 0');
+  await page.locator('#projekt-faz').fill('abc');
+  await expect(page.locator('#projekt-faz')).toHaveClass(/is-invalid/);
+  const steps = await solution(page, 'pr-b3', 11);
+  // Enter moves to the next field and from the last field to the next box.
+  await page.locator('#projekt-faz').focus();
+  for (const id of ['A', 'B', 'C', 'D', 'E']) {
+    await expect(page.locator('.projekt-head h3')).toContainText(`${id} ·`);
+    for (const field of ['faz', 'fez']) {
+      await expect(page.locator(`#projekt-${field}`)).toBeFocused();
+      await page.locator(`#projekt-${field}`).fill(String(steps.find((x) => x.id === id && x.field === field).value));
+      await page.keyboard.press('Enter');
+    }
+  }
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  expect(problems).toEqual([]);
+});
+
+test('rescue: a useless measure is explained, the right ones save the date', async ({ page }) => {
+  const problems = watchProblems(page);
+  await open(page, 'pr-b5');
+  await box(page, 'C').click();
+  await page.getByRole('button', { name: /^Mehr Leute.* erhöhen$/ }).click();
+  await expect(page.locator('[data-status="useless-C"]')).toContainText('keinen Tag früher');
+  await page.locator('#lab-undo').click();
+  await expect(page.locator('#projekt-cut')).toHaveValue('0');
+  for (const step of await solution(page, 'pr-b5', 11)) {
+    await box(page, step.id).click();
+    await page.locator('#projekt-cut').fill(String(step.value));
+  }
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  await page.locator('#projekt-tool-gantt').check();
+  await expect(page.locator('.projekt-row')).toHaveCount(6);
+  await expect(page.locator('.projekt-deadline')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  expect(problems).toEqual([]);
+});
+
+test('free building with the keyboard only', async ({ page }) => {
+  const problems = watchProblems(page);
+  await open(page, 'pr-f1');
+  await page.locator('#projekt-add').focus();
+  await page.keyboard.press('Enter');
+  // The dock must leave the new box visible.
+  await expect.poll(async () => {
+    const [a, b] = [await box(page, 'D').boundingBox(), await page.locator('.projekt-dock').boundingBox()];
+    return a.y + a.height <= b.y && a.y > 0;
+  }).toBe(true);
+  await page.locator('#projekt-pred').selectOption('B');
+  await expect(page.locator('[data-edge="B-D"]')).toBeAttached();
+  await page.locator('#projekt-rename').fill('Abnahme');
+  await page.keyboard.press('Enter');
+  await expect(box(page, 'D')).toContainText('Abnahme');
+  await page.locator('#projekt-tool-view').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#projekt-tool-link')).toBeChecked();
+  await expect(page.locator('#projekt-tool-link')).toBeFocused();
+  await box(page, 'D').focus();
+  await page.keyboard.press('Enter');
+  await box(page, 'A').focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('[data-status="cycle"]')).toContainText('Kreis');
+  await expect(box(page, 'A')).toBeFocused();
+  await page.locator('#lab-undo').click();
+  await expect(page.locator('[data-status="cycle"]')).toHaveCount(0);
+  await page.locator('#projekt-panne').click();
+  await expect(page.locator('[data-status^="late-"]')).toBeVisible();
+  await page.locator('#projekt-calc').click();
+  await expect(page.locator('.projekt-summary')).toContainText('0 von 24');
+  await expectNoHorizontalOverflow(page);
+  expect(problems).toEqual([]);
+});

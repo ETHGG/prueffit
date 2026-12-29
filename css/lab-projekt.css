@@ -1,0 +1,104 @@
+/* Project lab (since 2.24): network of activity boxes, Gantt chart, dock with the selected activity. */
+
+.projekt-controls .lab-choice { margin-bottom: .75rem; }
+.projekt-controls legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.projekt-controls input, .projekt-controls button, .projekt-legend summary { scroll-margin-bottom: 7rem; } /* not behind the dock */
+.projekt-free { margin-bottom: .75rem; gap: .5rem; }
+.projekt-free > .button { flex: 1 1 8rem; min-height: 44px; padding: .4rem .6rem; font-size: .95rem; }
+
+.projekt-paper { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.projekt-stage { position: relative; }
+.projekt-stage[hidden], .projekt-gantt[hidden] { display: none; }
+.projekt-arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.projekt-arrow { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.projekt-arrow.is-critical { stroke: var(--bad); stroke-width: 3.2; }
+.projekt-arrow.is-near:not(.is-critical) { stroke: var(--primary); stroke-width: 2.6; }
+.projekt-tip { fill: var(--muted); }
+.projekt-tip-crit { fill: var(--bad); }
+.projekt-tip-near { fill: var(--primary); }
+
+/* One activity: FAZ | Dauer | FEZ, name, SAZ | GP|FP | SEZ, as in the notes. */
+.projekt-box {
+  position: absolute; display: grid; grid-template-rows: 1.45rem 1fr 1.45rem; padding: 0; overflow: visible;
+  background: var(--surface); color: var(--text); border: 2px solid var(--muted); border-radius: 6px;
+  font: inherit; font-size: .8rem; line-height: 1.15; text-align: center; cursor: pointer; touch-action: manipulation;
+  scroll-margin: 5rem 0 14rem; transition: left .2s, top .2s;
+}
+.projekt-box.is-critical { border: 4px solid var(--bad); }
+.projekt-box.is-milestone { border-style: double; border-width: 4px; }
+.projekt-box.is-selected { box-shadow: 0 0 0 4px var(--primary); }
+.projekt-box.is-from { box-shadow: 0 0 0 4px var(--focus); }
+.projekt-line { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: stretch; min-width: 0; font-variant-numeric: tabular-nums; }
+.projekt-line > * { display: grid; place-items: center; min-width: 0; white-space: nowrap; }
+.projekt-line > * + * { border-left: 1px solid var(--border); }
+.projekt-dur { font-weight: 700; }
+.projekt-buffers { display: flex; align-items: center; justify-content: center; gap: .15rem; }
+.projekt-bar { color: var(--muted); }
+.projekt-name { display: grid; place-items: center; min-width: 0; overflow: hidden; padding: 0 .15rem; background: var(--surface-2); border: solid var(--border); border-width: 1px 0; hyphens: auto; font-size: .75rem; }
+.projekt-cell.is-empty { color: var(--muted); }
+.projekt-cell.is-ok { color: var(--ok); font-weight: 700; }
+.projekt-cell.is-wrong { color: var(--bad); font-weight: 700; text-decoration: underline wavy; }
+.projekt-pill { position: absolute; right: -8px; padding: .1rem .3rem; border-radius: 999px; font-size: .72rem; font-weight: 700; line-height: 1.1; border: 1px solid currentcolor; }
+.projekt-pill.is-late { top: -17px; color: var(--partial); background: var(--partial-bg); }
+.projekt-pill.is-cut { bottom: -17px; color: var(--ok); background: var(--ok-bg); }
+
+.projekt-fold { margin: .5rem 0; }
+.projekt-fold summary { display: flex; align-items: center; min-height: 44px; color: var(--primary); font-weight: 600; cursor: pointer; }
+.projekt-fold summary::before { content: '▸'; margin-right: .4rem; }
+.projekt-fold[open] > summary::before { content: '▾'; }
+.projekt-fold ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+.projekt-sample { position: static; width: 11rem; height: 88px; cursor: default; }
+
+/* Gantt chart */
+.projekt-gantt { padding: .75rem 1rem; }
+.projekt-axis { position: relative; height: 1.2rem; font-size: .75rem; color: var(--muted); }
+.projekt-axis span { position: absolute; white-space: nowrap; transform: translateX(-50%); }
+.projekt-rows { position: relative; }
+.projekt-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); }
+.projekt-deadline { position: absolute; top: 0; bottom: 0; border-left: 3px dashed var(--primary); margin-left: -1.5px; pointer-events: none; }
+.projekt-row { position: relative; display: block; width: 100%; min-height: 46px; padding: .2rem 0 .35rem; background: none; border: 0; border-radius: 4px; color: var(--text); font: inherit; font-size: .8rem; text-align: left; cursor: pointer; touch-action: manipulation; }
+.projekt-row.is-selected { box-shadow: 0 0 0 3px var(--primary); }
+.projekt-row-name { background: var(--surface); }
+.projekt-track { position: relative; display: block; height: 16px; margin-top: .15rem; }
+.projekt-work, .projekt-float { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.projekt-work { background: var(--muted); }
+.projekt-work.is-critical { border: 2px solid var(--bad); background: repeating-linear-gradient(135deg, var(--bad) 0 5px, var(--bad-bg) 5px 9px); }
+.projekt-float { border: 2px dashed var(--muted); border-left: 0; }
+.projekt-diamond { position: absolute; top: 1px; width: 13px; height: 13px; margin-left: -7px; transform: rotate(45deg); background: var(--muted); }
+.projekt-diamond.is-critical { background: var(--bad); }
+.projekt-key { margin: .5rem 0 0; color: var(--muted); }
+
+/* Dock: stays above the tab bar while the plan is on the screen. */
+.projekt-dock {
+  position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 6px); z-index: 5; margin-top: .5rem; padding: .5rem .75rem;
+  max-height: max(19.5rem, min(46vh, 25rem)); overflow-y: auto; background: var(--surface); border: 2px solid var(--primary); border-radius: var(--radius); box-shadow: 0 -4px 18px rgb(0 0 0 / 18%);
+}
+.projekt-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.projekt-chip.is-ok b { color: var(--ok); }
+.projekt-chip.is-bad b { color: var(--bad); }
+.projekt-chip.is-ok > span { color: var(--ok); }
+.projekt-chip.is-bad > span { color: var(--bad); }
+.projekt-check { margin-left: auto; min-height: 44px; padding: .3rem 1rem; }
+.projekt-note { flex: 1 0 100%; margin: 0; font-weight: 600; }
+.projekt-tip-line { margin: .15rem 0 0; color: var(--muted); font-size: .9rem; }
+.projekt-head { display: flex; align-items: center; margin: 0 -.5rem; }
+.projekt-head h3 { flex: 1; min-width: 0; margin: 0; text-align: center; }
+.projekt-head .icon-button { flex: none; font: inherit; font-size: 1.3rem; color: var(--primary); cursor: pointer; touch-action: manipulation; }
+.projekt-says { margin: 0 0 .6rem; padding-left: .6rem; border-left: 3px solid var(--primary); font-size: .95rem; }
+.projekt-prev { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-height: 44px; margin-bottom: .4rem; }
+.projekt-pred { min-width: 52px; min-height: 44px; border: 2px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.projekt-ext { min-height: 44px; margin-bottom: .6rem; }
+.projekt-rules { margin: 0; }
+
+.projekt-entry { display: grid; grid-template-columns: 1fr 1.7fr 1fr; gap: .4rem; margin: .15rem 0 .5rem; }
+.projekt-field { display: grid; grid-template-rows: auto 44px; min-width: 0; text-align: center; }
+.projekt-field > b { display: grid; place-items: center; border: 2px solid transparent; border-radius: 10px; background: var(--surface-2); }
+.projekt-field-label { font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.projekt-field input { width: 100%; min-width: 0; padding: 0; text-align: center; font: inherit; font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface); border: 2px solid var(--muted); border-radius: 10px; }
+.projekt-field input.is-ok { border-color: var(--ok); }
+.projekt-field input.is-wrong, .projekt-field input.is-invalid { border-color: var(--bad); border-style: dashed; }
+.projekt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; min-width: 0; }
+.projekt-wrong p { margin: 0 0 .4rem; }
+.projekt-wrong b { color: var(--bad); }
+
+@media (prefers-reduced-motion: reduce) { .projekt-box { transition: none; } }

@@ -1,0 +1,438 @@
+// Project lab: every rule with values computed by hand, impossible actions, several right solutions, wrong "solutions".
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import {
+  lab, schedule, criticalPaths, problems, findCycle, reaches, ruleText, diagnose, mark, shownRows, duration, totalCost, allRescues, costOf, FIELDS, MAX_NODES,
+} from '../js/labs/projekt.js';
+import { layout } from '../js/ui/labs/projektView.js';
+import { isSolved, visibleStatus, safeApply } from '../js/labs/engine.js';
+import { generateTask } from '../js/generator.js';
+
+const content = JSON.parse(readFileSync(new URL('../data/labs/projekt.json', import.meta.url), 'utf8'));
+const task = (id) => content.tasks.find((t) => t.id === id);
+const run = (state, ...actions) => actions.reduce(lab.apply, state);
+const solved = (t, r, state) => isSolved(lab.goals(state, t, r.vars));
+const ids = (list) => list.map((x) => x.id);
+
+/** Plan from { A: 3 } and ['AB', …]; needs = the same arrows unless given. */
+function plan(durations, arrows, more = {}) {
+  const pair = (x) => [x[0], x[1]];
+  return {
+    nodes: Object.entries(durations).map(([id, dur]) => ({ id, name: `Vorgang ${id}`, says: '', dur, real: dur, milestone: dur === 0, late: 0, lateText: null, cut: 0, out: false, crash: null, ext: null, effort: null })),
+    edges: arrows.map(pair), needs: (more.needs ?? arrows).map((x) => [...pair(x), 'Es fehlt etwas.']),
+    can: { link: true, dur: true, late: true, nodes: false, calc: true }, calc: 'auto', open: [], entries: {}, checked: {},
+    deadline: null, budget: null, penalty: null, limit: null, rescue: false, ...more.state,
+  };
+}
+const row = (p, id) => FIELDS.map((f) => p.rows[id][f]); // faz, fez, sez, saz, gp, fp
+
+describe('forward and backward pass', () => {
+  // Example of the notes (picture netzplan-kritischer-pfad).
+  const notes = plan({ A: 2, B: 3, C: 5, D: 1, E: 3 }, ['AB', 'AC', 'BD', 'CE', 'DE']);
+  it('gives the values of the picture in the notes', () => {
+    const p = schedule(notes);
+    expect(row(p, 'A')).toEqual([0, 2, 2, 0, 0, 0]);
+    expect(row(p, 'B')).toEqual([2, 5, 6, 3, 1, 0]);
+    expect(row(p, 'C')).toEqual([2, 7, 7, 2, 0, 0]);
+    expect(row(p, 'D')).toEqual([5, 6, 7, 6, 1, 1]);
+    expect(row(p, 'E')).toEqual([7, 10, 10, 7, 0, 0]);
+    expect(p.end).toBe(10);
+    expect(criticalPaths(notes, p)).toEqual([['A', 'C', 'E']]);
+  });
+
+  it('agrees with the network tasks of the generator', () => {
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const t = generateTask('netzplan', seed);
+      const [a, b, c, d] = ['A', 'B', 'C', 'D'].map((x) => Number(new RegExp(`${x} (\\d+) \\(`).exec(t.question)[1]));
+      const p = schedule(plan({ A: a, B: b, C: c, D: d }, ['AB', 'AC', 'BD', 'CD']));
+      const value = Object.fromEntries(t.answer.rows.map((r) => [r.label, r.value]));
+      expect([p.rows.B.fez, p.rows.C.fez, p.rows.D.faz, p.end]).toEqual([value['FEZ von B'], value['FEZ von C'], value['FAZ von D'], value.Projektdauer]);
+      const short = t.answer.rows.at(-1).label.at(-1);
+      expect(p.rows[short].gp).toBe(t.answer.rows.at(-1).value);
+    }
+  });
+
+  it('handles several starts and ends', () => {
+    // A 4 and B 6 start together; C 3 after both, D 1 after A only.
+    const p = schedule(plan({ A: 4, B: 6, C: 3, D: 1 }, ['AC', 'BC', 'AD']));
+    expect(p.end).toBe(9);
+    expect(row(p, 'A')).toEqual([0, 4, 6, 2, 2, 0]);
+    expect(row(p, 'B')).toEqual([0, 6, 6, 0, 0, 0]);
+    expect(row(p, 'C')).toEqual([6, 9, 9, 6, 0, 0]);
+    expect(row(p, 'D')).toEqual([4, 5, 9, 8, 4, 4]); // last activity: free buffer up to the project end
+  });
+
+  it('handles milestones, a single activity and an unconnected one', () => {
+    const p = schedule(plan({ A: 3, M: 0 }, ['AM']));
+    expect(row(p, 'M')).toEqual([3, 3, 3, 3, 0, 0]);
+    expect(row(schedule(plan({ A: 5 }, [])), 'A')).toEqual([0, 5, 5, 0, 0, 0]);
+    expect(row(schedule(plan({ A: 5, B: 2 }, [])), 'B')).toEqual([0, 2, 5, 3, 3, 3]);
+    expect(schedule(plan({ A: 0 }, [])).end).toBe(0);
+    expect(schedule({ nodes: [], edges: [] }).end).toBeNull();
+  });
+
+  it('finds several critical paths', () => {
+    const s = plan({ A: 1, B: 4, C: 4, D: 2 }, ['AB', 'AC', 'BD', 'CD']);
+    expect(criticalPaths(s, schedule(s))).toEqual([['A', 'B', 'D'], ['A', 'C', 'D']]);
+    // Critical ends of an arrow, but with a gap between them: not a critical path. A3→B4→C2 and A→C.
+    const gap = plan({ A: 3, B: 4, C: 2 }, ['AB', 'BC', 'AC']);
+    expect(criticalPaths(gap, schedule(gap))).toEqual([['A', 'B', 'C']]);
+  });
+
+  it('survives a circle: only the activities before it get early dates', () => {
+    const s = plan({ A: 2, B: 3, C: 1, D: 1 }, ['AB', 'BC', 'CB', 'CD']);
+    const p = schedule(s);
+    expect(p.end).toBeNull();
+    expect(p.cycle).toEqual(['B', 'C']);
+    expect(row(p, 'A')).toEqual([0, 2, null, null, null, null]);
+    expect(row(p, 'D')).toEqual([null, null, null, null, null, null]);
+    expect(findCycle(s.nodes, s.edges)).toEqual(['B', 'C']);
+    expect(criticalPaths(s, p)).toEqual([]);
+    expect(lab.status(s, task('pr-r1'), {}).map((x) => x.id)).toContain('cycle');
+    expect(reaches(s.edges, 'B', 'B')).toBe(true);
+    expect(reaches(s.edges, 'D', 'A')).toBe(false);
+    // A long circle over all activities.
+    expect(schedule(plan({ A: 1, B: 1, C: 1 }, ['AB', 'BC', 'CA'])).cycle).toEqual(['A', 'B', 'C']);
+  });
+
+  it('shows every step of the calculation', () => {
+    const { rows } = schedule(notes);
+    expect(ruleText(notes, 'E', 'faz', rows)).toBe('FAZ = größter FEZ der Vorgänger (C 7, D 6) = 7.');
+    expect(ruleText(notes, 'B', 'fez', rows)).toBe('FEZ = FAZ 2 + Dauer 3 = 5.');
+    expect(ruleText(notes, 'A', 'sez', rows)).toBe('SEZ = kleinster SAZ der Nachfolger (B 3, C 2) = 2.');
+    expect(ruleText(notes, 'B', 'gp', rows)).toBe('Gesamtpuffer = SAZ − FAZ = 3 − 2 = 1.');
+    expect(ruleText(notes, 'D', 'fp', rows)).toBe('Freier Puffer = kleinster FAZ der Nachfolger E − FEZ = 7 − 6 = 1.');
+    expect(ruleText(notes, 'E', 'fp', rows)).toContain('Projektende − FEZ = 10 − 10 = 0');
+  });
+});
+
+describe('faults in a plan and their consequences', () => {
+  const t = { mode: 'bauen' };
+  const arrows = ['AB', 'AC', 'BD', 'CD'];
+  const good = plan({ A: 2, B: 3, C: 5, D: 1 }, arrows);
+  it('a right plan has no problem', () => {
+    expect(problems(good)).toEqual({ cycle: null, loose: [], missing: [], extra: [], dur: [] });
+    expect(isSolved(lab.goals(good, t, {}))).toBe(true);
+    expect(ids(lab.status(good, t, {}))).toEqual(['path']);
+  });
+  it('missing arrow: the team comes too early', () => {
+    const s = run(good, { type: 'unlink', from: 'C', to: 'D' });
+    const x = lab.status(s, t, {}).find((y) => y.id === 'missing-C-D');
+    expect(x.kind).toBe('bad');
+    expect(x.text).toContain('Tag 5');
+    expect(x.why).toContain('Tag 7');
+    expect(isSolved(lab.goals(s, t, {}))).toBe(false);
+  });
+  it('missing arrow that is hidden by the dates is still a warning', () => {
+    const s = run(good, { type: 'unlink', from: 'B', to: 'D' });
+    expect(lab.status(s, t, {}).find((y) => y.id === 'missing-B-D').kind).toBe('warn');
+    expect(isSolved(lab.goals(s, t, {}))).toBe(false);
+  });
+  it('an indirect way counts, an additional shortcut does no harm', () => {
+    expect(isSolved(lab.goals(run(good, { type: 'link', from: 'A', to: 'D' }), t, {}))).toBe(true);
+  });
+  it('unnecessary arrow: the team waits', () => {
+    const s = run(good, { type: 'link', from: 'C', to: 'B' });
+    const x = lab.status(s, t, {}).find((y) => y.id === 'extra-C-B');
+    expect(x).toMatchObject({ kind: 'bad' });
+    expect(x.text).toMatch(/bis Tag 7 .*an Tag 2/);
+    expect(isSolved(lab.goals(s, t, {}))).toBe(false);
+    // Putting everything in one line is not a solution either.
+    const line = plan({ A: 2, B: 3, C: 5, D: 1 }, ['AB', 'BC', 'CD'], { needs: arrows });
+    expect(isSolved(lab.goals(line, t, {}))).toBe(false);
+  });
+  it('wrong direction, unconnected activity, wrong duration', () => {
+    const turned = run(good, { type: 'unlink', from: 'C', to: 'D' }, { type: 'link', from: 'D', to: 'C' });
+    expect(problems(turned)).toMatchObject({ extra: [['D', 'C']] });
+    expect(problems(turned).missing.map((e) => e.slice(0, 2))).toEqual([['C', 'D']]);
+    const loose = run(good, { type: 'unlink', from: 'A', to: 'B' }, { type: 'unlink', from: 'B', to: 'D' });
+    expect(ids(lab.status(loose, t, {}))).toEqual(['loose-B', 'path']);
+    const slow = run(good, { type: 'dur', id: 'C', value: 9 });
+    expect(lab.status(slow, t, {}).find((x) => x.id === 'dur-C').text).toMatch(/an Tag 7 fertig.*an Tag 11/);
+    const quick = run(good, { type: 'dur', id: 'C', value: 1 });
+    expect(lab.status(quick, t, {}).find((x) => x.id === 'dur-C').text).toMatch(/an Tag 3 fertig.*bis Tag 7/);
+  });
+});
+
+describe('delays and rescue', () => {
+  // A2 → B5, A → C3, both → D4 → E1. End 12, C has 2 days of buffer.
+  const base = plan({ A: 2, B: 5, C: 3, D: 4, E: 1 }, ['AB', 'AC', 'BD', 'CD', 'DE'], { state: { rescue: true, deadline: 12, budget: 700 } });
+  base.nodes = base.nodes.map((n) => ({ ...n, crash: { C: { max: 2, cost: 100 }, D: { max: 3, cost: 300 }, B: { max: 1, cost: 200 } }[n.id] ?? null, ext: n.id === 'B' ? { dur: 2, cost: 900 } : null }));
+  const t = { mode: 'bauen' };
+  const late = (id, value) => run(base, { type: 'late', id, value });
+
+  it('shift of the end = delay − total buffer', () => {
+    expect(schedule(base).end).toBe(12);
+    expect(schedule(late('C', 2)).end).toBe(12);
+    expect(schedule(late('C', 3)).end).toBe(13);
+    expect(schedule(late('B', 3)).end).toBe(15);
+    const x = lab.status(late('C', 3), t, {}).find((y) => y.id === 'late-C');
+    expect(x.why).toContain('3 − 2 = 1 Tag');
+    expect(lab.status(late('C', 1), t, {}).find((y) => y.id === 'late-C').why).toContain('1 − 1 = 0 Tage');
+  });
+
+  it('shortening helps only on the critical path and costs per day', () => {
+    const s = run(late('B', 2), { type: 'cut', id: 'D', value: 2 });
+    expect(schedule(s).end).toBe(12);
+    expect(totalCost(s)).toBe(600);
+    expect(isSolved(lab.goals(s, t, {}))).toBe(true);
+    // Another right way: one day from B and one from D.
+    expect(isSolved(lab.goals(run(late('B', 2), { type: 'cut', id: 'B', value: 1 }, { type: 'cut', id: 'D', value: 1 }), t, {}))).toBe(true);
+    const wrong = run(late('B', 2), { type: 'cut', id: 'C', value: 2 });
+    expect(schedule(wrong).end).toBe(14);
+    expect(isSolved(lab.goals(wrong, t, {}))).toBe(false);
+    const x = lab.status(wrong, t, {}).find((y) => y.id === 'useless-C');
+    expect(x.text).toContain('200');
+    expect(x.why).toContain('nicht auf dem kritischen Pfad');
+    const dear = run(late('B', 2), { type: 'cut', id: 'D', value: 3 });
+    expect(isSolved(lab.goals(dear, t, {}))).toBe(false); // on time, but 900 € > 700 €
+    expect(ids(lab.status(dear, t, {}))).toContain('budget');
+  });
+
+  it('the critical path can change: more days than useful are reported', () => {
+    // Contractor: B takes 2 instead of 5 days, now C (3) is critical: end 10 instead of 12.
+    const s = run(base, { type: 'out', id: 'B', on: true });
+    expect(schedule(s).end).toBe(10);
+    expect(costOf(s.nodes[1])).toBe(900);
+    expect(lab.status(s, t, {}).find((x) => x.id === 'path').text).toContain('Der kritische Pfad hat gewechselt. Kritischer Pfad: A → C → D → E');
+    // B 5 against C 4: of two days saved in B... only one counts.
+    const wide = { ...base, nodes: base.nodes.map((n) => (n.id === 'C' ? { ...n, dur: 4 } : n.id === 'B' ? { ...n, crash: { max: 2, cost: 200 } } : n)) };
+    const x = lab.status(run(wide, { type: 'cut', id: 'B', value: 2 }), t, {}).find((y) => y.id === 'useless-B');
+    expect(x.text).toContain('nur 1 von 2');
+  });
+
+  it('two critical paths: shortening one of them does nothing, both together help', () => {
+    const twin = { ...base, nodes: base.nodes.map((n) => (n.id === 'C' ? { ...n, dur: 5 } : n)) };
+    const one = run(twin, { type: 'cut', id: 'C', value: 1 });
+    expect(schedule(one).end).toBe(12);
+    expect(lab.status(one, t, {}).find((x) => x.id === 'useless-C')).toBeTruthy();
+    const both = run(one, { type: 'cut', id: 'B', value: 1 });
+    expect(schedule(both).end).toBe(11);
+    expect(ids(lab.status(both, t, {})).filter((x) => x.startsWith('useless'))).toEqual([]);
+  });
+
+  it('contractor and extra people exclude each other; a contractor also absorbs the delay', () => {
+    const s = run(late('B', 4), { type: 'cut', id: 'B', value: 1 }, { type: 'out', id: 'B', on: true });
+    expect(duration(s.nodes[1])).toBe(2);
+    expect(s.nodes[1].cut).toBe(0);
+    const back = run(s, { type: 'cut', id: 'B', value: 1 });
+    expect(back.nodes[1]).toMatchObject({ out: false, cut: 1 });
+    expect(duration(back.nodes[1])).toBe(8); // 5 + 4 − 1
+  });
+
+  it('the stored budget is the cheapest rescue, checked by brute force over the actions', () => {
+    for (const id of ['pr-b5', 'pr-b6', 'pr-b7']) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const r = lab.create(task(id), seed);
+        const all = allRescues(r.state);
+        for (const x of all.filter((_, i) => i % 17 === 0)) {
+          const s = run(r.state, ...x.actions);
+          expect([schedule(s).end, totalCost(s)]).toEqual([x.end, x.cost]);
+        }
+        const total = (x) => x.cost + (r.state.penalty ? Math.max(0, x.end - r.state.deadline) * r.state.penalty : 0);
+        const ok = all.filter((x) => solved(task(id), r, run(r.state, ...x.actions)));
+        const best = Math.min(...all.filter((x) => r.state.penalty || x.end <= r.state.deadline).map(total));
+        expect(best).toBeLessThanOrEqual(r.state.limit ?? r.state.budget);
+        expect(ok.length).toBeGreaterThan(0);
+        if (id === 'pr-b6') expect(Math.min(...ok.map((x) => x.actions.length))).toBeGreaterThanOrEqual(2);
+        if (id === 'pr-b7') expect(best).toBe(r.state.limit);
+      }
+    }
+  });
+
+  it('a rescue that ignores technical needs is not accepted', () => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const r = lab.create(task('pr-b6'), seed);
+      const s = r.state.edges.reduce((x, [from, to]) => run(x, { type: 'unlink', from, to }), r.state);
+      expect(schedule(s).end).toBeLessThanOrEqual(r.state.deadline);
+      expect(solved(task('pr-b6'), r, s)).toBe(false);
+    }
+  });
+});
+
+describe('calculating by hand', () => {
+  const t = { mode: 'bauen' };
+  const s0 = plan({ A: 2, B: 3, C: 5, D: 1, E: 3 }, ['AB', 'AC', 'BD', 'CE', 'DE'], { state: { can: {}, calc: 'self', open: [...FIELDS] } });
+  const why = (id, field, value, before = []) => {
+    const s = run(s0, ...before, { type: 'entry', id, field, value }, { type: 'check' });
+    expect(mark(s, id, field)).toBe('wrong');
+    return diagnose(s, id, field);
+  };
+  it('names typical mistakes', () => {
+    expect(why('A', 'faz', 1)).toContain('startet bei 0');
+    expect(why('E', 'faz', 6)).toContain('kleinsten FEZ');
+    expect(why('B', 'faz', 3)).toContain('Ein Tag zu viel');
+    expect(why('B', 'fez', 4)).toContain('Ein Tag zu wenig');
+    expect(why('A', 'sez', 3)).toContain('größten SAZ');
+    expect(why('B', 'sez', 5)).toContain('FAZ des Nachfolgers');
+    expect(why('B', 'saz', 4)).toContain('ganze Dauer abgezogen');
+    expect(why('B', 'gp', 0)).toContain('Das ist der freie Puffer');
+    expect(why('B', 'fp', 1)).toContain('Das ist der Gesamtpuffer');
+    expect(why('C', 'fez', 99)).toBe('FEZ = FAZ + Dauer.');
+  });
+  it('recognizes a value that is only wrong because of an earlier one', () => {
+    expect(why('B', 'fez', 6, [{ type: 'entry', id: 'B', field: 'faz', value: 3 }])).toContain('Folgefehler');
+  });
+  it('marks only checked and unchanged values, right values solve without pressing anything else', () => {
+    let s = run(s0, { type: 'entry', id: 'A', field: 'faz', value: 0 });
+    expect(mark(s, 'A', 'faz')).toBeNull();
+    s = run(s, { type: 'check' });
+    expect(mark(s, 'A', 'faz')).toBe('ok');
+    expect(run(s, { type: 'check' })).toBe(s);
+    s = run(s, { type: 'entry', id: 'A', field: 'faz', value: 5 });
+    expect(mark(s, 'A', 'faz')).toBeNull();
+    s = run(s, { type: 'entry', id: 'A', field: 'faz', value: null });
+    expect(s.entries).toEqual({});
+    const { rows } = schedule(s0);
+    for (const id of 'EDCBA') for (const field of FIELDS) s = run(s, { type: 'entry', id, field, value: rows[id][field] });
+    expect(isSolved(lab.goals(s, t, {}))).toBe(true);
+  });
+  it('does not give the answers away before checking', () => {
+    const text = JSON.stringify(lab.status(s0, t, {}));
+    expect(text).not.toMatch(/Kritischer|endet/);
+    expect(shownRows(s0).B).toEqual({ faz: null, fez: null, sez: null, saz: null, gp: null, fp: null });
+  });
+  it('a typed-over field changes everything behind it, repairing the cause repairs the rest', () => {
+    const s = { ...s0, calc: 'sheet', entries: { E: { faz: 6 } } };
+    expect(shownRows(s).E).toEqual({ faz: 6, fez: 9, sez: 9, saz: 6, gp: 0, fp: 0 });
+    expect(shownRows(s).C.gp).toBe(-1);
+    expect(isSolved(lab.goals(s, t, {}))).toBe(false);
+    // Only correcting the consequence is not enough.
+    expect(isSolved(lab.goals(run(s, { type: 'entry', id: 'E', field: 'fez', value: 10 }), t, {}))).toBe(false);
+    const fixed = run(s, { type: 'entry', id: 'E', field: 'faz', value: 7 });
+    expect(isSolved(lab.goals(fixed, t, {}))).toBe(true);
+    expect(run(fixed, { type: 'entry', id: 'E', field: 'faz', value: null })).toBe(fixed);
+  });
+});
+
+describe('actions', () => {
+  const free = lab.create(task('pr-f2'), 5).state;
+  it('returns the same state for nonsense and never throws', () => {
+    const values = [null, undefined, NaN, Infinity, -1, 1.5, '3', '__proto__', 'constructor', 'A', 'Z', {}, [], true, 1e9];
+    const starts = [free, lab.create(task('pr-f1'), 1).state, lab.create(task('pr-b4'), 1).state, lab.create(task('pr-r6'), 1).state, lab.create(task('pr-r1'), 1).state];
+    for (const s of starts) {
+      for (const junk of [null, undefined, 5, 'link', [], {}, { type: '__proto__' }, { type: 'toString' }, { type: 5 }]) expect(lab.apply(s, junk)).toBe(s);
+      for (const type of ['link', 'unlink', 'dur', 'late', 'cut', 'out', 'remove', 'rename', 'entry', 'calc']) {
+        expect(lab.apply(s, { type })).toBe(s);
+        for (const v of values) {
+          for (const w of values) {
+            const next = lab.apply(s, { type, id: v, from: v, to: w, value: w, on: w, name: w, field: w });
+            if (next !== s) { expect(() => lab.status(next, task('pr-f2'), {})).not.toThrow(); expect(JSON.stringify(next)).not.toMatch(/null,"real":NaN|undefined/); }
+          }
+        }
+      }
+    }
+  });
+  it('refuses duplicates, loops onto itself and what the task does not allow', () => {
+    expect(run(free, { type: 'link', from: 'A', to: 'A' })).toBe(free);
+    expect(run(free, { type: 'link', from: 'A', to: 'B' })).toBe(free);
+    expect(run(free, { type: 'cut', id: 'C', value: 2 })).toBe(free); // only one day possible
+    expect(run(free, { type: 'cut', id: 'A', value: 1 })).toBe(free);
+    const b5 = lab.create(task('pr-b5'), 1).state;
+    expect(run(b5, { type: 'unlink', from: 'A', to: 'B' })).toBe(b5);
+    expect(run(b5, { type: 'late', id: 'B', value: 0 })).toBe(b5);
+    expect(run(b5, { type: 'dur', id: 'B', value: 1 })).toBe(b5);
+    expect(run(b5, { type: 'add' })).toBe(b5);
+  });
+  it('adds, renames and removes activities up to the limit', () => {
+    let s = lab.create(task('pr-f1'), 1).state;
+    s = run(s, { type: 'remove', id: 'B' }, { type: 'add' });
+    expect(s.nodes.map((n) => n.id)).toEqual(['A', 'C', 'B']);
+    expect(s.edges).toEqual([['A', 'C']]);
+    s = run(s, { type: 'rename', id: 'B', name: '  Prüfen  ' });
+    expect(s.nodes[2].name).toBe('Prüfen');
+    expect(run(s, { type: 'rename', id: 'B', name: '   ' })).toBe(s);
+    for (let i = 0; i < 20; i += 1) s = run(s, { type: 'add' });
+    expect(s.nodes.length).toBe(MAX_NODES);
+    for (const n of s.nodes) s = run(s, { type: 'remove', id: n.id });
+    expect(s.nodes.length).toBe(1);
+  });
+  it('free scenes survive random play', () => {
+    let seed = 7;
+    const rnd = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+    for (const id of ['pr-f1', 'pr-f2']) {
+      let s = lab.create(task(id), 3).state;
+      for (let i = 0; i < 1500; i += 1) {
+        const a = 'ABCDEFGHIJKL'[rnd(12)];
+        const b = 'ABCDEFGHIJKL'[rnd(12)];
+        const type = ['link', 'link', 'link', 'unlink', 'unlink', 'dur', 'late', 'cut', 'out', 'add', 'remove', 'entry', 'check', 'calc'][rnd(14)];
+        s = safeApply(lab, s, { type, id: a, from: a, to: b, value: rnd(8), on: rnd(3) === 0, field: FIELDS[rnd(6)] });
+        const list = lab.status(s, task(id), {});
+        expect(new Set(ids(list)).size).toBe(list.length);
+        expect(JSON.stringify(list)).not.toMatch(/undefined|NaN|Infinity|null/);
+        const l = layout(s.nodes, s.edges, i % 2 ? 288 : 356);
+        expect(l.paths.length).toBe(s.edges.length);
+        expect(l.paths.every((p) => !/NaN|undefined|Infinity/.test(p.d))).toBe(true);
+      }
+    }
+  });
+});
+
+describe('orders', () => {
+  it('the needs of every order are a minimal plan without a circle, and the teams name exactly them', () => {
+    for (const t of content.tasks) {
+      const { nodes, needs } = t.plan;
+      expect(findCycle(nodes, needs), t.id).toBeNull();
+      for (const [a, b] of needs) expect(reaches(needs.filter((e) => e[0] !== a || e[1] !== b), a, b), `${t.id} ${a}${b} is redundant`).toBe(false);
+      for (const n of nodes.filter((x) => x.says)) {
+        const named = [...n.says.matchAll(/\(([A-Z])\)/g)].map((m) => m[1]).sort();
+        expect(named, `${t.id} ${n.id}`).toEqual(needs.filter((e) => e[1] === n.id).map((e) => e[0]).sort());
+      }
+    }
+  });
+  it('while repairing, the cause stays hidden and is not told by the symptom', () => {
+    for (const t of content.tasks.filter((x) => x.mode === 'reparieren')) {
+      for (let seed = 1; seed <= 40; seed += 1) {
+        const r = lab.create(t, seed);
+        const list = visibleStatus(lab, t, { ...r, start: r.state }, false).filter((x) => x.kind !== 'ok');
+        expect(list.every((x) => x.why === null), t.id).toBe(true);
+        expect(list.map((x) => x.text).join(' '), t.id).not.toMatch(/→|Kreis|Pfeil|Gesamtpuffer/);
+        if (t.plan.faults.length === 3) expect(list.map((x) => x.id.split('-')[0]).sort()).toEqual(['dur', 'extra', 'missing']);
+      }
+    }
+  });
+  it('removing the wrong arrow of a circle or half a repair does not count', () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const t = task('pr-r1');
+      const r = lab.create(t, seed);
+      const [fix] = r.solution;
+      const ring = findCycle(r.state.nodes, r.state.edges);
+      ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length];
+        const s = run(r.state, { type: 'unlink', from: a, to: b });
+        expect(solved(t, r, s)).toBe(a === fix.from && b === fix.to);
+      });
+      for (const id of ['pr-r5', 'pr-r9']) {
+        const x = lab.create(task(id), seed);
+        for (let i = 0; i < x.solution.length; i += 1) expect(solved(task(id), x, run(x.state, ...x.solution.filter((_, k) => k !== i))), `${id} without step ${i}`).toBe(false);
+        expect(solved(task(id), x, run(x.state, ...[...x.solution].reverse()))).toBe(true); // any order
+      }
+    }
+  });
+  it('duration from effort: 96 h ÷ (3 × 8 h) = 4 days as in the notes', () => {
+    for (let seed = 1; seed <= 100; seed += 1) {
+      for (const n of lab.create(task('pr-r4'), seed).state.nodes.filter((x) => x.effort)) {
+        expect(n.effort.total / (n.effort.people * n.effort.hours)).toBe(n.real);
+        expect(n.says).toContain(`${n.effort.total} Stunden`);
+      }
+    }
+  });
+});
+
+describe('drawing', () => {
+  it('boxes never overlap and stay inside, successors stand below', () => {
+    for (const t of content.tasks) {
+      for (const width of [286, 356, 686]) {
+        const { state } = lab.create(t, 9);
+        const l = layout(state.nodes, state.edges, width);
+        const list = Object.entries(l.pos);
+        for (const [a, p] of list) {
+          expect(p.x >= 0 && p.x + l.boxW <= width && p.y + 88 <= l.height, `${t.id} ${a} ${width}`).toBe(true);
+          for (const [b, q] of list) if (a !== b && p.row === q.row) expect(Math.abs(p.x - q.x)).toBeGreaterThanOrEqual(l.boxW + 6);
+        }
+        if (!findCycle(state.nodes, state.edges)) for (const [a, b] of state.edges) expect(l.pos[b].y).toBeGreaterThan(l.pos[a].y);
+        expect(l.boxW).toBeGreaterThanOrEqual(98);
+      }
+    }
+  });
+});
