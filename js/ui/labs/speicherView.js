@@ -63,7 +63,15 @@ export function mount(el, api) {
     if (act(action)) el.scrollIntoView({ block: 'start' });
   };
   /** The buttons of what was just opened must not hide behind the tab bar. */
-  const reveal = () => el.querySelector('.speicher-panel, .speicher-setpanel')?.scrollIntoView({ block: 'nearest' });
+  const reveal = () => {
+    const panel = el.querySelector('.speicher-panel, .speicher-setpanel');
+    panel?.closest('.speicher-set')?.scrollIntoView({ block: 'nearest' }); // the row names the backup and says „Stand“
+    panel?.scrollIntoView({ block: 'nearest' });
+  };
+  /** The answer to a restore: its reason in the panel, the row that is the state now, or the server. */
+  const restore = (action) => {
+    if (act(action)) ['.speicher-setpanel .speicher-note', '.speicher-set.is-stand > button', '.speicher-serverrow'].map((x) => el.querySelector(x)).find(Boolean)?.scrollIntoView({ block: 'nearest' });
+  };
   const select = (key, value, text) => {
     ui[key] = ui[key] === value ? null : value;
     draw();
@@ -347,8 +355,8 @@ export function mount(el, api) {
       h('ul', { class: 'plain-list' }, from.map((x) => h('li', {}, `${TARGETS[x].name}: ${ON[b.on[x]][0]} ${ON[b.on[x]][1]}`))),
       msg ? h('p', { class: 'speicher-note', text: `! ${msg.text}` }) : null,
       st.phase === 'crisis' ? h('div', { class: 'button-row' }, from.map((x) => [
-        st.file ? button(`file-${x}`, `Nur die Datei zurückholen (${TARGETS[x].name})`, () => act({ type: 'restoreFile', id: b.id, from: x }), 'button') : null,
-        button(`restore-${x}`, st.file ? `Ganzen Server zurücksetzen (${TARGETS[x].name})` : `Von ${TARGETS[x].name} zurückspielen`, () => act({ type: 'restore', id: b.id, from: x }), st.file ? 'button secondary' : 'button')])) : null);
+        st.file ? button(`file-${x}`, `Nur die Datei zurückholen (${TARGETS[x].name})`, () => restore({ type: 'restoreFile', id: b.id, from: x }), 'button') : null,
+        button(`restore-${x}`, st.file ? `Ganzen Server zurücksetzen (${TARGETS[x].name})` : `Von ${TARGETS[x].name} zurückspielen`, () => restore({ type: 'restore', id: b.id, from: x }), st.file ? 'button secondary' : 'button')])) : null);
   }
 
   function timeline(st) {

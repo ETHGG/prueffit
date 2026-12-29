@@ -156,6 +156,27 @@ test('Was sich beim Antippen öffnet, liegt ganz über der Tab-Leiste', async ({
   await above(bench(page, 'pull'));
 });
 
+test('the answer to a restore is in view, also when another backup closes above it', async ({ page }) => {
+  for (const [width, height] of [[390, 664], [320, 568], [844, 340]]) {
+    await page.setViewportSize({ width, height });
+    await open(page, 'sp-fix-ransom');
+    if (await page.locator('#lab-undo').isEnabled()) await page.click('#lab-restart');
+    await bench(page, 'step-isolate').click();
+    await bench(page, 'step-clean').click();
+    const sets = page.locator('#lab-bench [data-key^="set-"]');
+    const usb = page.locator('#lab-bench [data-key="restore-usb"]');
+    await sets.nth(0).click();
+    await usb.click();
+    await sets.nth(1).evaluate((x) => window.scrollBy(0, x.getBoundingClientRect().top - window.innerHeight * 0.3));
+    await sets.nth(1).click();
+    await usb.click();
+    await expect(sets.nth(1)).toContainText('◀ Stand');
+    const [box, bar, tabs] = [await sets.nth(1).boundingBox(), await page.locator('header').first().boundingBox(), await page.locator('.tabbar').boundingBox()];
+    expect(box.y, `${width}`).toBeGreaterThanOrEqual(bar.y + bar.height);
+    expect(box.y + box.height, `${width}`).toBeLessThanOrEqual(tabs.y);
+  }
+});
+
 test('Platten: Schrift mindestens 12 px, nichts ragt heraus', async ({ page }) => {
   for (const task of ['sp-fix-spiegel', 'sp-raid-zwei']) {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
