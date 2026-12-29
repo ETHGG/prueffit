@@ -351,3 +351,18 @@ test('blocked storage: solved tasks stay until the app is closed, are exported a
   await page.goto('./#/werkstatt/netzwerk');
   await expect(page.locator('.lab-count')).toHaveText('0 von 2 Aufträgen gelöst');
 });
+
+test('a number outside the limits is explained in words, not by colour alone', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/systemhaus/sys-b1?seed=5');
+  await page.locator('#sys-row-gewinn').click();
+  const field = page.locator('#sys-gewinn');
+  await field.fill('abc');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(field).toHaveAccessibleDescription(/Erlaubt: Zahlen von 0 bis 50\. Es gilt weiter 0\./);
+  await field.press('Tab');
+  await expect(field).toHaveValue('0');
+  await expect(page.locator('#sys-gewinn-note')).toBeVisible(); // still readable after leaving the field
+  await field.fill('7');
+  await expect(page.locator('#sys-gewinn-note')).toBeHidden();
+  await expect(page.locator('#sys-row-gewinn')).toContainText('7');
+});

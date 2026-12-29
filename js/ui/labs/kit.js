@@ -51,17 +51,19 @@ const show = (v) => v.toLocaleString('de-DE', { maximumFractionDigits: 2, useGro
 
 /**
  * Number field with − and + (and a slider with `slider: true`). `onChange(value)` is called with a valid
- * number inside [min, max]; other input is marked and changes nothing. Returns { el, set(value) }.
+ * number inside [min, max]; other input changes nothing and is explained below the field. Returns { el, set(value) }.
  */
 export function numberField({ id, label, value, unit = '', min = 0, max = 1e9, step = 1, slider = false, onChange }) {
   let current = value;
   const clamp = (v) => Math.min(max, Math.max(min, Math.round(v * 100) / 100));
+  const note = h('p', { class: 'small lab-field-note', id: `${id}-note`, 'aria-live': 'polite' });
   const input = h('input', {
-    id, type: 'text', inputmode: min < 0 ? 'text' : 'decimal', autocomplete: 'off', class: 'lab-number', 'aria-describedby': unit ? `${id}-unit` : null,
+    id, type: 'text', inputmode: min < 0 ? 'text' : 'decimal', autocomplete: 'off', class: 'lab-number', 'aria-describedby': `${unit ? `${id}-unit ` : ''}${id}-note`,
     onInput: () => {
       const v = parseNumberInput(input.value);
       const ok = v !== null && v >= min && v <= max;
       input.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      note.textContent = ok ? '' : `Erlaubt: Zahlen von ${show(min)} bis ${show(max)}. Es gilt weiter ${show(current)}.`;
       if (ok) emit(v, input);
     },
     onBlur: () => { input.value = show(current); input.setAttribute('aria-invalid', 'false'); },
@@ -75,6 +77,7 @@ export function numberField({ id, label, value, unit = '', min = 0, max = 1e9, s
     if (range && range !== source) range.value = String(current);
   };
   const emit = (v, source) => {
+    if (source !== input) note.textContent = '';
     if (v === current) return;
     current = v;
     draw(source);
@@ -89,12 +92,13 @@ export function numberField({ id, label, value, unit = '', min = 0, max = 1e9, s
     el: h('div', { class: 'lab-field' },
       h('label', { for: id }, label),
       h('div', { class: 'lab-field-row' }, button(-1, 'verringern'), input, unit ? h('span', { class: 'lab-unit', id: `${id}-unit`, text: unit }) : null, button(1, 'erhöhen')),
-      range),
+      note, range),
     /** Shows a value that changed elsewhere (undo, restart); the field being typed in is left alone if equal. */
     set(v) {
       if (v === current) return;
       current = v;
       input.value = show(v);
+      note.textContent = '';
       input.setAttribute('aria-invalid', 'false');
       if (range) range.value = String(v);
     },

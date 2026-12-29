@@ -268,7 +268,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     const status = visibleStatus(lab, task, model, run.done);
     statusEl.replaceChildren(...status.map((x) => h('li', { class: `is-${x.kind}`, 'data-status': x.id },
       mark(x.kind), h('div', {}, h('p', { class: 'lab-status-text', text: x.text }), x.why ? h('p', { class: 'small', text: `Warum? ${x.why}` }) : null))));
-    if (!status.length) statusEl.append(h('li', { class: 'muted' }, 'Noch passiert nichts. Verstelle etwas im Labor.'));
+    if (!status.length) statusEl.append(h('li', { class: 'muted' }, run.log.length ? 'Gerade gibt es keine Meldung.' : 'Noch passiert nichts. Verstelle etwas im Labor.'));
     undoButton.disabled = !run.log.length;
     restartButton.disabled = !run.log.length;
 

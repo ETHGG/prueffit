@@ -45,6 +45,9 @@
   border: 2px solid var(--muted); border-radius: 10px; padding: .35rem .6rem;
 }
 .lab-field input[aria-invalid="true"] { border-color: var(--bad); }
+/* Problems are never shown by colour alone. */
+.lab-field-note { margin: 0; }
+.lab-field-note:empty { display: none; }
 .lab-field-row { display: flex; align-items: center; gap: .5rem; }
 .lab-field-row .lab-number { flex: 1 1 4rem; text-align: right; font-variant-numeric: tabular-nums; }
 .lab-unit { flex: none; min-width: 1.5rem; }
