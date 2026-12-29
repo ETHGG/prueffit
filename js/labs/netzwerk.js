@@ -683,7 +683,7 @@ function tracert(w, id, target) {
   n += 1;
   if (r.kind === 'unreach' || r.kind === 'netunreach') return done([`${String(n).padStart(3)}  ${toIp(r.by)}  meldet: ${r.kind === 'unreach' ? 'Zielhost' : 'Zielnetz'} nicht erreichbar.`, '', 'Ablaufverfolgung beendet.']);
   const far = w.nodes.get(r.there.path.at(-1)).kind === 'internet';
-  if (far && to.ip !== toNum(PROVIDER_IP) && send(w, r.there.routers.at(-1).node, r.srcIp).node === id) { lines.push(hop(n, ' 8 ms', PROVIDER_IP)); n += 1; }
+  if (far && to.ip !== toNum(PROVIDER_IP) && (r.kind === 'flaky' || send(w, r.there.routers.at(-1).node, r.srcIp).node === id)) { lines.push(hop(n, ' 8 ms', PROVIDER_IP)); n += 1; }
   if (r.ok || r.kind === 'flaky') return done([hop(n, far ? '12 ms' : '<1 ms', toIp(to.ip)), '', 'Ablaufverfolgung beendet.']);
   return done([stars(n), stars(n + 1), '    … so geht es bis Hop 30 weiter.']);
 }

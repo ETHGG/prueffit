@@ -555,19 +555,23 @@ function kalkStatus(state, repair, build) {
       ? entry('negativ', 'bad', 'Bei diesem Preis dürfte die Ware nichts mehr kosten.', 'Deine Kosten, dein Gewinn und die Nachlässe sind zusammen höher als der Verkaufspreis.')
       : entry('negativ', 'bad', 'Auf dem Blatt steht ein Preis unter 0\u00a0€.', 'An einer Stelle wird mehr abgezogen, als überhaupt da ist.')];
   }
-  if (floor !== null && r.list < floor) {
+  const nobody = floor !== null && r.list < floor;
+  if (nobody) {
     out.push(entry('limit', 'bad', `Der Einkauf findet niemanden: Für ${eur(r.list)} liefert kein Distributor.`, `Unter ${eur(state.facts.list[0])} Listenpreis verkauft keiner. Je mehr du für Kosten, Gewinn und Nachlässe einplanst, desto weniger bleibt für den Einkauf.`));
   }
   if (budget !== null && r.lvp > budget) out.push(entry('teuer', 'bad', `${state.kunde}: „Das ist ${eur(r.lvp - budget)} teurer, als ich zahlen will.“`, `Die Grenze liegt bei ${eur(budget)}. Jeder Zuschlag im Schema landet am Ende im Preis.`));
   const after = real.income === r.lvp ? 'Am Ende' : 'Nach Rabatt und Skonto';
   // "Gewinn" and "Selbstkosten" are the amounts of the sheet. If it is wrong, the real ones get other words.
   const { exact } = real;
+  const open = kalkDeviations(state).some((d) => d.id !== 'wert-gewinn');
   const why = exact ? `Der Kunde zahlt am Ende ${eur(real.income)}. Deine Selbstkosten sind ${eur(real.cost)}. Die Differenz ist dein Gewinn.`
     : `Abgerechnet wird, was vereinbart ist, nicht was im Blatt steht: Der Kunde zahlt am Ende ${eur(real.income)}, und der Auftrag kostet dich ${eur(real.cost)}.`;
+  if (build && nobody) return out; // no purchase, no profit
   if (build && !exact) {
     // The real amounts are what the learner is about to find out, so only the direction is told.
-    const [kind, text] = real.profit < 0 ? ['bad', 'zahlst du bei diesem Auftrag drauf'] : real.ok ? ['ok', 'bleibt genug Gewinn übrig. Gezählt wird das, sobald alle Angaben stimmen'] : ['warn', `bleibt zu wenig übrig. Deine Chefin will mindestens ${leastProfit(state)}`];
-    return [...out, entry('gewinn', kind, `Mit dem, was wirklich vereinbart ist, ${text}.`, 'Abgerechnet wird, was vereinbart ist, nicht was im Blatt steht. Wie viel übrig bleibt, siehst du, sobald alle Angaben stimmen.')];
+    const [kind, text] = real.profit < 0 ? ['bad', 'zahlst du bei diesem Auftrag drauf'] : real.ok ? ['ok', 'bleibt genug Gewinn übrig'] : ['warn', `bleibt zu wenig übrig. Deine Chefin will mindestens ${leastProfit(state)}`];
+    return [...out, entry('gewinn', kind, `Mit dem, was wirklich vereinbart ist, ${text}.`, open ? 'Abgerechnet wird, was vereinbart ist, nicht was im Blatt steht. Gezählt wird das Ergebnis, sobald alle Angaben stimmen.'
+      : 'Der Einkauf bekommt die Ware unter deinem Limit. Deshalb bleibt mehr übrig, als auf dem Blatt geplant ist.')];
   }
   const left = `${eur(real.profit)} ${exact ? 'Gewinn' : 'übrig'}`;
   const really = exact ? '' : 'wirklich ';

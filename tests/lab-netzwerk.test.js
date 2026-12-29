@@ -661,6 +661,13 @@ describe('expert review: special cases of the simulation', () => {
     for (const t of ['0.0.0.0', '224.0.0.1', '255.255.255.255']) expect(runCommand(state, pc, `ping ${t}`).note, t).toMatch(/reserviert/);
   });
 
+  it('tracert shows the provider also when a second device has the same address', () => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const { state } = lab.create(tasks.find((x) => x.id === 'netz-r4'), seed);
+      for (const n of state.nodes.filter((x) => x.kind === 'pc')) expect(lines(state, n.id, 'tracert 9.9.9.9'), `${seed} ${n.id}`).toContain('198.51.100.1');
+    }
+  });
+
   it('the hop tracert shows at the provider answers a ping', () => {
     const { state, ids: [pc] } = office('pc');
     expect(lines(state, pc, 'ping 198.51.100.1')).toMatch(/Empfangen = 4/);

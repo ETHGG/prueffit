@@ -454,6 +454,29 @@ describe('people agree only if nothing that was agreed is violated', () => {
 
   const switchable = ['b2', 'b5', 'b6', 'b10', 'f1'].map(task);
   const DIRECTIONS = ['vor', 'rueck', 'diff'];
+
+  it('says that something is still wrong only while something is wrong, in every direction', () => {
+    let cheaper = 0;
+    for (const id of ['b2', 'b5', 'b6', 'b10']) {
+      for (const seed of SEEDS) {
+        const t = task(id);
+        const { state, vars, solution } = lab.create(t, seed);
+        for (const dir of DIRECTIONS) {
+          for (const extra of [[], [{ type: 'set', field: 'vk', value: state.facts.vk[1] / 100 }], [{ type: 'set', field: 'gewinn', value: (state.facts.gewinn[0] + 400) / 100 }]]) {
+            const s = run(state, [...solution, { type: 'richtung', dir }, ...extra, SEND]);
+            const [papers] = lab.goals(s, t).filter((g) => g.id === 'unterlagen');
+            const status = lab.status(s, t, vars);
+            const text = JSON.stringify(status);
+            const where = `${id} ${seed} ${dir} ${text}`;
+            if (papers?.ok) expect(text.includes('sobald alle Angaben stimmen'), where).toBe(false);
+            if (status.some((x) => x.id === 'limit')) expect(status.some((x) => x.id === 'gewinn' && x.level === 'ok'), where).toBe(false);
+            if (text.includes('unter deinem Limit')) cheaper += 1;
+          }
+        }
+      }
+    }
+    expect(cheaper).toBeGreaterThan(10);
+  });
   const turn = (dir) => ({ type: 'richtung', dir });
 
   it.each(switchable.map((t) => [t.id, t]))('%s: changing the direction keeps every given value, and back again everything is as before', (_, t) => {
