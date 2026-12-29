@@ -261,7 +261,13 @@ export function mount(el, api) {
         n.late && !n.out ? h('span', { class: 'projekt-pill is-late' }, `⚠ +${n.late}`) : null,
         n.cut ? h('span', { class: 'projekt-pill is-cut' }, `−${n.cut}`) : null,
         n.out ? h('span', { class: 'projekt-pill is-cut' }, 'extern') : null);
-      if (!box.isConnected) stage.append(box);
+    }
+    // Same order as the activities, for tab and screen reader. Only what is out of place moves: moving loses the focus.
+    let after = null;
+    for (const n of [...state.nodes].reverse()) {
+      const box = boxes.get(n.id);
+      if (!box.isConnected || box.nextElementSibling !== after) stage.insertBefore(box, after);
+      after = box;
     }
 
     // Names that need more lines than the box has room for: all boxes grow.
@@ -320,7 +326,7 @@ export function mount(el, api) {
 
   function drawSummary() {
     const { state } = api;
-    const chip = (label, value, kind = null) => h('span', { class: `projekt-chip${kind ? ` is-${kind}` : ''}` }, `${label} `, h('b', {}, value), kind ? h('span', { 'aria-hidden': 'true' }, kind === 'ok' ? ' ✓' : ' ✗') : null, kind === 'bad' ? h('span', { class: 'visually-hidden' }, ' überschritten') : null);
+    const chip = (label, value, kind = null) => h('span', { class: `projekt-chip${kind ? ` is-${kind}` : ''}` }, `${label} `, h('b', {}, value), kind ? h('span', { 'aria-hidden': 'true' }, kind === 'ok' ? ' ✓' : ' ✗') : null, kind === 'bad' ? h('span', { class: 'visually-hidden' }, ', Grenze nicht eingehalten') : null);
     const noteLine = note?.state === state ? h('p', { class: 'projekt-note' }, note.text) : null;
     if (self()) {
       redraw(summary, chip('Ausgefüllt', `${countEntries(state)} von ${state.nodes.length * state.open.length}`),
@@ -395,8 +401,10 @@ export function mount(el, api) {
       wrong.replaceChildren(...bad.map((f) => h('p', { class: 'small' }, h('b', {}, `✗ ${SHORT[f]}: `), diagnose(api.state, n.id, f))));
     });
     const late = shownRows(state)[n.id].saz !== null || state.open.includes('saz'); // not part of a pure forward pass
+    const dur = h('b', {});
+    syncs.push(() => { dur.textContent = String(duration(nodeById(api.state, n.id) ?? n)); });
     return [h('div', { class: 'projekt-entry' },
-      cell('faz'), h('div', { class: 'projekt-field' }, h('span', { class: 'projekt-field-label' }, 'Dauer'), h('b', {}, String(duration(n)))), cell('fez'),
+      cell('faz'), h('div', { class: 'projekt-field' }, h('span', { class: 'projekt-field-label' }, 'Dauer'), dur), cell('fez'),
       late ? [cell('saz'), h('div', { class: 'projekt-pair' }, cell('gp'), cell('fp')), cell('sez')] : null), wrong];
   }
 
@@ -411,12 +419,22 @@ export function mount(el, api) {
     if (!n) selected = null;
     if (from && !nodeById(state, from)) from = null;
     const prev = n ? predecessors(state.edges, n.id) : [];
-    // The own name is not part of it: a rebuild on leaving the name field would swallow the tap that left it.
-    const key = JSON.stringify([mayTell(), tool === 'link', from, selected, n?.out, state.calc, state.open, prev, successors(state.edges, selected), state.nodes.filter((x) => x !== n).map((x) => x.name), n && Math.min(n.crash?.max ?? 0, n.dur)]);
-    if (key !== dockKey) {
+    // Always built from the state, but only swapped in if something looks different: a needless swap would swallow
+    // the tap that just left a field. What changes while typing (values, name, duration) comes from `syncs`.
+    const old = syncs;
+    syncs = [];
+    const fresh = [n ? nodeDetail(state, n, prev) : hintLine(state)].flat(Infinity).filter(Boolean);
+    const key = `${selected} ${fresh.map((x) => x.outerHTML).join('')}`;
+    if (key === dockKey) syncs = old;
+    else {
       dockKey = key;
-      syncs = [];
-      redraw(detail, n ? nodeDetail(state, n, prev) : hintLine(state));
+      const field = shown === selected && detail.contains(document.activeElement) && document.activeElement.type === 'text' ? document.activeElement : null;
+      const typed = field && [field.id, field.value, field.selectionStart, field.selectionEnd];
+      redraw(detail, fresh);
+      if (typed && document.activeElement.id === typed[0]) {
+        document.activeElement.value = typed[1];
+        document.activeElement.setSelectionRange(typed[2], typed[3]);
+      }
       if (shown !== selected) detail.scrollTop = 0;
       shown = selected;
     }
@@ -507,7 +525,9 @@ export function mount(el, api) {
       if (plan.end === null) list.replaceChildren(h('li', {}, mayTell() ? 'Solange der Plan einen Kreis hat, lässt sich nicht alles berechnen.' : 'Mit diesem Plan lässt sich nicht alles berechnen.'));
       else list.replaceChildren(...FIELDS.map((f) => h('li', {}, ruleText(state, n.id, f, typing ? null : plan.rows))));
     });
-    return h('details', { class: 'projekt-fold', open: rulesOpen, onToggle: (e) => { rulesOpen = e.currentTarget.open; cue(); } }, h('summary', {}, typing ? 'So wird gerechnet' : 'Rechenweg'), list);
+    const rules = h('details', { class: 'projekt-fold', onToggle: () => { rulesOpen = rules.open; cue(); } }, h('summary', {}, typing ? 'So wird gerechnet' : 'Rechenweg'), list);
+    syncs.push(() => { rules.open = rulesOpen; });
+    return rules;
   }
 
   function legend() {
@@ -526,6 +546,7 @@ export function mount(el, api) {
   function update() {
     const held = el.contains(document.activeElement);
     drawControls();
+    if (tool !== 'link') from = null;
     const bars = tool === 'gantt';
     stage.hidden = bars;
     gantt.hidden = !bars;

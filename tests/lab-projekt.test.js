@@ -741,3 +741,232 @@ describe('free scene: a new activity is not the removed one', () => {
     }
   });
 });
+
+/** Own calculation, written differently from the lab: longest ways over the arrows. */
+function ways(nodes, edges, dur) {
+  const all = nodes.map((n) => n.id);
+  const next = (id) => edges.filter(([a]) => a === id).map(([, b]) => b);
+  const prev = (id) => edges.filter(([, b]) => b === id).map(([a]) => a);
+  const walk = (step) => {
+    const known = new Map();
+    const visit = (id) => {
+      if (!known.has(id)) {
+        known.set(id, 0); // only read inside a circle, where nothing is computed
+        known.set(id, Math.max(0, ...step(id).map((x) => visit(x) + dur[x])));
+      }
+      return known.get(id);
+    };
+    return visit;
+  };
+  const reach = (step, id) => { const seen = new Set(); const todo = [...step(id)]; while (todo.length) { const x = todo.pop(); if (!seen.has(x)) { seen.add(x); todo.push(...step(x)); } } return seen; };
+  const inCircle = (id) => reach(next, id).has(id);
+  const behind = (id) => inCircle(id) || [...reach(prev, id)].some(inCircle);
+  const circle = all.some(inCircle);
+  const before = walk(prev);
+  const start = Object.fromEntries(all.map((id) => [id, behind(id) ? null : before(id)]));
+  if (circle) return { start, end: null, buffer: {}, paths: [] };
+  const after = walk(next);
+  const end = Math.max(...all.map((id) => start[id] + dur[id]));
+  const buffer = Object.fromEntries(all.map((id) => [id, end - start[id] - dur[id] - after(id)]));
+  const paths = [];
+  const go = (path, length) => {
+    const n = next(path.at(-1));
+    if (!n.length && length === end) paths.push(path.join(' → '));
+    n.forEach((x) => go([...path, x], length + dur[x]));
+  };
+  all.filter((id) => !prev(id).length).forEach((id) => go([id], dur[id]));
+  return { start, end, buffer, paths };
+}
+
+describe('every claim of every message is true', () => {
+  const DAY = '(\\d+) Tage?';
+  const money = (x) => Number(x.replaceAll('.', ''));
+  const own = (n, patch = {}) => { const x = { ...n, ...patch }; return x.out ? x.ext.dur : Math.max(0, x.dur + x.late - x.cut); };
+  const calc = (s, patch = () => ({}), edges = s.edges) => ways(s.nodes, edges, Object.fromEntries(s.nodes.map((n) => [n.id, own(n, patch(n))])));
+  const linked = (edges, a, b, seen = new Set()) => edges.some(([x, y]) => x === a && !seen.has(y) && (y === b || linked(edges, y, b, seen.add(y))));
+
+  /** Checks one message; throws for a message without a rule here. */
+  function verify(s, mode, x, at) {
+    const now = calc(s);
+    const node = (id) => s.nodes.find((n) => n.id === id);
+    const all = `${x.text} ${x.why ?? ''}`;
+    const [kind, a, b] = x.id.split('-');
+    const is = (value, wanted) => { if (JSON.stringify(value) !== JSON.stringify(wanted)) expect(value, `${at} ${x.id}: ${all}`).toEqual(wanted); };
+    const paths = (plan) => {
+      const [, list, more] = /kritische[rn]? Pfade?: ([A-Z → und]*?)( und weitere)?\./i.exec(all);
+      is(list.split(' und ').every((p) => plan.paths.includes(p)), true);
+      is(Boolean(more), list.split(' und ').length < plan.paths.length);
+    };
+    const numbers = (pattern, text = all) => { const m = new RegExp(pattern).exec(text); is(m !== null, true); return m.slice(1).map(money); };
+    const rules = {
+      cycle() { is(now.end, null); is(/Kreis: (.*?)\./.exec(x.why)[1].split(' → ').every((id, i, l) => !i || s.edges.some(([p, q]) => p === l[i - 1] && q === id)), true); },
+      loose() {
+        const free = s.nodes.filter((n) => !s.edges.some((e) => e.includes(n.id))).map((n) => n.id);
+        if (a) is(free.includes(a), true); else is(/: (.*)\./.exec(x.text)[1].split(/, | und /), free);
+      },
+      missing() {
+        is(linked(s.edges, a, b), false);
+        is(s.needs.some(([p, q]) => p === a && q === b), true);
+        const fez = now.start[a] + own(node(a));
+        is(Number.isInteger(now.start[b]) && now.start[a] !== null, true);
+        if (x.kind === 'bad') { is(numbers('^Tag (\\d+)'), [now.start[b]]); is(now.start[b] < fez, true); if (x.why.includes('erst an Tag')) is(numbers('erst an Tag (\\d+)'), [fez]); } else is(now.start[b] >= fez, true);
+      },
+      extra() {
+        is(linked(s.needs, a, b), false);
+        if (x.kind !== 'bad') return;
+        const [until, could] = numbers('bis Tag (\\d+) herum.*an Tag (\\d+) anfangen');
+        is(until, now.start[b]);
+        is(could < until, true);
+        // Without this arrow the team starts when everything it needs is done.
+        const edges = s.edges.filter(([p, q]) => p !== a || q !== b);
+        const full = calc(s, undefined, [...edges, ...s.needs.filter(([p, q]) => node(p) && node(q))]);
+        is(could, full.start[b]);
+        for (const [p, q] of s.needs) if (q === b && node(p) && now.start[p] !== null) is(could >= now.start[p] + own(node(p)) || !linked(edges, p, b), true);
+        for (const [p, q] of s.needs) if (q === b && node(p)) is(could >= own(node(p)), true);
+      },
+      dur() {
+        const n = node(a);
+        is(n.dur !== n.real, true);
+        if (n.dur === 0) return is(x.text.includes('noch keine Dauer'), true);
+        if (x.text.includes('längst fertig')) is(n.dur > n.real, true);
+        else if (x.text.includes('arbeitet noch.')) is(n.dur < n.real, true);
+        else if (x.text.includes('passt nicht')) is(now.start[a], null);
+        else if (n.dur > n.real) is(numbers('an Tag (\\d+) fertig.*erst an Tag (\\d+)', x.text), [now.start[a] + n.real, now.start[a] + n.dur]);
+        else is(numbers('an Tag (\\d+) fertig.*bis Tag (\\d+)', x.text), [now.start[a] + n.dur, now.start[a] + n.real]);
+        if (x.why.includes('im Plan:')) is(numbers(`im Plan: ${DAY}. Nötig: ${DAY}`), [n.dur, n.real]);
+        return undefined;
+      },
+      late() {
+        const first = { ...s, edges: s.planEdges ?? s.edges };
+        const plain = calc(first, () => ({ late: 0, cut: 0, out: false }));
+        if (a === 'all') {
+          const full = calc(first, () => ({ cut: 0, out: false }));
+          if (full.end > plain.end) is(numbers(`um ${DAY}: von Tag (\\d+) auf Tag (\\d+)`), [full.end - plain.end, plain.end, full.end]); else is(x.text.includes('nicht.'), true);
+          return paths(full);
+        }
+        is(numbers(`dauert ${DAY} länger`), [node(a).late]);
+        if (node(a).out) return is(x.why.includes('Fremdfirma'), true);
+        is(numbers(`${DAY} Gesamtpuffer`), [plain.buffer[a]]);
+        return is(numbers(`= ${DAY}\\.$`), [calc(first, (n) => ({ late: n.id === a ? n.late : 0, cut: 0, out: false })).end - plain.end]);
+      },
+      deadline() {
+        if (x.kind === 'ok') { is(numbers('Ende an Tag (\\d+), vereinbart ist Tag (\\d+)'), [now.end, s.deadline]); return is(now.end <= s.deadline, true); }
+        is(numbers(`an Tag (\\d+)\\. Vereinbart ist Tag (\\d+), also ${DAY}`), [now.end, s.deadline, now.end - s.deadline]);
+        if (s.penalty) is(numbers('= ([\\d.]+)\u00a0€'), [(now.end - s.deadline) * s.penalty]);
+        return paths(now);
+      },
+      budget() { const [spent, allowed] = numbers('([\\d.]+)\u00a0€ Mehrkosten, freigegeben sind nur ([\\d.]+)'); is([spent, allowed], [s.nodes.reduce((sum, n) => sum + (n.out ? n.ext.cost : n.cut * (n.crash?.cost ?? 0)), 0), s.budget]); is(spent > allowed, true); },
+      useless() {
+        const n = node(a);
+        const useful = Number(/nur (\d+) von/.exec(x.text)?.[1] ?? 0);
+        is(calc(s, (y) => (y.id === a ? { out: false, cut: useful } : {})).end <= now.end, true);
+        is(numbers('([\\d.]+)\u00a0€'), [n.out ? n.ext.cost : (n.cut - useful) * n.crash.cost]);
+        if (x.why.includes('nicht schneller')) return is(numbers(`${DAY}, das eigene Team ${DAY}`), [n.ext.dur, own(n, { out: false })]);
+        is(now.buffer[a] > 0, true);
+        is(numbers(`${DAY} Gesamtpuffer`), [now.buffer[a]]);
+        return paths(now);
+      },
+      double() { is(linked(s.edges.filter(([p, q]) => p !== a || q !== b), a, b), true); is(linked(s.needs, a, b), true); },
+      path() {
+        is(numbers('endet an Tag (\\d+)'), [now.end]);
+        const old = calc({ ...s, edges: s.planEdges ?? s.edges }, () => ({ cut: 0, out: false }));
+        is(x.text.includes('gewechselt'), now.paths.length === 1 && !old.paths.includes(now.paths[0]));
+        paths(now);
+      },
+    };
+    rules[kind]();
+  }
+
+  it('random play in all plans that are computed automatically', () => {
+    const count = {};
+    for (const t of content.tasks) {
+      for (let seed = 1; seed <= 25; seed += 1) {
+        const r = lab.create(t, seed);
+        if (r.state.calc !== 'auto') continue;
+        let x = seed * 7919;
+        const rnd = (n) => { x = (x * 1103515245 + 12345) % 2147483648; return Math.floor((x / 2147483648) * n); };
+        let s = seed % 2 ? r.state : run(r.state, ...r.solution);
+        for (let i = 0; i < 40; i += 1) {
+          const list = s.nodes.map((n) => n.id);
+          const [id, to] = [list[rnd(list.length)], list[rnd(list.length)]];
+          s = run(s, [
+            { type: 'link', from: id, to }, { type: 'unlink', ...Object.fromEntries((s.edges[rnd(s.edges.length)] ?? []).map((v, k) => [k ? 'to' : 'from', v])) },
+            { type: 'dur', id, value: rnd(7) }, { type: 'late', id, value: rnd(5), event: 0 }, { type: 'cut', id, value: rnd(4) }, { type: 'out', id, on: rnd(2) === 1 },
+            rnd(3) ? { type: 'cut', id, value: 1 } : { type: rnd(2) ? 'add' : 'remove', id },
+          ][rnd(7)]);
+          const messages = lab.status(s, t, r.vars);
+          for (const m of messages) { verify(s, t.mode, m, `${t.id} ${seed}/${i}`); count[m.id.split('-')[0]] = (count[m.id.split('-')[0]] ?? 0) + 1; }
+          // All advice about useless measures followed at once: no later end.
+          const cuts = Object.fromEntries(messages.filter((m) => m.id.startsWith('useless')).map((m) => [m.id.at(-1), Number(/nur (\d+) von/.exec(m.text)?.[1] ?? 0)]));
+          if (Object.keys(cuts).length) expect(calc(s, (n) => (n.id in cuts ? { out: false, cut: cuts[n.id] } : {})).end, `${t.id} ${seed}/${i} together`).toBeLessThanOrEqual(calc(s).end);
+        }
+      }
+    }
+    expect(Object.keys(count).sort()).toEqual(['budget', 'cycle', 'deadline', 'double', 'dur', 'extra', 'late', 'loose', 'missing', 'path', 'useless']);
+  }, 60000);
+
+  it('pr-b1, seed 8: the team of C does not claim day 0 while A is still needed', () => {
+    const t = task('pr-b1');
+    const s = run(lab.create(t, 8).state, { type: 'link', from: 'C', to: 'D' }, { type: 'link', from: 'B', to: 'C' });
+    expect(lab.status(s, t, {}).find((x) => x.id === 'extra-B-C').text).toContain('an Tag 2 anfangen');
+  });
+
+  it('pr-f2: a contractor that is not faster is not explained with several paths', () => {
+    const t = task('pr-f2');
+    const s = run(lab.create(t, 15).state, { type: 'dur', id: 'B', value: 2 }, { type: 'unlink', from: 'C', to: 'D' }, { type: 'unlink', from: 'C', to: 'F' }, { type: 'out', id: 'B', on: true });
+    expect(lab.status(s, t, {}).find((x) => x.id === 'useless-B').why).toBe('Die Fremdfirma ist nicht schneller: Sie braucht 2 Tage, das eigene Team 2 Tage.');
+  });
+
+  it('more than four critical paths: the message says that there are more', () => {
+    const s = plan({ A: 1, B: 2, C: 2, D: 2, E: 2, F: 2 }, ['AB', 'AC', 'AD', 'AE', 'AF']);
+    expect(lab.status(s, { mode: 'frei' }, {}).find((x) => x.id === 'path').text).toBe('Mehrere kritische Pfade: A → B und A → C und A → D und A → E und weitere. Das Projekt endet an Tag 3.');
+  });
+
+  it('pr-b6: the reference path is named as the one of the cheapest rescue', () => {
+    expect(task('pr-b6').debrief.why).toContain('Bei der günstigsten Rettung heißt es: {kritischNeu}');
+  });
+});
+
+describe('repair: the reason of a start fault never appears, whatever is tried', () => {
+  it('no arrow or right number of the solution in any message', () => {
+    for (const t of content.tasks.filter((x) => x.mode === 'reparieren')) {
+      for (let seed = 1; seed <= 25; seed += 1) {
+        const r = lab.create(t, seed);
+        const reason = (state) => visibleStatus(lab, t, { ...r, start: r.state, state }, false).map((x) => x.why ?? '').join(' ');
+        if (r.state.calc === 'sheet') {
+          for (const n of r.state.nodes) {
+            for (const field of FIELDS) {
+              const state = run(r.state, { type: 'entry', id: n.id, field, value: 77 });
+              if (n.id === r.vars.vorgang && field === r.solution[0].field) continue;
+              // Only the typed 77 itself: other numbers would differ from the boxes behind the fault.
+              expect(reason(state).replace(' 77.', '').replace('FAZ = 0, weil', ''), `${t.id} ${seed} ${n.id} ${field}`).not.toMatch(/\d/);
+            }
+          }
+          continue;
+        }
+        for (const [from, to] of r.state.edges) {
+          for (const { from: a, to: b } of r.solution.filter((x) => x.type !== 'dur')) {
+            if (from === a && to === b) continue;
+            expect(reason(run(r.state, { type: 'unlink', from, to })), `${t.id} ${seed} without ${from}${to}`).not.toContain(`Pfeil ${a} → ${b}`);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('calculating: messages agree with the goals', () => {
+  it('reached goals are confirmed without "Prüfen", nothing is called unchecked then', () => {
+    for (const id of ['pr-b3', 'pr-b4']) {
+      const t = task(id);
+      for (let seed = 1; seed <= 20; seed += 1) {
+        const r = lab.create(t, seed);
+        const total = r.state.nodes.length * r.state.open.length;
+        expect(lab.status(run(r.state, ...r.solution), t, r.vars)).toEqual([{ id: 'right', kind: 'ok', text: `Alle ${total} Felder sind richtig.` }]);
+        const half = lab.status(run(r.state, ...r.solution.filter((a) => ['sez', 'saz'].includes(a.field))), t, r.vars);
+        if (id === 'pr-b4') expect(half.map((x) => x.text)).toEqual([`${total / 2} von ${total} Feldern geprüft und richtig.`]);
+        expect(lab.status(run(r.state, ...r.solution.slice(0, 1)), t, r.vars)[0].text).toContain('noch nicht geprüft');
+      }
+    }
+  });
+});

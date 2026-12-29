@@ -8,6 +8,7 @@
 //   calc:    'auto' computed | 'self' the learner fills in the fields `open` | 'sheet' computed, but
 //            `entries` are typed over (everything after them is computed with the typed value)
 //   planEdges: arrows of the original plan (rescue tasks only)
+//   given:   unnecessary arrows of the start plan that a circle hides at first (message ids)
 
 import { createSeededRandom } from '../questions.js';
 import { int, pick } from '../generator.js';
@@ -129,12 +130,11 @@ export const isCritical = (plan, id) => plan.end !== null && plan.rows[id].gp ==
 /** Arrow on a critical path: both ends critical and no gap between them. */
 export const isCriticalEdge = (plan, a, b) => isCritical(plan, a) && isCritical(plan, b) && plan.rows[a].fez === plan.rows[b].faz;
 
-/** Critical paths as lists of ids (at most `max`). */
-export function criticalPaths({ nodes, edges }, plan, max = 4) {
+/** Critical paths as lists of ids. */
+export function criticalPaths({ nodes, edges }, plan) {
   if (plan.end === null) return [];
   const paths = [];
   const walk = (id, path) => {
-    if (paths.length >= max) return;
     const next = successors(edges, id).filter((s) => isCriticalEdge(plan, id, s));
     if (!next.length) paths.push(path);
     for (const s of next) walk(s, [...path, s]);
@@ -143,7 +143,7 @@ export function criticalPaths({ nodes, edges }, plan, max = 4) {
   return paths;
 }
 const pathText = (path) => path.join(' → ');
-const pathsText = (paths) => (paths.length === 1 ? `Kritischer Pfad: ${pathText(paths[0])}` : `Mehrere kritische Pfade: ${paths.map(pathText).join(' und ')}`);
+const pathsText = (paths) => (paths.length === 1 ? `Kritischer Pfad: ${pathText(paths[0])}` : `Mehrere kritische Pfade: ${paths.slice(0, 4).map(pathText).join(' und ')}${paths.length > 4 ? ' und weitere' : ''}`);
 
 /** What differs between the plan and what is technically necessary. */
 export function problems(state) {
@@ -354,26 +354,32 @@ function planStatus(state, plan, mode) {
       });
     }
   }
-  for (const [a, b, trouble] of p.missing.filter(([x, y]) => !p.loose.includes(x) && !p.loose.includes(y)).slice(0, 3)) {
+  // In and behind a circle there are no dates to talk about.
+  const dated = ([a, b]) => plan.rows[a].fez !== null && plan.rows[b].faz !== null && !p.loose.includes(a) && !p.loose.includes(b);
+  for (const [a, b, trouble] of p.missing.filter(dated).slice(0, 3)) {
     const faz = plan.rows[b].faz;
     const fez = plan.rows[a].fez;
-    const clash = faz !== null && fez !== null && faz < fez;
+    const clash = faz < fez;
     list.push({
       id: `missing-${a}-${b}`, kind: clash ? 'bad' : 'warn',
-      text: clash ? `Tag ${faz}: Das Team für ${name(b)} will loslegen. ${trouble}` : `${name(b)} passt im Plan nur zufällig. Sobald sich vorher etwas verschiebt, steht das Team umsonst da.`,
+      text: clash ? `Tag ${faz}: Das Team für ${name(b)} will loslegen. ${trouble}` : `${name(b)} passt im Plan nur zufällig. Verschiebt sich vorher etwas, steht das Team vielleicht umsonst da.`,
       why: !free ? `${clash ? `Laut Plan beginnt ${b} an Tag ${faz}. Eine nötige Vorarbeit ist aber erst an Tag ${fez} fertig.` : `Im Plan fehlt eine Abhängigkeit von ${b}.`} Lies bei ${b} nach, was das Team braucht, und vergleiche es mit „Wartet auf“.`
         : `${b} braucht das Ergebnis von ${a}, aber im Plan führt kein Pfeil von ${a} zu ${b}. ${clash ? `Deshalb beginnt ${b} an Tag ${faz}, obwohl ${a} erst an Tag ${fez} fertig ist.` : 'Die Terminrechnung berücksichtigt diese Abhängigkeit deshalb nicht.'}`,
     });
   }
   if (!state.rescue && !p.cycle) {
     for (const [a, b] of p.extra) {
-      const early = schedule({ ...state, edges: state.edges.filter(([x, y]) => x !== a || y !== b) }).rows[b].faz;
+      // The team knows what it needs, even if the plan lacks that arrow.
+      const needs = state.needs.filter(([x, y]) => nodeById(state, x) && nodeById(state, y));
+      const early = schedule({ ...state, edges: [...without(state.edges, a, b), ...needs.filter(([x, y]) => !hasEdge(state.edges, x, y))] }).rows[b].faz;
       const faz = plan.rows[b].faz;
-      const waits = early < faz;
+      const waits = early !== null && early < faz;
+      // The frame hides the reason of what is visible at the start; this fault only comes to light later.
+      const given = state.given?.includes(`extra-${a}-${b}`);
       list.push({
         id: `extra-${a}-${b}`, kind: waits ? 'bad' : 'warn',
-        text: waits ? `Das Team für ${name(b)} sitzt bis Tag ${faz} herum. Es sagt: „Wir könnten schon an Tag ${early} anfangen.“` : `${name(b)} ist an einen Vorgang gebunden, mit dem es nichts zu tun hat.`,
-        why: `Der Pfeil ${a} → ${b} hat keinen fachlichen Grund. ${b} braucht nichts von ${a}.${waits ? ' Der Pfeil erzwingt trotzdem, dass gewartet wird.' : ` Verspätet sich ${a}, müsste ${b} grundlos mit warten.`}`,
+        text: waits ? `Das Team für ${name(b)} sitzt bis Tag ${faz} herum. Es sagt: „Wir könnten schon an Tag ${early} anfangen.“` : `${given ? 'Ein Team' : name(b)} ist an einen Vorgang gebunden, mit dem es nichts zu tun hat.`,
+        why: given ? 'Hier passt der Plan nicht zu dem, was das Team wirklich braucht.' : `Der Pfeil ${a} → ${b} hat keinen fachlichen Grund. ${b} braucht nichts von ${a}.${waits ? ' Der Pfeil erzwingt trotzdem, dass gewartet wird.' : ` Verspätet sich ${a} zu stark, müsste ${b} grundlos mit warten.`}`,
       });
     }
   }
@@ -438,20 +444,23 @@ function rescueStatus(state, plan) {
   if (state.budget !== null && cost > state.budget) {
     list.push({ id: 'budget', kind: 'bad', text: `Die Chefin stoppt dich: ${euro(cost)} Mehrkosten, freigegeben sind nur ${euro(state.budget)}.`, why: 'Jede Maßnahme kostet Geld. Suche die günstigsten Tage auf dem kritischen Pfad und nimm zurück, was nichts bringt.' });
   }
-  for (const n of state.nodes.filter((x) => x.cut > 0 || x.out)) {
-    // Fewest saved days (or no contractor) that give the same project end.
+  // Dearest first; what is found useless is taken back before the next one is judged. So all messages hold together.
+  let lean = state;
+  for (const n of state.nodes.filter((x) => x.cut > 0 || x.out).sort((a, b) => costOf(b) - costOf(a))) {
+    // Fewest saved days (or no contractor) that give no later project end.
     let useful = n.out ? 1 : n.cut;
-    const less = (patch) => schedule(withNode(state, n.id, patch)).end === plan.end;
+    const less = (patch) => schedule(withNode(lean, n.id, patch)).end <= plan.end;
     if (n.out) { if (less({ out: false })) useful = 0; } else while (useful > 0 && less({ cut: useful - 1 })) useful -= 1;
     if (useful === (n.out ? 1 : n.cut)) continue;
+    lean = withNode(lean, n.id, { out: false, cut: useful });
     const wasted = n.out ? n.ext.cost : (n.cut - useful) * n.crash.cost;
-    const { gp } = plan.rows[n.id];
+    const own = duration({ ...n, out: false });
     list.push({
       id: `useless-${n.id}`, kind: 'warn',
       text: useful ? `Bei ${quote(state, n.id)} ${useful === 1 ? 'bringt' : 'bringen'} nur ${useful} von ${n.cut} eingesparten Tagen etwas. ${euro(wasted)} sind umsonst ausgegeben.` : `Die Maßnahme bei ${quote(state, n.id)} kostet ${euro(wasted)}, aber das Projekt endet keinen Tag früher.`,
-      why: gp > 0
-        ? `${n.id} liegt nicht auf dem kritischen Pfad${useful ? ' (mehr)' : ''}, sondern hat ${days(gp)} Gesamtpuffer. Schneller werden zählt nur dort, wo kein Puffer ist. ${pathsText(criticalPaths(state, plan))}.`
-        : `Es gibt mehrere gleich lange Wege. Das Ende kommt erst früher, wenn du alle davon verkürzt. ${pathsText(criticalPaths(state, plan))}.`,
+      // Shorter without an earlier end: then there is buffer. The rest are contractors that are not faster.
+      why: n.out && n.ext.dur >= own ? `Die Fremdfirma ist nicht schneller: Sie braucht ${days(n.ext.dur)}, das eigene Team ${days(own)}.`
+        : `${n.id} liegt nicht auf dem kritischen Pfad${useful ? ' (mehr)' : ''}, sondern hat ${days(plan.rows[n.id].gp)} Gesamtpuffer. Schneller werden zählt nur dort, wo kein Puffer ist. ${pathsText(criticalPaths(state, plan))}.`,
     });
   }
   return list;
@@ -479,7 +488,8 @@ function sheetStatus(state) {
       const kind = f === 'fp' && !successors(state.edges, n.id).length ? 'gp' : f;
       list.push({
         id: `box-${n.id}-${f}`, kind: 'bad', text: SHEET_TEXTS[kind][v < rows[n.id][f] ? 0 : 1],
-        why: `Im Kasten ${n.id} steht ${FIELD_LABELS[f]} ${v}. ${ruleText(state, n.id, f, rows)}`,
+        // Without the right numbers: compared with the boxes they would point at the one overwritten before.
+        why: `Im Kasten ${n.id} steht ${FIELD_LABELS[f]} ${v}. ${ruleText(state, n.id, f)}`,
       });
     }
   }
@@ -487,7 +497,14 @@ function sheetStatus(state) {
   return list;
 }
 
+/** Fields that become right together, as in the goals. */
+const FIELD_GROUPS = [['forward', ['faz', 'fez']], ['backward', ['sez', 'saz']], ['buffer', ['gp', 'fp']]];
+const groupRight = (state, rows, fields) => fields.every((f) => state.nodes.every((n) => state.entries[n.id]?.[f] === rows[n.id][f]));
+
 function selfStatus(state) {
+  // A goal that is reached needs no "Prüfen" any more.
+  const { rows } = schedule(state);
+  const sure = FIELD_GROUPS.filter(([, fields]) => groupRight(state, rows, fields)).flatMap(([, fields]) => fields);
   const total = state.nodes.length * state.open.length;
   const filled = countEntries(state);
   const wrong = [];
@@ -495,12 +512,13 @@ function selfStatus(state) {
   for (const f of state.open) {
     for (const n of state.nodes) {
       const m = mark(state, n.id, f);
-      if (m === 'ok') right += 1;
+      if (m === 'ok' || sure.includes(f)) right += 1;
       if (m === 'wrong') wrong.push({ id: `entry-${n.id}-${f}`, kind: 'bad', text: `Kasten ${n.id}: ${FIELD_LABELS[f]} ${state.entries[n.id][f]} stimmt nicht.`, why: diagnose(state, n.id, f) });
     }
   }
   const list = wrong.slice(0, 4);
-  if (right) list.unshift({ id: 'right', kind: 'ok', text: `${right} von ${total} Feldern geprüft und richtig.` });
+  if (right === total) list.unshift({ id: 'right', kind: 'ok', text: `Alle ${total} Felder sind richtig.` });
+  else if (right) list.unshift({ id: 'right', kind: 'ok', text: `${right} von ${total} Feldern geprüft und richtig.` });
   else if (filled && !wrong.length) list.push({ id: 'filled', kind: 'warn', text: `${filled} von ${total} Feldern ausgefüllt, noch nicht geprüft.`, why: 'Mit „Prüfen“ siehst du, welche Werte stimmen.' });
   if (wrong.length > 4) list.push({ id: 'more', kind: 'warn', text: wrong.length === 5 ? 'Noch ein weiteres Feld stimmt nicht.' : `Noch ${wrong.length - 4} weitere Felder stimmen nicht.`, why: 'Rechne der Reihe nach. Oft verschwinden spätere Fehler von selbst, wenn der erste behoben ist.' });
   return list;
@@ -538,12 +556,12 @@ function goals(state, task) {
   }
   if (state.calc === 'self') {
     const { rows } = schedule(state);
-    const right = (f) => state.nodes.every((n) => state.entries[n.id]?.[f] === rows[n.id][f]);
-    return [
-      ['forward', ['faz', 'fez'], 'Vorwärts gerechnet: FAZ und FEZ stimmen in allen Kästen'],
-      ['backward', ['sez', 'saz'], 'Rückwärts gerechnet: SEZ und SAZ stimmen in allen Kästen'],
-      ['buffer', ['gp', 'fp'], 'Gesamtpuffer und freier Puffer stimmen in allen Kästen'],
-    ].filter(([, fields]) => state.open.includes(fields[0])).map(([id, fields, text]) => ({ id, text, ok: fields.every(right) }));
+    const texts = {
+      forward: 'Vorwärts gerechnet: FAZ und FEZ stimmen in allen Kästen',
+      backward: 'Rückwärts gerechnet: SEZ und SAZ stimmen in allen Kästen',
+      buffer: 'Gesamtpuffer und freier Puffer stimmen in allen Kästen',
+    };
+    return FIELD_GROUPS.filter(([, fields]) => state.open.includes(fields[0])).map(([id, fields]) => ({ id, text: texts[id], ok: groupRight(state, rows, fields) }));
   }
   const p = problems(state);
   const needsOk = !p.cycle && !p.missing.length;
@@ -839,6 +857,8 @@ function attempt(task, rnd) {
     if (planStatus(state, schedule(state), task.mode).some((x) => x.kind !== 'bad')) return null;
   }
   if (plan.deadline) state = { ...state, deadline: end };
+  const p = problems(state);
+  if (p.cycle) state = { ...state, given: p.extra.map(([a, b]) => `extra-${a}-${b}`) };
   return done(state, solution, more);
 }
 

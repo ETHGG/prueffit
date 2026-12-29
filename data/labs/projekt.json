@@ -184,7 +184,7 @@
         "Der kritische Pfad ist am Anfang {pfad}, du musst {zuspaet} aufholen. Lies bei G nach, was das Schulungsteam wirklich braucht. Eine einzelne Maßnahme reicht nicht.",
         "{loesung} {kritischNeu}. Das Projekt endet an Tag {ende} und kostet {kosten} mehr."
       ],
-      "debrief": {"problem": "Die Verzögerung bei {vorgang} war größer als sein Gesamtpuffer, deshalb rutschte das Projektende. Außerdem stand im Plan ein Pfeil von F nach G, den es fachlich nicht braucht: Die Schulung musste ohne Grund auf den Testlauf warten.", "why": "Erst parallel arbeiten, dann Geld ausgeben: Das Lösen des Pfeils ist kostenlos. Danach entscheidet ein anderer Weg über das Ende. {kritischNeu}. Nur wer den kritischen Pfad nach jedem Schritt neu bestimmt, gibt sein Geld an der richtigen Stelle aus.", "exam": "Auf Prüfungsniveau sollst du Maßnahmen vergleichen: Überstunden, mehr Personal, Fremdvergabe oder parallel arbeiten. Nenne zu jeder Maßnahme auch den Preis, zum Beispiel Kosten, Abstimmungsaufwand oder Qualitätsrisiko."},
+      "debrief": {"problem": "Die Verzögerung bei {vorgang} war größer als sein Gesamtpuffer, deshalb rutschte das Projektende. Außerdem stand im Plan ein Pfeil von F nach G, den es fachlich nicht braucht: Die Schulung musste ohne Grund auf den Testlauf warten.", "why": "Erst parallel arbeiten, dann Geld ausgeben: Das Lösen des Pfeils ist kostenlos. Danach entscheidet ein anderer Weg über das Ende. Bei der günstigsten Rettung heißt es: {kritischNeu}. Nur wer den kritischen Pfad nach jedem Schritt neu bestimmt, gibt sein Geld an der richtigen Stelle aus.", "exam": "Auf Prüfungsniveau sollst du Maßnahmen vergleichen: Überstunden, mehr Personal, Fremdvergabe oder parallel arbeiten. Nenne zu jeder Maßnahme auch den Preis, zum Beispiel Kosten, Abstimmungsaufwand oder Qualitätsrisiko."},
       "plan": {
         "can": {"link": true},
         "soft": [["F", "G"]],
@@ -284,7 +284,7 @@
       "level": 1,
       "topic": "projekt.planung",
       "title": "Zu früh auf der Baustelle",
-      "brief": "Die Tierklinik Pfotenglück bekommt einen neuen Server. Ein Team ist umsonst angereist und hat sich beschwert.\n\nLies die Meldung unten, finde den Fehler im Plan und behebe ihn. Alles andere soll so bleiben, wie es ist.",
+      "brief": "Die Tierklinik Pfotenglück bekommt einen neuen Server. Ein Team ist umsonst angereist und hat sich beschwert.\n\nLies die Meldung unten, finde den Fehler im Plan und behebe ihn. Alles andere im Plan stimmt.",
       "hints": [
         "Lies die Meldung genau: Was hat dem Team gefehlt? Wer hätte es liefern müssen?",
         "Tippe {nach} an und lies, was das Team braucht. Vergleiche das mit den Pfeilen, die bei {nach} ankommen.",
