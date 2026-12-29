@@ -606,3 +606,31 @@ test('Netzwerk-Labor: the confirmation rolls into sight, a router with two addre
   await expect(node(page, 'router').locator('.netzwerk-addr')).toHaveText(`${net1} +1`);
   await expect(node(page, 'router')).toHaveAttribute('aria-label', new RegExp(`${net1}, ${net2}`));
 });
+
+test('Netzwerk-Labor: Enter in a field works like the button of the form', async ({ page }) => {
+  const problems = watchProblems(page);
+  await openTask(page, 'netz-b1');
+  const { vars } = await variant(page, 'netz-b1');
+  await tool(page, 'Einstellen');
+  await node(page, 'pc2').click();
+  await tab(page, 'Feste Adresse');
+  const field = page.getByLabel('IP-Adresse', { exact: true });
+  await field.fill('1.2.3');
+  await field.press('Enter');
+  await expect(page.locator('.netzwerk-field-note.is-error')).toHaveCount(1);
+  await expect(field).toBeFocused();
+  await field.fill(vars.ip2);
+  await page.getByLabel('Subnetzmaske').fill('/24');
+  await page.getByLabel('Subnetzmaske').press('Enter');
+  await expect(page.locator('.netzwerk-saved').first()).toContainText('übernommen');
+  await expect(page.getByLabel('Subnetzmaske')).toBeFocused();
+
+  await openTask(page, 'netz-f2');
+  await node(page, 'server').click();
+  await tab(page, 'DNS');
+  await page.locator('#netzwerk-server-dns-ip').fill('10.0.0.7');
+  await page.locator('#netzwerk-server-dns-name').fill('kasse.firma.internal');
+  await page.locator('#netzwerk-server-dns-name').press('Enter');
+  await expect(page.locator('.netzwerk-ports.is-dns')).toContainText('kasse.firma.internal');
+  expect(problems).toEqual([]);
+});

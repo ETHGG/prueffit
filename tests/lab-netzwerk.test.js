@@ -1209,3 +1209,25 @@ describe('expert review: every detail of an order counts, no cause leaks', () =>
     }
   });
 });
+
+it('after the first step and all along the solution there is a message that says something', () => {
+  for (const t of tasks) {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const m = lab.create(t, seed);
+      const hosts = m.state.nodes.filter((n) => n.cfg);
+      const first = [
+        ...m.solution, ...m.state.cables.map((c) => ({ type: 'disconnect', cable: c.id })),
+        ...['pc', 'switch', 'server', 'printer', 'router', 'internet'].flatMap((kind) => Array.from({ length: m.state.rows * 3 }, (_, i) => add(kind, i % 3, Math.floor(i / 3)))),
+        ...m.state.nodes.flatMap((n) => [{ type: 'remove', node: n.id }, ...m.state.nodes.map((o) => plug(n.id, o.id)), ...(n.ports ?? []).flatMap((_, i) => [trunk(n.id, i), vlan(n.id, i, 50)])]),
+        ...hosts.flatMap((n) => [{ type: 'ip', node: n.id, dhcp: true }, ip(n.id, '172.31.5.5'), { type: 'ip', node: n.id, ...n.cfg, dhcp: false, gw: '', dns: '' }]),
+      ];
+      const along = m.solution.map((_, i) => m.solution.slice(0, i + 1));
+      for (const a of [...first.map((x) => [x]), ...along]) {
+        const s = a.reduce(lab.apply, m.state);
+        if (s === m.state) continue;
+        const list = visibleStatus(lab, t, { ...m, start: m.state, state: s }, false);
+        expect(list.length > 0 && list.every((x) => x.text.trim().length > 10), `${t.id} ${seed} ${JSON.stringify(a)}`).toBe(true);
+      }
+    }
+  }
+}, 60000);
