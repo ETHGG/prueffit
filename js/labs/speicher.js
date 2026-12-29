@@ -202,10 +202,10 @@ const raidActions = {
   },
   restore(st) {
     if (!isRunning(st) || !st.copy || st.copy === st.data) return st;
-    return raidFigures(st).net < st.need ? { ...st, msg: 'platz' } : { ...st, data: st.copy };
+    return raidFigures(st).net < st.need ? { ...st, msg: 'platz' } : st.copy === 'old' ? { ...st, data: 'ok', copy: 'ok' } : { ...st, data: st.copy };
   },
   fill(st) {
-    return st.free && isRunning(st) && st.data === 'empty' ? { ...st, data: 'ok' } : st;
+    return st.free && isRunning(st) && st.data === 'empty' ? { ...st, data: 'ok', copy: st.copy === 'ok' ? 'old' : st.copy } : st; // the new data is in no backup yet
   },
 };
 
@@ -279,7 +279,7 @@ function raidStatus(st) {
     if (st.data === 'encrypted') add('encrypted', 'bad', 'Alle Dateien enden auf „.locked“ und lassen sich nicht öffnen.', 'Für das RAID ist Verschlüsseln ein normales Schreiben. Kopien und Parität enthalten jetzt den verschlüsselten Stand. RAID ersetzt kein Backup.');
     if (st.data === 'empty') {
       add('empty', 'warn', 'Das RAID läuft, ist aber leer.', `Beim Anlegen werden die Platten neu eingeteilt.${
-        st.copy === 'ok' ? ' Die Daten kommen erst mit der Sicherung zurück.' : st.copy ? ' Auch in deiner Sicherung steckt nur der kaputte Stand.'
+        ['ok', 'old'].includes(st.copy) ? ' Die Daten kommen erst mit der Sicherung zurück.' : st.copy ? ' Auch in deiner Sicherung steckt nur der kaputte Stand.'
           : isDeadEnd(st) ? RAID_UNDO : ' Ohne Sicherung kommen die alten Daten nicht zurück.'}`);
     }
     if (isComplete(st) && st.data === 'ok') {

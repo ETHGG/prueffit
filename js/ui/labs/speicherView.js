@@ -54,7 +54,8 @@ export function mount(el, api) {
   const ui = { bay: null, disk: null, brush: 'voll', set: null, timer: null, own: false, back: null };
 
   const button = (key, text, onClick, cls = 'button secondary', attrs = {}) => h('button', { type: 'button', class: cls, 'data-key': key, onClick, ...attrs }, text);
-  const act = (action) => api.act(action);
+  /** A refused step draws nothing: then the bench goes back to the state itself. */
+  const act = (action) => { const done = api.act(action); if (!done) draw(); return done; };
   /** Another bench appears (plan, week, incident): show its beginning. */
   const switchTo = (action, back) => {
     ui.set = null;
@@ -212,7 +213,7 @@ export function mount(el, api) {
   function copyCard(st) {
     if (!st.free && !st.copy) return null;
     const running = Boolean(st.array) && !st.array.lost;
-    const content = { ok: 'alle Daten', deleted: 'Ordner „Angebote“ fehlt', encrypted: 'nur verschlüsselte Dateien' };
+    const content = { ok: 'alle Daten', old: 'nur die alten Daten', deleted: 'Ordner „Angebote“ fehlt', encrypted: 'nur verschlüsselte Dateien' };
     const data = { none: 'noch keine', ok: 'alle Daten da', deleted: 'Ordner „Angebote“ ist leer', encrypted: 'alles verschlüsselt', lost: 'verloren', empty: 'leer' }[st.data];
     const blocked = !running ? st.copy ? 'Zurückspielen geht erst, wenn wieder ein RAID läuft.' : 'Sichern geht erst, wenn ein RAID läuft.'
       : st.copy === st.data ? 'Auf dem RAID und in der Sicherung steckt derselbe Stand.' : null;
@@ -375,6 +376,7 @@ export function mount(el, api) {
       return [h('section', { class: 'card speicher-card', 'aria-label': 'Zeit und Ernstfall' },
         h('div', { class: 'speicher-serverrow' }, serverPicture(serverLook(st)), h('div', {}, h('p', { class: 'speicher-servertitle', text: st.pos ? timeText(st.now) : 'Sonntagmorgen' }), h('p', { class: 'speicher-serversub', text: st.backups.length ? `Letzte Sicherung: ${timeText(st.backups.at(-1).t)}` : 'Noch keine Sicherung' }))),
         timeRow(st.slots.length > 1 ? 'Halben Tag weiter' : 'Einen Tag weiter'),
+        st.pos < 28 ? null : h('p', { class: 'speicher-hint', text: 'Die zwei Wochen sind um. Löse jetzt einen Ernstfall aus.' }),
         h('h3', { class: 'speicher-eventhead', text: 'Ernstfall auslösen' }),
         h('div', { class: 'button-row' }, st.events.map((event) => button(`event-${event}`, `⚡ ${EVENTS[event]}`, () => switchTo({ type: 'event', event }, `set-${st.backups[0].id}`), 'button secondary', { disabled: !st.backups.length }))),
         h('div', { class: 'button-row spaced' }, change)), timeline(st)];

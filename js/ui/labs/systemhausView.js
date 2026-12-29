@@ -87,7 +87,7 @@ export function mount(el, api) {
     const [min, max, step] = limits(api.state, id);
     const k = whole ? 1 : 100;
     const f = numberField({
-      id: `sys-${id}`, label: name, value: get() / k, unit, min: min / k, max: max / k, step: step / k, slider,
+      id: `sys-${id}`, label: name, value: get() / k, unit, min: min / k, max: max / k, step: step / k, slider, whole,
       // An entry that changes nothing (12,001) falls back to the value of the sheet.
       onChange: (value) => { if (!act({ type: 'set', field: id, value, merge: id })) f.set(get() / k); },
     });
@@ -265,7 +265,7 @@ export function mount(el, api) {
       const ok = r.lvp > 0 && parts.every(([, x]) => x >= 0);
       mix.replaceChildren(...(ok ? [
         h('div', { class: 'systemhaus-stack', 'aria-hidden': 'true' }, parts.map(([, x], i) => (x ? h('span', { class: `systemhaus-part part-${i}`, style: `flex-grow:${x}` }) : null))),
-        h('p', { class: 'small muted', text: 'Anteile am Verkaufspreis, gerundet:' }),
+        h('p', { class: 'small muted', text: 'Anteile am Listenverkaufspreis, gerundet:' }),
         h('ul', { class: 'systemhaus-legend' }, parts.map(([name, x], i) => h('li', {}, h('span', { class: `systemhaus-key part-${i}`, 'aria-hidden': 'true' }), `${name} ${de((x / r.lvp) * 100)}\u00a0%`))),
       ] : [h('p', { class: 'small', text: 'Der Preis deckt gerade nicht einmal die Kosten.' })]));
     }
@@ -299,7 +299,7 @@ export function mount(el, api) {
       const { state } = api;
       const c = state.crit[k];
       const f = numberField({
-        id: `sys-w${k}`, label: `Gewicht für ${c.name}`, value: c.w, unit: '%', min: 0, max: 100, step: 1, slider: true,
+        id: `sys-w${k}`, label: `Gewicht für ${c.name}`, value: c.w, unit: '%', min: 0, max: 100, step: 1, slider: true, whole: true,
         onChange: (value) => { if (!act({ type: 'gewicht', nr: k, value, merge: `gewicht-${k}` })) f.set(api.state.crit[k].w); },
       });
       const table = h('table', { class: 'systemhaus-table' });

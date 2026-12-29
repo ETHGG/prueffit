@@ -336,6 +336,22 @@ describe('backup plan', () => {
   });
 });
 
+describe('new data is not in the old backup', () => {
+  it('after new data the old copy is an older state: it can be replaced or restored', () => {
+    const steps = (s, list) => list.reduce((x, type) => lab.apply(x, typeof type === 'string' ? { type } : type), s);
+    const build = (s) => steps(s, [{ type: 'level', level: 1 }, 'create', 'fill']);
+    const { state } = lab.create(task('sp-frei-raid'), 5);
+    const shelf = state.disks.filter((d) => !state.bays.includes(d.id));
+    const ready = shelf.slice(0, 2).reduce((s, d, bay) => lab.apply(s, { type: 'insert', disk: d.id, bay }), state);
+    const saved = steps(build(ready), ['backup']);
+    expect(saved.copy).toBe('ok');
+    const fresh = build(steps(saved, ['destroy']));
+    expect(fresh).toMatchObject({ data: 'ok', copy: 'old' });
+    expect(steps(fresh, ['backup'])).toMatchObject({ data: 'ok', copy: 'ok' });
+    expect(steps(fresh, ['ransom', 'restore'])).toMatchObject({ data: 'ok', copy: 'ok' });
+  });
+});
+
 describe('restore', () => {
   it('incremental: full and every set in order; the loss is the time since the last backup', () => {
     let st = run(week('inkr', 4), { type: 'event', event: 'disk' }); // Wed 22:00 + 11 h = Thu 9:00

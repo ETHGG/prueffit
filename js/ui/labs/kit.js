@@ -53,7 +53,7 @@ const show = (v) => v.toLocaleString('de-DE', { maximumFractionDigits: 2, useGro
  * Number field with − and + (and a slider with `slider: true`). `onChange(value)` is called with a valid
  * number inside [min, max]; other input changes nothing and is explained below the field. Returns { el, set(value) }.
  */
-export function numberField({ id, label, value, unit = '', min = 0, max = 1e9, step = 1, slider = false, onChange }) {
+export function numberField({ id, label, value, unit = '', min = 0, max = 1e9, step = 1, slider = false, whole = false, onChange }) {
   let current = value;
   const clamp = (v) => Math.min(max, Math.max(min, Math.round(v * 100) / 100));
   const note = h('p', { class: 'small lab-field-note', id: `${id}-note`, 'aria-live': 'polite' });
@@ -61,9 +61,9 @@ export function numberField({ id, label, value, unit = '', min = 0, max = 1e9, s
     id, type: 'text', inputmode: min < 0 ? 'text' : 'decimal', autocomplete: 'off', class: 'lab-number', 'aria-describedby': `${unit ? `${id}-unit ` : ''}${id}-note`,
     onInput: () => {
       const v = parseNumberInput(input.value);
-      const ok = v !== null && v >= min && v <= max;
+      const ok = v !== null && v >= min && v <= max && !(whole && !Number.isInteger(v));
       input.setAttribute('aria-invalid', ok ? 'false' : 'true');
-      note.textContent = ok ? '' : `Erlaubt: Zahlen von ${show(min)} bis ${show(max)}. Es gilt weiter ${show(current)}.`;
+      note.textContent = ok ? '' : `Erlaubt: ${whole ? 'ganze ' : ''}Zahlen von ${show(min)} bis ${show(max)}. Es gilt weiter ${show(current)}.`;
       if (ok) emit(v, input);
     },
     onBlur: () => { input.value = show(current); input.setAttribute('aria-invalid', 'false'); },

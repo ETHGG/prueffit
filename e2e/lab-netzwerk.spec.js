@@ -706,7 +706,16 @@ test('Netzwerk-Labor: limits are named as limits and keep the input', async ({ p
   await expect(page.locator('#netzwerk-server-dns-name-text')).toContainText('Mehr als 12 Einträge');
   await expect(name).toHaveValue('zuviel.firma.internal');
   await expect(page.locator('.netzwerk-saved')).toHaveCount(0);
-  await name.fill('pc11.firma.internal'); // a known name can still be changed
+  // Following the advice keeps the input: delete one, then save.
+  await records.last().getByRole('button', { name: /löschen/ }).click();
+  await expect(records).toHaveCount(11);
+  await expect(name).toHaveValue('zuviel.firma.internal');
+  await expect(ip).toHaveValue('10.0.0.99');
+  await ip.press('Enter');
+  await expect(records).toHaveCount(12);
+  await expect(name).toHaveValue('');
+  await ip.fill('10.0.0.98');
+  await name.fill('zuviel.firma.internal'); // a known name can still be changed
   await ip.press('Enter');
   await expect(page.locator('.netzwerk-saved')).toContainText('gespeichert');
 

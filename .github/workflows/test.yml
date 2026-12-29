@@ -42,7 +42,12 @@ jobs:
       - run: npm run lint
 
   e2e:
-    name: Browsertests (Playwright, Chromium + WebKit)
+    name: Browsertests (Playwright, Chromium + WebKit, Teil ${{ matrix.shard }}/2)
+    # Since 2.24 in two halves: together they no longer fit into the time limit.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Official Playwright image with browsers and system libraries preinstalled: no apt downloads
@@ -52,10 +57,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: npm ci
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7

@@ -224,7 +224,7 @@ export function mount(el, api) {
 
   function mishap() {
     const list = api.state.nodes.filter((n) => duration(n) > 0 && n.late < MAX_LATE);
-    if (!list.length) return;
+    if (!list.length) { api.toast('Es gibt keinen Vorgang, der sich noch verspäten kann.'); return; }
     const n = list[Math.floor(Math.random() * list.length)];
     const event = Math.floor(Math.random() * EVENTS.length);
     const extra = 1 + Math.floor(Math.random() * 4);

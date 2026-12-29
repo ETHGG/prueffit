@@ -427,6 +427,18 @@ test('numbers on screen: one day, rounded quotient', async ({ page }) => {
   await expect(page.locator('#sys-panel-be')).toContainText('86,43');
 });
 
+test('a weight takes whole numbers only and does not rewrite the input while typing', async ({ page }) => {
+  await openTask(page, 'sys-b3', 5);
+  await page.locator('.systemhaus-body button[aria-expanded="false"]').first().click();
+  const weight = page.locator('input.lab-number[id^="sys-w"]').first();
+  await weight.fill('');
+  await weight.pressSequentially('12,53');
+  await expect(weight).toHaveValue('12,53');
+  await expect(page.locator('.lab-field-note').filter({ hasText: 'ganze Zahlen' })).toContainText('Es gilt weiter 12');
+  await weight.blur();
+  await expect(weight).toHaveValue('12');
+});
+
 test('every task can be solved with the controls on screen', async ({ page }, info) => {
   test.skip(info.project.name !== 'iphone-se-chromium', 'the smallest screen is enough');
   test.setTimeout(180_000);

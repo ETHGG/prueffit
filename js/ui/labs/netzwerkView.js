@@ -136,7 +136,7 @@ export function mount(el, api) {
     const before = new Set(visible().map((p) => p.id));
     const changed = act(action(mask.prefix));
     if (changed === null) return; // no room for another step: the input stays
-    if (!changed) drafts.delete(id); // same values, perhaps written differently
+    drafts.delete(id); // done; also for the same values, perhaps written differently
     // A field warning about the gateway already says what the problem would say.
     const fresh = visible().filter((p) => !before.has(p.id) && !(all.length && p.id.startsWith('gw-')));
     // A gateway outside the network can be the mask the learner is looking for: only warn about an own mistake.
@@ -206,7 +206,7 @@ export function mount(el, api) {
 
   function dnsForm(n) {
     const id = `${n.id}-dns`;
-    const d = draft(id, { name: '', ip: '', count: JSON.stringify(n.dns.records) });
+    const d = draft(id, { name: '', ip: '' });
     const nameId = `netzwerk-${id}-name`;
     const save = () => {
       const name = d.values.name.trim().toLowerCase();
@@ -224,7 +224,7 @@ export function mount(el, api) {
       n.dns.records.length ? h('ul', { class: 'netzwerk-ports is-dns' }, n.dns.records.map((r) => h('li', {},
         h('span', { class: 'netzwerk-host', text: r.name }), h('span', { class: 'netzwerk-ip', text: r.ip }),
         h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} ändern`, onClick: () => { Object.assign(d.values, { name: r.name, ip: r.ip }); saved.id = null; draw(); el.querySelector(`#netzwerk-${id}-ip`)?.focus(); } }, 'Ändern'),
-        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} löschen`, onClick: () => act({ type: 'record', node: n.id, name: r.name, ip: '' }) }, 'Löschen')))) : h('p', { class: 'small muted', text: 'Noch keine Einträge.' }),
+        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} löschen`, onClick: () => { d.errors = []; act({ type: 'record', node: n.id, name: r.name, ip: '' }); } }, 'Löschen')))) : h('p', { class: 'small muted', text: 'Noch keine Einträge.' }),
       h('div', { class: 'lab-field' }, h('label', { for: nameId }, 'Name'),
         h('input', { id: nameId, type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 60, value: d.values.name, ...enter(id), 'aria-invalid': nameError ? 'true' : 'false', 'aria-describedby': nameError ? `${nameId}-text` : null, onInput: (e) => { d.values.name = e.target.value; typed(id); } }),
         nameError ? h('p', { id: `${nameId}-text`, class: 'small netzwerk-field-note is-error', text: `✗ ${nameError.text}` }) : null),
@@ -387,6 +387,8 @@ export function mount(el, api) {
   // ---------------------------------------------------------------- table
 
   function hint() {
+    const { rows, nodes } = api.state;
+    if ((mode === 'add' || moving) && nodes.length >= rows * COLS) return 'Der Tisch ist voll. Entferne zuerst ein Gerät.';
     if (mode === 'add') return `${KINDS[addKind]}: Tippe auf einen freien Platz.`;
     if (moving) return `${node(selected).name}: Tippe auf den neuen Platz.`;
     if (mode === 'look') return selected ? `${node(selected).name} gewählt. Unten einstellen.` : 'Tippe auf ein Gerät, um es einzustellen.';
