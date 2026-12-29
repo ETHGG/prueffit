@@ -168,6 +168,7 @@ test('no impossible price: 100 % im Hundert is not possible, a price below zero 
 });
 
 test('handing in by keyboard: the focus goes to the answer, not to the top of the page', async ({ page }) => {
+  test.setTimeout(120_000);
   const reply = page.locator('.systemhaus-reply');
   for (const [id, seed] of [['sys-b1', 5], ['sys-r3', 5], ['sys-r12', 5], ['sys-b3', 5], ['sys-r10', 7]]) {
     await openTask(page, id, seed);
@@ -219,6 +220,7 @@ test('no praise for an unfinished task, and bar and sheet show the same amounts'
 });
 
 test('a row opened again shows the present state, not the one it was closed with', async ({ page }) => {
+  test.setTimeout(120_000);
   // Formula: another row changes the base.
   await openTask(page, 'sys-r7');
   const formula = page.locator('#sys-panel-hk .systemhaus-formula');
@@ -257,39 +259,41 @@ test('a row opened again shows the present state, not the one it was closed with
   await expect(page.locator('#sys-panel-be')).toContainText(await page.locator('.systemhaus-row').filter({ has: page.getByText('Fixkosten', { exact: true }) }).locator('.systemhaus-value').first().textContent());
 });
 
-/** Everything on screen, with every row opened once: texts, values and what is checked. */
-async function screen(page) {
-  const out = [];
-  const shot = () => page.locator('.systemhaus').evaluate((el) => [
+/**
+ * Everything on screen, with every row opened once: texts, values and what is checked. Read and clicked in one go
+ * inside the page, because hundreds of single clicks take minutes in WebKit.
+ */
+const screen = (page) => page.locator('.systemhaus').evaluate((el) => [...el.querySelectorAll('button.systemhaus-line')].map(({ id }) => {
+  const row = el.querySelector(`#${id}`);
+  if (row.getAttribute('aria-expanded') === 'false') row.click();
+  return [
     [...el.querySelectorAll('.systemhaus-scene, .systemhaus-suppliers, .systemhaus-mix, .systemhaus-line, .systemhaus-chart, .systemhaus-supplier, #sys-capacity, .systemhaus-bar')].map((x) => x.textContent),
     [...el.querySelectorAll('.systemhaus-panel:not([hidden])')].map((x) => [x.textContent, [...x.querySelectorAll('input, select')].map((i) => `${i.id}=${i.type === 'radio' ? i.checked : i.value}`)]),
-  ]);
-  for (const id of await page.locator('button.systemhaus-line').evaluateAll((all) => all.map((b) => b.id.replace('sys-row-', '')))) {
-    await openRow(page, id);
-    out.push(await shot());
-  }
-  return out;
-}
+  ];
+}));
 
 test('after any steps the screen shows the same as freshly built from the state', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(120_000);
   const rnd = createSeededRandom(4);
-  const draw = (list) => list[Math.floor(rnd() * list.length)];
   for (const id of ['sys-r7', 'sys-f1', 'sys-b10', 'sys-b7', 'sys-r11', 'sys-r13', 'sys-f3']) {
     await openTask(page, id);
     await expect(page.getByRole('heading', { name: tasks.find((t) => t.id === id).title, exact: true })).toBeVisible();
     await screen(page); // builds every panel, so that old ones can be found
+    let clicked = 0;
     for (let i = 0; i < 25; i += 1) {
-      const undo = page.locator('#lab-undo');
-      if (i % 5 === 4 && await undo.isEnabled()) { await undo.click(); continue; }
-      // Real clicks on whatever the lab offers, by script because the bar may lie above it.
-      const rows = await page.locator('button.systemhaus-line').all();
-      const row = draw(rows);
-      if (await row.getAttribute('aria-expanded') === 'false') await row.click();
-      const controls = page.locator('.systemhaus-panel:not([hidden]) :is(.lab-step, input[type=radio]:not(:checked), .button:enabled), .systemhaus-supplier, input[name=sys-dir]:not(:checked)');
-      const n = await controls.count();
-      if (n) await controls.nth(Math.floor(rnd() * n)).evaluate((x) => x.click());
+      // Opens a row and clicks on whatever the lab offers, or takes the last step back.
+      clicked += await page.evaluate(([undoNow, a, b]) => {
+        const undo = document.querySelector('#lab-undo');
+        if (undoNow && !undo.disabled) { undo.click(); return 1; }
+        const draw = (selector, x) => { const all = [...document.querySelectorAll(selector)]; return all[Math.floor(x * all.length)]; };
+        const row = draw('button.systemhaus-line', a);
+        if (row.getAttribute('aria-expanded') === 'false') row.click();
+        const control = draw('.systemhaus-panel:not([hidden]) :is(.lab-step, input[type=radio]:not(:checked), .button:enabled), .systemhaus-supplier, input[name=sys-dir]:not(:checked)', b);
+        control?.click();
+        return control ? 1 : 0;
+      }, [i % 5 === 4, rnd(), rnd()]);
     }
+    expect(clicked, id).toBeGreaterThan(10); // some rows only show something, a click there does nothing
     const now = await screen(page);
     await page.reload();
     await expect(page.locator('.systemhaus-bar')).toBeVisible();
@@ -315,6 +319,36 @@ test('repair a wrong calculation, state survives a reload', async ({ page }) => 
   await solve(page, 'sys-r2');
   await expectNoHorizontalOverflow(page);
   expect(problems).toEqual([]);
+});
+
+test('changing the direction and back leaves a right sheet right', async ({ page }) => {
+  test.setTimeout(120_000);
+  const problems = watchProblems(page);
+  const t = tasks.find((x) => x.id === 'sys-b2');
+  await openTask(page, t.id, 16);
+  const { state, solution } = lab.create(t, 16);
+  for (const a of solution.filter((x) => x.type !== 'abgeben')) await play(page, a, state);
+  const rows = () => page.locator('.systemhaus-rows .systemhaus-value').allTextContents();
+  const before = await rows();
+  expect(before[0]).toBe('1.610,00\u00a0€');
+  for (const dir of ['rueck', 'vor', 'diff', 'vor']) {
+    await choose(page, 'sys-dir', dir);
+    await expect(page.locator(`#sys-dir-${dir}`)).toBeChecked();
+    await expect(page.locator('.lab-status')).not.toContainText('Unterlagen');
+    if (dir === 'vor') expect(await rows()).toEqual(before);
+  }
+  await choose(page, 'sys-dir', 'rueck');
+  await page.click('#sys-send');
+  await expect(page.locator('.systemhaus-reply')).toHaveClass(/is-gut/);
+  expect(problems).toEqual([]);
+});
+
+test('free plan: the message explains itself without papers', async ({ page }) => {
+  await openTask(page, 'sys-f3', 5);
+  await openRow(page, 'k3');
+  await choose(page, 'sys-kind-3', 'var');
+  await expect(page.locator('.lab-status')).toContainText('In Wirklichkeit (Miete: fix)');
+  await expect(page.locator('.lab-status')).not.toContainText('Unterlagen');
 });
 
 test('utility analysis and break-even', async ({ page }) => {

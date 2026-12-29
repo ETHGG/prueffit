@@ -516,7 +516,7 @@
       "title": "Freies Kalkulieren",
       "scene": "kalk",
       "variant": "frei",
-      "brief": "Hier darfst du alles verstellen: Preise, Prozentsätze, Rechenwege und die Richtung. **{kunde}** wartet auf dein Angebot, zahlt aber höchstens {budget}. Es geht um: **{ware}**.\n\nIdeen:\n- Wie viel Kundenrabatt verträgt der Preis, bevor nichts übrig bleibt?\n- Stelle Kundenskonto auf „vom Hundert“ und schau, was am Ende fehlt.\n- Wechsle zu **Rückwärts** und suche den höchsten Einkaufspreis."
+      "brief": "Hier darfst du alles verstellen: Preise, Prozentsätze, Rechenwege und die Richtung. **{kunde}** wartet auf dein Angebot, zahlt aber höchstens {budget}. Es geht um: **{ware}**.\n\nIdeen:\n- Wechsle zu **Differenz**: Wie viel Kundenrabatt verträgt der Preis, bevor kein Gewinn mehr bleibt?\n- Stelle Kundenskonto auf „vom Hundert“ und schau, was am Ende fehlt.\n- Wechsle zu **Rückwärts** und suche den höchsten Einkaufspreis."
     },
     {
       "id": "sys-f2",
@@ -534,7 +534,7 @@
       "title": "Freie Gewinnschwelle",
       "scene": "be",
       "variant": "frei",
-      "brief": "Dein Paket **{paket}**: Preis, Kosten und Menge gehören dir. Das Diagramm zeichnet sofort mit.\n\nIdeen:\n- Senke den Preis unter die variablen Kosten. Was macht die Gewinnschwelle?\n- Verdopple die Fixkosten.\n- Suche den Preis, bei dem genau eine Null herauskommt."
+      "brief": "Dein Paket **{paket}**: Preis, Kosten und Menge gehören dir. Das Diagramm zeichnet sofort mit.\n\nIdeen:\n- Senke den Preis unter die variablen Kosten. Was macht die Gewinnschwelle?\n- Verdopple die Fixkosten.\n- Suche den niedrigsten Preis, bei dem kein Verlust mehr entsteht."
     },
     {
       "id": "sys-f3",
@@ -544,7 +544,7 @@
       "scene": "be",
       "variant": "frei",
       "reich": true,
-      "brief": "Dein Paket **{paket}** mit mehreren Kostenarten und zwei Anfragen für Zusatzaufträge. Alles ist erlaubt.\n\nIdeen:\n- Buche die Miete als variable Kosten. Was wird aus dem Deckungsbeitrag?\n- Nimm einen Zusatzauftrag unter den variablen Kosten an.\n- Teile die Fixkosten durch den Preis statt durch den Deckungsbeitrag."
+      "brief": "Dein Paket **{paket}** mit mehreren Kostenarten und zwei Anfragen für Zusatzaufträge. Alles ist erlaubt.\n\nIdeen:\n- Buche die Miete als variable Kosten. Was wird aus dem Deckungsbeitrag?\n- Nimm einen Zusatzauftrag an. Liegt sein Preis über oder unter den variablen Kosten?\n- Teile die Fixkosten durch den Preis statt durch den Deckungsbeitrag."
     }
   ]
 }

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   lab, de, divRound, eur, pct, rightMethods, basesFor, percentAmount, calculate, scorePoints, utility, demandAt, breakEven, realPlan, limits, outcome, account, kalkReality, contracts, days, quotient,
 } from '../js/labs/systemhaus.js';
-import { fillText } from '../js/labs/engine.js';
+import { fillText, visibleStatus } from '../js/labs/engine.js';
 import { round2 } from '../js/generator.js';
 import { createSeededRandom } from '../js/questions.js';
 
@@ -338,8 +338,10 @@ describe('people agree only if nothing that was agreed is violated', () => {
     kalk(s) {
       const r = calculate(s);
       const right = calculate({ ...s, m: rightMethods(s.dir) });
-      const real = calculate({ dir: 'diff', v: { ...s.v, list: r.list, vk: r.lvp }, m: rightMethods('diff') });
-      const out = Object.entries(s.facts).filter(([f, fact]) => (f === 'gewinn' ? s.dir !== 'diff' && fact[1] !== null : true) && !within({ list: r.list, vk: r.lvp }[f] ?? s.v[f], fact)).map(([f]) => f);
+      // Calculated back, the purchase price is a limit: the agreed price may be lower, two cents are rounding.
+      const limited = s.dir === 'rueck' && s.facts.list && s.facts.list[0] === s.facts.list[1];
+      const real = calculate({ dir: 'diff', v: { ...s.v, list: limited ? Math.min(r.list, s.facts.list[0]) : r.list, vk: r.lvp }, m: rightMethods('diff') });
+      const out = Object.entries(s.facts).filter(([f, fact]) => (f === 'gewinn' ? s.dir !== 'diff' && fact[1] !== null : true) && !within({ list: r.list, vk: r.lvp }[f] ?? s.v[f], f === 'list' && limited ? [fact[0] - 2, null] : fact)).map(([f]) => f);
       if (Object.keys(right).some((x) => right[x] !== r[x])) out.push('rechenweg');
       if (real.gewinn < divRound(real.sk * s.facts.gewinn[0], 10000) - 2) out.push('mindestgewinn');
       if (['list', 'ziel', 'bar', 'ep', 'sk', 'bvp', 'zvp', 'lvp'].some((x) => r[x] < 0)) out.push('unter null');
@@ -439,7 +441,7 @@ describe('people agree only if nothing that was agreed is violated', () => {
           [/Monatsende fehlen ([−\d.,]+)/g, -result], [/Plan geht auf: ([−\d.,]+)/g, result], [/Nur ([−\d.,]+)\u00a0€ im Monat/g, result], [/variablen Kosten von ([−\d.,]+)/g, r.variable], [/für ([−\d.,]+)\u00a0€ liefert/gi, r.list],
         ];
         const answer = outcome(lab.apply(s, SEND)).text;
-        const texts = [answer, ...lab.status(s, t, vars).flatMap((x) => (x.text.startsWith('Mit den Werten aus den Unterlagen: ') ? [] : [`${x.text} ${x.why}`]))];
+        const texts = [answer, ...lab.status(s, t, vars).flatMap((x) => (/^(Mit den Werten aus den Unterlagen|In Wirklichkeit \(.*?\)): /.test(x.text) ? [] : [`${x.text} ${x.why}`]))];
         for (const text of texts) for (const [term, value] of terms) for (const [all, shown] of text.matchAll(term)) {
           found += 1;
           if (`${shown}\u00a0€` !== eur(value)) bad.push(`${seed}/${i} „${all}“, sheet ${eur(value)}: ${text}`);
@@ -448,6 +450,109 @@ describe('people agree only if nothing that was agreed is violated', () => {
     }
     expect(bad.slice(0, 5)).toEqual([]);
     expect(found).toBeGreaterThan(20);
+  });
+
+  const switchable = ['b2', 'b5', 'b6', 'b10', 'f1'].map(task);
+  const DIRECTIONS = ['vor', 'rueck', 'diff'];
+  const turn = (dir) => ({ type: 'richtung', dir });
+
+  it.each(switchable.map((t) => [t.id, t]))('%s: changing the direction keeps every given value, and back again everything is as before', (_, t) => {
+    const rnd = createSeededRandom(31);
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { state, vars, solution } = lab.create(t, seed);
+      for (let i = 0; i < 12; i += 1) {
+        let s = run(state, i % 2 ? solution : []);
+        const typed = {};
+        for (let n = Math.floor(rnd() * 5); n > 0; n -= 1) {
+          const a = step(s, rnd);
+          const next = lab.apply(s, a);
+          if (next !== s && a.type === 'set') typed[a.field] = Math.round(a.value * 100);
+          if (next !== s && a.type === 'lieferant') for (const f of ['list', 'rabatt', 'skonto', 'bezug']) delete typed[f];
+          s = next;
+        }
+        if (i % 3 === 0) s = lab.apply(s, SEND);
+        const shown = (x) => ({ dir: x.dir, v: x.v, m: x.m, sent: x.sent, sheet: calculate(x), status: lab.status(x, t, vars), goals: lab.goals(x, t) });
+        const others = DIRECTIONS.filter((d) => d !== s.dir);
+        for (const way of [[others[0]], [others[1]], others, [...others].reverse()]) {
+          const there = run(s, way.map(turn));
+          expect(there.v, `${seed}/${i} ${way}`).toMatchObject(typed);
+          expect(shown(lab.apply(there, turn(s.dir))), `${seed}/${i} ${s.dir} ${way}`).toEqual(shown(s));
+        }
+      }
+    }
+  });
+
+  it.each(switchable.filter((t) => t.mode !== 'frei').map((t) => [t.id, t]))('%s: a right sheet stays right in every direction', (_, t) => {
+    const wrong = [];
+    for (let seed = 1; seed <= 300; seed += 1) {
+      const { state, solution } = lab.create(t, seed);
+      const right = run(state, solution);
+      for (const way of [['vor'], ['rueck'], ['diff'], ['vor', 'rueck'], ['rueck', 'vor'], ['diff', 'vor'], ['vor', 'diff'], ['rueck', 'diff'], ['diff', 'rueck']]) {
+        const s = run(right, [...way.map(turn), SEND]);
+        if (!solved(s, t)) wrong.push(`${seed} ${way}: ${outcome(s).text}`);
+      }
+    }
+    expect(wrong.slice(0, 5)).toEqual([]);
+  });
+
+  it('a limit three cents below the agreed purchase price is not rounding, a higher limit is fine', () => {
+    const { state, solution } = lab.create(task('b2'), 16);
+    const s = run(state, [...solution.slice(0, -1), turn('rueck')]);
+    const at = (cents) /* agreed price above the limit */ => ({ ...s, facts: { ...s.facts, list: [calculate(s).list + cents, calculate(s).list + cents] } });
+    expect([-3, -2, 0, 2, 3].map((c) => lab.status(at(c), task('b2')).some((x) => x.id === 'wert-list'))).toEqual([false, false, false, false, true]);
+  });
+
+  it.each(tasks.filter((t) => lab.create(t, 1).state.docs.length === 0).map((t) => [t.id, t]))('%s: without papers nothing refers to papers', (_, t) => {
+    const rnd = createSeededRandom(41);
+    for (let seed = 1; seed <= 25; seed += 1) {
+      const { state, vars } = lab.create(t, seed);
+      let s = state;
+      for (let i = 0; i < 30; i += 1) {
+        s = lab.apply(s, i % 5 === 4 ? (s.scene === 'nutz' ? { type: 'zuschlag', nr: i % 3 } : SEND) : t.id === 'sys-b1' ? { type: 'set', field: 'gewinn', value: Math.floor(rnd() * 50) } : step(s, rnd));
+        const text = JSON.stringify([outcome(s), lab.status(s, t, vars), lab.goals(s, t)]);
+        expect(text).not.toMatch(/Unterlagen|Protokoll|protokoll|laut Vertrag/);
+      }
+    }
+  });
+
+  it('f1: with a fixed price the customer discount can eat up the profit', () => {
+    for (const seed of SEEDS) {
+      const { state } = lab.create(task('f1'), seed);
+      expect(calculate(run(state, [turn('diff'), { type: 'set', field: 'krabatt', value: 50 }])).gewinn).toBeLessThan(0);
+    }
+  });
+
+  // What would give the searched fault away, in the words a message could use.
+  const CAUSE = {
+    r1: /Bezugskosten|Fracht/, r2: /Kundenskonto/, r3: /Lieferskonto|Zieleinkaufspreis/, r4: /Kundenrabatt/, r5: /[Bb]rutto|Umsatzsteuer|Listeneinkaufspreis/, r6: /auf Hundert|Barverkaufspreis/, r7: /Gewinn wird|Gewinn: /,
+    r9: /Gewichte|100\u00a0%/, r10: /Preis: Der|größte|kleinste/, r11: /Muss-Kriterium/, r12: /gerundet/, r13: /Hotline/, r14: /Leasing|im Jahr/, r15: /geteilt|teilen/,
+  };
+  it.each(tasks.filter((t) => t.mode === 'reparieren').map((t) => [t.id, t]))('%s: while the fault is still there, no message gives it away', (_, t) => {
+    const rnd = createSeededRandom(53);
+    const bad = [];
+    let checked = 0;
+    for (let seed = 1; seed <= 25; seed += 1) {
+      const start = lab.create(t, seed);
+      // The solution without its hand-in; r8 has two repairs, each alone leaves the other fault.
+      const repairs = start.solution.filter((a) => a.type !== 'abgeben' && a.type !== 'zuschlag');
+      const key = (a) => (a.type === 'set' ? a.field : a.type === 'schwelle' ? 'schwelle' : `${a.type}${a.row ?? a.nr}`);
+      for (let i = 0; i < 40; i += 1) {
+        const left = repairs[i % repairs.length];
+        let s = run(start.state, repairs.filter((a) => a !== left && i % 3 === 0));
+        for (let n = Math.floor(rnd() * 5); n > 0; n -= 1) {
+          const a = step(s, rnd);
+          if (key(a) !== key(left)) s = lab.apply(s, a);
+        }
+        s = s.scene === 'nutz' ? lab.apply(s, { type: 'zuschlag', nr: i % 3 }) : i % 2 ? lab.apply(s, SEND) : s;
+        const given = { kalk: { set: `wert-${left.field}`, weg: `weg-${left.row}` } }[s.scene]?.[left.type];
+        const texts = [outcome(s).text, ...lab.goals(s, t).map((g) => g.text), ...visibleStatus(lab, t, { start: start.state, state: s, vars: start.vars }, false).filter((x) => { if (x.id === given) bad.push(`${seed}/${i} ${x.id}`); return !/^(wert|weg|kosten|art|gewicht|richtung|muss)-|^(summe|preis|menge|teiler|runden)$/.test(x.id) || start.state.given.includes(x.id); }).flatMap((x) => [x.text, x.why ?? ''])];
+        checked += 1;
+        const cause = CAUSE[t.id.slice(4)];
+        if (cause) for (const text of texts) if (cause.test(text)) bad.push(`${seed}/${i} ${text}`);
+      }
+    }
+    expect(bad.slice(0, 5)).toEqual([]);
+    expect(checked).toBe(1000);
   });
 
   it('b7: a what-if calculation has no order to give', () => {
