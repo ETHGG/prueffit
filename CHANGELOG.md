@@ -2,6 +2,21 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.24.0] – 2026-12-29
+
+### Neu: Werkstatt (bauen, kaputt machen, reparieren)
+- Neuer Bereich unter `#/werkstatt`, erreichbar über eine Karte auf der Startseite, aus passenden Lernzetteln und nach falsch beantworteten Quizfragen. Vier Labore mit zusammen 78 Aufträgen (32 bauen, 46 reparieren) und 10 freien Szenen, jeder Beruf sieht nur seine Themen:
+  - **Netzwerk-Labor:** Geräte verkabeln, IP, Maske, Gateway, DNS, DHCP und VLANs einstellen, Konsole mit `ping`, `ipconfig`, `tracert`, `nslookup`.
+  - **Speicher- und Backup-Labor:** RAID 0/1/5/6/10 bauen, Platten im Betrieb ziehen, Rebuild ansehen; Sicherungen planen und nach dem Ernstfall in der richtigen Reihenfolge zurückspielen.
+  - **Systemhaus-Labor:** Handelskalkulation vorwärts, rückwärts und als Differenz, Angebotsvergleich mit Nutzwertanalyse, Deckungsbeitrag und Gewinnschwelle.
+  - **Projekt-Labor:** Netzplan mit Puffern und kritischem Pfad, Balkenplan, verspätete Projekte retten.
+- Alles wird wirklich durchgerechnet: mehrere Lösungen sind möglich, jeder Fehler hat eine sichtbare Folge mit Erklärung. Rückgängig, Neu starten, Hilfe in drei Stufen, Auflösung mit Links zu Lernzettel und Quizfragen, immer neue Werte.
+- Gelöste Aufträge zählen für Tagesziel und Lernserie, nicht für Trefferquote und Prüfungsreife. Ein angefangener Auftrag übersteht Neuladen und App-Wechsel.
+- Der Stand der Werkstatt (`prueffit.labs`) gehört zur Sicherungsdatei, zum Zusammenführen und zur Übertragung per Link/QR-Code. Alte Sicherungen funktionieren weiter.
+
+### Technik
+- Aufbau und Regeln für Labore: `docs/WERKSTATT.md`. Browsertests lassen sich mit `scripts/offline/playwright-port.config.js` in mehreren Arbeitskopien gleichzeitig ausführen.
+
 ## [2.23.6] – 2026-12-29
 
 ### Behoben
