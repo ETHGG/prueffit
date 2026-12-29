@@ -168,10 +168,11 @@ export function mount(el, api) {
     if (over > 0) window.scrollBy({ top: over, behavior });
   }
 
-  el.addEventListener('focusin', ({ target }) => {
+  const onFocus = ({ target }) => {
     if (dock.contains(target) || !target.matches(':focus-visible')) return;
     requestAnimationFrame(() => { if (target === document.activeElement) reveal(target, 'instant'); }); // after the browser's own scrolling
-  });
+  };
+  el.addEventListener('focusin', onFocus);
 
   function press(id) {
     if (tool !== 'link') { select(selected === id ? null : id); return; }
@@ -581,5 +582,5 @@ export function mount(el, api) {
   });
   watcher.observe(stage);
   update();
-  return { update, destroy: () => watcher.disconnect() };
+  return { update, destroy: () => { watcher.disconnect(); el.removeEventListener('focusin', onFocus); } };
 }

@@ -376,7 +376,8 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     const next = step(lab, task, run, model, action);
     if (!next) return false;
     if (!next.log) {
-      ctx.toast('So viele Schritte kann die Werkstatt nicht speichern. Bitte neu starten.', { type: 'error' });
+      closeToast?.();
+      closeToast = ctx.toast('So viele Schritte kann die Werkstatt nicht speichern. Bitte neu starten.', { type: 'error' });
       return false;
     }
     if (!next.log.length) { setLog([]); return true; } // set back by hand: same as undo
