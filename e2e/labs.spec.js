@@ -306,8 +306,8 @@ test('the same values solved on another device and merged in another tab count o
   expect((await stored(page, 'prueffit.v1'))?.daily ?? {}).toEqual({});
 });
 
-for (const back of ['lab-restart', 'lab-undo']) {
-  test(`solved, then replaced by a backup in another tab: solving it again counts (${back === 'lab-undo' ? 'one step back' : 'restart'})`, async ({ page }) => {
+for (const [back, how] of [['lab-restart', 'restart'], ['lab-undo', 'one step back'], ['stub-zero', 'set back by hand']]) {
+  test(`solved, then replaced by a backup in another tab: solving it again counts (${how})`, async ({ page }) => {
     await gotoApp(page, TASK);
     await page.locator('#stub-plus').click();
     await page.locator('#stub-plus').click();
@@ -320,7 +320,7 @@ for (const back of ['lab-restart', 'lab-undo']) {
     });
     await page.locator(`#${back}`).click();
     await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
-    if (back === 'lab-restart') await page.locator('#stub-plus').click();
+    if (back !== 'lab-undo') await page.locator('#stub-plus').click();
     await page.locator('#stub-plus').click();
     await expect(page.locator('#lab-debrief-title')).toBeVisible();
     expect((await stored(page)).solved['stub-b1'].count).toBe(1);
@@ -402,6 +402,32 @@ test('help opened after solving does not change the result; setting the value ba
   await page.locator('#stub-zero').click();
   await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
   await expect(page.locator('#lab-restart')).toBeDisabled();
+});
+
+test('no room at the solution, then played on by hand: solving it again counts once', async ({ page }) => {
+  await page.addInitScript(() => {
+    const { setItem } = Storage.prototype;
+    Storage.prototype.setItem = function limited(k, v) {
+      if (window.full) throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, k, v);
+    };
+  });
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.evaluate(() => { window.full = true; });
+  await page.locator('#stub-two').click();
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  await page.evaluate(() => { window.full = false; });
+  await page.locator('#stub-break').click();
+  await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
+  for (let i = 0; i < 2; i += 1) { // the second time it is entered already
+    await page.locator('#stub-two').click();
+    await expect(page.locator('#lab-debrief-title')).toBeVisible();
+    expect((await stored(page)).solved['stub-b1'].count).toBe(1);
+    expect(Object.values((await stored(page, 'prueffit.v1')).daily)).toEqual([1]);
+    await page.locator('#stub-break').click();
+    await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  }
 });
 
 test('storage gets full at the last step: the solved run is never kept as an unsolved one', async ({ page }) => {

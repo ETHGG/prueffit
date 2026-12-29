@@ -346,10 +346,14 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     return goals;
   };
 
+  // Whether this variant is entered as solved. It is not (or no longer) if the storage was full or another tab replaced
+  // everything: then the run is open again, and solving it counts, whichever way the learner gets there.
+  const isEntered = () => Boolean(ctx.localStore ? readLabs(ctx.localStore).solved[task.id]?.seeds?.[run.seed] : run.counted);
+
   function finish(demoed) {
     // The same values count once, also after a restart or if they were solved on another device or in another tab.
     const before = readLabs(ctx.localStore);
-    const counts = !demoed && !before.solved[task.id]?.seeds?.[run.seed];
+    const counts = !demoed && !isEntered();
     run = { ...run, done: true, demo: demoed, counted: demoed ? undefined : true };
     const saved = save((labs) => (counts ? withSolved(labs, task.id, run.help, new Date(), run.seed) : labs));
     // Counts for the daily goal and the streak only; never stored under `answers`. Result and count are stored together
@@ -389,8 +393,11 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     model = next.model;
     run = { ...run, log: next.log };
     // Solved: stored once together with the result, so a full storage never keeps a solved run as unsolved.
+    const reopened = run.done && !run.demo && !isEntered();
+    if (reopened) run = { ...run, done: false, counted: undefined };
     if (!run.done && isSolved(lab.goals(model.state, task, model.vars))) finish(false);
     else { save(); refresh(); }
+    if (reopened && !run.done) { drawHelp(); drawDebrief(); }
     return true;
   }
 
@@ -405,10 +412,8 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     drawDebrief();
   }
   // Back at the start: the causes are hidden again and it can be solved (again), also after the demonstration.
-  // A solution that is not (or no longer) in the stored list, because the storage was full or another tab replaced
-  // everything, can be repeated from any step.
   function setLog(log) {
-    const recorded = run.demo || Boolean(readLabs(ctx.localStore).solved[task.id]?.seeds?.[run.seed]);
+    const recorded = run.demo || isEntered();
     setRun({ ...run, log, ...(log.length && recorded ? {} : { done: false, demo: false }), ...(recorded ? {} : { counted: undefined }) });
   }
 
