@@ -191,7 +191,10 @@ export function ruleText(state, id, field, rows = null) {
   return `Freier Puffer = kleinster FAZ der Nachfolger${next.length > 1 ? ` (${next.map((s) => s + v(s, 'faz')).join(', ')})` : ` ${next[0]}`} − FEZ${rows ? ` = ${minus(first, v(id, 'fez'))}` : ''}${res}.`;
 }
 
-/** Why a value filled in by the learner is wrong: typical mix-ups first, then the rule. */
+/**
+ * Why a value filled in by the learner is wrong: typical mix-ups first, then the rule. The mix-up is explained, but not
+ * confirmed as a number: "one day too many" or "that is the free buffer" would give away a value that is asked for.
+ */
 export function diagnose(state, id, field) {
   const { rows } = schedule(state);
   const value = state.entries[id][field];
@@ -205,18 +208,18 @@ export function diagnose(state, id, field) {
   const all = (list, f) => list.map((x) => rows[x][f]);
   if (field === 'faz') {
     if (!prev.length) return `Das Projekt startet bei 0${value === 1 ? ', nicht bei 1' : ''}. Ein Vorgang ohne Vorgänger hat deshalb FAZ 0.`;
-    if (prev.length > 1 && value === Math.min(...all(prev, 'fez'))) return `Du hast den kleinsten FEZ genommen. Anfangen geht aber erst, wenn auch der letzte Vorgänger fertig ist. ${rule}`;
-    if (value === Math.max(...all(prev, 'fez')) + 1) return `Ein Tag zu viel: Der Vorgang beginnt genau dort, wo der Vorgänger aufhört. ${rule}`;
+    if (prev.length > 1 && value === Math.min(...all(prev, 'fez'))) return `Nimm nicht den kleinsten FEZ: Anfangen geht erst, wenn auch der letzte Vorgänger fertig ist. ${rule}`;
+    if (value === Math.max(...all(prev, 'fez')) + 1) return `Zähle beim Übergang nichts dazu: Der Vorgang beginnt genau dort, wo der Vorgänger aufhört. ${rule}`;
   }
-  if (field === 'fez' && value === own(id, 'faz') + dur - 1) return `Ein Tag zu wenig: Wir zählen ab 0, deshalb wird die ganze Dauer addiert. ${rule}`;
+  if (field === 'fez' && value === own(id, 'faz') + dur - 1) return `Wir zählen ab 0, deshalb wird immer die ganze Dauer addiert. ${rule}`;
   if (field === 'sez') {
     if (!next.length && value === rows[id].fez) return `Das ist der eigene FEZ. Dieser Vorgang darf aber bis zum Projektende dauern. ${rule}`;
-    if (next.length > 1 && value === Math.max(...all(next, 'saz'))) return `Du hast den größten SAZ genommen. Dann käme der andere Nachfolger zu spät dran. ${rule}`;
+    if (next.length > 1 && value === Math.max(...all(next, 'saz'))) return `Nimm nicht den größten SAZ: Sonst käme ein anderer Nachfolger zu spät dran. ${rule}`;
     if (next.length && value === Math.min(...all(next, 'faz'))) return `Das ist der FAZ des Nachfolgers. Rückwärts zählt sein SAZ. ${rule}`;
   }
-  if (field === 'saz' && value === own(id, 'sez') - dur + 1) return `Ein Tag zu viel: Es wird die ganze Dauer abgezogen. ${rule}`;
-  if (field === 'gp' && value === rows[id].fp) return `Das ist der freie Puffer. Der Gesamtpuffer bezieht sich auf das Projektende, nicht auf den Nachfolger. ${rule}`;
-  if (field === 'fp' && value === rows[id].gp) return `Das ist der Gesamtpuffer. Der freie Puffer sagt, wie viel Zeit bleibt, ohne dass ein Nachfolger warten muss. ${rule}`;
+  if (field === 'saz' && value === own(id, 'sez') - dur + 1) return `Rückwärts wird immer die ganze Dauer abgezogen. ${rule}`;
+  if (field === 'gp' && value === rows[id].fp) return `Verwechsle ihn nicht mit dem freien Puffer: Der Gesamtpuffer bezieht sich auf das Projektende, nicht auf den Nachfolger. ${rule}`;
+  if (field === 'fp' && value === rows[id].gp) return `Verwechsle ihn nicht mit dem Gesamtpuffer: Der freie Puffer sagt, wie viel Zeit bleibt, ohne dass ein Nachfolger warten muss. ${rule}`;
   return rule;
 }
 
@@ -404,7 +407,7 @@ function planStatus(state, plan, mode) {
 /** The plan before any measure: original arrows, no extra people, no contractor. */
 const original = (state) => ({ ...state, edges: state.planEdges ?? state.edges, nodes: state.nodes.map((n) => ({ ...n, cut: 0, out: false })) });
 
-function rescueStatus(state, plan) {
+function rescueStatus(state, plan, mode) {
   const list = [];
   if (plan.end === null) return list;
   // Buffers and shifts are measured against the plan without any mishap and without any measure.
@@ -444,23 +447,26 @@ function rescueStatus(state, plan) {
   if (state.budget !== null && cost > state.budget) {
     list.push({ id: 'budget', kind: 'bad', text: `Die Chefin stoppt dich: ${euro(cost)} Mehrkosten, freigegeben sind nur ${euro(state.budget)}.`, why: 'Jede Maßnahme kostet Geld. Suche die günstigsten Tage auf dem kritischen Pfad und nimm zurück, was nichts bringt.' });
   }
-  // Dearest first; what is found useless is taken back before the next one is judged. So all messages hold together.
+  // Judged at the plan as it is, by taking back this measure alone: only what is longer than the buffer helped.
+  // Two measures may share one buffer: dearest first, the next one is reported only if both can be taken back together.
   let lean = state;
   for (const n of state.nodes.filter((x) => x.cut > 0 || x.out).sort((a, b) => costOf(b) - costOf(a))) {
-    // Fewest saved days (or no contractor) that give no later project end.
-    let useful = n.out ? 1 : n.cut;
-    const less = (patch) => schedule(withNode(lean, n.id, patch)).end <= plan.end;
-    if (n.out) { if (less({ out: false })) useful = 0; } else while (useful > 0 && less({ cut: useful - 1 })) useful -= 1;
-    if (useful === (n.out ? 1 : n.cut)) continue;
-    lean = withNode(lean, n.id, { out: false, cut: useful });
-    const wasted = n.out ? n.ext.cost : (n.cut - useful) * n.crash.cost;
+    const { gp } = plan.rows[n.id];
     const own = duration({ ...n, out: false });
+    const useful = n.out ? Number(own - n.ext.dur > gp) : Math.max(0, n.cut - gp);
+    if (useful === (n.out ? 1 : n.cut)) continue;
+    const less = withNode(lean, n.id, { out: false, cut: useful });
+    if (schedule(less).end > plan.end) continue;
+    lean = less;
+    const wasted = n.out ? n.ext.cost : (n.cut - useful) * n.crash.cost;
     list.push({
       id: `useless-${n.id}`, kind: 'warn',
-      text: useful ? `Bei ${quote(state, n.id)} ${useful === 1 ? 'bringt' : 'bringen'} nur ${useful} von ${n.cut} eingesparten Tagen etwas. ${euro(wasted)} sind umsonst ausgegeben.` : `Die Maßnahme bei ${quote(state, n.id)} kostet ${euro(wasted)}, aber das Projekt endet keinen Tag früher.`,
+      // How many days are worth it is the learner's task, except in free mode.
+      text: useful && mode !== 'frei' ? `Bei ${quote(state, n.id)} bringen nicht alle ${n.cut} eingesparten Tage etwas. Ein Teil des Geldes ist umsonst ausgegeben.`
+        : useful ? `Bei ${quote(state, n.id)} ${useful === 1 ? 'bringt' : 'bringen'} nur ${useful} von ${n.cut} eingesparten Tagen etwas. ${euro(wasted)} sind umsonst ausgegeben.` : `Die Maßnahme bei ${quote(state, n.id)} kostet ${euro(wasted)}, aber das Projekt endet keinen Tag früher.`,
       // Shorter without an earlier end: then there is buffer. The rest are contractors that are not faster.
       why: n.out && n.ext.dur >= own ? `Die Fremdfirma ist nicht schneller: Sie braucht ${days(n.ext.dur)}, das eigene Team ${days(own)}.`
-        : `${n.id} liegt nicht auf dem kritischen Pfad${useful ? ' (mehr)' : ''}, sondern hat ${days(plan.rows[n.id].gp)} Gesamtpuffer. Schneller werden zählt nur dort, wo kein Puffer ist. ${pathsText(criticalPaths(state, plan))}.`,
+        : `${n.id} liegt nicht auf dem kritischen Pfad${useful ? ' (mehr)' : ''}, sondern hat ${days(gp)} Gesamtpuffer. Schneller werden zählt nur dort, wo kein Puffer ist. ${pathsText(criticalPaths(state, plan))}.`,
     });
   }
   return list;
@@ -489,7 +495,7 @@ function sheetStatus(state) {
       list.push({
         id: `box-${n.id}-${f}`, kind: 'bad', text: SHEET_TEXTS[kind][v < rows[n.id][f] ? 0 : 1],
         // Without the right numbers: compared with the boxes they would point at the one overwritten before.
-        why: `Im Kasten ${n.id} steht ${FIELD_LABELS[f]} ${v}. ${ruleText(state, n.id, f)}`,
+        why: `Im Kasten ${n.id} steht ${FIELD_LABELS[f]} ${String(v).replace('-', '−')}. ${ruleText(state, n.id, f)}`,
       });
     }
   }
@@ -540,7 +546,7 @@ function status(state, task) {
       list.push({ id: `double-${a}-${b}`, kind: 'ok', text: `Der Pfeil ${a} → ${b} ist nicht falsch, aber überflüssig: ${b} wartet über andere Pfeile schon auf ${a}. Üblich sind nur die direkten Vorgänger.` });
     }
   }
-  list.push(...rescueStatus(state, plan));
+  list.push(...rescueStatus(state, plan, task.mode));
   if (plan.end !== null) {
     const paths = criticalPaths(state, plan);
     const old = original(state);

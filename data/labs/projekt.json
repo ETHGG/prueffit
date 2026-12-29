@@ -225,7 +225,7 @@
         "Der kritische Pfad ist {pfad}. Ein eingesparter Tag darauf lohnt sich nur, wenn er weniger als {strafe} kostet. Du musst den Termin nicht unbedingt halten.",
         "{loesung} Das kostet {kosten}. Verspätung danach: {rest}, also {restStrafe} Strafe. Zusammen sind das {limit}."
       ],
-      "debrief": {"problem": "Nur die Strafe zu zahlen ist zu teuer. Jeden möglichen Tag einzusparen aber auch, denn manche Tage kosten mehr als die Strafe.", "why": "Eine Maßnahme lohnt sich, wenn sie den Schaden stärker senkt, als sie kostet. Du kürzt also nur auf dem kritischen Pfad und nur so lange, wie ein Tag günstiger ist als {strafe} Strafe. Der Rest des Risikos wird bewusst akzeptiert.", "exam": "Im Risikomanagement heißt das vermindern und akzeptieren. Gefragt wird oft eine Begründung mit Zahlen. Nenne auch, was die Rechnung nicht zeigt, zum Beispiel verärgerte Kunden."},
+      "debrief": {"problem": "Nur die Strafe zu zahlen ist zu teuer. Jeden möglichen Tag einzusparen aber auch, denn manche Tage kosten mehr als die Strafe.", "why": "Eine Maßnahme lohnt sich, wenn sie den Schaden stärker senkt, als sie kostet. Du kürzt also nur auf dem kritischen Pfad und nur so lange, wie ein Tag nicht mehr kostet als die {strafe} Strafe. Bleibt danach noch Verspätung übrig, akzeptierst du sie bewusst.", "exam": "Im Risikomanagement heißt das vermindern und akzeptieren. Gefragt wird oft eine Begründung mit Zahlen. Nenne auch, was die Rechnung nicht zeigt, zum Beispiel verärgerte Kunden."},
       "plan": {
         "rescue": {"penalty": [300, 450], "events": [{"id": "B", "days": [4, 6], "text": "Die Grafikerin ist krank."}, {"id": "D", "days": [4, 6], "text": "Eine Schnittstelle macht Ärger."}]},
         "nodes": [
@@ -321,7 +321,7 @@
       "brief": "Das Hotel Seeblick bekommt neue Schließkarten. Zugesagt ist die Übergabe an Tag **{soll}**, der Plan endet aber erst an Tag **{ist}**.\n\nAlle Dauern sind mit den Teams abgestimmt. Trotzdem stimmt etwas nicht. Finde den Fehler.",
       "hints": [
         "Ein Team langweilt sich. Worauf wartet es laut Plan, und braucht es das wirklich?",
-        "Tippe {nach2} an. Lies, was das Team braucht, und vergleiche es mit der Liste „Wartet auf“.",
+        "Bei {nach2} kommt ein Pfeil zu viel an. Lies, was das Team braucht, und vergleiche es mit der Liste „Wartet auf“: Einen Vorgang daraus nennt das Team nicht.",
         "{loesung} {nach2} braucht nichts von {von2}. Danach endet der Plan an Tag {soll}."
       ],
       "debrief": {"problem": "Der Pfeil {zuviel} hatte keinen fachlichen Grund. Trotzdem musste {nach2} warten, bis {von2} fertig war.", "why": "Jeder Pfeil ist ein Zwang. Ohne den überflüssigen Pfeil können {von2} und {nach2} nebeneinander laufen, und das Projekt endet an Tag {soll} statt {ist}.", "exam": "Beliebt ist die Frage, wie sich ein Projekt ohne Mehrkosten verkürzen lässt. Eine gute Antwort: prüfen, welche Vorgänge fachlich unabhängig sind, und sie gleichzeitig ausführen, wenn genug Personal da ist."},
