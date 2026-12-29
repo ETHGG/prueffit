@@ -611,3 +611,78 @@ describe('names', () => {
     expect(named(`${'x'.repeat(26)} 🎉`)).toBe('x'.repeat(26));
   });
 });
+
+describe('messages while repairing', () => {
+  it('pr-r4 to pr-r9: something is noticeable at the start, but the box to be found is not named', () => {
+    for (const id of ['pr-r4', 'pr-r5', 'pr-r6', 'pr-r7', 'pr-r8', 'pr-r9']) {
+      const t = task(id);
+      for (let seed = 1; seed <= 40; seed += 1) {
+        const r = lab.create(t, seed);
+        const list = visibleStatus(lab, t, { ...r, start: r.state }, false).filter((x) => x.kind === 'bad');
+        const complaint = list.find((x) => x.text.startsWith('Ein Team'));
+        expect(complaint, `${id} ${seed}`).toBeDefined();
+        expect(complaint.why).toBeNull();
+        for (const x of list) {
+          expect(x.text, `${id} ${seed}`).not.toContain(`(${r.vars.vorgang})`);
+          if (r.state.calc === 'sheet') expect(x.text, `${id} ${seed}`).not.toMatch(/\d|Kasten|FAZ|FEZ|SAZ|SEZ|Gesamtpuffer|freier Puffer/);
+        }
+        expect(fillText(t.brief, r.vars)).not.toMatch(/freier Puffer|FAZ|FEZ|SAZ|SEZ/);
+      }
+    }
+  });
+  it('an own mistake is explained with box and field', () => {
+    const t = task('pr-r6');
+    const r = lab.create(t, 5);
+    const own = r.state.nodes.find((n) => n.id !== r.vars.vorgang).id;
+    const state = run(r.state, { type: 'entry', id: own, field: 'gp', value: 77 });
+    const x = visibleStatus(lab, t, { ...r, start: r.state, state }, false).find((y) => y.id === `box-${own}-gp`);
+    expect(x.why).toContain(`Im Kasten ${own} steht Gesamtpuffer 77`);
+    const four = task('pr-r4');
+    const q = lab.create(four, 5);
+    const n = q.state.nodes.find((y) => y.effort && y.id !== q.vars.vorgang);
+    const wrong = run(q.state, { type: 'dur', id: n.id, value: n.real + 1 });
+    expect(visibleStatus(lab, four, { ...q, start: q.state, state: wrong }, false).find((y) => y.id === `dur-${n.id}`).why).toContain(`Dauer von ${n.id} im Plan`);
+  });
+  it('free buffer of the last activity: nobody comes after it', () => {
+    const t = task('pr-r8');
+    const r = lab.create(t, 5);
+    const last = r.state.nodes.find((n) => !r.state.edges.some(([a]) => a === n.id)).id;
+    const x = lab.status(run(r.state, { type: 'entry', id: last, field: 'fp', value: 2 }), t, r.vars).find((y) => y.id === `box-${last}-fp`);
+    expect(x.text).not.toContain('nächste Team');
+    expect(x.text).toContain('verschiebt sich das Projektende');
+  });
+});
+
+describe('several mishaps', () => {
+  const t = task('pr-f2');
+  const late = (id, value) => ({ type: 'late', id, value });
+  const of = (state, id) => lab.status(state, t, {}).find((x) => x.id === id);
+  it('pr-f2, seed 5: buffers of the plan without mishaps, one common shift', () => {
+    const { state } = lab.create(t, 5);
+    const s = run(state, late('B', 3), late('C', 4));
+    expect(of(s, 'late-B').why).toContain('hat B 0 Tage Gesamtpuffer');
+    expect(of(s, 'late-B').why).toContain('3 − 0 = 3 Tage');
+    expect(of(s, 'late-C').why).toContain('hat C 2 Tage Gesamtpuffer');
+    expect(of(s, 'late-C').why).toContain('4 − 2 = 2 Tage');
+    expect(of(s, 'late-all').text).toContain('um 3 Tage: von Tag 11 auf Tag 14');
+    expect(of(run(state, late('B', 3)), 'late-all')).toBeUndefined();
+  });
+  it('every pair: the numbers match the plan with only one and with both mishaps', () => {
+    for (let seed = 1; seed <= 15; seed += 1) {
+      const { state } = lab.create(t, seed);
+      const { end } = schedule(state);
+      const all = state.nodes.map((n) => n.id);
+      for (const a of all) {
+        for (const b of all.filter((x) => x > a)) {
+          const s = run(state, late(a, 2), late(b, 5));
+          for (const [id, value] of [[a, 2], [b, 5]]) {
+            const shift = schedule(run(state, late(id, value))).end - end;
+            expect(of(s, `late-${id}`).why, `${seed} ${a}${b}`).toContain(` = ${shift === 1 ? '1 Tag' : `${shift} Tage`}.`);
+          }
+          const now = schedule(s).end;
+          expect(of(s, 'late-all').text, `${seed} ${a}${b}`).toContain(now > end ? `von Tag ${end} auf Tag ${now}.` : 'das Projektende nicht.');
+        }
+      }
+    }
+  });
+});
