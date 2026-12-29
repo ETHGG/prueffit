@@ -616,6 +616,53 @@ describe('messages never contradict the state', () => {
     }
   });
 
+  /** „In Ordnung“ next to a requirement that is not met: which message, which goal. */
+  function wrongPraise(st, t) {
+    const open = (state, ...skip) => lab.goals(state, t).filter((g) => !g.ok && !skip.includes(g.id)).map((g) => g.id);
+    const ok = lab.status(st, t).filter((x) => x.kind === 'ok').map((x) => x.id);
+    const out = [];
+    const check = (id, missed) => { if (ok.includes(id) && missed.length) out.push(`${id}: ${missed}`); };
+    if (st.kind === 'raid') { // a new RAID is still empty, the data comes afterwards
+      check('plan', open(lab.apply(st, { type: 'create' }), 'data'));
+      check('fine', open(st));
+      check('unused', open(st, 'data')); // only about space; missing data has its own message
+    } else {
+      for (const id of ['gap', 'sets', 'store']) check(id, open(st).filter((x) => x === id));
+      check('stand', open(st).filter((x) => ['best', 'loss'].includes(x))); // „few“ has its own message
+    }
+    return out;
+  }
+
+  it('raid-start: RAID 0 is not praised, the level that fits is', () => {
+    const t = task('sp-raid-start');
+    const { state } = lab.create(t, 1);
+    const with2 = (level) => run(state, insert('p1', 0), insert('p2', 1), { type: 'level', level });
+    for (const st of [with2(0), run(with2(0), { type: 'create' })]) {
+      const [message] = lab.status(st, t);
+      expect(message.kind).toBe('warn');
+      expect(message.why).toContain('Eine beliebige Platte darf ausfallen');
+    }
+    for (const st of [with2(1), run(with2(1), { type: 'create' })]) expect(lab.status(st, t).map((x) => x.kind)).toEqual(['ok']);
+  });
+
+  it('every first tap gets a message', () => {
+    for (const t of content.tasks) {
+      for (const seed of [1, 2, 3]) {
+        const { state } = lab.create(t, seed);
+        const raid = state.kind === 'raid';
+        const all = raid
+          ? [...state.disks.map((d) => insert(d.id, state.bays.includes(null) ? state.bays.indexOf(null) : 0)), ...state.bays.flatMap((_, bay) => [pull(bay), { type: 'fail', bay }, { type: 'spare', bay, on: true }]),
+            ...[0, 1, 5, 6, 10].map((level) => ({ type: 'level', level })), ...['create', 'destroy', 'tick', 'restore'].map((type) => ({ type }))]
+          : [...state.cells.flatMap((_, i) => ['voll', 'diff', 'inkr', null].map((kind) => ({ type: 'cell', i, kind }))), ...state.slots.flatMap((_, slot) => ['voll', 'diff', 'inkr', null].map((kind) => ({ type: 'fill', slot, kind }))),
+            ...['nas', 'usb', 'band', 'cloud'].flatMap((id) => [true, false].map((on) => ({ type: 'target', id, on }))), { type: 'start' }, ...['hw', 'isolate', 'clean'].map((step) => ({ type: 'step', step })),
+            ...state.backups.flatMap((b) => Object.keys(b.on).flatMap((from) => [{ type: 'restore', id: b.id, from }, { type: 'restoreFile', id: b.id, from }]))];
+        const real = all.map((a) => [a, lab.apply(state, a)]).filter(([, st]) => st !== state);
+        expect(real.length, t.id).toBeGreaterThan(0);
+        for (const [a, st] of real) expect(lab.status(st, t).length, `${t.id} ${JSON.stringify(a)}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
   function contradictions(st, t) {
     const list = lab.status(st, t);
     const out = [];
@@ -707,6 +754,8 @@ describe('messages never contradict the state', () => {
       if (changed) {
         expect(contradictions(api.state, t), where).toEqual([]);
         for (const id of ids(api.state)) seen.add(id);
+        expect(wrongPraise(api.state, t), where).toEqual([]);
+        if (!lab.status(api.state, t).length) expect(api.state.kind === 'raid' ? api.state.bays : api.state.cells, where).toEqual(api.state.kind === 'raid' ? begin.state.bays : begin.state.cells); // back at the empty bench
         if (t.mode === 'reparieren' && isSolved(lab.goals(api.state, t))) expect(leftOver(begin.state, api.state, t), where).toEqual([]);
       }
       expect(el.textContent, where).not.toMatch(/undefined|NaN/);

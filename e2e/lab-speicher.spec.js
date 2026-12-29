@@ -156,3 +156,28 @@ test('Platten: Schrift mindestens 12 px, nichts ragt heraus', async ({ page }) =
     }
   }
 });
+
+test('Große Schrift (130 %): keine Platte ragt heraus, kein Wort der Kacheln bricht mitten durch', async ({ page }) => {
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const task of ['sp-raid-platz', 'sp-raid-zwei', 'sp-raid-reserve', 'sp-fix-smart', 'sp-fix-totalausfall']) {
+      for (const seed of [1, 2, 3, 4]) {
+        await gotoApp(page, `./#/werkstatt/speicher/${task}?seed=${seed}`);
+        await page.evaluate(() => { document.documentElement.style.fontSize = '130%'; });
+        await expect(page.locator('#lab-bench .speicher-bay').first()).toBeVisible();
+        if (task.startsWith('sp-raid')) for (const [i, id] of (await page.locator('#lab-bench .speicher-chip').evaluateAll((x) => x.map((e) => e.dataset.key.slice(5)))).entries()) await insert(page, id, i);
+        const bad = await page.locator('#lab-bench').evaluate((el) => {
+          const wide = [...el.querySelectorAll('.speicher-bay, .speicher-bay *, .speicher-tile, .speicher-tile *')].filter((x) => x.scrollWidth > x.clientWidth + 1 && x.clientWidth > 0).map((x) => `${x.className} ${x.textContent}`);
+          const split = [...el.querySelectorAll('.speicher-tile *')].flatMap((x) => [...x.textContent.matchAll(/\S+/g)].filter((m) => {
+            const range = document.createRange();
+            range.setStart(x.firstChild, m.index);
+            range.setEnd(x.firstChild, m.index + m[0].length);
+            return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+          }).map((m) => m[0]));
+          return [...wide, ...split];
+        });
+        expect(bad, `${width} px, ${task} ${seed}`).toEqual([]);
+      }
+    }
+  }
+});
