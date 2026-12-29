@@ -240,3 +240,118 @@ test('Netzwerk-Labor: the focus never falls out of the lab when the pressed butt
   await press(page.getByRole('button', { name: /^Konsole von/ }));
   await focus('#netzwerk-panel');
 });
+
+test('Netzwerk-Labor: a refused or later change takes the old confirmation away', async ({ page }) => {
+  const problems = watchProblems(page);
+  await openTask(page, 'netz-b2');
+  const { vars } = await variant(page, 'netz-b2');
+  const saved = page.locator('.netzwerk-saved');
+  const refused = page.locator('.netzwerk-field-note.is-error', { hasText: '✗' });
+  await setAddress(page, 'pc2', { ip: vars.free, mask: '/24' });
+  await expect(saved.first()).toContainText('übernommen');
+  await setAddress(page, 'pc2', { ip: '192.168.77.300', mask: '/24' });
+  await expect(refused).toHaveCount(1);
+  await expect(saved).toHaveCount(0);
+
+  await node(page, 'server').click();
+  await tab(page, 'DNS');
+  const panel = page.locator('#netzwerk-panel');
+  const save = panel.getByRole('button', { name: 'Eintrag speichern' });
+  const entry = async (name, ip) => { await panel.getByLabel('Name', { exact: true }).fill(name); await panel.getByLabel('IP-Adresse').fill(ip); await save.click(); };
+  await entry('kasse.firma.internal', vars.free);
+  await expect(saved.first()).toContainText('gespeichert');
+  await entry('kasse 2', vars.free);
+  await expect(refused).toHaveCount(1);
+  await expect(saved).toHaveCount(0);
+  await entry('kasse.firma.internal', vars.gw);
+  await expect(saved.first()).toContainText('gespeichert');
+  // Both buttons of an entry stand side by side, also on the phone.
+  const row = panel.locator('.is-dns > li', { hasText: 'kasse.firma.internal' });
+  const [change, remove] = [await row.getByText('Ändern').boundingBox(), await row.getByText('Löschen').boundingBox()];
+  expect(Math.abs(change.y - remove.y)).toBeLessThan(2);
+  await row.getByText('Löschen').click();
+  await expect(row).toHaveCount(0);
+  await expect(saved).toHaveCount(0);
+
+  await tab(page, 'Konsole');
+  await panel.getByRole('button', { name: 'nslookup …' }).click();
+  await expect(page.locator('.netzwerk-to')).toHaveText('Welchen Namen soll nslookup nachschlagen?');
+  expect(problems).toEqual([]);
+});
+
+test('Netzwerk-Labor: a removed device is confirmed in sight', async ({ page }) => {
+  await openTask(page, 'netz-f1');
+  const pc = page.locator('[data-node]').first();
+  if (!await pc.count()) { await tool(page, 'Gerät'); await page.locator('[data-cell="0-0"]').click(); await tool(page, 'Einstellen'); }
+  await pc.click();
+  await page.locator('#netzwerk-remove').scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 400));
+  await page.locator('#netzwerk-remove').click();
+  await expect(page.locator('#netzwerk-note')).toContainText('entfernt');
+  await inSight(page, '#netzwerk-note');
+});
+
+test('Netzwerk-Labor: no feedback outlives the state it was about', async ({ page }) => {
+  const problems = watchProblems(page);
+  await openTask(page, 'netz-f2');
+  const note = page.locator('#netzwerk-note');
+  const undo = page.locator('#lab-undo');
+  await tool(page, 'Kabel');
+  await node(page, 'router').click();
+  await node(page, 'sw').click();
+  await expect(note).toContainText('gezogen');
+  await undo.click();
+  await expect(note).toHaveText(/^Tippe auf zwei Geräte/);
+  await node(page, 'router').click();
+  await node(page, 'sw').click();
+  await page.locator('#lab-restart').click();
+  await expect(note).toHaveText(/^Tippe auf zwei Geräte/);
+
+  await tool(page, 'Einstellen');
+  await node(page, 'printer').click();
+  await page.locator('#netzwerk-remove').click();
+  await expect(note).toContainText('entfernt');
+  await undo.click();
+  await expect(note).toHaveText(/^Tippe auf ein Gerät/);
+
+  await node(page, 'server').click();
+  await tab(page, 'DNS');
+  const panel = page.locator('#netzwerk-panel');
+  await panel.getByLabel('Name', { exact: true }).fill('kasse.firma.internal');
+  await panel.getByLabel('IP-Adresse').fill('9.9.9.9');
+  await panel.getByRole('button', { name: 'Eintrag speichern' }).click();
+  await expect(page.locator('.netzwerk-saved')).toHaveCount(1);
+  await undo.click();
+  await expect(page.locator('.netzwerk-saved')).toHaveCount(0);
+
+  // Undo while the packet is on its way: the ping belongs to the old state and stops.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await tool(page, 'Kabel');
+  await node(page, 'g1').click();
+  await node(page, 'sw').click();
+  await tool(page, 'Ping');
+  await page.evaluate(() => {
+    const tap = (id) => document.querySelector(`[data-node="${id}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    tap('pc1');
+    tap('server');
+    if (!document.querySelector('#netzwerk-note').textContent.includes('läuft')) throw new Error('no ping running');
+    document.querySelector('#lab-undo').click();
+  });
+  await expect(note).toHaveText(/^Von wo nach wo/);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#netzwerk-result')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('Netzwerk-Labor: the longest addresses stay apart on the smallest phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openTask(page, 'netz-f1');
+  await tool(page, 'Gerät');
+  for (let x = 0; x < 3; x += 1) await page.locator(`[data-cell="${x}-2"]`).click();
+  const ids = await page.locator('[data-node]').evaluateAll((all) => all.slice(-3).map((n) => n.dataset.node));
+  for (const [i, id] of ids.entries()) await setAddress(page, id, { ip: `192.168.200.${201 + i}`, mask: '/24' });
+  const boxes = await page.locator('.netzwerk-addr', { hasText: '192.168.200.' }).evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]).sort((a, b) => a[0] - b[0]));
+  expect(boxes).toHaveLength(3);
+  for (const i of [1, 2]) expect(boxes[i][0] - boxes[i - 1][1]).toBeGreaterThan(5);
+  await expectNoHorizontalOverflow(page);
+});

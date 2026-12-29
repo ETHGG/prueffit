@@ -85,8 +85,9 @@
 .netzwerk-ports { list-style: none; margin: 0 0 .75rem; padding: 0; }
 .netzwerk-ports > li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding: .4rem 0; border-top: 1px solid var(--border); }
 .netzwerk-ports > li > .grow { display: grid; flex: 1 1 7rem; }
-.netzwerk-ports.is-dns > li > .grow { flex-basis: 12.5rem; }
-.netzwerk-ports select { flex: 0 1 7.5rem; width: 7.5rem; min-height: 44px; font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 10px; padding: .3rem .5rem; }
+.netzwerk-ports.is-dns .netzwerk-host { flex: 1 0 100%; }
+.netzwerk-ports.is-dns .netzwerk-ip { flex: 1; }
+.netzwerk-ports select { flex: 0 1 7.5rem; width: 7.5rem; min-height: 44px; font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 2px solid var(--muted); border-radius: 10px; padding: .3rem .5rem; }
 .netzwerk-host { font-weight: 600; }
 .netzwerk-ip { color: var(--muted); font-variant-numeric: tabular-nums; }
 .netzwerk-foot { display: flex; flex-wrap: wrap; justify-content: space-between; margin: .75rem -.5rem -.5rem; }
@@ -109,5 +110,5 @@
 .netzwerk-prompt { display: flex; gap: .5rem; margin: 0 0 .75rem; }
 .netzwerk-prompt input {
   flex: 1; min-width: 0; min-height: 48px; font: 1rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: var(--surface);
-  border: 2px solid var(--border); border-radius: 10px; padding: .35rem .6rem;
+  border: 2px solid var(--muted); border-radius: 10px; padding: .35rem .6rem;
 }
