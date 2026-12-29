@@ -7,7 +7,9 @@
 // calculates; what really happens to the money is always calculated from the facts with the right method.
 
 import { createSeededRandom } from '../questions.js';
-import { int, pick, shuffle } from '../generator.js';
+import { int, pick, shuffle, de } from '../generator.js';
+
+export { de };
 
 // ---------------------------------------------------------------- numbers
 
@@ -19,15 +21,10 @@ export function divRound(a, b) {
   return (a - rest) / b + (rest * 2 >= b ? 1 : 0);
 }
 
-// Kept formats: toLocaleString builds a new one for every number and took 95 % of the time of create().
-const integer = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
 const upToTwo = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
-const two = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-/** Like `de` of the generator, for 0 or 2 decimals. */
-export const de = (n, digits = 0) => (digits ? two : integer).format(n);
 const minus = (text) => text.replace('-', '−');
 /** 118153 → "1.181,53 €" */
-export const eur = (cents) => `${minus(two.format(cents / 100))}\u00a0€`;
+export const eur = (cents) => `${minus(de(cents / 100, 2))}\u00a0€`;
 /** 250 → "2,5 %" */
 export const pct = (p) => `${minus(upToTwo.format(p / 100))}\u00a0%`;
 const points = (n) => de(n / 100, 2);

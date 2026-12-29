@@ -5,7 +5,7 @@ import {
   lab, de, divRound, eur, pct, rightMethods, basesFor, percentAmount, calculate, scorePoints, utility, demandAt, breakEven, realPlan, limits, outcome, account, kalkReality, contracts, days, quotient,
 } from '../js/labs/systemhaus.js';
 import { fillText } from '../js/labs/engine.js';
-import { round2, de as generatorDe } from '../js/generator.js';
+import { round2 } from '../js/generator.js';
 
 const { tasks } = JSON.parse(readFileSync(new URL('../data/labs/systemhaus.json', import.meta.url), 'utf8'));
 const task = (id) => tasks.find((t) => t.id === `sys-${id}`);
@@ -33,7 +33,7 @@ describe('numbers', () => {
   });
 
   it('writes German amounts', () => {
-    for (const n of [0, 7, 1234567, -3, 0.5, 1.005, 86.43, 999.995]) expect([de(n), de(n, 2)]).toEqual([generatorDe(n), generatorDe(n, 2)]);
+    expect([de(1234567), de(0), de(86.43, 2), de(7, 2)]).toEqual(['1.234.567', '0', '86,43', '7,00']);
     expect(eur(123456)).toBe('1.234,56\u00a0€');
     expect(eur(-50)).toBe('−0,50\u00a0€');
     expect(pct(250)).toBe('2,5\u00a0%');

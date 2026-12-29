@@ -13,7 +13,8 @@ const MAX_SEED = 2 ** 31 - 1;
 // Commercial rounding to cents: first round to 6 decimals to remove binary noise (e.g. 138,795
 // stored as 138,79499…), then half up. Adding Number.EPSILON alone fails above about 1 €.
 export const round2 = (x) => Math.round(Math.round(x * 1e6) / 1e4) / 100;
-export const de = (n, digits = 0) => n.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const formats = []; // kept per number of decimals: toLocaleString would build a new one for every number (slow)
+export const de = (n, digits = 0) => (formats[digits] ??= new Intl.NumberFormat('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })).format(n);
 export const eur = (n) => `${de(n, 2)} €`;
 const pct = (n) => `${de(n, Number.isInteger(n) ? 0 : 2)}\u00a0%`;
 
