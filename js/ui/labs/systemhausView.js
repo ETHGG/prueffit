@@ -53,7 +53,8 @@ function worksheet(onOpen) {
         row.show = (on) => {
           button.setAttribute('aria-expanded', String(on));
           row.el.classList.toggle('is-open', on);
-          if (on && !inner) { inner = build(); panel.append(...inner.els); inner.update?.(); }
+          if (on && !inner) { inner = build(); panel.append(...inner.els); }
+          if (on) inner.update?.(); // other rows, undo or restart may have changed it while it was closed
           panel.hidden = !on;
         };
       } else {
@@ -78,6 +79,8 @@ export function mount(el, api) {
   const repair = mode === 'reparieren';
   const sheet = worksheet(intoView);
   const act = (action) => api.act(action);
+  /** For radio buttons and lists: if the step is refused (log full), they are drawn again as the state is. */
+  const choose = (action) => { if (!act(action)) { shape = null; update(); } };
 
   /** Number field for a field of the state in hundredths. */
   function field(id, name, get, { unit = '€', whole = false, slider = true } = {}) {
@@ -102,7 +105,7 @@ export function mount(el, api) {
       h('h3', {}, h('span', { 'aria-hidden': 'true', text: `${d.icon} ` }), d.title),
       h('dl', {}, d.lines.map(([k, v]) => h('div', {}, h('dt', { text: k }), h('dd', { text: v })))))));
   const body = h('div', { class: 'systemhaus-body' });
-  const reply = h('p', { class: 'systemhaus-reply', hidden: true });
+  const reply = h('p', { class: 'systemhaus-reply', tabindex: '-1', hidden: true });
   const figures = h('div', { class: 'systemhaus-figures' });
   const drawer = h('div', { class: 'systemhaus-drawer', hidden: true });
   const papersButton = api.state.docs.length ? h('button', { type: 'button', class: 'button secondary', id: 'sys-papers-button', 'aria-expanded': 'false', 'aria-controls': 'sys-papers', onClick: () => fetchPapers(drawer.hidden) }, 'Unterlagen') : null;
@@ -135,6 +138,8 @@ export function mount(el, api) {
   function answer() {
     const { wer, text } = outcome(api.state);
     api.say(`${wer}: „${text}“`);
+    // The pressed button is disabled now, without this the focus would fall back to the top of the page.
+    reply.focus({ preventScroll: true });
   }
 
   if (papersButton) paperSlot.append(papers);
@@ -208,8 +213,8 @@ export function mount(el, api) {
           const p = state.v[id];
           const share = { vom: pct(10000), im: pct(10000 - p), auf: pct(10000 + p) };
           redraw(way,
-            selectField({ id: `sys-base-${id}`, label: 'Gerechnet wird von', value: base, options: basesFor(state.dir, id).map((b) => ({ value: b, label: NAMES[b] })), onChange: (b) => act({ type: 'weg', row: id, base: b, how }) }),
-            choiceField({ name: `sys-how-${id}`, label: 'Dieser Betrag entspricht', value: how, options: HOWS.map((x) => ({ value: x, label: `${share[x]} ${x} Hundert` })), onChange: (x) => act({ type: 'weg', row: id, base, how: x }) }));
+            selectField({ id: `sys-base-${id}`, label: 'Gerechnet wird von', value: base, options: basesFor(state.dir, id).map((b) => ({ value: b, label: NAMES[b] })), onChange: (b) => choose({ type: 'weg', row: id, base: b, how }) }),
+            choiceField({ name: `sys-how-${id}`, label: 'Dieser Betrag entspricht', value: how, options: HOWS.map((x) => ({ value: x, label: `${share[x]} ${x} Hundert` })), onChange: (x) => choose({ type: 'weg', row: id, base, how: x }) }));
         },
       };
     }
@@ -240,7 +245,7 @@ export function mount(el, api) {
           state.fixed || short ? null : choiceField({
             name: 'sys-dir', label: 'Rechenrichtung', value: state.dir,
             options: [{ value: 'vor', label: '↓ Vorwärts' }, { value: 'rueck', label: '↑ Rückwärts' }, { value: 'diff', label: '↕ Differenz' }],
-            onChange: (dir) => act({ type: 'richtung', dir }),
+            onChange: (dir) => choose({ type: 'richtung', dir }),
           }),
           mix,
           h('ol', { class: 'systemhaus-rows' }, items)),
@@ -260,6 +265,7 @@ export function mount(el, api) {
       const ok = r.lvp > 0 && parts.every(([, x]) => x >= 0);
       mix.replaceChildren(...(ok ? [
         h('div', { class: 'systemhaus-stack', 'aria-hidden': 'true' }, parts.map(([, x], i) => (x ? h('span', { class: `systemhaus-part part-${i}`, style: `flex-grow:${x}` }) : null))),
+        h('p', { class: 'small muted', text: 'Anteile am Listenverkaufspreis:' }),
         h('ul', { class: 'systemhaus-legend' }, parts.map(([name, x], i) => h('li', {}, h('span', { class: `systemhaus-key part-${i}`, 'aria-hidden': 'true' }), `${name} ${de((x / r.lvp) * 100)}\u00a0%`))),
       ] : [h('p', { class: 'small', text: 'Der Preis deckt gerade nicht einmal die Kosten.' })]));
     }
@@ -312,7 +318,7 @@ export function mount(el, api) {
           shown = now.less;
           redraw(choice, choiceField({
             name: `sys-less-${k}`, label: '10 Punkte bekommt', value: now.less ? 'klein' : 'gross',
-            options: [{ value: 'klein', label: 'der kleinste Wert' }, { value: 'gross', label: 'der größte Wert' }], onChange: (v) => act({ type: 'punkte', nr: k, less: v === 'klein' }),
+            options: [{ value: 'klein', label: 'der kleinste Wert' }, { value: 'gross', label: 'der größte Wert' }], onChange: (v) => choose({ type: 'punkte', nr: k, less: v === 'klein' }),
           }));
         },
       };
@@ -382,7 +388,7 @@ export function mount(el, api) {
       return {
         els: [f.el, choiceField({
           name: `sys-kind-${k}`, label: 'Kostenart', value: x.kind,
-          options: [{ value: 'fix', label: 'fix, je Monat' }, { value: 'var', label: 'variabel, je Vertrag' }], onChange: (kind) => act({ type: 'art', nr: k, kind }),
+          options: [{ value: 'fix', label: 'fix, je Monat' }, { value: 'var', label: 'variabel, je Vertrag' }], onChange: (kind) => choose({ type: 'art', nr: k, kind }),
         })],
         update: f.update,
       };
@@ -399,8 +405,8 @@ export function mount(el, api) {
           if (key === shown) return;
           shown = key;
           redraw(way,
-            choiceField({ name: 'sys-teiler', label: 'Fixkosten geteilt durch', value: teiler, options: [{ value: 'db', label: 'Deckungsbeitrag' }, { value: 'preis', label: 'Preis' }], onChange: (x) => act({ type: 'schwelle', teiler: x, runden }) }),
-            choiceField({ name: 'sys-runden', label: 'Ergebnis', value: runden, options: [{ value: 'auf', label: 'aufrunden' }, { value: 'ab', label: 'abrunden' }], onChange: (x) => act({ type: 'schwelle', teiler, runden: x }) }));
+            choiceField({ name: 'sys-teiler', label: 'Fixkosten geteilt durch', value: teiler, options: [{ value: 'db', label: 'Deckungsbeitrag' }, { value: 'preis', label: 'Preis' }], onChange: (x) => choose({ type: 'schwelle', teiler: x, runden }) }),
+            choiceField({ name: 'sys-runden', label: 'Ergebnis', value: runden, options: [{ value: 'auf', label: 'aufrunden' }, { value: 'ab', label: 'abrunden' }], onChange: (x) => choose({ type: 'schwelle', teiler, runden: x }) }));
         },
       };
     }
@@ -484,7 +490,7 @@ export function mount(el, api) {
       const inside = plan.be !== null && !far;
       const beText = plan.be === null ? 'nie' : de(plan.be);
       const anchor = (px) => (px < 60 ? 'start' : px > right - 30 ? 'end' : 'middle');
-      const label = `Diagramm: Erlöse und Kosten bis ${contracts(Math.round(maxX))}. Gewinnschwelle: ${beText}. Bei ${contracts(menge, 'Verträgen')} ${plan.result - plan.extra < 0 ? 'Verlust' : 'Gewinn'} von ${eur(Math.abs(plan.result - plan.extra))}.`;
+      const label = `Diagramm: Erlöse und Kosten bis ${contracts(Math.round(maxX))}. Gewinnschwelle: ${beText}. Bei ${contracts(menge, 'Verträgen')} ${plan.result - plan.extra < 0 ? 'Verlust' : 'Gewinn'} von ${eur(Math.abs(plan.result - plan.extra))}${state.extras?.some((x) => x.on) ? ' ohne die Zusatzaufträge' : ''}.`;
       chart.replaceChildren(
         s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': label },
           area(0, Math.min(cross, maxX), 'systemhaus-loss'), area(cross, maxX, 'systemhaus-gain'),

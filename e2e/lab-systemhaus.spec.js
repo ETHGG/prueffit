@@ -4,6 +4,7 @@ import { test, expect } from 'playwright/test';
 import { readFileSync } from 'node:fs';
 import { gotoApp, watchProblems, expectNoHorizontalOverflow, useJob } from './helpers.js';
 import { lab } from '../js/labs/systemhaus.js';
+import { createSeededRandom } from '../js/questions.js';
 
 const { tasks } = JSON.parse(readFileSync(new URL('../data/labs/systemhaus.json', import.meta.url), 'utf8'));
 const SEED = 5;
@@ -164,6 +165,136 @@ test('no impossible price: 100 % im Hundert is not possible, a price below zero 
   await page.click('#sys-send');
   await expect(page.locator('.systemhaus-reply')).toContainText('Ein Preis unter 0');
   await expectNoHorizontalOverflow(page);
+});
+
+test('handing in by keyboard: the focus goes to the answer, not to the top of the page', async ({ page }) => {
+  const reply = page.locator('.systemhaus-reply');
+  for (const [id, seed] of [['sys-b1', 5], ['sys-r3', 5], ['sys-r12', 5], ['sys-b3', 5], ['sys-r10', 7]]) {
+    await openTask(page, id, seed);
+    await expect(page.getByRole('heading', { name: tasks.find((t) => t.id === id).title, exact: true })).toBeVisible();
+    await page.locator('#sys-send').focus();
+    await page.keyboard.press('Enter');
+    await expect(reply, id).toHaveClass(/is-schlecht/);
+    await expect(reply, id).toBeFocused();
+  }
+  // The same with the button of a single offer; the next Tab stays in the bar.
+  await openRow(page, 'o1');
+  const order = page.locator('#sys-order-1');
+  if (await order.isDisabled()) await openRow(page, 'o2');
+  const pressed = page.locator(await order.isDisabled() ? '#sys-order-2' : '#sys-order-1');
+  await pressed.focus();
+  const before = (await pressed.boundingBox()).y;
+  await page.keyboard.press('Enter');
+  await expect(reply).toBeFocused();
+  // The page does not jump (a longer answer above is balanced by the browser).
+  expect(Math.abs((await pressed.boundingBox()).y - before)).toBeLessThan(3);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#sys-papers-button')).toBeFocused();
+});
+
+test('no praise for an unfinished task, and bar and sheet show the same amounts', async ({ page }) => {
+  test.setTimeout(120_000);
+  const pairs = { 'Geplanter Gewinn': 'Gewinn', 'Angebot (netto)': 'Listenverkaufspreis (netto)', Ergebnis: 'Ergebnis im Monat', Gewinnschwelle: 'Gewinnschwelle' };
+  for (const id of ['sys-b1', 'sys-r1', 'sys-r2', 'sys-r3', 'sys-r4', 'sys-r7', 'sys-r8', 'sys-r12', 'sys-r13', 'sys-r14', 'sys-r15']) {
+    await openTask(page, id);
+    await expect(page.getByRole('heading', { name: tasks.find((t) => t.id === id).title, exact: true })).toBeVisible();
+    for (const figure of await page.locator('.systemhaus-figure').all()) {
+      // The first task has no discounts, its sheet ends with the Barverkaufspreis.
+      const label = await figure.locator('.systemhaus-figure-label').textContent();
+      const row = id === 'sys-b1' && label === 'Angebot (netto)' ? 'Barverkaufspreis' : pairs[label];
+      const line = page.locator('.systemhaus-row').filter({ has: page.getByText(row, { exact: true }) });
+      await expect(line.locator('.systemhaus-value')).toHaveText(await figure.locator('strong').textContent());
+    }
+    await page.click('#sys-send');
+    await expect(page.locator('.systemhaus-reply'), id).toHaveClass(/is-schlecht/);
+    await expect(page.locator('.systemhaus-reply'), id).toContainText('✗ Chefin');
+  }
+  // Weights of 120 %: whoever wins, the customer is not satisfied.
+  await openTask(page, 'sys-b3');
+  await openRow(page, 'c1');
+  await type(page, 'w1', 45);
+  await page.click('#sys-send');
+  await expect(page.locator('.systemhaus-reply')).toHaveClass(/is-schlecht/);
+  await expect(page.locator('.systemhaus-reply')).not.toContainText('Gute Wahl');
+});
+
+test('a row opened again shows the present state, not the one it was closed with', async ({ page }) => {
+  // Formula: another row changes the base.
+  await openTask(page, 'sys-r7');
+  const formula = page.locator('#sys-panel-hk .systemhaus-formula');
+  await openRow(page, 'hk');
+  await openRow(page, 'list');
+  await type(page, 'list', 500);
+  await openRow(page, 'hk');
+  await expect(formula).toContainText(await page.locator('#sys-row-hk .systemhaus-value').textContent());
+  // Field and slider: undo while the row is closed.
+  await page.click('#lab-undo');
+  await openRow(page, 'list');
+  await expect(page.locator('#sys-list')).toHaveValue('1790');
+  await expect(page.locator('#sys-list-range')).toHaveValue('1790');
+  // Way of calculating: undo while the row is closed, then the same tap works again.
+  await openRow(page, 'krabatt');
+  await choose(page, 'sys-how-krabatt', 'vom');
+  await page.click('#sys-row-krabatt');
+  await page.click('#lab-undo');
+  await openRow(page, 'krabatt');
+  await expect(page.locator('#sys-how-krabatt-im')).toBeChecked();
+  await choose(page, 'sys-how-krabatt', 'vom');
+  await expect(page.locator('#sys-panel-krabatt .systemhaus-formula')).toContainText('× 10');
+  // Utility value: another weight.
+  await openTask(page, 'sys-b3');
+  await openRow(page, 'o0');
+  await openRow(page, 'c0');
+  await type(page, 'w0', 77);
+  await openRow(page, 'o0');
+  await expect(page.locator('#sys-panel-o0')).toContainText('× 77');
+  // Break-even: price and costs change the quotient.
+  await openTask(page, 'sys-r14');
+  await openRow(page, 'be');
+  await openRow(page, 'k2');
+  await type(page, 'k2', 100);
+  await openRow(page, 'be');
+  await expect(page.locator('#sys-panel-be')).toContainText(await page.locator('.systemhaus-row').filter({ has: page.getByText('Fixkosten', { exact: true }) }).locator('.systemhaus-value').first().textContent());
+});
+
+/** Everything on screen, with every row opened once: texts, values and what is checked. */
+async function screen(page) {
+  const out = [];
+  const shot = () => page.locator('.systemhaus').evaluate((el) => [
+    [...el.querySelectorAll('.systemhaus-scene, .systemhaus-suppliers, .systemhaus-mix, .systemhaus-line, .systemhaus-chart, .systemhaus-supplier, #sys-capacity, .systemhaus-bar')].map((x) => x.textContent),
+    [...el.querySelectorAll('.systemhaus-panel:not([hidden])')].map((x) => [x.textContent, [...x.querySelectorAll('input, select')].map((i) => `${i.id}=${i.type === 'radio' ? i.checked : i.value}`)]),
+  ]);
+  for (const id of await page.locator('button.systemhaus-line').evaluateAll((all) => all.map((b) => b.id.replace('sys-row-', '')))) {
+    await openRow(page, id);
+    out.push(await shot());
+  }
+  return out;
+}
+
+test('after any steps the screen shows the same as freshly built from the state', async ({ page }) => {
+  test.setTimeout(180_000);
+  const rnd = createSeededRandom(4);
+  const draw = (list) => list[Math.floor(rnd() * list.length)];
+  for (const id of ['sys-r7', 'sys-f1', 'sys-b10', 'sys-b7', 'sys-r11', 'sys-r13', 'sys-f3']) {
+    await openTask(page, id);
+    await expect(page.getByRole('heading', { name: tasks.find((t) => t.id === id).title, exact: true })).toBeVisible();
+    await screen(page); // builds every panel, so that old ones can be found
+    for (let i = 0; i < 25; i += 1) {
+      const undo = page.locator('#lab-undo');
+      if (i % 5 === 4 && await undo.isEnabled()) { await undo.click(); continue; }
+      // Real clicks on whatever the lab offers, by script because the bar may lie above it.
+      const rows = await page.locator('button.systemhaus-line').all();
+      const row = draw(rows);
+      if (await row.getAttribute('aria-expanded') === 'false') await row.click();
+      const controls = page.locator('.systemhaus-panel:not([hidden]) :is(.lab-step, input[type=radio]:not(:checked), .button:enabled), .systemhaus-supplier, input[name=sys-dir]:not(:checked)');
+      const n = await controls.count();
+      if (n) await controls.nth(Math.floor(rnd() * n)).evaluate((x) => x.click());
+    }
+    const now = await screen(page);
+    await page.reload();
+    await expect(page.locator('.systemhaus-bar')).toBeVisible();
+    expect(now, id).toEqual(await screen(page));
+  }
 });
 
 test('repair a wrong calculation, state survives a reload', async ({ page }) => {

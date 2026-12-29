@@ -423,6 +423,33 @@ describe('people agree only if nothing that was agreed is violated', () => {
     expect(Math.min(seen.gut, seen.schlecht)).toBeGreaterThan(20);
   });
 
+  it.each(tasks.filter((t) => t.scene !== 'nutz').map((t) => [t.id, t]))('%s: the same word always stands for the same amount as on the sheet', (_, t) => {
+    const rnd = createSeededRandom(23);
+    const bad = [];
+    let found = 0;
+    for (let seed = 1; seed <= 25; seed += 1) {
+      const { state, vars, solution } = lab.create(t, seed);
+      for (let i = 0; i < 40; i += 1) {
+        let s = run(state, i % 2 ? solution : []);
+        for (let n = i < 2 ? 0 : 1 + Math.floor(rnd() * 3); n > 0; n -= 1) s = lab.apply(s, step(s, rnd));
+        const r = s.scene === 'kalk' ? calculate(s) : breakEven(s);
+        const result = s.scene === 'kalk' ? r.gewinn : r.result;
+        const terms = [
+          [/([−\d.,]+)\u00a0€ Gewinn/g, result], [/([−\d.,]+)\u00a0€ Verlust/g, -result], [/Geplant\S* \S+ ([−\d.,]+)/g, result], [/Selbstkosten sind ([−\d.,]+)\u00a0€/g, r.sk],
+          [/Monatsende fehlen ([−\d.,]+)/g, -result], [/Plan geht auf: ([−\d.,]+)/g, result], [/Nur ([−\d.,]+)\u00a0€ im Monat/g, result], [/variablen Kosten von ([−\d.,]+)/g, r.variable], [/für ([−\d.,]+)\u00a0€ liefert/gi, r.list],
+        ];
+        const answer = outcome(lab.apply(s, SEND)).text;
+        const texts = [answer, ...lab.status(s, t, vars).flatMap((x) => (x.text.startsWith('Mit den Werten aus den Unterlagen: ') ? [] : [`${x.text} ${x.why}`]))];
+        for (const text of texts) for (const [term, value] of terms) for (const [all, shown] of text.matchAll(term)) {
+          found += 1;
+          if (`${shown}\u00a0€` !== eur(value)) bad.push(`${seed}/${i} „${all}“, sheet ${eur(value)}: ${text}`);
+        }
+      }
+    }
+    expect(bad.slice(0, 5)).toEqual([]);
+    expect(found).toBeGreaterThan(20);
+  });
+
   it('b7: a what-if calculation has no order to give', () => {
     const { state, solution } = lab.create(task('b7'), 5);
     expect(lab.apply(state, { type: 'zuschlag', nr: 0 })).toBe(state);
@@ -437,6 +464,19 @@ describe('people agree only if nothing that was agreed is violated', () => {
       expect(said.kind).toBe('schlecht');
       expect(said.text).toMatch(/noch einmal nach|^Zu teuer!|^Ihr könnt nicht liefern/);
     }
+  });
+
+  it('two cents below the wanted profit are rounding, three are too little', () => {
+    const { state } = lab.create(task('b6'), 5);
+    const at = (vk) => ({
+      ...state, sent: true, v: { ...state.v, list: 100000, rabatt: 0, skonto: 0, bezug: 0, hk: 0, kskonto: 0, krabatt: 0, vk },
+      facts: { gewinn: [1000, null], vk: [null, 200000] },
+    });
+    expect(kalkReality(at(110000))).toMatchObject({ profit: 10000, goal: 10000, ok: true });
+    expect(kalkReality(at(109998)).ok).toBe(true);
+    expect(outcome(at(109998)).kind).toBe('gut');
+    expect(kalkReality(at(109997)).ok).toBe(false);
+    expect(outcome(at(109997))).toMatchObject({ kind: 'schlecht', wer: 'Chefin' });
   });
 
   it('b10: a supplier who is too slow is refused and named', () => {
