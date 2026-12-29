@@ -134,6 +134,12 @@ test('help in three steps, best level is stored, the demonstration does not coun
   await expect(page.locator('#lab-debrief-title')).toHaveText('So sieht die Lösung aus');
   expect((await stored(page)).solved).toEqual({});
   expect(Object.keys((await stored(page, 'prueffit.v1'))?.daily ?? {})).toEqual([]);
+  await page.locator('#lab-restart').click(); // same values, now by hand: counts, with the help that was used
+  await expect(page.locator('#lab-debrief')).toBeEmpty();
+  await page.locator('#stub-plus').click();
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('#lab-debrief-title')).toHaveText('Gelöst, mit Lösung!');
+  expect((await stored(page)).solved['stub-b1']).toMatchObject({ count: 1, help: 3 });
   await page.locator('#lab-again').click();
   await expect(page.locator('#stub-n')).toHaveText('0');
   await expect(page.locator('.lab-hint')).toHaveCount(0);

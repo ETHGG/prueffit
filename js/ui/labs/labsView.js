@@ -372,11 +372,17 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     return true;
   }
 
-  function setLog(log) {
-    useRun({ ...run, log });
+  function setRun(next) {
+    const doneBefore = run.done;
+    useRun(next);
     save();
     refresh();
+    if (run.done === doneBefore) return;
+    drawHelp();
+    drawDebrief();
   }
+  // Back at the start after the demonstration: now it can be solved by hand.
+  const setLog = (log) => setRun({ ...run, log, ...(run.demo && !log.length ? { done: false, demo: false } : {}) });
 
   function undo() {
     if (run.log.length) setLog(run.log.slice(0, -1));
@@ -384,12 +390,11 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   }
 
   function restart() {
-    const old = run.log;
-    const { seed } = run;
+    const old = run;
     setLog([]);
     benchEl.focus({ preventScroll: true });
     closeToast?.();
-    closeToast = ctx.toast('Zurück auf Anfang.', { action: { label: 'Rückgängig', onClick: () => { if (benchEl.isConnected && run.seed === seed && !run.log.length) setLog(old); } } });
+    closeToast = ctx.toast('Zurück auf Anfang.', { action: { label: 'Rückgängig', onClick: () => { if (benchEl.isConnected && run.seed === old.seed && !run.log.length) setRun({ ...old, help: run.help }); } } });
   }
 
   function demo() {
