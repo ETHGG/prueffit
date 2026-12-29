@@ -134,7 +134,7 @@ export function withSolved(labs, taskId, help, now = new Date()) {
 /**
  * Joins two devices without adding up a shared history: best help level, higher count, later run
  * (a run in progress always wins over an empty or finished one).
- * @returns {{ labs: object, added: number }} `added` = solved tasks and runs this device did not have
+ * @returns {{ labs: object, added: number }} `added` = solved tasks and runs that are new or better on this device
  */
 export function mergeLabs(local, incoming) {
   const a = normalizeLabs(local);
@@ -156,7 +156,7 @@ export function mergeLabs(local, incoming) {
     runs[id] = r;
   }
   const labs = normalizeLabs({ solved, runs });
-  const added = Object.keys(labs.solved).filter((id) => !a.solved[id]).length
+  const added = Object.entries(labs.solved).filter(([id, e]) => e.count !== a.solved[id]?.count || e.help !== a.solved[id].help).length
     + Object.entries(labs.runs).filter(([id, r]) => r.at !== a.runs[id]?.at || r.seed !== a.runs[id]?.seed).length;
   return { labs, added };
 }

@@ -465,6 +465,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   // The same task was changed in another tab: show that state instead of overwriting it.
   const onStorage = (e) => {
     if (e.key !== LABS_KEY && e.key !== null) return;
+    if (e.key === null || e.newValue === null) { useRun(fresh(run.seed)); open(); return; } // everything was reset there
     const other = readLabs(ctx.localStore).runs[task.id];
     if (!other || other.at === run.at) return;
     useRun(other);

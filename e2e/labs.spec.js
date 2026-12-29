@@ -256,6 +256,18 @@ test('backup: exported, merged and replaced by file and link; old backups leave 
   expect(problems.list()).toEqual([]);
 });
 
+test('everything is reset in another tab: the open task starts again and writes nothing old back', async ({ page }) => {
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.evaluate(() => {
+    localStorage.removeItem('prueffit.labs');
+    dispatchEvent(new StorageEvent('storage', { key: 'prueffit.labs', newValue: null }));
+  });
+  await expect(page.locator('#stub-n')).toHaveText('0');
+  await page.locator('#stub-plus').click();
+  expect((await stored(page)).runs['stub-b1'].log).toHaveLength(1);
+});
+
 test('storage gets full at the last step: the solved run is never kept as an unsolved one', async ({ page }) => {
   await gotoApp(page, TASK);
   await page.locator('#stub-plus').click();

@@ -110,7 +110,7 @@ describe('labs store', () => {
     expect(labs.solved).toEqual({ x1: { count: 3, help: 0, last: at(7) }, x2: { count: 1, help: 1, last: null } });
     expect(labs.runs.r1.seed).toBe(5);
     expect(labs.runs.r2.seed).toBe(9);
-    expect(added).toBe(2);
+    expect(added).toBe(3); // x1 with less help, x2, the newer r2
     expect(mergeLabs(labs, b)).toEqual({ labs, added: 0 });
     expect(mergeLabs('kaputt', null)).toEqual({ labs: emptyLabs(), added: 0 });
   });
