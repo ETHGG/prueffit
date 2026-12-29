@@ -695,7 +695,7 @@ describe('messages never contradict the state', () => {
     view.destroy();
   }
 
-  it('random taps in every task', { timeout: 60_000 }, async () => {
+  it('random taps in every task', { timeout: 60_000 * Number(process.env.LAB_WALKS ?? 1) }, async () => {
     const jsdom = await import('jsdom').catch(() => null);
     if (!jsdom && !process.env.VITEST) return; // scripts/offline without npm install
     const { window } = new jsdom.JSDOM('<!doctype html><body></body>');
@@ -716,7 +716,7 @@ describe('messages never contradict the state', () => {
       vi.useRealTimers();
       vi.unstubAllGlobals();
     }
-  }, 60000 * Number(process.env.LAB_WALKS ?? 1)); // takes 2 to 3 s, but far longer on a busy machine
+  }); // takes 2 to 3 s, but far longer on a busy machine
 
   it('trotzraid: a new RAID without protection is no repair', () => {
     let tried = 0;
