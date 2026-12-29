@@ -471,9 +471,13 @@ export function mount(el, api) {
     const at = state.nodes.indexOf(n);
     const nextTo = state.nodes[at + 1] ?? state.nodes[at - 1];
     const title = h('h3', { tabindex: '-1' });
+    let before = n.name; // comes back if the field is left empty
     const rename = h('input', {
       id: 'projekt-rename', type: 'text', maxlength: MAX_NAME, autocomplete: 'off',
-      onChange: () => { act({ type: 'rename', id: n.id, name: rename.value }); rename.value = nodeById(api.state, n.id).name; },
+      // Taken over while typing: redrawing only when the field is left would swallow the tap that left it.
+      onFocus: () => { before = nodeById(api.state, n.id).name; },
+      onInput: () => act({ type: 'rename', id: n.id, name: rename.value.trim() || before, merge: `rename-${n.id}` }),
+      onBlur: () => { rename.value = nodeById(api.state, n.id)?.name ?? ''; },
     });
     syncs.push(() => {
       const { name } = nodeById(api.state, n.id) ?? n;
