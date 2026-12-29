@@ -83,8 +83,8 @@
 .speicher-server.is-bad .badge, .speicher-server.is-lock .badge { fill: var(--bad-bg); stroke: var(--bad); }
 .speicher-server.is-bad .sign, .speicher-server.is-lock .sign { stroke: var(--bad); }
 .speicher-server .sign-fill { fill: var(--bad); stroke: none; }
-.speicher-server.is-empty .badge { fill: var(--partial-bg); stroke: var(--partial); }
-.speicher-server.is-empty .sign { stroke: var(--partial); }
+.speicher-server.is-empty .badge, .speicher-server.is-warn .badge { fill: var(--partial-bg); stroke: var(--partial); }
+.speicher-server.is-empty .sign, .speicher-server.is-warn .sign { stroke: var(--partial); }
 .speicher-servertitle { font-weight: 700; font-size: 1.05rem; }
 .speicher-serversub { color: var(--muted); font-size: .9rem; }
 .speicher-log h3, .speicher-eventhead { font-size: .9rem; margin: 0 0 .25rem; }
@@ -128,7 +128,7 @@ button.speicher-cell.is-bad { border-color: var(--bad); border-style: dashed; }
 /* Backup sets and incident */
 .speicher-sets { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .speicher-set { border-left: 5px solid var(--border); border-radius: 6px; }
-.speicher-set.is-in, .speicher-set.is-stand { border-left-color: var(--ok); }
+.speicher-set.is-in, .speicher-set.is-stand { border-left-color: var(--text); }
 .speicher-set.is-missing { border-left: 5px dotted var(--bad); }
 .speicher-set > button {
   display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 46px; padding: .25rem .5rem; font: inherit; text-align: left; color: var(--text);
@@ -138,7 +138,7 @@ button.speicher-cell.is-bad { border-color: var(--bad); border-style: dashed; }
 .speicher-setpanel { margin: 4px 0 6px; }
 .speicher-when { flex: none; min-width: 4.4rem; font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; }
 .speicher-flag { flex: none; font-size: .8rem; font-weight: 700; color: var(--muted); }
-.speicher-set.is-stand .speicher-flag { color: var(--ok); }
+.speicher-set.is-stand .speicher-flag { color: var(--text); }
 .speicher-incident { display: flex; align-items: center; gap: .5rem; min-height: 40px; padding: .25rem .75rem; border-radius: 8px; background: var(--bad-bg); color: var(--bad); }
 
 @media (prefers-reduced-motion: no-preference) {

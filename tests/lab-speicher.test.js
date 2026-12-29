@@ -631,6 +631,8 @@ describe('messages never contradict the state', () => {
     const extra = {
       'sp-frei-raid': [...FOUR.map((d, i) => insert(d, i)), { type: 'level', level: [0, 1, 5, 6, 10][seed % 5] }, { type: 'create' }],
       'sp-frei-backup': [...[[], [target('band')]][seed % 2], { type: 'start' }, ticks([1, 2, 5, 9, 28][seed % 5]), { type: 'event', event: fails[seed % 4] }].flat(),
+      // One backup a week: the best stand of all is still too old.
+      'sp-backup-alarm': seed % 2 ? null : [{ type: 'cell', i: 1, kind: 'voll' }, target('band'), { type: 'start' }, ticks(4), { type: 'event', event: 'ransom' }, { type: 'step', step: 'isolate' }, { type: 'step', step: 'clean' }, restore('b1', 'band')].flat(),
     }[t.id];
     const way = extra ?? made.solution;
     return run(made.state, way.slice(0, extra && seed % 3 ? way.length : Math.floor(rnd() * (way.length + 1))));
@@ -669,6 +671,21 @@ describe('messages never contradict the state', () => {
         const bench = html.replace(/<div class="speicher-log">.*?<\/ul>/, ''); // with labels and tooltips
         expect([...shown, ...said, bench].join(' | '), where).not.toMatch(CAUSES[t.id]);
       }
+      const { state } = api;
+      // Whatever looks fine has to be fine.
+      if (el.querySelector('.speicher-server.is-ok')) {
+        const said = lab.status(state, t).filter((x) => x.kind !== 'ok' && !x.id.startsWith('msg-')).map((x) => x.id);
+        expect(said, `${where} – green server`).toEqual([]);
+        if (state.phase === 'crisis') expect(lab.goals(state, t).filter((g) => !g.ok).map((g) => g.id), `${where} – green server`).toEqual([]);
+      }
+      const green = el.querySelectorAll('.speicher-led.is-ok').length;
+      if (green) { // the light belongs to the disk, not to the data; the early warning is only in the log
+        expect(state.array.lost, where).toBe(false);
+        expect(green, where).toBe(state.array.members.filter((m) => m.disk && m.rows === 4 && state.disks.find((d) => d.id === m.disk).health !== 'defekt').length);
+      }
+      if (state.file) expect(el.querySelector('.speicher-incident').textContent, where).toContain('Verlust bemerkt'); // not the time of the deletion
+      const back = el.querySelector('[data-key="restore"]');
+      if (back?.disabled) expect(el.textContent, where).toMatch(/Zurückspielen geht erst|steckt derselbe Stand/);
       if (open) expect(/in einer alten Fassung dabei/.test(el.textContent), where).toBe(fileIn(api.state, api.state.backups.find((b) => b.id === open)) === OLD_VERSION);
       if (api.state.file && api.state.server.data === 'mixed') expect(el.textContent, where).toContain(UNDO);
     };
