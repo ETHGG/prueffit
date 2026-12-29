@@ -1,0 +1,107 @@
+/* Network lab (since 2.24): table with devices, settings, console. */
+
+.netzwerk-bar .lab-choice { margin-bottom: .5rem; }
+.netzwerk-bar legend, .netzwerk-panel .lab-choice > legend:has(+ .segmented [name="netzwerk-tab"]) {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.netzwerk-bar .segmented { flex-wrap: nowrap; gap: .35rem; }
+.netzwerk-bar .segmented label { min-width: 0; flex: 1 1 auto; }
+.netzwerk-bar .segmented span { font-size: .875rem; white-space: nowrap; }
+.netzwerk-panel .segmented label { flex: 1 1 auto; }
+.netzwerk-panel .segmented span { padding: 0 .6rem; font-size: .95rem; }
+
+.netzwerk-board { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: .75rem; overflow: hidden; }
+.netzwerk-note { margin: 0; padding: .55rem .75rem .35rem; min-height: 2.2rem; color: var(--text); font-weight: 600; }
+.netzwerk-table { display: block; width: 100%; max-width: 480px; margin: 0 auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.netzwerk-table text { font-size: 14px; fill: var(--text); }
+
+/* Drawings */
+.netzwerk-body { fill: var(--surface-2); stroke: var(--text); stroke-width: 2; }
+.netzwerk-screen { fill: var(--surface); stroke: var(--muted); stroke-width: 1.2; }
+.netzwerk-paper { fill: var(--surface); stroke: var(--text); stroke-width: 1.6; }
+.netzwerk-port { fill: var(--surface); stroke: var(--muted); stroke-width: 1; }
+.netzwerk-line { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.netzwerk-dot { fill: var(--primary); }
+.netzwerk-icon { width: 56px; height: 46px; flex: none; }
+
+.netzwerk-node, .netzwerk-cell { cursor: pointer; outline: none; }
+.netzwerk-hit { fill: transparent; stroke: transparent; stroke-width: 2.5; }
+.netzwerk-node.is-active .netzwerk-hit { fill: color-mix(in srgb, var(--primary) 14%, transparent); stroke: var(--primary); }
+.netzwerk-node:focus-visible .netzwerk-hit, .netzwerk-cell:focus-visible .netzwerk-free { stroke: var(--focus); stroke-width: 3.5; stroke-dasharray: none; }
+.netzwerk-name { font-weight: 700; }
+.netzwerk-name, .netzwerk-addr { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+/* Same colour as the tinted background */
+.netzwerk-node.is-active text { stroke: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+.netzwerk-node.is-active .netzwerk-badge text { stroke: none; }
+.netzwerk-addr { font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+.netzwerk-badge circle { fill: var(--partial-bg); stroke: var(--partial); stroke-width: 2; }
+.netzwerk-badge text { fill: var(--partial); font-weight: 800; }
+.netzwerk-free { fill: transparent; stroke: var(--primary); stroke-width: 2; stroke-dasharray: 6 5; }
+.netzwerk-cell text { font-size: 28px; font-weight: 700; fill: var(--primary); }
+
+/* Cables: lamp filled = link, hollow = no link */
+.netzwerk-cable { stroke: var(--muted); stroke-width: 3; }
+.netzwerk-signs, .netzwerk-packets { pointer-events: none; }
+.netzwerk-lamp { stroke-width: 2; }
+.netzwerk-lamp.is-on { fill: var(--light-green); stroke: var(--surface); }
+.netzwerk-lamp.is-off { fill: var(--surface); stroke: var(--muted); }
+.netzwerk-vlan-box { fill: var(--surface); stroke: var(--primary); stroke-width: 1.5; }
+.netzwerk-vlan text { fill: var(--primary); font-weight: 700; }
+
+/* Packet */
+.netzwerk-packet rect { fill: var(--primary); stroke: var(--surface); stroke-width: 1.5; }
+.netzwerk-packet path { fill: none; stroke: var(--on-primary); stroke-width: 2; }
+.netzwerk-packet.is-back rect { fill: var(--ok); }
+.netzwerk-ask circle { fill: var(--partial-bg); stroke: var(--partial); stroke-width: 2; }
+.netzwerk-ask text { fill: var(--partial); font-weight: 800; }
+.netzwerk-way { fill: none; stroke: var(--primary); stroke-width: 4; stroke-linecap: round; opacity: .55; }
+.netzwerk-way.is-back { stroke: var(--ok); stroke-dasharray: 2 9; opacity: 1; }
+.netzwerk-end circle { stroke-width: 2.5; }
+.netzwerk-end path { fill: none; stroke-width: 3; stroke-linecap: round; }
+.netzwerk-end.is-good circle { fill: var(--ok-bg); stroke: var(--ok); }
+.netzwerk-end.is-good path { stroke: var(--ok); }
+.netzwerk-end.is-fail circle { fill: var(--bad-bg); stroke: var(--bad); }
+.netzwerk-end.is-fail path { stroke: var(--bad); }
+
+/* Settings */
+.netzwerk-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+.netzwerk-head h2, .netzwerk-head p { margin: 0; }
+.netzwerk-good { color: var(--ok); }
+.netzwerk-fail { color: var(--bad); }
+.netzwerk-prefix { min-width: 2.2rem; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.netzwerk-field-note { margin: 0; color: var(--muted); }
+.netzwerk-field-note.is-error { color: var(--bad); font-weight: 600; }
+.netzwerk-saved { margin: .5rem 0 0; font-weight: 600; }
+.netzwerk-list { margin: 0; }
+.netzwerk-list > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: .45rem 0; border-top: 1px solid var(--border); }
+.netzwerk-list dt { color: var(--muted); }
+.netzwerk-list dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.netzwerk-ports { list-style: none; margin: 0 0 .75rem; padding: 0; }
+.netzwerk-ports > li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding: .4rem 0; border-top: 1px solid var(--border); }
+.netzwerk-ports > li > .grow { display: grid; flex: 1 1 7rem; }
+.netzwerk-ports.is-dns > li > .grow { flex-basis: 12.5rem; }
+.netzwerk-ports select { flex: 0 1 7.5rem; width: 7.5rem; min-height: 44px; font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: 10px; padding: .3rem .5rem; }
+.netzwerk-host { font-weight: 600; }
+.netzwerk-ip { color: var(--muted); font-variant-numeric: tabular-nums; }
+.netzwerk-foot { display: flex; flex-wrap: wrap; justify-content: space-between; margin: .75rem -.5rem -.5rem; }
+
+/* Console: always light on dark, like the real one */
+.netzwerk-out {
+  margin: 0 0 .6rem; padding: .6rem .7rem; height: 15.5rem; overflow: auto; border-radius: 10px; background: #0c1214; color: #e4eceb;
+  border: 1px solid var(--border); font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; overscroll-behavior: auto;
+}
+.netzwerk-cmd { color: #5eead4; font-weight: 700; }
+.netzwerk-explain { margin: 0 0 .75rem; padding: .5rem .7rem; border-left: 4px solid var(--primary); border-radius: 8px; background: var(--surface-2); }
+.netzwerk-to { margin: .6rem 0 .3rem; font-weight: 600; }
+.netzwerk-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.netzwerk-chip {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: .2rem .7rem; max-width: 100%;
+  font: inherit; font-size: .9rem; font-weight: 600; line-height: 1.25; color: var(--text); background: var(--surface-2); border: 2px solid var(--border); border-radius: 10px; cursor: pointer; touch-action: manipulation;
+}
+.netzwerk-chip small { font-weight: 400; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.netzwerk-chip[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
+.netzwerk-prompt { display: flex; gap: .5rem; margin-top: .75rem; }
+.netzwerk-prompt input {
+  flex: 1; min-width: 0; min-height: 48px; font: 1rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: var(--surface);
+  border: 2px solid var(--border); border-radius: 10px; padding: .35rem .6rem;
+}

@@ -1,0 +1,522 @@
+// Network lab: every rule of the simulation with values worked out by hand.
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import {
+  lab, toNum, toIp, maskText, netOf, broadcastOf, parseMask, hostError, checkHost, checkPool, isName, pingNodes, addressOf, runCommand, problems, cableProblem, cablesOf, nodeById, consoleTargets,
+} from '../js/labs/netzwerk.js';
+
+const { tasks } = JSON.parse(readFileSync(new URL('../data/labs/netzwerk.json', import.meta.url), 'utf8'));
+const task = (scene) => tasks.find((t) => t.scene === scene);
+const run = (state, ...actions) => actions.reduce((s, a) => {
+  const next = lab.apply(s, a);
+  expect(next === s, `no effect: ${JSON.stringify(a)}`).toBe(false);
+  return next;
+}, state);
+const solvedIn = (state, t, vars) => lab.goals(state, t, vars).every((g) => g.ok);
+const lines = (state, id, cmd) => runCommand(state, id, cmd).lines.join('\n');
+
+// Test bench: internet – router (LAN 1 192.168.1.1/24, DHCP .100 to .150) – empty table with 5 rows.
+const bench = () => lab.create(task('leer'), 1).state;
+const add = (kind, x, y) => ({ type: 'add', kind, x, y });
+const plug = (a, b) => ({ type: 'connect', a, b });
+const ip = (node, address, prefix = 24, gw = '', dns = '') => ({ type: 'ip', node, dhcp: false, ip: address, prefix, gw, dns });
+const pool = (from = '', to = '', extra = {}) => ({ on: from !== '', from, to, gw: '', dns: '', ...extra });
+const iface = (i, address, prefix = 24, p = pool()) => ({ type: 'iface', node: 'router', i, ip: address, prefix, pool: p });
+const vlan = (node, port, v) => ({ type: 'port', node, port, vlan: v });
+const trunk = (node, port) => ({ type: 'port', node, port, trunk: true });
+
+/** Switch at the router and `kinds` plugged in; ids in order. Port 0 = router, then the devices. */
+function office(...kinds) {
+  let state = run(bench(), add('switch', 1, 1));
+  const sw = state.nodes.at(-1).id;
+  state = run(state, plug('router', sw));
+  const ids = kinds.map((kind, i) => {
+    state = run(state, add(kind, i % 3, 2 + Math.floor(i / 3)));
+    const { id } = state.nodes.at(-1);
+    state = run(state, plug(id, sw));
+    return id;
+  });
+  return { state, sw, ids };
+}
+
+describe('addresses', () => {
+  it('converts and refuses broken text', () => {
+    expect(toNum('192.168.1.10')).toBe(3232235786);
+    expect(toIp(3232235786)).toBe('192.168.1.10');
+    expect(toNum('255.255.255.255')).toBe(4294967295);
+    for (const bad of ['', '1.2.3', '1.2.3.256', '1.2.3.4.5', 'a.b.c.d', null, 5, {}, '1.2.3.-4', '1,2,3,4']) expect(toNum(bad)).toBeNull();
+  });
+
+  it('calculates network, broadcast and mask', () => {
+    const n = toNum('192.168.16.130');
+    expect([toIp(netOf(n, 26)), toIp(broadcastOf(n, 26)), maskText(26)]).toEqual(['192.168.16.128', '192.168.16.191', '255.255.255.192']);
+    expect([toIp(netOf(n, 20)), toIp(broadcastOf(n, 20)), maskText(20)]).toEqual(['192.168.16.0', '192.168.31.255', '255.255.240.0']);
+    expect(toIp(netOf(toNum('10.200.4.7'), 8))).toBe('10.0.0.0');
+  });
+
+  it('reads masks and explains gaps', () => {
+    expect(parseMask('255.255.255.192')).toEqual({ prefix: 26 });
+    expect(parseMask('/27')).toEqual({ prefix: 27 });
+    expect(parseMask('8')).toEqual({ prefix: 8 });
+    expect(parseMask('255.255.0.255').error).toMatch(/Lücken/);
+    expect(parseMask('0.0.0.255').error).toMatch(/Lücken/);
+    for (const bad of ['', 'x', '/31', '/33', '255.255.255.255', '0.0.0.0', '255.255.255.254', null]) expect(parseMask(bad).error, String(bad)).toBeTruthy();
+  });
+
+  it('refuses network, broadcast and special addresses', () => {
+    expect(hostError('192.168.1.64', 26)).toMatch(/Netzadresse/);
+    expect(hostError('192.168.1.127', 26)).toMatch(/Broadcast/);
+    expect(hostError('192.168.1.64', 24)).toBeNull();
+    expect(hostError('127.0.0.1', 8)).toMatch(/Loopback/);
+    expect(hostError('224.0.0.5', 24)).toBeTruthy();
+    expect(hostError('0.1.2.3', 24)).toBeTruthy();
+    expect(hostError('192.168.1', 24)).toBeTruthy();
+  });
+
+  it('only warns about a gateway outside the network', () => {
+    const [e] = checkHost({ ip: '192.168.1.10', prefix: 25, gw: '192.168.1.254' });
+    expect(e).toMatchObject({ field: 'gw', hard: false });
+    expect(checkHost({ ip: '192.168.1.10', prefix: 24, gw: '192.168.1.254' })).toEqual([]);
+    expect(checkHost({ ip: '192.168.1.10', prefix: 24, gw: '192.168.1.300' })[0].hard).toBe(true);
+  });
+
+  it('checks DHCP ranges', () => {
+    const p = (from, to) => checkPool({ from, to, gw: '', dns: '' }, '192.168.1.1', 24);
+    expect(p('192.168.1.2', '192.168.1.254')).toEqual([]);
+    expect(p('192.168.1.2', '192.168.1.255')[0].text).toMatch(/Broadcast/);
+    expect(p('192.168.1.0', '192.168.1.9')[0].text).toMatch(/Netzadresse/);
+    expect(p('192.168.1.20', '192.168.1.10')).toHaveLength(1);
+    expect(p('192.168.2.10', '192.168.2.20')).toHaveLength(1);
+    expect(checkPool({ from: '1.1.1.1', to: '1.1.1.2', gw: '', dns: '' }, '', 24)[0].text).toMatch(/feste IP/);
+  });
+
+  it('accepts only DNS names', () => {
+    expect(isName('drucker.firma.internal')).toBe(true);
+    for (const bad of ['', '-a', 'a..b', 'ä.de', '192.168.1.1', '__proto__', 'a b', null]) expect(isName(bad), String(bad)).toBe(false);
+  });
+});
+
+describe('cables', () => {
+  it('allows one cable per PC and refuses nonsense', () => {
+    const { state, sw, ids: [pc] } = office('pc');
+    expect(lab.apply(state, plug(pc, 'router'))).toBe(state);
+    expect(cableProblem(state, pc, 'router')).toMatch(/nur eine Netzwerkbuchse/);
+    expect(cableProblem(state, pc, pc)).toBeTruthy();
+    expect(cableProblem(state, pc, sw)).toMatch(/schon ein Kabel/);
+    expect(cableProblem(state, sw, 'net')).toMatch(/Router/);
+    expect(cableProblem(state, sw, 'router')).toBeTruthy();
+  });
+
+  it('a switch has eight ports', () => {
+    const { state: full, sw } = office('pc', 'pc', 'pc', 'pc', 'pc', 'pc', 'pc');
+    const state = run(full, add('pc', 0, 1));
+    expect(lab.apply(state, plug(state.nodes.at(-1).id, sw))).toBe(state);
+  });
+
+  it('without a cable Windows reports a missing medium', () => {
+    const { state, ids: [pc] } = office('pc');
+    const off = run(state, { type: 'disconnect', cable: cablesOf(state, pc)[0].id });
+    expect(lines(off, pc, 'ipconfig')).toMatch(/Medium getrennt/);
+    expect(lines(off, pc, 'ipconfig')).not.toMatch(/169\.254/);
+    expect(lines(off, pc, 'ping 192.168.1.1')).toMatch(/Allgemeiner Fehler/);
+  });
+
+  it('two PCs work directly connected', () => {
+    let state = run(bench(), add('pc', 0, 1), add('pc', 1, 1));
+    const [a, b] = state.nodes.slice(-2).map((n) => n.id);
+    state = run(state, plug(a, b), ip(a, '10.0.0.1'), ip(b, '10.0.0.2'));
+    expect(pingNodes(state, a, b).ok).toBe(true);
+  });
+});
+
+describe('own mask, gateway and way back', () => {
+  const pair = (one, two) => { const o = office('pc', 'pc'); return { ...o, state: run(o.state, ip(o.ids[0], ...one), ip(o.ids[1], ...two)) }; };
+
+  it('same network: direct, without the router', () => {
+    const { state, sw, ids: [a, b] } = pair(['192.168.1.10'], ['192.168.1.20']);
+    expect(pingNodes(state, a, b)).toMatchObject({ ok: true, there: [a, sw, b], back: [b, sw, a] });
+    expect(lines(state, a, 'ping 192.168.1.20')).toMatch(/Antwort von 192\.168\.1\.20: Bytes=32 Zeit<1ms TTL=128/);
+  });
+
+  it('the sender decides with its own mask', () => {
+    // /27: .10 is in .0 to .31, .40 is outside and there is no gateway
+    const { state, ids: [a, b] } = pair(['192.168.1.10', 27], ['192.168.1.40', 24]);
+    expect(pingNodes(state, a, b).kind).toBe('general');
+    // the other way the packet arrives, only the answer is missing
+    const back = pingNodes(state, b, a);
+    expect(back.kind).toBe('timeout');
+    expect(back.where).toMatch(/kommt bei PC 1 an, aber die Antwort findet nicht zurück/);
+    expect(lines(state, b, 'ping 192.168.1.10')).toMatch(/Zeitüberschreitung der Anforderung[\s\S]*Empfangen = 0, Verloren = 4\n {4}\(100% Verlust\)/);
+  });
+
+  it('with a gateway a too small mask still works through the router', () => {
+    const { state, ids: [a, b] } = pair(['192.168.1.10', 27, '192.168.1.1'], ['192.168.1.40', 24]);
+    expect(pingNodes(state, a, b)).toMatchObject({ ok: true });
+    expect(pingNodes(state, a, b).there).toContain('router');
+  });
+
+  it('nobody has the address: unreachable, reported by the sender itself', () => {
+    const { state, ids: [a] } = pair(['192.168.1.10'], ['192.168.1.20']);
+    const text = lines(state, a, 'ping 192.168.1.99');
+    expect(text).toMatch(/Antwort von 192\.168\.1\.10: Zielhost nicht erreichbar\./);
+    expect(text).toMatch(/Empfangen = 4, Verloren = 0/); // as Windows counts it
+  });
+
+  it('gateway outside the network, missing, unused or a PC', () => {
+    const { state, ids: [a, b] } = pair(['192.168.1.10', 24, '192.168.1.1'], ['192.168.1.20']);
+    const kind = (gw) => pingNodes(run(state, ip(a, '192.168.1.10', 24, gw)), a, 'net').kind;
+    expect(pingNodes(state, a, 'net').ok).toBe(true);
+    expect(kind('')).toBe('general');
+    expect(kind('192.168.2.1')).toBe('unreach');
+    expect(kind('192.168.1.77')).toBe('unreach');
+    expect(kind('192.168.1.20')).toBe('timeout');
+    expect(problems(run(state, ip(a, '192.168.1.10', 24, '192.168.1.20'))).map((p) => p.id)).toEqual([`gw-${a}`]);
+    expect(pingNodes(state, b, 'net').kind).toBe('general');
+  });
+
+  it('a double address answers only sometimes', () => {
+    const { state, ids: [a, b] } = pair(['192.168.1.20', 24, '192.168.1.1'], ['192.168.1.20', 24, '192.168.1.1']);
+    expect(problems(state).map((p) => p.id)).toEqual(['dup-192.168.1.20']);
+    expect(pingNodes(state, 'router', a).kind).toBe('flaky');
+    expect(pingNodes(state, a, b)).toMatchObject({ ok: false, kind: 'flaky' });
+    expect(lines(state, a, 'ping 9.9.9.9')).toMatch(/Empfangen = 2, Verloren = 2\n {4}\(50% Verlust\)/);
+  });
+
+  it('ping to the own address and to localhost', () => {
+    const { state, ids: [a] } = pair(['192.168.1.10'], ['192.168.1.20']);
+    for (const t of ['192.168.1.10', '127.0.0.1', 'localhost']) expect(lines(state, a, `ping ${t}`)).toMatch(/Empfangen = 4/);
+  });
+});
+
+describe('router', () => {
+  /** LAN 1 192.168.1.0/24 with a PC, LAN 2 172.16.5.0/24 with a server. */
+  function two(srvGw = '172.16.5.1', prefix = 24) {
+    let state = run(bench(), add('pc', 0, 1), add('server', 2, 1));
+    const [pc, srv] = state.nodes.slice(-2).map((n) => n.id);
+    state = run(state, plug('router', pc), plug('router', srv), iface(1, '172.16.5.1'), ip(pc, '192.168.1.10', 24, '192.168.1.1'), ip(srv, '172.16.5.10', prefix, srvGw));
+    return { state, pc, srv };
+  }
+
+  it('routes between its networks, TTL minus one', () => {
+    const { state, pc, srv } = two();
+    expect(pingNodes(state, pc, srv)).toMatchObject({ ok: true, there: [pc, 'router', srv], back: [srv, 'router', pc] });
+    expect(lines(state, pc, 'ping 172.16.5.10')).toMatch(/TTL=127/);
+    expect(lines(state, pc, 'tracert 172.16.5.10')).toMatch(/1 .*192\.168\.1\.1\n.*2 .*172\.16\.5\.10\n\nAblaufverfolgung beendet/);
+  });
+
+  it('the server without a gateway cannot answer into the other network', () => {
+    const { state, pc, srv } = two('');
+    expect(pingNodes(state, pc, srv)).toMatchObject({ kind: 'timeout', there: [pc, 'router', srv], back: [srv] });
+    expect(lines(state, pc, 'tracert 172.16.5.10')).toMatch(/1 .*192\.168\.1\.1\n.*2 .*Zeitüberschreitung/);
+  });
+
+  it('a too short mask on the server (/8 swallows nothing here, 172.16.5.10/8 is another network)', () => {
+    const { state, pc, srv } = two('172.16.5.1', 8);
+    expect(pingNodes(state, pc, srv).ok).toBe(true);
+  });
+
+  it('the router reports a missing host and an unknown network', () => {
+    const { state, pc } = two();
+    expect(lines(state, pc, 'ping 172.16.5.99')).toMatch(/Antwort von 192\.168\.1\.1: Zielhost nicht erreichbar/);
+    const offline = run(state, { type: 'disconnect', cable: cablesOf(state, 'net')[0].id });
+    expect(lines(offline, pc, 'ping 9.9.9.9')).toMatch(/Antwort von 192\.168\.1\.1: Zielnetz nicht erreichbar/);
+  });
+
+  it('private and unknown public addresses get lost behind the provider', () => {
+    const { state, pc } = two();
+    expect(runCommand(state, pc, 'ping 10.1.1.1').note).toMatch(/keine öffentliche Adresse/);
+    expect(lines(state, pc, 'ping 172.32.0.9')).toMatch(/Zeitüberschreitung/);
+    expect(runCommand(state, pc, 'ping 172.32.0.9').note).toMatch(/gibt es kein Gerät/);
+    expect(lines(state, pc, 'tracert 9.9.9.9')).toMatch(/192\.168\.1\.1\n.*198\.51\.100\.1\n.*9\.9\.9\.9/);
+  });
+
+  it('no ping from the internet or to a switch', () => {
+    const { state, pc } = two();
+    expect(pingNodes(state, 'net', pc).kind).toBe('none');
+    const { state: s2, sw, ids: [a] } = office('pc');
+    expect(pingNodes(s2, a, sw)).toMatchObject({ ok: false, kind: 'none' });
+  });
+});
+
+describe('VLAN', () => {
+  function split() {
+    const o = office('pc', 'pc', 'pc');
+    const [a, b, c] = o.ids;
+    return { ...o, a, b, c, state: run(o.state, ip(a, '192.168.1.10'), ip(b, '192.168.1.20'), ip(c, '192.168.1.30'), vlan(o.sw, 1, 10), vlan(o.sw, 2, 10), vlan(o.sw, 3, 20)) };
+  }
+
+  it('separates ports of different VLANs', () => {
+    const { state, a, b, c } = split();
+    expect(pingNodes(state, a, b).ok).toBe(true);
+    expect(pingNodes(state, a, c)).toMatchObject({ kind: 'unreach', ok: false });
+    expect(pingNodes(state, a, c).why).toMatch(/Broadcast-Domäne/);
+  });
+
+  it('router on a stick: one tagged interface per VLAN', () => {
+    const { state, sw, a, c } = split();
+    let s = run(state, trunk(sw, 0), { type: 'subif', node: 'router', port: 0, vlan: 10 }, { type: 'subif', node: 'router', port: 0, vlan: 20 }, iface(0, ''), iface(2, '10.0.10.1'), iface(3, '10.0.20.1'),
+      ip(a, '10.0.10.5', 24, '10.0.10.1'), ip(c, '10.0.20.5', 24, '10.0.20.1'));
+    expect(pingNodes(s, a, c)).toMatchObject({ ok: true, there: [a, sw, 'router', sw, c] });
+    s = run(s, vlan(sw, 0, 10)); // access port: untagged frames find no interface
+    expect(pingNodes(s, a, c).ok).toBe(false);
+  });
+
+  it('trunk between switches carries all VLANs, one-sided trunk drops tagged frames', () => {
+    const { state: one, sw, a, c } = split();
+    let state = run(one, add('switch', 0, 1), add('pc', 0, 3), add('pc', 1, 3));
+    const [s2, d, e] = state.nodes.slice(-3).map((n) => n.id);
+    state = run(state, plug(sw, s2), plug(d, s2), plug(e, s2), ip(d, '192.168.1.40'), ip(e, '192.168.1.50'), vlan(s2, 1, 10), vlan(s2, 2, 20), trunk(sw, 4));
+    expect(problems(state).some((p) => p.id.startsWith('trunk-'))).toBe(true);
+    expect(pingNodes(state, a, d).ok).toBe(false);
+    state = run(state, trunk(s2, 0));
+    expect(pingNodes(state, a, d).ok).toBe(true);
+    expect(pingNodes(state, c, e).ok).toBe(true);
+    expect(pingNodes(state, a, e).ok).toBe(false);
+  });
+
+  it('a PC on a trunk only sees VLAN 1', () => {
+    const { state, sw, a, b } = split();
+    const s = run(state, trunk(sw, 1));
+    expect(pingNodes(s, a, b).ok).toBe(false);
+    expect(problems(s).map((p) => p.id)).toContain(`access-${a}`);
+  });
+
+  it('switches in a circle do not hang the simulation', () => {
+    let state = run(bench(), add('switch', 0, 1), add('switch', 1, 1), add('switch', 2, 1));
+    const [x, y, z] = state.nodes.slice(-3).map((n) => n.id);
+    state = run(state, plug(x, y), plug(y, z), plug(z, x));
+    expect(problems(state).filter((p) => p.id.startsWith('loop-'))).toHaveLength(1);
+  });
+});
+
+describe('DHCP', () => {
+  it('gives free addresses with mask, gateway and DNS', () => {
+    const { state, ids: [a, b] } = office('pc', 'pc');
+    expect(addressOf(state, a)).toMatchObject({ ip: '192.168.1.100', prefix: 24, gw: '192.168.1.1', dns: '9.9.9.9', via: 'dhcp' });
+    expect(addressOf(state, b).ip).toBe('192.168.1.101');
+    expect(addressOf(run(state, ip(b, '192.168.1.100')), a).ip).toBe('192.168.1.101'); // taken address is skipped
+  });
+
+  it('exhausted range, service off and other VLAN: 169.254.x.x', () => {
+    const { state, sw, ids: [a, b] } = office('pc', 'pc');
+    const small = run(state, iface(0, '192.168.1.1', 24, pool('192.168.1.100', '192.168.1.100')));
+    expect(addressOf(small, a).ip).toBe('192.168.1.100');
+    expect(addressOf(small, b).via).toBe('apipa');
+    expect(problems(small).find((p) => p.id === `apipa-${b}`).why).toMatch(/keine Adresse mehr frei/);
+    const off = run(state, iface(0, '192.168.1.1'));
+    const n = toNum(addressOf(off, a).ip);
+    expect(n >= toNum('169.254.1.0') && n <= toNum('169.254.254.255')).toBe(true);
+    expect(lines(off, a, 'ipconfig')).toMatch(/Automatisch konfig\. IPv4-Adresse: 169\.254\..*\n.*255\.255\.0\.0/);
+    expect(lines(off, a, 'ipconfig /renew')).toMatch(/keine Verbindung mit dem DHCP-Server/);
+    expect(pingNodes(off, a, b).ok).toBe(true); // link-local neighbours reach each other
+    expect(pingNodes(off, a, 'net').kind).toBe('general');
+    expect(addressOf(run(state, vlan(sw, 1, 20)), a).via).toBe('apipa');
+  });
+
+  it('a range that no longer fits the server address gives nothing', () => {
+    const { state, ids: [srv, pc] } = office('server', 'pc');
+    const s = run(state, iface(0, '192.168.1.1'), ip(srv, '192.168.1.5'), { type: 'pool', node: srv, pool: pool('192.168.1.50', '192.168.1.60', { gw: '192.168.1.1' }) });
+    expect(addressOf(s, pc)).toMatchObject({ ip: '192.168.1.50', gw: '192.168.1.1' });
+    const moved = run(s, ip(srv, '192.168.7.5'));
+    expect(addressOf(moved, pc).via).toBe('apipa');
+    expect(problems(moved).some((p) => p.id.startsWith('pool-'))).toBe(true);
+  });
+});
+
+describe('DNS and console', () => {
+  function named() {
+    const { state, ids: [srv, pc, printer] } = office('server', 'pc', 'printer');
+    return { srv, pc, printer, state: run(state, ip(srv, '192.168.1.5', 24, '192.168.1.1'), { type: 'dns', node: srv, on: true }, { type: 'record', node: srv, name: 'drucker.test', ip: '192.168.1.9' }, ip(printer, '192.168.1.9'), ip(pc, '192.168.1.20', 24, '192.168.1.1', '192.168.1.5')) };
+  }
+
+  it('answers own names and asks the internet for others', () => {
+    const { state, pc } = named();
+    expect(lines(state, pc, 'nslookup drucker.test')).toBe('Server:  UnKnown\nAddress:  192.168.1.5\n\nName:    drucker.test\nAddress:  192.168.1.9');
+    expect(lines(state, pc, 'nslookup www.beispiel.de')).toMatch(/Nicht autorisierende Antwort:\nName: {4}www\.beispiel\.de\nAddress: {2}203\.0\.113\.10/);
+    expect(lines(state, pc, 'ping DRUCKER.test')).toMatch(/\[192\.168\.1\.9\][\s\S]*TTL=64/);
+    expect(lines(state, pc, 'nslookup gibtsnicht.test')).toMatch(/Non-existent domain/);
+    expect(lines(state, pc, 'nslookup drucker.test 9.9.9.9')).toMatch(/Non-existent domain/);
+  });
+
+  it('IP works, name does not: wrong DNS server', () => {
+    const { state, pc } = named();
+    const wrong = run(state, ip(pc, '192.168.1.20', 24, '192.168.1.1', '192.168.1.9'));
+    expect(lines(wrong, pc, 'ping 9.9.9.9')).toMatch(/Empfangen = 4/);
+    expect(lines(wrong, pc, 'ping www.beispiel.de')).toBe('Ping-Anforderung konnte Host "www.beispiel.de" nicht finden. Überprüfen Sie den Namen, und versuchen Sie es erneut.');
+    expect(lines(wrong, pc, 'nslookup www.beispiel.de')).toMatch(/DNS request timed out/);
+    expect(lines(wrong, pc, 'tracert www.beispiel.de')).toMatch(/konnte nicht aufgelöst werden/);
+  });
+
+  it('server without a gateway only knows its own names', () => {
+    const { state, srv, pc } = named();
+    const s = run(state, ip(srv, '192.168.1.5'));
+    expect(lines(s, pc, 'nslookup drucker.test')).toMatch(/192\.168\.1\.9/);
+    expect(lines(s, pc, 'nslookup www.beispiel.de')).toMatch(/Server failed/);
+  });
+
+  it('survives any input', () => {
+    const { state, pc, printer } = named();
+    for (const c of ['', '   ', 'cls', 'help', 'ping', 'ping a b', 'nslookup', 'nslookup a b c', 'nslookup a b', 'ipconfig /x', 'format c:', '__proto__', 'ping __proto__', 'ping 300.1.1.1', 'x'.repeat(5000), null, undefined, 5]) {
+      expect(Array.isArray(runCommand(state, pc, c).lines), String(c)).toBe(true);
+    }
+    expect(lines(state, pc, 'format c:')).toMatch(/entweder falsch geschrieben/);
+    expect(runCommand(state, printer, 'ping 9.9.9.9').lines).toEqual([]);
+    expect(runCommand(state, 'nix', 'ping 9.9.9.9').lines).toEqual([]);
+  });
+
+  it('offers the gateway, devices and names as targets', () => {
+    const { state, pc } = named();
+    expect(consoleTargets(state, pc).map((t) => t.value)).toEqual(['192.168.1.1', '192.168.1.5', '192.168.1.9', '9.9.9.9', 'drucker.test', 'www.beispiel.de']);
+  });
+});
+
+describe('impossible actions', () => {
+  it('returns the same state and never throws', () => {
+    const { state, sw, ids: [srv, pc] } = office('server', 'pc');
+    const junk = [null, undefined, NaN, '', '__proto__', 'x', -1, 1.5, 99, Infinity, {}, [], true];
+    const list = [null, undefined, 5, 'x', [], {}];
+    for (const v of junk) {
+      list.push(
+        { type: v }, { type: 'add', kind: v, x: 0, y: 1 }, { type: 'add', kind: 'pc', x: v, y: 1 }, { type: 'remove', node: v }, { type: 'move', node: v, x: 0, y: 1 }, { type: 'move', node: pc, x: v, y: v },
+        { type: 'connect', a: v, b: sw }, { type: 'disconnect', cable: v }, ip(v, '1.2.3.4'), ip(pc, v), { ...ip(pc, '192.168.1.9'), prefix: v }, { ...ip(pc, '192.168.1.9'), gw: v === '' ? 'x' : v }, vlan(sw, v, 10), vlan(sw, 1, v === 99 ? 4095 : v),
+        { type: 'iface', node: 'router', i: v, ip: '10.0.0.1', prefix: 24, pool: pool() }, { type: 'iface', node: 'router', i: 0, ip: '10.0.0.1', prefix: 24, pool: v }, { type: 'subif', node: 'router', port: v, vlan: 10 }, { type: 'subif', node: 'router', port: 0, vlan: v === 99 ? 1 : v },
+        { type: 'subdel', node: 'router', i: v }, { type: 'pool', node: srv, pool: v }, { type: 'dns', node: srv, on: v === true ? null : v }, { type: 'record', node: srv, name: v === 'x' ? null : v, ip: '1.2.3.4' }, { type: 'record', node: srv, name: 'a', ip: v === '' ? 'x' : v },
+      );
+    }
+    for (const a of list) expect(lab.apply(state, a) === state, JSON.stringify(a)).toBe(true);
+    // Refused like in Windows: network and broadcast address, range outside the network
+    for (const a of [ip(pc, '192.168.1.0'), ip(pc, '192.168.1.255'), iface(0, '192.168.1.0'), iface(0, '192.168.1.1', 24, pool('10.0.0.1', '10.0.0.9')), { type: 'subdel', node: 'router', i: 0 }, vlan(sw, 1, 1), add('pc', 1, 1), add('pc', 3, 0), add('pc', 0, 5)]) {
+      expect(lab.apply(state, a) === state, JSON.stringify(a)).toBe(true);
+    }
+  });
+
+  it('devices of an order stay on the table, own ones can go', () => {
+    const { state } = lab.create(task('start'), 3);
+    expect(lab.apply(state, { type: 'remove', node: 'pc1' })).toBe(state);
+    const { state: mine, ids: [pc] } = office('pc');
+    const gone = run(mine, { type: 'remove', node: pc });
+    expect(cablesOf(gone, pc)).toEqual([]);
+    expect(nodeById(gone, pc)).toBeNull();
+  });
+});
+
+describe('orders: other solutions count, lookalikes do not', () => {
+  const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
+  const each = (scene, fn) => { const t = tasks.find((x) => x.scene === scene && x.mode === 'reparieren') ?? task(scene); for (const seed of SEEDS) fn(lab.create(t, seed), t, seed); };
+  const cfg = (state, id, change) => ({ type: 'ip', node: id, ...nodeById(state, id).cfg, dhcp: false, ...change });
+
+  it('every finished order is free of other problems, faults show only complaints', () => {
+    for (const t of tasks.filter((x) => x.mode !== 'frei')) {
+      for (const seed of SEEDS) {
+        const m = lab.create(t, seed);
+        const end = m.solution.reduce(lab.apply, m.state);
+        expect(problems(end), `${t.id} ${seed}`).toEqual([]);
+        if (t.mode === 'reparieren') expect(lab.status(m.state, t, m.vars).every((s) => s.id.startsWith('goal-')), `${t.id} ${seed}`).toBe(true);
+      }
+    }
+    for (const t of tasks.filter((x) => x.mode === 'frei')) expect(problems(lab.create(t, 4).state)).toEqual([]);
+  });
+
+  it('first order: any address of the network works, one of another network does not', () => {
+    each('start', ({ state, vars }, t) => {
+      const wired = run(state, plug('sw', 'pc2'));
+      const base = vars.ip1.replace(/\d+$/, '');
+      expect(solvedIn(run(wired, ip('pc2', `${base}200`)), t, vars)).toBe(true);
+      expect(solvedIn(run(wired, ip('pc2', vars.ip1)), t, vars)).toBe(false);
+      expect(solvedIn(run(wired, ip('pc2', '172.20.0.5')), t, vars)).toBe(false);
+    });
+  });
+
+  it('wrong DNS server: 9.9.9.9 is not enough, internal names are missing', () => {
+    each('dns', ({ state, solution: [fix], vars }, t) => {
+      expect(solvedIn(run(state, { ...fix, dns: '9.9.9.9' }), t, vars)).toBe(false);
+    });
+  });
+
+  it('wrong mask: /24 seems to work but does not follow the network plan', () => {
+    each('maske', ({ state, solution: [fix], vars }, t) => {
+      const s = run(state, { ...fix, prefix: 24 });
+      expect(pingNodes(s, fix.node, 'server').ok).toBe(true);
+      expect(solvedIn(s, t, vars)).toBe(false);
+    });
+  });
+
+  it('double address: any free address, not the one of the server', () => {
+    each('doppelt', ({ state, solution: [fix], vars }, t) => {
+      expect(solvedIn(run(state, { ...fix, ip: fix.ip.replace(/\d+$/, '199') }), t, vars)).toBe(true);
+      expect(solvedIn(run(state, { ...fix, ip: nodeById(state, 'server').cfg.ip }), t, vars)).toBe(false);
+    });
+  });
+
+  it('wrong VLAN: moving the whole company into the other VLAN works too', () => {
+    each('vlan', ({ state, vars }, t) => {
+      const all = nodeById(state, 'sw').ports.reduce((s, p, i) => (p.vlan === vars.wrong ? s : run(s, vlan('sw', i, vars.wrong))), state);
+      expect(solvedIn(all, t, vars)).toBe(true);
+    });
+  });
+
+  it('DHCP down: fixed addresses are no solution, a range on the router is', () => {
+    each('dhcp', ({ state, vars }, t) => {
+      const srv = nodeById(state, 'server').cfg;
+      const at = (n) => srv.ip.replace(/\d+$/, String(n));
+      const fixed = ['pc1', 'pc2', 'pc3'].reduce((s, id, i) => run(s, ip(id, at(231 + i), 24, srv.gw, srv.ip)), state);
+      expect(solvedIn(fixed, t, vars)).toBe(false);
+      const { pool: old } = nodeById(state, 'server');
+      const byRouter = run(state, ...(old.on ? [{ type: 'pool', node: 'server', pool: { ...old, on: false } }] : []), iface(0, srv.gw, 24, pool(at(231), at(240), { dns: srv.ip })));
+      expect(solvedIn(byRouter, t, vars)).toBe(true);
+    });
+  });
+
+  it('old DNS entry: the printer may also move back to the old address', () => {
+    each('eintrag', ({ state, vars }, t) => {
+      expect(solvedIn(run(state, cfg(state, 'printer', { ip: vars.old })), t, vars)).toBe(true);
+    });
+  });
+
+  it('guests: other IP addresses without a VLAN do not count as separated', () => {
+    each('gaeste', ({ state, vars }, t) => {
+      const s = run(state, ip('g1', '172.20.0.1'), ip('g2', '172.20.0.2'));
+      expect(lab.goals(s, t, vars).find((g) => g.id === 'apart').ok).toBe(false);
+    });
+  });
+
+  it('subnets: a size larger than needed does not count', () => {
+    each('teilnetze', ({ state, solution, vars }, t) => {
+      expect(2 ** (32 - vars.prefix) - 2).toBeGreaterThanOrEqual(vars.hosts);
+      expect(2 ** (31 - vars.prefix) - 2).toBeLessThan(vars.hosts);
+      const wide = solution.reduce((s, a) => lab.apply(s, { ...a, prefix: vars.prefix - 1 }), state);
+      expect(solvedIn(wide, t, vars)).toBe(false);
+    });
+  });
+
+  it('DHCP order: a range with the printer or one address too few is refused', () => {
+    const t = tasks.find((x) => x.id === 'netz-b3');
+    for (const seed of SEEDS) {
+      const { state, solution, vars } = lab.create(t, seed);
+      const wired = run(state, ...solution.slice(0, -1));
+      const last = solution.at(-1);
+      const at = (n) => vars.gw.replace(/\d+$/, String(n));
+      const goal = (from, to) => lab.goals(run(wired, { ...last, pool: { ...last.pool, from: at(from), to: at(to) } }), t, vars).find((g) => g.id === 'pool').ok;
+      expect(goal(100, 100 + vars.min - 1)).toBe(true);
+      expect(goal(100, 100 + vars.min - 2)).toBe(false);
+      expect(goal(2, 200)).toBe(false);
+    }
+  });
+
+  it('two floors: the link in the guest VLAN only turns the problem around', () => {
+    each('trunk', ({ state, vars }, t) => {
+      expect(solvedIn(run(state, vlan('sw1', 0, vars.vb), vlan('sw2', 0, vars.vb)), t, vars)).toBe(false);
+      expect(solvedIn(run(state, trunk('sw1', 0)), t, vars)).toBe(false);
+      const flat = ['sw1', 'sw2'].reduce((s, id) => [0, 1, 2].reduce((x, i) => lab.apply(x, vlan(id, i, 1)), s), state);
+      expect(solvedIn(flat, t, vars)).toBe(false); // everything in one VLAN: not separated
+    });
+  });
+
+  it('breaking something new in a repair order is explained', () => {
+    const t = task('kabel');
+    const { state, vars } = lab.create(t, 2);
+    const cable = cablesOf(state, 'server')[0].id;
+    const list = lab.status(run(state, { type: 'disconnect', cable }), t, vars);
+    expect(list.find((s) => s.id === 'link-server').why).toMatch(/kein Kabel/);
+  });
+});
