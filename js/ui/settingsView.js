@@ -7,7 +7,7 @@ import {
   parseProgressImport, buildCustomExport, parseCustomImport, mergeCustom, exportFileName, mergeProgress, mergeSummaryText,
 } from '../transfer.js';
 import { downloadJson, readTextFile } from './files.js';
-import { exportProgressNow, deviceHasData, mergeStats, importExtras, extrasNotSaved } from './backup.js';
+import { exportProgressNow, deviceHasData, mergeStats, replaceNotice, importExtras, extrasNotSaved } from './backup.js';
 import { transferPanel } from './transferView.js';
 import { wishUrl } from '../questions.js';
 import { examTargetFields, formatExamDay } from './welcome.js';
@@ -69,7 +69,7 @@ export function render(root, ctx) {
       // Since 2.23: two devices can be joined instead of one replacing the other.
       const choice = await ctx.choose({
         title: 'Fortschritt importieren?',
-        text: `${content} ${mergeSummaryText(mergeStats(ctx, res))} „Ersetzen“ verwirft den Stand dieses Geräts. Er wird in beiden Fällen vorher im Browser gesichert.`,
+        text: `${content} ${mergeSummaryText(mergeStats(ctx, res))} ${replaceNotice(ctx, res)} Der alte Stand wird in beiden Fällen vorher im Browser gesichert.`,
         okLabel: 'Zusammenführen',
         altLabel: 'Ersetzen',
       });

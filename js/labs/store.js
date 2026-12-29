@@ -74,8 +74,10 @@ export function parseLabs(text) {
 let unsaved = null; // latest text while the storage is blocked or full; valid until the app is closed
 
 export function readLabs(store) {
-  if (unsaved !== null) return parseLabs(unsaved);
-  try { return parseLabs(store?.getItem(LABS_KEY)); } catch { return emptyLabs(); }
+  let stored = emptyLabs();
+  try { stored = parseLabs(store?.getItem(LABS_KEY)); } catch { /* blocked */ }
+  // Joined, not replaced: another tab may have stored more in the meantime.
+  return unsaved === null ? stored : mergeLabs(stored, parseLabs(unsaved)).labs;
 }
 
 /** False if it could only be kept in memory. */

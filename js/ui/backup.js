@@ -7,7 +7,7 @@ import { backupReminder, BACKUP_SNOOZE_DAYS } from '../schedule.js';
 import { addDays, todayInBerlin } from '../leitner.js';
 import { downloadJson } from './files.js';
 import { PROJECT_KEY, parseProjectState } from '../projectGuide.js';
-import { backupLabs, mergeLabs, readLabs, writeLabs } from '../labs/store.js';
+import { backupLabs, hasLabsData, mergeLabs, readLabs, writeLabs } from '../labs/store.js';
 
 /** Downloads the progress file and remembers the day of the export. False if the learner closed the share sheet. */
 export async function exportProgressNow(ctx) {
@@ -51,6 +51,9 @@ export function importExtras(ctx, res, merge) {
   }
   return failed;
 }
+
+/** What "Ersetzen" does to this device (import by file or link). */
+export const replaceNotice = (ctx, res) => `„Ersetzen“ verwirft den Stand dieses Geräts${!res.labs && hasLabsData(storedLabs(ctx)) ? ' (die Werkstatt bleibt, sie fehlt in der Sicherung)' : ''}.`;
 
 /** Warning for the toast, or ''. */
 export const extrasNotSaved = (failed) => (failed.length

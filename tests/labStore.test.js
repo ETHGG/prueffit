@@ -68,6 +68,9 @@ describe('labs store', () => {
       expect(readLabs(s)).toEqual(emptyLabs());
     }
     writeLabs(store, solved);
+    map.set(LABS_KEY, JSON.stringify(withSolved(emptyLabs(), 'demo-b2', 1, new Date(at(2))))); // solved in another tab
+    expect(Object.keys(readLabs(store).solved).sort()).toEqual(['demo-b1', 'demo-b2']);
+    map.delete(LABS_KEY);
     full = false;
     expect(backupLabs(store)).toBe(true);
     expect(JSON.parse(map.get(LABS_BACKUP_KEY))).toEqual(solved);

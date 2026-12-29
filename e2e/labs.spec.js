@@ -220,6 +220,9 @@ test('backup: exported, merged and replaced by file and link; old backups leave 
   };
   const old = structuredClone(file);
   delete old.labs;
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 's.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
+  await expect(page.locator('#confirm-dialog')).toContainText('die Werkstatt bleibt');
+  await page.locator('#confirm-dialog').getByRole('button', { name: 'Abbrechen' }).click();
   await importFile(old, 'Zusammenführen');
   expect((await stored(page)).runs['stub-b1'].log).toHaveLength(1);
 
@@ -248,6 +251,22 @@ test('backup: exported, merged and replaced by file and link; old backups leave 
   await page.locator('#confirm-dialog').getByRole('button', { name: /zurücksetzen|löschen/i }).first().click();
   await expect.poll(() => stored(page)).toBeNull();
   expect(problems.list()).toEqual([]);
+});
+
+test('storage gets full at the last step: the solved run is never kept as an unsolved one', async ({ page }) => {
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.evaluate(() => {
+    let left = 1;
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function setItem(k, v) { if (left-- > 0) set.call(this, k, v); else throw new DOMException('full', 'QuotaExceededError'); };
+  });
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('#lab-debrief-title')).toHaveText(/^Gelöst/);
+  expect((await stored(page)).solved['stub-b1'].count).toBe(1);
+  await page.reload();
+  await expect(page.locator('#stub-n')).toHaveText('2');
+  await expect(page.locator('#lab-debrief-title')).toHaveText(/^Gelöst/);
 });
 
 test('a link with other values never replaces a task in progress', async ({ page }) => {

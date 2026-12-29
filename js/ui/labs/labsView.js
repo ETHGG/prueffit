@@ -367,9 +367,9 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     }
     model = next.model;
     run = { ...run, log: next.log };
-    save();
-    const goals = refresh();
-    if (!run.done && isSolved(goals)) finish(false);
+    // Solved: stored once together with the result, so a full storage never keeps a solved run as unsolved.
+    if (!run.done && isSolved(lab.goals(model.state, task, model.vars))) finish(false);
+    else { save(); refresh(); }
     return true;
   }
 

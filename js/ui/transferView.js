@@ -7,7 +7,7 @@ import {
 } from '../transferLink.js';
 import { exportFileName, mergeProgress, mergeSummaryText } from '../transfer.js';
 import { qrSvgPath } from '../qr.js';
-import { progressExport, markBackedUp, deviceHasData, mergeStats, importExtras, extrasNotSaved } from './backup.js';
+import { progressExport, markBackedUp, deviceHasData, mergeStats, replaceNotice, importExtras, extrasNotSaved } from './backup.js';
 import { shareJson, shareLink, copyText } from './files.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -144,7 +144,7 @@ export function render(root, ctx) {
       notice ? h('p', { class: 'transfer-notice small', id: 'transfer-job-notice', text: notice }) : null,
       here
         ? h('p', { class: 'small', id: 'transfer-merge-info' },
-          `Auf diesem Gerät gibt es schon Fortschritt. ${mergeSummaryText(mergeStats(ctx, res))} „Ersetzen“ verwirft stattdessen den Stand dieses Geräts. Er wird in beiden Fällen vorher im Browser gesichert.`)
+          `Auf diesem Gerät gibt es schon Fortschritt. ${mergeSummaryText(mergeStats(ctx, res))} ${replaceNotice(ctx, res)} Der alte Stand wird in beiden Fällen vorher im Browser gesichert.`)
         : h('p', { class: 'small' }, 'Auf diesem Gerät gibt es noch keinen Fortschritt.'),
       h('div', { class: 'button-row stack-narrow' },
         here ? h('button', { type: 'button', class: 'button', id: 'transfer-merge', onClick: () => take(true) }, 'Zusammenführen') : null,
