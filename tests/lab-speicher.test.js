@@ -794,6 +794,16 @@ describe('messages never contradict the state', () => {
     for (const x of ['band', 'cloud']) for (const gone of ['media', 'copies']) expect(ids(with3('nas', x))).not.toContain(gone);
   });
 
+  it('weekly size: changes are only mentioned if the plan backs them up', () => {
+    const { state } = lab.create(task('sp-frei-backup'), 1);
+    const clear = state.cells.map((_, i) => ({ type: 'cell', i, kind: null }));
+    const why = (...kinds) => entry(run(state, clear, kinds.map((kind, x) => ({ type: 'cell', i: 1 + 2 * x, kind }))), 'store').why;
+    expect(why('voll')).toMatch(/^Voll: [\d.]+ GB\.$/);
+    expect(why(...Array(7).fill('voll'))).toMatch(/^7 Vollsicherungen mit je [\d.]+ GB\.$/);
+    expect(why('voll', 'inkr')).toMatch(/Dazu kommen die Änderungen, etwa \d+ GB am Tag\.$/);
+    expect(why('voll', 'voll', 'diff')).toMatch(/^2 Vollsicherungen .+ Dazu kommen .+ wachsen von Tag zu Tag\.$/);
+  });
+
   it('number of backups to restore: explained for the kinds in the plan', () => {
     const why = (...kinds) => {
       const { state } = lab.create(task('sp-backup-profi'), 1);

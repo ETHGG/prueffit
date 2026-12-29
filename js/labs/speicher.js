@@ -580,6 +580,14 @@ function setsWhy(st) {
   return 'Jede Vollsicherung enthält alles.';
 }
 
+/** What makes up the weekly size; changes only count if the plan has backups of them. */
+function storeWhy(st) {
+  const fulls = st.cells.filter((c) => c === 'voll').length;
+  const full = fulls > 1 ? `${fulls} Vollsicherungen mit je ${num(st.full)} GB.` : `Voll: ${num(st.full)} GB.`;
+  const [diff, inkr] = ['diff', 'inkr'].map((kind) => st.cells.includes(kind));
+  return `${full}${diff || inkr ? ` Dazu kommen die Änderungen, etwa ${num(st.change)} GB am Tag.` : ''}${diff ? ' Differenzielle Sicherungen wachsen von Tag zu Tag.' : ''}`;
+}
+
 const DRILL_OPEN = ['Der Probealarm steht noch aus.', 'Ob sich die Daten wirklich retten lassen, zeigt erst der Ernstfall.'];
 
 function backupStatus(st) {
@@ -599,7 +607,7 @@ function backupStatus(st) {
       }
       if (p.gap !== null && (st.targets.length || p.gap > (st.want.gap ?? 24))) add('gap', p.gap <= (st.want.gap ?? 24) ? 'ok' : 'warn', `Längste Zeit ohne Sicherung: ${lossText(p.gap)}.`, 'Fällt der Server kurz vor der nächsten Sicherung aus, ist diese Arbeit weg. Das ist der größte mögliche Datenverlust, und er darf nicht über dem RPO liegen.');
       if (p.failsAt === null) add('sets', st.want.sets && p.sets > st.want.sets ? 'warn' : 'ok', p.sets === 1 ? 'Zum Wiederherstellen genügt immer eine Sicherung.' : `Zum Wiederherstellen brauchst du im ungünstigsten Fall ${p.sets} Sicherungen.`, setsWhy(st));
-      if (p.failsAt === null) add('store', st.want.store && p.store > st.want.store ? 'warn' : 'ok', `Eine Woche braucht ${num(p.store)} GB je Ziel.`, `Voll: ${num(st.full)} GB. Dazu kommen die Änderungen, etwa ${num(st.change)} GB am Tag.${st.cells.includes('diff') ? ' Differenzielle Sicherungen wachsen von Tag zu Tag.' : ''}`);
+      if (p.failsAt === null) add('store', st.want.store && p.store > st.want.store ? 'warn' : 'ok', `Eine Woche braucht ${num(p.store)} GB je Ziel.`, storeWhy(st));
     }
     if (st.lockTargets) return out;
     if (!st.targets.length) add('no-target', 'bad', 'Die Sicherungen haben noch kein Ziel.', 'Solange kein Ziel gewählt ist, gibt es nur das Original auf dem Server.');

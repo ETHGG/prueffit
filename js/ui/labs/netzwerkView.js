@@ -82,7 +82,7 @@ export function mount(el, api) {
     const prefix = mask ? h('span', { class: 'lab-unit netzwerk-prefix' }) : null;
     const showPrefix = () => { if (prefix) { const m = parseMask(d.values[name]); prefix.textContent = m.prefix ? `/${m.prefix}` : '/?'; } };
     const input = h('input', {
-      id: fieldId, type: 'text', inputmode: 'decimal', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 15, value: d.values[name], ...enter(id),
+      id: fieldId, type: 'text', inputmode: 'decimal', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 40, value: d.values[name], ...enter(id),
       'aria-invalid': error?.hard ? 'true' : 'false', 'aria-describedby': error || hint ? `${fieldId}-text` : null,
       onInput: () => {
         // The number pad of a German iPhone has a comma instead of a dot.
@@ -199,7 +199,7 @@ export function mount(el, api) {
     const d = draft(id, { ...n.pool });
     const { ip, prefix, dhcp } = n.cfg;
     return [
-      check(`netzwerk-${id}-on`, 'DHCP-Dienst eingeschaltet', d.values.on, (v) => { d.values.on = v; saved.id = null; draw(); }),
+      check(`netzwerk-${id}-on`, 'DHCP-Dienst eingeschaltet', d.values.on, (v) => { d.values.on = v; d.errors = []; saved.id = null; draw(); }),
       poolFields(d, id, true),
       applyButton(id, () => submit(id, d, () => (d.values.on ? checkPool(d.values, dhcp ? '' : ip, prefix)
         : ['from', 'to', 'gw', 'dns'].filter((f) => d.values[f] !== '' && toNum(d.values[f]) === null).map((field) => ({ field, hard: true, text: 'Das ist keine gültige IPv4-Adresse.' }))), () => ({ type: 'pool', node: n.id, pool: { ...d.values } }), `${n.name}: DHCP übernommen.`)),
@@ -225,7 +225,7 @@ export function mount(el, api) {
       h('h3', { text: 'Einträge (A)' }),
       n.dns.records.length ? h('ul', { class: 'netzwerk-ports is-dns' }, n.dns.records.map((r) => h('li', {},
         h('span', { class: 'netzwerk-host', text: r.name }), h('span', { class: 'netzwerk-ip', text: r.ip }),
-        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} ändern`, onClick: () => { Object.assign(d.values, { name: r.name, ip: r.ip }); saved.id = null; draw(); el.querySelector(`#netzwerk-${id}-ip`)?.focus(); } }, 'Ändern'),
+        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} ändern`, onClick: () => { Object.assign(d.values, { name: r.name, ip: r.ip }); d.errors = []; saved.id = null; draw(); el.querySelector(`#netzwerk-${id}-ip`)?.focus(); } }, 'Ändern'),
         h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} löschen`, onClick: () => { d.errors = []; act({ type: 'record', node: n.id, name: r.name, ip: '' }); } }, 'Löschen')))) : h('p', { class: 'small muted', text: 'Noch keine Einträge.' }),
       h('div', { class: 'lab-field' }, h('label', { for: nameId }, 'Name'),
         h('input', { id: nameId, type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 60, value: d.values.name, ...enter(id), 'aria-invalid': nameError ? 'true' : 'false', 'aria-describedby': nameError ? `${nameId}-text` : null, onInput: (e) => { d.values.name = e.target.value; typed(id); } }),
@@ -273,7 +273,7 @@ export function mount(el, api) {
       h('p', { class: 'small', text: f.vlan === null ? `${portName(n, f.port)}: ${cableText(n, f.port)}` : `Logische Schnittstelle an ${portName(n, f.port)}. Sie bekommt nur Frames mit dem Tag von VLAN ${f.vlan}, dafür braucht der Switch dort einen Trunk.` }),
       textField(d, id, 'ip', 'IP-Adresse', { hint: 'Das ist das Gateway für die Geräte in diesem Netz.' }),
       textField(d, id, 'mask', 'Subnetzmaske', { mask: true }),
-      check(`netzwerk-${id}-on`, 'DHCP: hier Adressen verteilen', d.values.on, (v) => { d.values.on = v; saved.id = null; draw(); }),
+      check(`netzwerk-${id}-on`, 'DHCP: hier Adressen verteilen', d.values.on, (v) => { d.values.on = v; d.errors = []; saved.id = null; draw(); }),
       d.values.on ? poolFields(d, id, false) : null,
       applyButton(id, () => {
         const { ip, on, from, to, gw, dns } = d.values;
@@ -431,9 +431,18 @@ export function mount(el, api) {
     api.say(`${node(id).name} ausgewählt.`);
   }
 
+  /** Nothing changes on the table, so the reason above it has to be in sight. */
+  function refuse(why) {
+    note = why;
+    draw();
+    intoSight(el.querySelector('#netzwerk-note'));
+    api.say(why);
+  }
+
   function tap(id) {
     if (moving) return;
     if (mode === 'look') { select(id); return; }
+    if (mode === 'add') { refuse(`Hier steht schon ${node(id).name}. Tippe auf einen freien Platz.`); return; }
     note = '';
     if (!picked || picked === id) {
       picked = picked === id ? null : id;
@@ -448,8 +457,9 @@ export function mount(el, api) {
     const old = cableBetween(api.state, a, b);
     const names = `${node(a).name} und ${node(b).name}`;
     const problem = old ? null : cableProblem(api.state, a, b);
-    if (!problem && !act(old ? { type: 'disconnect', cable: old.id } : { type: 'connect', a, b })) { draw(); return; }
-    note = old ? `Kabel zwischen ${names} gezogen.` : problem ?? `${names} sind verbunden.`;
+    if (problem) { refuse(problem); return; }
+    if (!act(old ? { type: 'disconnect', cable: old.id } : { type: 'connect', a, b })) { draw(); return; }
+    note = old ? `Kabel zwischen ${names} gezogen.` : `${names} sind verbunden.`;
     draw();
     api.say(note);
   }

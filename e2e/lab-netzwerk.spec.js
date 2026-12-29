@@ -773,3 +773,35 @@ test('a refused address: the field with its reason comes into view, also on a lo
     return field.y >= bar.y + bar.height;
   }).toBe(true);
 });
+
+test('adding a device: a tap on an occupied place changes nothing, the reason is in sight', async ({ page }) => {
+  await openTask(page, 'netz-f2');
+  await tool(page, 'Gerät');
+  for (const id of ['pc1', 'sw']) await node(page, id).click();
+  await expect(page.locator('#netzwerk-note')).toContainText('Hier steht schon');
+  await expect(page.locator('#lab-undo')).toBeDisabled();
+});
+
+test('a refused cable: the reason above the table comes into view', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 340 });
+  await openTask(page, 'netz-b3');
+  await tool(page, 'Kabel');
+  await node(page, 'pc1').click();
+  await node(page, 'net').click();
+  const note = page.locator('#netzwerk-note');
+  await expect(note).toContainText('gehört der Router');
+  await expect.poll(async () => {
+    const [bar, box] = [await page.locator('header').first().boundingBox(), await note.boundingBox()];
+    return box.y >= bar.y + bar.height && box.y + box.height <= 340;
+  }).toBe(true);
+});
+
+test('solution table: an address of full length is never broken in the middle', async ({ page }) => {
+  await openTask(page, 'netz-b5', 266);
+  for (let i = 0; i < 3; i += 1) await page.locator('#lab-hint-next').click();
+  const cells = page.locator('#lab-help td').filter({ hasText: /^\d+\.\d+\.\d+\.\d+(\/\d+)?$/ });
+  await expect(cells.first()).toBeVisible();
+  // More than one line box means broken.
+  expect(await cells.evaluateAll((list) => list.filter((x) => { const r = document.createRange(); r.selectNodeContents(x); return new Set([...r.getClientRects()].map((b) => b.top)).size > 1; }).map((x) => x.textContent))).toEqual([]);
+  await expectNoHorizontalOverflow(page);
+});

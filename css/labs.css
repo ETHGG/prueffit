@@ -58,3 +58,4 @@
 /* Tables in a hint: addresses and headers stay in one piece, the table scrolls in its own box. */
 #lab-help .table-scroll { overflow-x: auto; }
 #lab-help th, #lab-help td.nowrap { white-space: nowrap; }
+#lab-help td { overflow-wrap: normal; }

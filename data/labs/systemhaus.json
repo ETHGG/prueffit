@@ -477,7 +477,7 @@
       "title": "Mehr Kunden, trotzdem Verlust",
       "scene": "be",
       "fault": "art",
-      "brief": "Für **{paket}** war die Gewinnschwelle erreicht, so stand es im Plan. Am Monatsende fehlt trotzdem Geld. Alle Beträge sind aus den Unterlagen übernommen.\n\nUntersuche den Plan Zeile für Zeile und stelle ihn richtig.",
+      "brief": "Für das Angebot **{paket}** war die Gewinnschwelle erreicht, so stand es im Plan. Am Monatsende fehlt trotzdem Geld. Alle Beträge sind aus den Unterlagen übernommen.\n\nUntersuche den Plan Zeile für Zeile und stelle ihn richtig.",
       "hints": [
         "Die Beträge stimmen. Überlege bei jeder Kostenart: Wird sie größer, wenn ein Vertrag dazukommt?",
         "Der Deckungsbeitrag im Plan ist {dbFalsch}. Dabei wurden nicht alle Kosten abgezogen, die ein einzelner Vertrag verursacht.",
