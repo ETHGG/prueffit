@@ -1,0 +1,137 @@
+/* Lab "Systemhaus" (since 2.24): shop scene, papers, worksheet, result bar. */
+.systemhaus { display: grid; gap: .9rem; min-width: 0; }
+.systemhaus h2 { font-size: 1.1rem; }
+
+/* Shop scene */
+.systemhaus-scene { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: .75rem; align-items: end; padding: .75rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.systemhaus-scene p { margin: 0; }
+.systemhaus-person { display: block; width: 92px; height: auto; }
+.systemhaus-shirt { fill: var(--primary); }
+.systemhaus-skin { fill: #e3b08c; }
+.systemhaus-hair { fill: #4a3326; }
+.systemhaus-ink { fill: #2a1c14; }
+.systemhaus-mouth { fill: none; stroke: #2a1c14; stroke-width: 2.5; stroke-linecap: round; }
+.systemhaus-counter { fill: var(--muted); }
+.systemhaus-who { font-size: .8rem; color: var(--muted); }
+.systemhaus-bubble { position: relative; margin: .25rem 0 .5rem !important; padding: .5rem .75rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; border-bottom-left-radius: 2px; font-weight: 600; }
+.systemhaus-till { display: inline-block; padding: .15rem .6rem; border: 2px solid var(--border); border-radius: 8px; background: var(--surface); font-weight: 700; font-variant-numeric: tabular-nums; }
+.systemhaus-till.is-minus { border-color: var(--bad); color: var(--bad); }
+.systemhaus-face.is-gut .systemhaus-person { animation: systemhaus-nod .5s ease-out; }
+.systemhaus-face.is-schlecht .systemhaus-person { animation: systemhaus-shake .4s ease-out; }
+@keyframes systemhaus-nod { 40% { transform: translateY(5px); } }
+@keyframes systemhaus-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .systemhaus-person { animation: none !important; } }
+
+/* Papers */
+.systemhaus-paperslot:empty { display: none; }
+.systemhaus-paperslot[style*="min-height"]:empty { display: block; }
+.systemhaus-papers { display: grid; gap: .6rem; outline: none; }
+.systemhaus-paper { padding: .6rem .8rem; background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--primary); border-radius: 6px; }
+.systemhaus-paper h3 { margin: 0 0 .25rem; font-size: .95rem; }
+.systemhaus-paper dl { margin: 0; font-size: .92rem; }
+.systemhaus-paper dl > div { display: flex; justify-content: space-between; gap: .75rem; padding: .15rem 0; }
+.systemhaus-paper dl > div + div { border-top: 1px dotted var(--border); }
+.systemhaus-paper dt { min-width: 0; }
+.systemhaus-paper dd { margin: 0; flex: 0 1 auto; max-width: 60%; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: normal; }
+
+/* Worksheet */
+.systemhaus-body { display: grid; gap: .9rem; min-width: 0; }
+.systemhaus-sheet { min-width: 0; padding: .9rem .75rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.systemhaus-rows { list-style: none; margin: 0; padding: 0; }
+.systemhaus-row { border-top: 1px solid var(--border); }
+.systemhaus-line { display: flex; align-items: center; gap: .4rem; width: 100%; min-height: 32px; padding: .2rem 0 .2rem .35rem; font: inherit; color: var(--text); text-align: left; }
+button.systemhaus-line { scroll-margin-block: 5rem 13rem; min-height: 46px; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+div.systemhaus-line { padding-right: calc(10px + .7rem + .4rem); }
+.systemhaus-row.is-total { background: var(--surface-2); }
+.systemhaus-row.is-total .systemhaus-name, .systemhaus-row.is-total .systemhaus-value { font-weight: 700; }
+.systemhaus-sign { flex: none; width: 1rem; text-align: center; font-weight: 700; color: var(--muted); }
+.systemhaus-name { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.systemhaus-row.is-input .systemhaus-name > :first-child { text-decoration: underline; text-decoration-color: var(--primary); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.systemhaus-sub { hyphens: none; color: var(--muted); font-weight: 400; font-size: .9rem; }
+.systemhaus-sub.is-block { display: block; }
+.systemhaus-value { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.systemhaus-row.is-open { box-shadow: inset 4px 0 0 var(--primary); }
+.systemhaus-row.is-open .fold-chevron { transform: rotate(-135deg); margin-bottom: -.3rem; }
+.systemhaus-panel { padding: .5rem .5rem .75rem .9rem; background: var(--surface); }
+.systemhaus-panel .lab-field { margin-bottom: .4rem; }
+.systemhaus-panel p { margin: 0 0 .5rem; }
+.systemhaus-formula { padding: .5rem .65rem; background: var(--surface-2); border-radius: 8px; font-variant-numeric: tabular-nums; overflow-wrap: normal; }
+.systemhaus-way > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--primary); }
+.systemhaus .lab-choice legend { font-weight: 600; font-size: 1rem; }
+.systemhaus .segmented { align-items: stretch; }
+.systemhaus .segmented span { height: 100%; font-size: .92rem; line-height: 1.25; }
+
+/* Price composition */
+.systemhaus-mix { margin: 0 0 .75rem; }
+.systemhaus-mix p { margin: 0; }
+.systemhaus-stack { display: flex; gap: 2px; height: 16px; }
+.systemhaus-part { flex: 1 1 0; min-width: 2px; }
+.systemhaus-stack > :first-child { border-radius: 4px 0 0 4px; }
+.systemhaus-stack > :last-child { border-radius: 0 4px 4px 0; }
+.systemhaus-legend { list-style: none; display: flex; flex-wrap: wrap; gap: .1rem .8rem; margin: .35rem 0 0; padding: 0; font-size: .85rem; }
+.systemhaus-key { display: inline-block; width: 12px; height: 12px; margin-right: .3rem; border-radius: 3px; vertical-align: -1px; }
+.part-0 { background: var(--muted); }
+.part-1 { background: repeating-linear-gradient(45deg, var(--muted) 0 2px, var(--surface-2) 2px 5px); }
+.part-2 { background: var(--ok); }
+.part-3 { background: repeating-linear-gradient(135deg, var(--partial) 0 3px, var(--partial-bg) 3px 6px); }
+
+/* Suppliers and extra orders */
+.systemhaus-suppliers { display: grid; gap: .5rem; }
+.systemhaus-supplier { display: grid; gap: .1rem; width: 100%; min-height: 44px; margin: 0 0 .5rem; padding: .6rem .8rem; font: inherit; color: var(--text); text-align: left; background: var(--surface); border: 2px solid var(--border); border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.systemhaus-suppliers .systemhaus-supplier { margin: 0; }
+.systemhaus-supplier[aria-pressed="true"] { border-color: var(--primary); background: var(--surface-2); }
+.systemhaus-supplier span { font-size: .92rem; }
+
+/* Utility analysis */
+.systemhaus-table { width: 100%; margin: 0 0 .75rem; border-collapse: collapse; font-size: .92rem; }
+.systemhaus-table th, .systemhaus-table td { padding: .3rem .25rem; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: normal; hyphens: auto; }
+.systemhaus-table th:first-child { text-align: left; }
+.systemhaus-table tbody th { font-weight: 400; }
+.systemhaus-parts { margin: 0 0 .6rem; padding-left: 1.1rem; font-size: .95rem; }
+.systemhaus-must { font-weight: 600; }
+
+/* Break-even */
+.systemhaus-chart { min-height: 260px; }
+.systemhaus-chart svg { display: block; max-width: 100%; }
+.systemhaus-chart text { font-size: 13px; fill: var(--text); }
+.systemhaus-chart .is-strong { font-weight: 700; }
+.systemhaus-axis { fill: none; stroke: var(--muted); stroke-width: 1; }
+.systemhaus-income { stroke: var(--primary); stroke-width: 3; }
+.systemhaus-cost { stroke: var(--partial); stroke-width: 2.5; stroke-dasharray: 8 4; }
+.systemhaus-fix { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 2 4; }
+.systemhaus-menge { stroke: var(--text); stroke-width: 1; }
+.systemhaus-drop { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.systemhaus-dot { fill: var(--primary); stroke: var(--surface); stroke-width: 2; }
+.systemhaus-loss { fill: var(--bad); opacity: .2; }
+.systemhaus-gain { fill: var(--ok); opacity: .25; }
+.systemhaus-key.is-loss { background: var(--bad); opacity: .45; }
+.systemhaus-key.is-gain { background: var(--ok); opacity: .45; }
+.systemhaus-caption { margin: 0; }
+
+/* Result bar: stays above the tab bar */
+.systemhaus-bar { position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-bottom)); z-index: 5; padding: .5rem .75rem; background: var(--surface); border: 2px solid var(--primary); border-radius: var(--radius); box-shadow: 0 -4px 16px rgb(0 0 0 / 15%); }
+.systemhaus-figures { display: flex; gap: .75rem; }
+.systemhaus-figure { flex: 1 1 0; min-width: 0; display: grid; align-content: start; line-height: 1.25; }
+.systemhaus-figure-label { font-size: .8rem; color: var(--muted); overflow-wrap: break-word; }
+.systemhaus-figure strong { font-variant-numeric: tabular-nums; }
+.systemhaus-figure.is-minus strong { color: var(--bad); }
+.systemhaus-figure.is-first .systemhaus-figure-label { color: var(--text); font-weight: 700; }
+.systemhaus-figure.is-bar { align-content: end; }
+.systemhaus-meter { height: 6px; margin-top: .2rem; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.systemhaus-meter > span { display: block; height: 100%; background: var(--muted); border-radius: 3px; transition: width .15s; }
+.is-first .systemhaus-meter > span { background: var(--primary); }
+.systemhaus-figure.is-out { text-decoration: line-through; }
+.systemhaus-buttons { display: flex; gap: .5rem; margin-top: .5rem; }
+.systemhaus-buttons .button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: .3rem .5rem; line-height: 1.2; }
+.systemhaus-drawer { max-height: 34vh; overflow-y: auto; margin-bottom: .5rem; }
+.systemhaus-drawer .systemhaus-papers { gap: .4rem; }
+@media (prefers-reduced-motion: reduce) { .systemhaus-meter > span { transition: none; } }
+@media (max-width: 340px) {
+  .systemhaus-scene { grid-template-columns: 70px minmax(0, 1fr); }
+  .systemhaus-person { width: 70px; }
+  .systemhaus-sheet { padding-inline: .5rem; }
+  .systemhaus-panel { padding-inline: .5rem .25rem; }
+  .systemhaus-figures { gap: .4rem; }
+  .is-bar .systemhaus-figure-label { font-size: .75rem; }
+  .systemhaus .segmented span { font-size: .84rem; }
+}

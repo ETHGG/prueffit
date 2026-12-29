@@ -1,0 +1,283 @@
+// Lab "Systemhaus": every rule of the simulation against values calculated by hand (since 2.24).
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import {
+  lab, divRound, eur, pct, rightMethods, basesFor, percentAmount, calculate, scorePoints, utility, demandAt, breakEven, realPlan, limits, outcome, account, kalkReality,
+} from '../js/labs/systemhaus.js';
+import { round2 } from '../js/generator.js';
+
+const { tasks } = JSON.parse(readFileSync(new URL('../data/labs/systemhaus.json', import.meta.url), 'utf8'));
+const task = (id) => tasks.find((t) => t.id === `sys-${id}`);
+const run = (state, actions) => actions.reduce(lab.apply, state);
+const solved = (state, t) => { const g = lab.goals(state, t); return g.length > 0 && g.every((x) => x.ok); };
+const SEEDS = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
+const SEND = { type: 'abgeben' };
+
+/** Percentages as shown, amounts in euros. */
+const calc = (dir, v, m = {}) => calculate({
+  dir, m: { ...rightMethods(dir), ...m },
+  v: Object.fromEntries(['list', 'rabatt', 'skonto', 'bezug', 'hk', 'gewinn', 'kskonto', 'krabatt', 'vk'].map((k) => [k, Math.round((v[k] ?? 0) * 100)])),
+});
+
+describe('numbers', () => {
+  it('rounds commercially, also where binary fractions fail', () => {
+    expect([divRound(5, 10), divRound(4, 10), divRound(-5, 10), divRound(5, -10), divRound(0, 7), divRound(6, 3)]).toEqual([1, 0, -1, -1, 0, 2]);
+    expect(percentAmount(201, 5000, 'vom')).toBe(101); // 50 % of 2,01 € = 1,005 €
+    expect((1.005).toFixed(2)).toBe('1.00'); // the trap
+    expect(round2(1.005)).toBe(1.01);
+  });
+
+  it('rounds like the calculation trainer', () => {
+    for (let base = 1; base < 200000; base += 997) for (const p of [200, 250, 300, 1500, 1900]) expect(percentAmount(base, p, 'vom') / 100).toBe(round2((base * p) / 1000000));
+  });
+
+  it('writes German amounts', () => {
+    expect(eur(123456)).toBe('1.234,56\u00a0€');
+    expect(eur(-50)).toBe('−0,50\u00a0€');
+    expect(pct(250)).toBe('2,5\u00a0%');
+    expect(pct(10000)).toBe('100\u00a0%');
+  });
+});
+
+describe('Handelskalkulation', () => {
+  it('vom, im and auf Hundert', () => {
+    expect(percentAmount(110000, 200, 'vom')).toBe(2200); // 1.100 × 2 %
+    expect(percentAmount(110000, 200, 'im')).toBe(2245); // 1.100 ÷ 0,98 = 1.122,45
+    expect(percentAmount(110000, 1000, 'auf')).toBe(10000); // 1.100 ÷ 1,10 = 1.000
+  });
+
+  it('forwards, purchase side', () => {
+    const r = calc('vor', { list: 1200, rabatt: 15, skonto: 2, bezug: 20, hk: 25, gewinn: 10 });
+    expect(r).toMatchObject({ rabatt: 18000, ziel: 102000, skonto: 2040, bar: 99960, ep: 101960, hk: 25490, sk: 127450, gewinn: 12745, bvp: 140195, lvp: 140195 });
+  });
+
+  it('forwards, sales side: Skonto and Rabatt im Hundert', () => {
+    const r = calc('vor', { list: 800, hk: 25, gewinn: 10, kskonto: 2, krabatt: 5 });
+    expect(r).toMatchObject({ sk: 100000, bvp: 110000, kskonto: 2245, zvp: 112245, krabatt: 5908, lvp: 118153 });
+    // Backwards check like in the exam: 5 % and then 2 % off give the Barverkaufspreis again.
+    expect(118153 - 5908 - 2245).toBe(110000);
+  });
+
+  it('backwards', () => {
+    const r = calc('rueck', { vk: 1181.53, krabatt: 5, kskonto: 2, gewinn: 10, hk: 25, bezug: 25, skonto: 2, rabatt: 15 });
+    expect(r).toMatchObject({ krabatt: 5908, zvp: 112245, kskonto: 2245, bvp: 110000, gewinn: 10000, sk: 100000, hk: 20000, ep: 80000, bar: 77500, skonto: 1582, ziel: 79082, rabatt: 13956, list: 93038 });
+  });
+
+  it('difference', () => {
+    const r = calc('diff', { list: 1200, rabatt: 15, skonto: 2, bezug: 25, hk: 20, vk: 1500, krabatt: 10, kskonto: 2 });
+    expect(r).toMatchObject({ ep: 102460, sk: 122952, krabatt: 15000, zvp: 135000, kskonto: 2700, bvp: 132300, gewinn: 9348, gewinnPct: 760 });
+    expect(calc('diff', { list: 100, vk: 90 })).toMatchObject({ gewinn: -1000, gewinnPct: -1000 });
+    expect(calc('diff', { vk: 90 }).gewinnPct).toBeNull();
+  });
+
+  it('typical mistakes give the wrong price', () => {
+    const v = { list: 800, hk: 25, gewinn: 10, kskonto: 2, krabatt: 5 };
+    expect(calc('vor', v, { kskonto: { base: 'bvp', how: 'vom' } }).zvp).toBe(112200);
+    expect(calc('vor', v, { gewinn: { base: 'ep', how: 'vom' } }).bvp).toBe(108000);
+  });
+
+  it('offers only bases that are already known', () => {
+    expect(basesFor('vor', 'skonto')).toEqual(['list', 'ziel']);
+    expect(basesFor('rueck', 'gewinn')).toEqual(['bvp', 'zvp', 'lvp']);
+    expect(basesFor('diff', 'gewinn')).toEqual([]);
+    expect(basesFor('vor', '__proto__')).toEqual([]);
+  });
+
+  it('customers accept, refuse and pay', () => {
+    const t = task('b1');
+    const { state, solution } = lab.create(t, 5);
+    expect(account(state)).toBe(state.konto);
+    const good = run(state, solution);
+    expect(outcome(good).kind).toBe('gut');
+    expect(account(good) - state.konto).toBe(calculate(good).gewinn);
+    // Without profit the customer is happy, but the task is not solved and nothing is earned.
+    const cheap = run(state, [SEND]);
+    expect(outcome(cheap)).toMatchObject({ kind: 'gut', money: 0 });
+    expect(solved(cheap, t)).toBe(false);
+    const dear = run(state, [{ type: 'set', field: 'gewinn', value: 50 }, SEND]);
+    expect(outcome(dear)).toMatchObject({ kind: 'schlecht', money: 0 });
+    expect(solved(dear, t)).toBe(false);
+  });
+
+  it('a wrong sheet does not change what the customer really takes off', () => {
+    const { state } = lab.create(task('r2'), 5);
+    const real = kalkReality(state);
+    expect(real.profit).toBeLessThan(calculate(state).gewinn);
+    expect(real.profit).toBeLessThan(real.goal);
+  });
+});
+
+describe('Nutzwertanalyse', () => {
+  const state = (a, b) => ({
+    crit: [{ w: a, less: true }, { w: b, less: false }],
+    offers: [{ raw: [100, 100] }, { raw: [150, 150] }, { raw: [200, 200] }].map((o) => ({ ...o, out: false })),
+  });
+
+  it('gives 1 to 10 points', () => {
+    expect(scorePoints([100, 150, 200], true)).toEqual([10, 6, 1]); // 1 + 4,5 → 6
+    expect(scorePoints([100, 150, 200], false)).toEqual([1, 6, 10]);
+    expect(scorePoints([7, 7, 7], true)).toEqual([10, 10, 10]);
+  });
+
+  it('weights decide who wins', () => {
+    expect(utility(state(60, 40))).toMatchObject({ totals: [640, 600, 460], sum: 100, winners: [0] });
+    expect(utility(state(50, 50))).toMatchObject({ totals: [550, 600, 550], winners: [1] });
+    expect(utility(state(40, 60))).toMatchObject({ totals: [460, 600, 640], winners: [2] });
+    expect(utility(state(0, 0))).toMatchObject({ sum: 0, winners: [0, 1, 2] });
+  });
+
+  it('an excluded offer cannot win', () => {
+    const s = state(60, 40);
+    s.offers[0].out = true;
+    expect(utility(s).winners).toEqual([1]);
+    s.offers.forEach((o) => { o.out = true; });
+    expect(utility(s).winners).toEqual([]);
+  });
+
+  it('an order without the must-have criterion is stopped', () => {
+    const { state: s } = lab.create(task('r11'), 5);
+    const nr = s.offers.findIndex((o) => !o.muss);
+    expect(outcome(run(s, [{ type: 'zuschlag', nr }])).kind).toBe('schlecht');
+    expect(run(s, [{ type: 'raus', nr, out: true }, { type: 'zuschlag', nr }]).order).toBeNull();
+  });
+});
+
+describe('Gewinnschwelle', () => {
+  const plan = (more = {}) => ({
+    price: 12000, items: [{ v: 7000, kind: 'var', truth: 'var', fact: [7000, 7000] }, { v: 3000000, kind: 'fix', truth: 'fix', fact: [3000000, 3000000] }],
+    menge: 650, demand: null, extras: null, teiler: 'db', runden: 'auf', facts: {}, ...more,
+  });
+
+  it('fixed costs divided by contribution margin', () => {
+    expect(breakEven(plan())).toMatchObject({ db: 5000, be: 600, revenue: 7800000, cost: 7550000, result: 250000 });
+    expect(breakEven(plan({ menge: 600 })).result).toBe(0);
+    expect(breakEven(plan({ price: 11900 }))).toMatchObject({ db: 4900, be: 613 }); // 612,24
+    expect(breakEven(plan({ price: 11900, runden: 'ab' })).be).toBe(612);
+    expect(breakEven(plan({ teiler: 'preis' })).be).toBe(250);
+  });
+
+  it('never reached without a positive margin', () => {
+    expect(breakEven(plan({ price: 7000 })).be).toBeNull();
+    expect(breakEven(plan({ price: 5000 }))).toMatchObject({ db: -2000, be: null });
+    expect(breakEven(plan({ price: 0, teiler: 'preis' })).be).toBeNull();
+  });
+
+  it('higher price, fewer contracts', () => {
+    const s = plan({ demand: { at: 3700, n: 93, per: 3 } });
+    expect([demandAt(s, 3700), demandAt(s, 4000), demandAt(s, 3500), demandAt(s, 99900)]).toEqual([93, 84, 99, 0]);
+  });
+
+  it('extra orders bring their own margin', () => {
+    const s = plan({ extras: [{ n: 10, price: 8000, on: true }, { n: 10, price: 6000, on: false }] });
+    expect(breakEven(s)).toMatchObject({ extra: 10000, result: 260000 });
+    s.extras[1].on = true;
+    expect(breakEven(s).extra).toBe(0);
+  });
+
+  it('reality uses the agreed costs', () => {
+    const s = plan();
+    s.items[0] = { ...s.items[0], v: 1000, kind: 'fix' };
+    expect(realPlan(s)).toMatchObject({ db: 5000, be: 600, result: 250000 });
+  });
+});
+
+describe('actions', () => {
+  const values = [null, undefined, NaN, Infinity, -1, 1.5, 99, 1e12, '', '5', '__proto__', 'constructor', {}, [], true, () => 1];
+
+  it('ignores nonsense and never throws', () => {
+    for (const t of tasks) {
+      const { state } = lab.create(t, 7);
+      for (const x of [...values, { type: '__proto__' }, { type: 'toString' }, { type: 'hasOwnProperty' }, { type: null }]) expect(lab.apply(state, x), t.id).toBe(state);
+      for (const x of values) {
+        const bad = [
+          { type: 'set', field: x, value: 5 }, { type: 'weg', row: x, base: 'ep', how: 'vom' }, { type: 'weg', row: 'hk', base: x, how: 'vom' }, { type: 'weg', row: 'hk', base: 'ep', how: x },
+          { type: 'richtung', dir: x }, { type: 'lieferant', nr: x }, { type: 'gewicht', nr: x, value: 5 }, { type: 'punkte', nr: x, less: true }, { type: 'punkte', nr: 0, less: x === true ? null : x },
+          { type: 'raus', nr: x, out: true }, { type: 'zuschlag', nr: x }, { type: 'art', nr: x, kind: 'fix' }, { type: 'art', nr: 0, kind: x }, { type: 'extra', nr: x, on: true }, { type: 'schwelle', teiler: x, runden: 'auf' },
+        ];
+        for (const a of bad) expect(lab.apply(state, a), `${t.id} ${JSON.stringify(a)}`).toBe(state);
+      }
+      for (const value of [null, undefined, NaN, Infinity, 'x', {}, []]) {
+        for (const field of ['hk', 'preis', 'k0', 'menge']) expect(lab.apply(state, { type: 'set', field, value }), t.id).toBe(state);
+        expect(lab.apply(state, { type: 'gewicht', nr: 0, value }), t.id).toBe(state);
+      }
+    }
+  });
+
+  it('extreme values keep every scene alive', () => {
+    for (const t of tasks) {
+      for (const end of [0, 1]) {
+        const { state: start, vars } = lab.create(t, 11);
+        let state = start;
+        for (const f of ['list', 'rabatt', 'skonto', 'bezug', 'hk', 'gewinn', 'kskonto', 'krabatt', 'vk', 'preis', 'k0', 'k1', 'k2', 'menge']) {
+          const range = limits(state, f);
+          if (range) state = lab.apply(state, { type: 'set', field: f, value: range[end] / (f === 'menge' ? 1 : 100) });
+        }
+        state.crit?.forEach((_, nr) => { state = lab.apply(state, { type: 'gewicht', nr, value: end * 100 }); });
+        for (const s of [state, lab.apply(state, SEND), lab.apply(state, { type: 'zuschlag', nr: 0 })]) {
+          const text = [...lab.status(s, t, vars).map((x) => x.text + (x.why ?? '')), ...lab.goals(s, t).map((g) => g.text), outcome(s).text, eur(account(s))].join('\n');
+          expect(text, t.id).not.toMatch(/NaN|∞|undefined|null/);
+        }
+      }
+    }
+  });
+
+  it('a change takes the offer back', () => {
+    const t = task('b1');
+    const { state, solution } = lab.create(t, 3);
+    const done = run(state, solution);
+    expect(solved(done, t)).toBe(true);
+    expect(run(done, [{ type: 'set', field: 'gewinn', value: 0 }]).sent).toBe(false);
+  });
+});
+
+describe('several ways lead to the goal, tricks do not', () => {
+  it('b1: more than the minimum profit is fine as long as the customer pays', () => {
+    for (const seed of SEEDS) {
+      const t = task('b1');
+      const { state, solution } = lab.create(t, seed);
+      expect(solved(run(state, [{ ...solution[0], value: solution[0].value + 1 }, SEND]), t), String(seed)).toBe(true);
+    }
+  });
+
+  it('b2: the solution also counts in reverse order and as difference calculation', () => {
+    for (const seed of SEEDS) {
+      const t = task('b2');
+      const { state, solution } = lab.create(t, seed);
+      const sets = solution.slice(0, -1);
+      expect(solved(run(state, [...sets].reverse().concat(SEND)), t)).toBe(true);
+      expect(solved(run(state, [...sets, { type: 'richtung', dir: 'diff' }, SEND]), t), String(seed)).toBe(true);
+    }
+  });
+
+  it('b4: any price between need and competition', () => {
+    for (const seed of SEEDS) {
+      const t = task('b4');
+      const { state } = lab.create(t, seed);
+      const cap = state.facts.price[1] / 100;
+      expect(solved(run(state, [{ type: 'set', field: 'preis', value: cap }, SEND]), t)).toBe(true);
+      expect(solved(run(state, [{ type: 'set', field: 'preis', value: cap + 1 }, SEND]), t)).toBe(false);
+      // Costs that only exist in the sheet do not help.
+      expect(solved(run(state, [{ type: 'set', field: 'k1', value: 0 }, SEND]), t)).toBe(false);
+    }
+  });
+
+  it('b9: taking every order is not the solution', () => {
+    for (const seed of SEEDS) {
+      const t = task('b9');
+      const { state } = lab.create(t, seed);
+      expect(solved(run(state, [...state.extras.map((_, nr) => ({ type: 'extra', nr, on: true })), SEND]), t)).toBe(false);
+    }
+  });
+
+  it('faults: only handing in or covering up the loss is not accepted', () => {
+    for (const t of tasks.filter((x) => x.mode === 'reparieren')) {
+      for (const seed of SEEDS) {
+        const { state } = lab.create(t, seed);
+        const tries = [[SEND], ...(state.offers ?? []).map((_, nr) => [{ type: 'zuschlag', nr }])];
+        if (state.scene === 'kalk') for (const [f, by] of [['gewinn', 1], ['gewinn', 3], ['krabatt', 1], ['kskonto', 1], ['hk', 2]]) tries.push([{ type: 'set', field: f, value: state.v[f] / 100 + by }, SEND]);
+        if (state.scene === 'be') for (const value of [state.price / 100 + 5, state.lim.price[1] / 100]) tries.push([{ type: 'set', field: 'preis', value }, SEND]);
+        for (const a of tries) expect(solved(run(state, a), t), `${t.id} ${seed} ${JSON.stringify(a)}`).toBe(false);
+      }
+    }
+  });
+});

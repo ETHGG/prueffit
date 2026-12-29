@@ -1,0 +1,550 @@
+{
+  "lab": "systemhaus",
+  "simplifications": [
+    "Gerechnet wird netto und ohne Vertreterprovision. Die Umsatzsteuer kommt erst auf der Rechnung dazu.",
+    "Der Kunde nutzt Rabatt und Skonto immer. In echt zahlen manche später und ohne Skonto.",
+    "Jeder Zwischenschritt wird auf ganze Cent gerundet, wie in der Prüfung üblich.",
+    "In der Nutzwertanalyse bekommt der beste Wert 10 Punkte und der schlechteste 1 Punkt, dazwischen gleichmäßig verteilt. In echt legt ihr die Punkte im Team fest.",
+    "Fixkosten bleiben bei jeder Menge gleich. In echt steigen sie sprunghaft, sobald ihr mehr Leute oder Räume braucht.",
+    "Wie viele Kunden bei einem höheren Preis abspringen, ist hier eine einfache Annahme aus der Marktforschung."
+  ],
+  "tasks": [
+    {
+      "id": "sys-b1",
+      "mode": "bauen",
+      "level": 1,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Dein erstes Angebot",
+      "scene": "kalk",
+      "variant": "start",
+      "brief": "Willkommen im Systemhaus! **{kunde}** möchte kaufen: **{ware}**. Im Einkauf kostet dich das {ep}, dazu kommen {hk} Handlungskosten für Miete, Löhne und Strom.\n\nBisher machst du keinen Gewinn. Deine Chefin möchte **mindestens {gewinn}**.\n\n1. Tippe im Kalkulationsblatt auf die Zeile **Gewinn**.\n2. Verschiebe den Regler oder tippe eine Zahl ein. Der Preis rechnet sofort mit.\n3. Tippe unten auf **Angebot abgeben**.",
+      "hints": [
+        "Der Preis muss zwei Dinge schaffen: Deine Chefin will Gewinn sehen, und {wer} hat eine Grenze. Wo liegt der Bereich dazwischen?",
+        "Öffne die Zeile **Gewinn** und stelle mindestens {gewinn} ein. Achte darauf, dass das Angebot nicht über {budget} steigt.",
+        "Stelle den Gewinn auf {gewinn}. Die Selbstkosten sind {sk}, {gewinn} davon sind {betragGewinn}. {sk} + {betragGewinn} = {bvp}. Das liegt unter der Grenze von {budget}. Gib das Angebot ab."
+      ],
+      "debrief": {
+        "problem": "Zum Bezugspreis kamen nur die Handlungskosten dazu. Damit waren alle Kosten bezahlt, aber es blieb kein Gewinn übrig.",
+        "why": "Der Gewinn wird auf die Selbstkosten aufgeschlagen: {sk} + {gewinn} = {bvp}. Jeder Preis zwischen {bvp} und {budget} ist hier richtig.",
+        "exam": "Oft sind Bezugspreis, Handlungskosten und Gewinn gegeben, gesucht ist der Verkaufspreis. Wichtig ist die Basis: Handlungskosten vom Bezugspreis, Gewinn von den Selbstkosten."
+      }
+    },
+    {
+      "id": "sys-b3",
+      "mode": "bauen",
+      "level": 1,
+      "topic": "wirtschaft.nutzwert",
+      "title": "Das passende Angebot finden",
+      "scene": "nutz",
+      "variant": "wunsch",
+      "brief": "**{kunde}** sucht einen Anbieter. Es geht um: **{ware}**. Drei Angebote liegen auf dem Tisch.\n\nIm Moment zählen alle Kriterien gleich viel. Im Gespräch klang das anders. Stelle die Gewichte so ein, wie es im Protokoll steht. Gib dann dem besten Angebot den Zuschlag.\n\nTippe auf ein Kriterium, um sein Gewicht zu ändern.",
+      "hints": [
+        "Lies das Gesprächsprotokoll. Welches Kriterium soll am meisten zählen? Und wie viel darf alles zusammen ergeben?",
+        "{wichtig} braucht mindestens 40 %. Was du dort dazugibst, musst du bei anderen Kriterien wegnehmen. Zusammen müssen es genau 100 % sein.",
+        "So geht es zum Beispiel: {gewichte}. Das sind zusammen 100 %. Den höchsten Nutzwert hat dann {sieger}. Gib diesem Angebot den Zuschlag. Andere passende Gewichte sind auch richtig."
+      ],
+      "debrief": {
+        "problem": "Mit gleichen Gewichten zählt ein Nebenkriterium so viel wie der wichtigste Wunsch. Das Ergebnis passt dann nicht zum Kunden.",
+        "why": "Nutzwert = Punkte × Gewicht, alles addiert. Ein hohes Gewicht macht ein Kriterium wichtig. Die Gewichte teilen die ganze Entscheidung auf, darum ergeben sie zusammen 100 %.",
+        "exam": "Typisch ist eine Tabelle mit Gewichten und Punkten. Du rechnest die Teilnutzen aus, addierst sie und begründest die Auswahl in ein bis zwei Sätzen."
+      }
+    },
+    {
+      "id": "sys-b4",
+      "mode": "bauen",
+      "level": 1,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Ein Paket, das sich lohnt",
+      "scene": "be",
+      "variant": "preis",
+      "brief": "Ihr bietet ein neues Paket an: **{paket}**. Für {start} im Monat rechnen wir mit {menge} Verträgen, und das bringt Verlust.\n\nFinde einen Preis, mit dem **mindestens {ziel} Gewinn** im Monat bleiben. Mehr als {grenze} zahlt niemand, so viel kostet es bei der Konkurrenz.\n\nTippe auf **Preis je Vertrag** und schau zu, wie sich die Linien im Diagramm verschieben.",
+      "hints": [
+        "Vom Preis gehen zuerst die variablen Kosten weg. Was übrig bleibt, ist der Deckungsbeitrag. Reicht er bei {menge} Verträgen für die Fixkosten?",
+        "Alle {menge} Verträge zusammen müssen die Fixkosten von {fix} und den Gewinn von {ziel} bringen. Teile die Summe durch {menge} und rechne die variablen Kosten von {var} wieder dazu.",
+        "Setze den Preis auf {preis}. Der Deckungsbeitrag ist dann {preis} − {var} = {db}. Die Gewinnschwelle liegt bei {be} Verträgen, und mit {menge} Verträgen erreichst du das Ziel. Auch etwas mehr geht, solange du nicht über {grenze} liegst."
+      ],
+      "debrief": {
+        "problem": "Der Deckungsbeitrag je Vertrag war so klein, dass {menge} Verträge die Fixkosten nicht bezahlen konnten.",
+        "why": "Ein höherer Preis vergrößert den Deckungsbeitrag. Dadurch sinkt die Gewinnschwelle. Im Diagramm wird die Erlöslinie steiler und schneidet die Kostenlinie früher.",
+        "exam": "Gefragt sind meist drei Schritte: Deckungsbeitrag je Stück, Gewinnschwelle (Fixkosten ÷ Deckungsbeitrag, aufgerundet) und Gewinn bei einer bestimmten Menge."
+      }
+    },
+    {
+      "id": "sys-b2",
+      "mode": "bauen",
+      "level": 2,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Vom Einkauf bis zum Listenpreis",
+      "scene": "kalk",
+      "variant": "vor",
+      "brief": "**{kunde}** möchte kaufen: **{ware}**. Der Distributor hat dir ein Angebot geschickt, deine Chefin hat ihre Vorgaben notiert, und {wer} will Rabatt und Skonto.\n\nTrage alle Angaben aus den Unterlagen in das Kalkulationsblatt ein. Am Ende muss der geplante Gewinn übrig bleiben, und der Kunde muss zusagen.",
+      "hints": [
+        "Arbeite das Blatt von oben nach unten durch: erst der Einkauf, dann deine Kosten und dein Gewinn, zum Schluss die Nachlässe für den Kunden.",
+        "Einkauf: {rabatt} Rabatt, {skonto} Skonto, {bezug} Bezugskosten. Verkauf: {hk} Handlungskosten, {gewinn} Gewinn, {kskonto} Kundenskonto, {krabatt} Kundenrabatt.",
+        "Mit den Werten aus dem Hinweis ist der Bezugspreis {ep}. Dazu {hk} Handlungskosten macht Selbstkosten von {sk}, mit {gewinn} Gewinn sind es {bvp}. Skonto im Hundert: {bvp} ÷ {restKskonto} = {zvp}. Rabatt im Hundert: {zvp} ÷ {restKrabatt} = {lvp}. Etwas mehr Gewinn ist möglich, solange du unter {budget} bleibst."
+      ],
+      "debrief": {
+        "problem": "Ohne die Nachlässe im Preis hätte {wer} sie von deinem Gewinn abgezogen. Rabatt und Skonto müssen vorher eingerechnet sein.",
+        "why": "Der Kunde rechnet von oben nach unten: {lvp} minus {krabatt} Rabatt, davon minus {kskonto} Skonto. Übrig bleiben genau {bvp}. Weil du rückwärts dorthin willst, rechnest du beide im Hundert.",
+        "exam": "Das ganze Schema auszufüllen ist eine klassische Aufgabe. Schreibe jeden Zwischenschritt auf und runde ihn auf Cent. Skonto und Rabatt an den Kunden immer im Hundert rechnen."
+      }
+    },
+    {
+      "id": "sys-b10",
+      "mode": "bauen",
+      "level": 2,
+      "topic": "wirtschaft.beschaffung",
+      "title": "Drei Lieferanten, ein Termin",
+      "scene": "kalk",
+      "variant": "lieferant",
+      "brief": "**{kunde}** braucht in höchstens **{tage} Tagen**: **{ware}**. Drei Lieferanten haben geantwortet.\n\nWähle den Lieferanten mit dem niedrigsten **Bezugspreis**, der rechtzeitig liefert. Seine Konditionen stehen dann sofort im Blatt. Stelle danach deinen Gewinn ein ({gewinn} sind das Minimum) und gib das Angebot ab.",
+      "hints": [
+        "Der niedrigste Listenpreis ist nicht immer der günstigste Einkauf. Was kommt noch dazu, was geht noch weg? Und wer ist zu langsam?",
+        "{zuSpaet} liefert nicht rechtzeitig und fällt weg. Tippe die beiden anderen nacheinander an und vergleiche jeweils die Zeile **Bezugspreis**.",
+        "Nimm {lieferant}. Der Bezugspreis ist {ep} und damit niedriger als bei {billig}. Stelle dann {gewinn} Gewinn ein, das ergibt einen Listenverkaufspreis von {lvp}."
+      ],
+      "debrief": {
+        "problem": "{billig} hat den niedrigeren Listenpreis, wird mit Rabatt, Skonto und Fracht aber teurer. {zuSpaet} wäre am günstigsten, kommt aber zu spät.",
+        "why": "Der Bezugspreis enthält alles, was bis zu deiner Tür anfällt. Nur er macht Angebote vergleichbar. Der Liefertermin ist hier ein Muss: Wer ihn nicht schafft, scheidet aus.",
+        "exam": "Beim quantitativen Angebotsvergleich rechnest du für jeden Lieferanten den Bezugspreis aus. Danach prüfst du Punkte wie Liefertermin, Qualität und Service und begründest deine Wahl."
+      }
+    },
+    {
+      "id": "sys-b5",
+      "mode": "bauen",
+      "level": 2,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Der Marktpreis steht schon fest",
+      "scene": "kalk",
+      "variant": "rueck",
+      "brief": "**{kunde}** hat im Netz verglichen: **{ware}** gibt es dort für {markt} netto. Mehr zahlt {wer} nicht.\n\nJetzt rechnest du **rückwärts**: Wie viel darf das Gerät im Einkauf höchstens kosten? Die Einkaufskonditionen stehen schon im Blatt. Trage den Marktpreis, die Nachlässe für den Kunden und deinen Gewinn ein. Dein Ergebnis ist das Limit für den Einkauf.",
+      "hints": [
+        "Starte ganz unten im Blatt. Vom Listenverkaufspreis gehen erst die Nachlässe weg, dann dein Gewinn und deine Kosten. Was bleibt für den Lieferanten?",
+        "Setze den Listenverkaufspreis auf {markt}. Dann {krabatt} Kundenrabatt, {kskonto} Kundenskonto und {gewinn} Gewinn eintragen.",
+        "Mit {markt}, {krabatt} Rabatt, {kskonto} Skonto und {gewinn} Gewinn darf der Listeneinkaufspreis höchstens {grenze} sein. Unter {boden} verkauft aber niemand. Alles dazwischen funktioniert, du könntest also auch ein kleines bisschen mehr Gewinn einplanen."
+      ],
+      "debrief": {
+        "problem": "Der Verkaufspreis war vorgegeben. Ein Aufschlag von unten nach oben hilft dann nicht weiter, weil der Markt den Preis bestimmt.",
+        "why": "Rückwärts gehst du vom Listenverkaufspreis aus nach oben. Rabatt und Skonto des Kunden rechnest du jetzt vom Hundert. Gewinn und Handlungskosten rechnest du auf Hundert: Der Barverkaufspreis ist {mehrGewinn} der Selbstkosten.",
+        "exam": "Hinweis auf eine Rückwärtskalkulation: „Der Marktpreis beträgt … Wie hoch darf der Listeneinkaufspreis höchstens sein?“ Es ist dasselbe Schema, nur von unten nach oben gerechnet."
+      }
+    },
+    {
+      "id": "sys-b8",
+      "mode": "bauen",
+      "level": 2,
+      "topic": "wirtschaft.klr",
+      "title": "Rette das Verlustpaket",
+      "scene": "be",
+      "variant": "retten",
+      "brief": "Das Paket **{paket}** macht jeden Monat {verlust} Verlust. Deine Chefin gibt dir eine letzte Chance: **mindestens {ziel} Gewinn im Monat**, sonst wird es eingestellt.\n\nDu kannst am Preis, an den variablen Kosten und an den Fixkosten drehen. Vorsicht: Mit jedem Euro mehr springen Kunden ab. Und kürzen kannst du nur so weit, wie es in den Unterlagen steht.",
+      "hints": [
+        "Du hast drei Hebel. Ein höherer Preis vergrößert den Deckungsbeitrag, kostet aber Kunden. Welche Kosten kannst du senken, ohne dass Kunden gehen?",
+        "Nutze zuerst die Verhandlungen: Die variablen Kosten gehen bis {var} herunter, die Fixkosten bis {fix}. Suche danach den Preis, bei dem am meisten übrig bleibt.",
+        "Senke die variablen Kosten von {varAlt} auf {var} und die Fixkosten von {fixAlt} auf {fix}. Mit einem Preis von {preis} bleiben {menge} Verträge und {ergebnis} im Monat. Andere Kombinationen über {ziel} sind genauso richtig."
+      ],
+      "debrief": {
+        "problem": "Der Deckungsbeitrag aller Verträge zusammen war kleiner als die Fixkosten. Darum gab es jeden Monat {verlust} Verlust.",
+        "why": "Weniger variable Kosten machen jeden einzelnen Vertrag wertvoller. Weniger Fixkosten senken die Hürde. Der Preis wirkt in zwei Richtungen: Der Deckungsbeitrag steigt, die Menge sinkt.",
+        "exam": "In der Prüfung sollst du oft Maßnahmen nennen, um die Gewinnschwelle zu senken, und eine davon durchrechnen: Preis erhöhen, variable Kosten senken oder Fixkosten senken."
+      }
+    },
+    {
+      "id": "sys-b6",
+      "mode": "bauen",
+      "level": 3,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Lohnt sich der Auftrag noch?",
+      "scene": "kalk",
+      "variant": "diff",
+      "brief": "Hier stehen beide Seiten fest. Der Distributor verlangt {list} Listenpreis, und **{kunde}** zahlt höchstens {markt}. Es geht um: **{ware}**.\n\nMit der **Differenzkalkulation** siehst du, was dazwischen übrig bleibt. {wer} will Rabatt und Skonto. Deine Chefin will mindestens {gewinn} Gewinn. Gib dem Kunden, was er verlangt, und verhandle dann im Einkauf, bis sich der Auftrag lohnt.",
+      "hints": [
+        "Rechne von beiden Seiten zur Mitte: oben vom Einkauf bis zu den Selbstkosten, unten vom Verkaufspreis bis zum Barverkaufspreis. Wo kannst du überhaupt noch etwas bewegen?",
+        "Trage zuerst {krabatt} Kundenrabatt und {kskonto} Kundenskonto ein. Dann schau in das Angebot des Distributors: Beim Lieferrabatt ist noch Luft.",
+        "Mit {krabatt} Kundenrabatt und {kskonto} Kundenskonto bleibt zuerst {vorher}. Erhöhe den Lieferrabatt auf {rabattMax}. Dann sind die Selbstkosten {sk} und der Barverkaufspreis {bvp}. Die Differenz ist dein Gewinn: {rest}, das sind {restProzent}."
+      ],
+      "debrief": {
+        "problem": "Einkaufspreis und Verkaufspreis waren fest. Nach den Nachlässen für den Kunden blieb zu wenig übrig: {vorher}.",
+        "why": "In der Differenzkalkulation ist der Gewinn das, was zwischen Barverkaufspreis und Selbstkosten liegt. Mehr Lieferrabatt senkt die Selbstkosten, und die Differenz wird größer.",
+        "exam": "Die Aufgabe nennt Einkaufs- und Verkaufspreis und fragt nach dem Gewinn in Euro und Prozent. Den Prozentsatz immer auf die Selbstkosten beziehen und das Ergebnis kurz bewerten."
+      }
+    },
+    {
+      "id": "sys-b7",
+      "mode": "bauen",
+      "level": 3,
+      "topic": "wirtschaft.nutzwert",
+      "title": "Wann kippt das Ergebnis?",
+      "scene": "nutz",
+      "variant": "kippen",
+      "brief": "Die Auswertung für **{kunde}** ist fertig. Es geht um: **{ware}**. Vorn liegt {sieger}. Aber wie sicher ist dieser Vorsprung?\n\nFinde heraus, ob **{anderer}** gewinnen kann, wenn sich die Gewichte nur ein wenig verschieben: höchstens {max} Prozentpunkte je Kriterium. So eine Gegenrechnung heißt Sensitivitätsanalyse.",
+      "hints": [
+        "Wo hat {anderer} mehr Punkte als {sieger}, und wo weniger? Verschiebe Gewicht von den schwachen zu den starken Kriterien.",
+        "Gib bei **{hoch}** etwas dazu und nimm bei **{runter}** gleich viel weg. So bleiben es 100 %.",
+        "Setze {hoch} auf {hochNeu} % und {runter} auf {runterNeu} %. Schon diese {schritt} Prozentpunkte reichen, und {anderer} liegt vorn. Andere Verschiebungen in diesem Rahmen sind auch richtig."
+      ],
+      "debrief": {
+        "problem": "Der Vorsprung von {sieger} war klein. Schon {schritt} Prozentpunkte Verschiebung ändern den Sieger.",
+        "why": "Jedes Prozent Gewicht wirkt mit den Punkten des Kriteriums. {anderer} ist bei {hoch} stärker als bei {runter}, jedenfalls im Vergleich zu {sieger}. Darum kippt es hier.",
+        "exam": "Eine typische Frage: „Nennen Sie einen Nachteil der Nutzwertanalyse.“ Gewichte und Punkte sind subjektiv. Bei knappem Abstand rechnet man mit anderen Gewichten gegen, bevor man entscheidet."
+      }
+    },
+    {
+      "id": "sys-b9",
+      "mode": "bauen",
+      "level": 3,
+      "topic": "wirtschaft.klr",
+      "title": "Zusatzaufträge unter Preis",
+      "scene": "be",
+      "variant": "zusatz",
+      "brief": "Das Paket **{paket}** läuft: {menge} Verträge zu {preis} im Monat, dein Team schafft aber {kapazitaet}. Vier Firmen würden sofort unterschreiben, wollen aber alle weniger zahlen.\n\nNimm die richtigen Zusatzaufträge an. Deine Chefin will **mindestens {ziel}** im Monat sehen. Mehr als {kapazitaet} Verträge schafft das Team nicht.",
+      "hints": [
+        "Die Fixkosten fallen sowieso an, sie sind schon eingeplant. Welche Kosten entstehen durch einen Zusatzauftrag wirklich neu?",
+        "Neu sind nur die variablen Kosten von {var} je Vertrag. Rechne für jede Anfrage: (Preis − {var}) × Anzahl. Suche dann die beste Mischung für {frei} freie Plätze.",
+        "Nimm {gewaehlt}. Das bringt {plus} zusätzlichen Deckungsbeitrag. {falle} lehnst du ab, denn {fallePreis} liegen unter den variablen Kosten."
+      ],
+      "debrief": {
+        "problem": "Die Preise lagen alle unter den Selbstkosten von {voll} je Vertrag. Das sieht nach Verlust aus, ist es bei freier Kapazität aber nicht immer.",
+        "why": "Kurzfristig zählt nur, ob der Preis über den variablen Kosten liegt. Jeder Euro darüber hilft, die Fixkosten zu bezahlen. Unter {var} legst du bei jedem Vertrag drauf.",
+        "exam": "Die Frage lautet oft: „Soll der Zusatzauftrag angenommen werden?“ Begründe mit dem Deckungsbeitrag und nenne die Bedingungen: freie Kapazität, und die Stammkunden verlangen nicht denselben Preis. Langfristig müssen alle Selbstkosten gedeckt sein."
+      }
+    },
+    {
+      "id": "sys-r1",
+      "mode": "reparieren",
+      "level": 1,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Der Gewinn ist weg",
+      "scene": "kalk",
+      "fault": "bezugskosten",
+      "brief": "**{kunde}** hat bezahlt, geliefert ist auch: **{ware}**. Trotzdem ist weniger Geld übrig, als du geplant hast.\n\nIn der Kalkulation steckt ein Fehler. Vergleiche das Blatt mit den Unterlagen und tippe Zeilen an, um sie zu untersuchen. Stelle die falsche Zeile richtig und gib das Angebot für die nächste Bestellung neu ab.",
+      "hints": [
+        "Der Rechenweg ist in Ordnung. Gehe die Unterlagen Zeile für Zeile durch: Steht jeder Betrag auch in der Kalkulation?",
+        "Schau dir den Einkauf an. Was kostet es, bis die Ware bei dir im Lager steht?",
+        "Die Bezugskosten fehlen. Trage {bezug} ein. Der Bezugspreis steigt auf {ep}, der Listenverkaufspreis von {falsch} auf {lvp}. Gib das Angebot dann neu ab."
+      ],
+      "debrief": {
+        "problem": "Fracht und Verpackung von {bezug} standen im Angebot des Distributors, aber nicht in deiner Kalkulation.",
+        "why": "Bezugspreis = Bareinkaufspreis + Bezugskosten: {bar} + {bezug} = {ep}. Fehlt die Fracht, sind auch Handlungskosten, Gewinn und Verkaufspreis zu niedrig.",
+        "exam": "Bezugskosten verstecken sich gern im Text, zum Beispiel als „Lieferung frei Lager“ (keine Kosten) oder „zzgl. Fracht“. Sie werden nach dem Skonto dazugerechnet, ohne Prozentrechnung."
+      }
+    },
+    {
+      "id": "sys-r9",
+      "mode": "reparieren",
+      "level": 1,
+      "topic": "wirtschaft.nutzwert",
+      "title": "Enttäuscht vom Sieger",
+      "scene": "nutz",
+      "fault": "summe",
+      "brief": "**{kunde}** hat nach deiner Auswertung bestellt und ist enttäuscht. Es geht um: **{ware}**. Im Gespräch war etwas anderes wichtig.\n\nVergleiche die Auswertung mit dem Gesprächsprotokoll. Finde den Fehler, stelle ihn richtig und gib dem richtigen Angebot den Zuschlag.",
+      "hints": [
+        "Die Punkte stimmen. Aber zählt jedes Kriterium auch so viel, wie es im Gespräch vereinbart war?",
+        "Addiere alle Gewichte. Kommst du auf 100 %? Vergleiche danach jedes Gewicht mit dem Protokoll.",
+        "Die Gewichte ergeben {summe} %. Bei {kriterium} stehen {gewichtFalsch} % statt {gewicht} %. Stelle {gewicht} % ein. Dann liegt {sieger} mit {nutzwert} Punkten vorn und bekommt den Zuschlag."
+      ],
+      "debrief": {
+        "problem": "{kriterium} zählte mit {gewichtFalsch} % statt {gewicht} %. Zusammen waren das {summe} %.",
+        "why": "Mit 100 % passt jedes Gewicht zum Protokoll, und kein Nutzwert kann größer als 10 werden. Der Sieger ist jetzt {sieger} statt {falscher}.",
+        "exam": "Prüfe vor dem Rechnen immer die Summe der Gewichte. Manchmal fehlt in der Aufgabe ein Gewicht, das du aus 100 % minus den Rest ausrechnen sollst."
+      }
+    },
+    {
+      "id": "sys-r12",
+      "mode": "reparieren",
+      "level": 1,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Knapp daneben",
+      "scene": "be",
+      "fault": "runden",
+      "brief": "Im Probemonat hat **{paket}** genau so viele Kunden gewonnen, wie im Plan als Gewinnschwelle steht. Trotzdem fehlt am Ende ein kleiner Betrag.\n\nUntersuche den Plan. Tippe auf die Zeilen, stelle den Fehler richtig und lege den Plan neu vor.",
+      "hints": [
+        "Es fehlt nur wenig, weniger als ein einzelner Vertrag bringt. Was könnte bei der letzten Rechnung schiefgegangen sein?",
+        "Teile die Fixkosten durch den Deckungsbeitrag: {fix} ÷ {db}. Da kommt keine ganze Zahl heraus. Was machst du mit dem Rest?",
+        "{fix} ÷ {db} ≈ {genau}. Mit {beFalsch} Verträgen fehlt noch etwas. Öffne die Zeile **Gewinnschwelle** und stelle auf Aufrunden um. Richtig sind {be} Verträge."
+      ],
+      "debrief": {
+        "problem": "Das Ergebnis {genau} wurde auf {beFalsch} abgerundet.",
+        "why": "Einen halben Vertrag kann niemand verkaufen. Mit {beFalsch} Verträgen sind die Kosten noch nicht ganz gedeckt, erst mit {be}. Darum wird die Gewinnschwelle immer aufgerundet, auch wenn die Nachkommastelle klein ist.",
+        "exam": "Bei „Ab welcher Stückzahl …“ immer auf die nächste ganze Zahl aufrunden. Die normale Rundungsregel gilt hier nicht. Schreibe einen kurzen Satz dazu, warum."
+      }
+    },
+    {
+      "id": "sys-r3",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Weniger übrig als gedacht",
+      "scene": "kalk",
+      "fault": "lieferskonto",
+      "brief": "Großer Auftrag für **{kunde}**: **{ware}**. Bei der Abrechnung bleibt weniger Gewinn als geplant. Die Prozentsätze stimmen alle mit den Unterlagen überein, das hast du schon geprüft.\n\nUntersuche die Rechenwege. Öffne eine Zeile und sieh nach, von welchem Betrag gerechnet wird.",
+      "hints": [
+        "Die Prozentsätze stimmen. Dann muss der Betrag falsch sein, von dem gerechnet wird. Frage dich bei jeder Zeile: Was sind hier die 100 %?",
+        "Schau im Einkauf. Der Lieferant zieht zuerst den Rabatt ab. Auf welchen Betrag gibt er dann noch Skonto?",
+        "Öffne **Lieferskonto** und stelle die Basis auf den Zieleinkaufspreis. Richtig sind {skonto} von {ziel} = {betragSkonto}, nicht {falschSkonto}."
+      ],
+      "debrief": {
+        "problem": "Das Skonto wurde vom Listeneinkaufspreis gerechnet. Das ergab {falschSkonto} statt {betragSkonto}, der Einkauf sah also zu billig aus.",
+        "why": "Auf der Rechnung steht schon der Preis nach Rabatt: {ziel}. Nur von diesem Betrag darfst du Skonto abziehen.",
+        "exam": "Die Reihenfolge ist fest: erst Rabatt vom Listeneinkaufspreis, dann Skonto vom Zieleinkaufspreis. Beide Prozentsätze zu addieren ist auch falsch und kostet Punkte."
+      }
+    },
+    {
+      "id": "sys-r5",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Viel zu teuer",
+      "scene": "kalk",
+      "fault": "brutto",
+      "brief": "**{kunde}** wollte eigentlich kaufen: **{ware}**. Aber dein Angebot liegt über allen anderen, und {wer} winkt ab.\n\nDie Prozentsätze passen alle zu den Unterlagen. Finde heraus, warum der Preis so hoch ist, und gib ein neues Angebot ab.",
+      "hints": [
+        "Der Preis ist viel zu hoch, der Fehler muss also groß sein. Vergleiche jeden Betrag im Blatt mit dem Angebot des Distributors.",
+        "Auf dem Angebot des Distributors stehen zwei Preise. Welcher davon gehört in eine Kalkulation unter Unternehmen?",
+        "Im Blatt steht der Bruttopreis {brutto}. Setze den Listeneinkaufspreis auf den Nettopreis {list}. Der Listenverkaufspreis sinkt von {falsch} auf {lvp}."
+      ],
+      "debrief": {
+        "problem": "Als Listeneinkaufspreis stand der Preis mit 19 % Umsatzsteuer im Blatt: {brutto} statt {list}.",
+        "why": "Die Umsatzsteuer aus dem Einkauf holt sich dein Systemhaus als Vorsteuer vom Finanzamt zurück. Sie ist ein durchlaufender Posten und kein Kostenbestandteil. Darum wird netto kalkuliert.",
+        "exam": "Steht in der Aufgabe ein Bruttopreis, rechne ihn zuerst in den Nettopreis um: brutto ÷ 1,19. Die Umsatzsteuer kommt erst ganz am Ende auf den Listenverkaufspreis (netto)."
+      }
+    },
+    {
+      "id": "sys-r2",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Pünktlich bezahlt, trotzdem zu wenig",
+      "scene": "kalk",
+      "fault": "kundenskonto",
+      "brief": "**{kunde}** hat pünktlich bezahlt und Skonto abgezogen. Es ging um: **{ware}**. Nach dem Abzug fehlt bei dir ein Teil vom Gewinn.\n\nAlle Prozentsätze stimmen mit den Unterlagen überein. Untersuche die Rechenwege und stelle den falschen richtig.",
+      "hints": [
+        "Rechne einmal so wie der Kunde: vom Listenverkaufspreis erst den Rabatt weg, dann das Skonto. Kommst du beim Barverkaufspreis an?",
+        "Der Kunde zieht das Skonto vom Zielverkaufspreis ab. Bei dir ist der Zielverkaufspreis aber noch gar nicht bekannt. Welche Rechenweise passt dann?",
+        "Öffne **Kundenskonto** und stelle auf „im Hundert“ um. Der Barverkaufspreis {bvp} sind {restKskonto}. {bvp} ÷ {restKskonto} = {zvp}. Das Skonto ist also {betragKskonto} und nicht {falschKskonto}."
+      ],
+      "debrief": {
+        "problem": "Das Kundenskonto wurde vom Barverkaufspreis gerechnet: {falschKskonto}. Der Kunde zieht später aber {kskonto} vom höheren Zielverkaufspreis ab, das sind {betragKskonto}.",
+        "why": "Für den Kunden ist der Zielverkaufspreis 100 %. Dein Barverkaufspreis ist nur der Rest nach dem Abzug, also {restKskonto}. Darum teilst du durch {restKskonto} statt {kskonto} aufzuschlagen.",
+        "exam": "Das ist die häufigste Falle in der Verkaufskalkulation. Mach die Probe: Vom Zielverkaufspreis das Skonto abziehen, dann muss genau der Barverkaufspreis herauskommen."
+      }
+    },
+    {
+      "id": "sys-r7",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Die Chefin rechnet nach",
+      "scene": "kalk",
+      "fault": "gewinnbasis",
+      "brief": "Für **{kunde}** waren {gewinn} Gewinn geplant. Es ging um: **{ware}**. In der Abrechnung kommt weniger heraus, obwohl der Kunde nur die vereinbarten Nachlässe abgezogen hat.\n\nFinde die Zeile mit dem falschen Rechenweg und stelle sie richtig.",
+      "hints": [
+        "Rabatt und Skonto sind sauber gerechnet. Schau dir den mittleren Teil des Blatts an, zwischen Einkauf und Verkauf.",
+        "Der Gewinn soll auf alles kommen, was dich der Auftrag kostet. Von welchem Betrag wird er gerade gerechnet?",
+        "Öffne **Gewinn** und stelle die Basis auf die Selbstkosten. {gewinn} von {sk} sind {betragGewinn}. Vom Bezugspreis wären es nur {falschGewinn}."
+      ],
+      "debrief": {
+        "problem": "Der Gewinn wurde vom Bezugspreis gerechnet: {falschGewinn} statt {betragGewinn}. Die Handlungskosten fehlten in der Basis.",
+        "why": "Selbstkosten = Bezugspreis + Handlungskosten = {sk}. Erst sie zeigen, was der Auftrag wirklich kostet. Darauf kommt der Gewinn.",
+        "exam": "Merke dir die Basis je Zuschlag: Handlungskosten vom Bezugspreis, Gewinn von den Selbstkosten. In Aufgaben werden beide Werte oft direkt nebeneinander genannt."
+      }
+    },
+    {
+      "id": "sys-r10",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "wirtschaft.nutzwert",
+      "title": "Der falsche Anbieter hat gewonnen",
+      "scene": "nutz",
+      "fault": "richtung",
+      "brief": "Nach deiner Auswertung hat **{kunde}** beim falschen Anbieter bestellt. Es geht um: **{ware}**. Die Gewichte stimmen, das hast du schon mit dem Protokoll verglichen.\n\nUntersuche, wie die Punkte zustande kommen. Stelle den Fehler richtig und gib dem richtigen Angebot den Zuschlag.",
+      "hints": [
+        "Vergleiche die echten Werte mit den Punkten. Bekommt überall der beste Wert die meisten Punkte?",
+        "Öffne das Kriterium **Preis**. {teuer} ist am teuersten. Wie viele Punkte hat dieses Angebot bekommen?",
+        "Beim Preis bekommt gerade der größte Wert 10 Punkte. Stelle auf „kleinster Wert“ um. Dann hat {guenstig} beim Preis 10 Punkte, und insgesamt liegt {sieger} mit {nutzwert} Punkten vorn."
+      ],
+      "debrief": {
+        "problem": "Beim Preis bekam das teuerste Angebot die meisten Punkte. Dadurch lag {falscher} vorn.",
+        "why": "Punkte sagen, wie gut etwas ist, nicht wie groß die Zahl ist. Bei Kosten, Wartezeit oder Stromverbrauch ist wenig gut, dort bekommt der kleinste Wert die meisten Punkte.",
+        "exam": "Wenn du Punkte selbst vergeben sollst, schreibe die Regel dazu: „10 Punkte = günstigster Preis“. Beim Preis gilt: je günstiger, desto mehr Punkte."
+      }
+    },
+    {
+      "id": "sys-r11",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "wirtschaft.beschaffung",
+      "title": "Bestellung gestoppt",
+      "scene": "nutz",
+      "fault": "muss",
+      "brief": "Die Bestellung für **{kunde}** wurde gestoppt. Es geht um: **{ware}**. Dabei hatte das Angebot den höchsten Nutzwert.\n\nFinde heraus, was bei der Lieferantenauswahl übersehen wurde. Gib dann dem Angebot den Zuschlag, das wirklich infrage kommt.",
+      "hints": [
+        "Gewichte und Punkte sind richtig. Gibt es im Protokoll etwas, das man nicht mit Punkten ausgleichen kann?",
+        "Das Muss-Kriterium ist: {muss}. Prüfe bei jedem Angebot, ob es erfüllt ist. Was passiert mit einem Angebot, das es nicht erfüllt?",
+        "{falscher} erfüllt das Muss-Kriterium nicht. Nimm dieses Angebot aus der Wertung. Dann liegt {sieger} vorn und bekommt den Zuschlag."
+      ],
+      "debrief": {
+        "problem": "{falscher} hatte den höchsten Nutzwert, erfüllt aber das Muss-Kriterium nicht: {muss}.",
+        "why": "Muss-Kriterien prüfst du vor der Bewertung. Wer eines nicht erfüllt, scheidet aus. Gute Punkte an anderer Stelle können das nicht ausgleichen.",
+        "exam": "Achte auf Wörter wie „zwingend“, „muss“ oder „Voraussetzung“. Solche Ausschlusskriterien prüfst du zuerst, erst danach kommt die Nutzwertanalyse."
+      }
+    },
+    {
+      "id": "sys-r14",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "wirtschaft.klr",
+      "title": "Der Plan ist zu pessimistisch",
+      "scene": "be",
+      "fault": "jahr",
+      "brief": "Deine Chefin will **{paket}** streichen. Laut Plan lohnt sich das Paket erst bei sehr vielen Kunden. Der Probemonat lief aber gut.\n\nVergleiche den Plan mit den Unterlagen, finde den Fehler und lege den Plan neu vor.",
+      "hints": [
+        "Der Plan gilt für einen Monat. Passen alle Beträge dazu?",
+        "Schau dir die Fixkosten an und lies in den Unterlagen genau, für welchen Zeitraum jeder Betrag gilt.",
+        "Das Server-Leasing kostet {jahr} im Jahr, das sind {jahr} ÷ 12 = {monat} im Monat. Trage {monat} ein. Die Gewinnschwelle sinkt von {beFalsch} auf {be} Verträge."
+      ],
+      "debrief": {
+        "problem": "Beim Server-Leasing stand der Jahresbetrag {jahr} in einem Monatsplan.",
+        "why": "Preis, variable Kosten und Fixkosten müssen zum selben Zeitraum gehören. Mit {monat} im Monat sind die Fixkosten {fix}, und {fix} ÷ {db} ergibt aufgerundet {be} Verträge.",
+        "exam": "In Aufgaben stehen Miete oder Gehälter gern pro Monat und die Absatzmenge pro Jahr, oder umgekehrt. Rechne zuerst alles auf einen Zeitraum um."
+      }
+    },
+    {
+      "id": "sys-r4",
+      "mode": "reparieren",
+      "level": 3,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Die Abrechnung geht nicht auf",
+      "scene": "kalk",
+      "fault": "kundenrabatt",
+      "brief": "**{kunde}** hat bezahlt und nur die vereinbarten Nachlässe abgezogen. Es ging um: **{ware}**. In der Abrechnung fehlt trotzdem ein Teil vom Gewinn.\n\nEs gibt keinen Hinweis, wo der Fehler steckt. Mach die Probe aus Sicht des Kunden und stelle die Kalkulation richtig.",
+      "hints": [
+        "Mach die Probe: Zieh vom Listenverkaufspreis den Kundenrabatt ab. Landest du wieder beim Zielverkaufspreis?",
+        "Der Kunde rechnet seinen Rabatt vom Listenverkaufspreis. Für ihn ist dieser Preis 100 %. Wie viel Prozent ist dann dein Zielverkaufspreis?",
+        "Öffne **Kundenrabatt** und stelle auf „im Hundert“ um. {zvp} sind {restKrabatt}, also {zvp} ÷ {restKrabatt} = {lvp}. Der Rabatt ist {betragKrabatt} und nicht {falschKrabatt}."
+      ],
+      "debrief": {
+        "problem": "Der Rabatt wurde auf den Zielverkaufspreis aufgeschlagen: {falschKrabatt}. Der Kunde zieht aber {krabatt} vom höheren Listenverkaufspreis ab.",
+        "why": "Der Zielverkaufspreis ist der Rest nach dem Rabatt, also {restKrabatt} vom Listenverkaufspreis. Mit {lvp} geht die Probe auf: minus {betragKrabatt} ergibt genau {zvp}.",
+        "exam": "Kundenskonto und Kundenrabatt werden in der Vorwärtskalkulation beide im Hundert gerechnet. In der Rückwärtskalkulation dagegen vom Hundert, weil der Listenpreis dann bekannt ist."
+      }
+    },
+    {
+      "id": "sys-r6",
+      "mode": "reparieren",
+      "level": 3,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Kein Lieferant macht mit",
+      "scene": "kalk",
+      "fault": "rueckwaerts",
+      "brief": "**{kunde}** zahlt {markt}, das steht fest. Es geht um: **{ware}**. Du hast rückwärts gerechnet und dem Einkauf ein Limit von {limitFalsch} gegeben. Jetzt heißt es: Zu diesem Preis liefert niemand.\n\nIst der Auftrag wirklich unmöglich, oder steckt ein Fehler in der Rückwärtskalkulation?",
+      "hints": [
+        "Das Limit ist zu niedrig. Also wird irgendwo zu viel abgezogen. Welche Zeilen ziehst du beim Rückwärtsrechnen ab?",
+        "Der Gewinn wurde auf die Selbstkosten geplant. Beim Rückwärtsrechnen kennst du aber nur den Barverkaufspreis. Wie viel Prozent der Selbstkosten sind das?",
+        "Öffne **Gewinn** und stelle auf „auf Hundert“ um. {bvp} sind {mehrGewinn} der Selbstkosten. {bvp} ÷ {mehrGewinn} = {sk}. Der Gewinn ist {betragGewinn} und nicht {falschGewinn}. Das Limit steigt auf {limit}."
+      ],
+      "debrief": {
+        "problem": "Der Gewinn wurde mit {gewinn} vom Barverkaufspreis abgezogen: {falschGewinn}. Das ist zu viel, denn im Barverkaufspreis steckt der Gewinn schon drin.",
+        "why": "Selbstkosten sind 100 %, der Barverkaufspreis ist {mehrGewinn}. Rückwärts teilst du also durch {mehrGewinn}. Das heißt „auf Hundert“ rechnen. Bei den Handlungskosten ist es genauso.",
+        "exam": "Typische Falle: 10 % aufschlagen und danach 10 % abziehen führt nicht zurück zum Anfang. Beispiel: 100 € + 10 % = 110 €, aber 110 € − 10 % = 99 €."
+      }
+    },
+    {
+      "id": "sys-r8",
+      "mode": "reparieren",
+      "level": 3,
+      "topic": "wirtschaft.kalkulation",
+      "title": "Gleich zwei Fehler",
+      "scene": "kalk",
+      "fault": "zwei",
+      "brief": "Ein Kollege hat das Angebot für **{kunde}** in Eile gerechnet. Es geht um: **{ware}**. Am Ende bleibt deutlich weniger Gewinn als geplant.\n\nPrüfe das ganze Blatt: Werte und Rechenwege. Diesmal sind es **zwei Fehler**.",
+      "hints": [
+        "Geh in zwei Runden vor. Erst jeden Wert mit den Unterlagen vergleichen, dann bei jeder Prozentzeile fragen: Was sind hier die 100 %?",
+        "Schau dir diese Zeilen genau an: {zeilen}.",
+        "{fehler} Richtig gerechnet ist der Bezugspreis {ep}, die Selbstkosten sind {sk}, der Barverkaufspreis ist {bvp} und der Listenverkaufspreis {lvp}."
+      ],
+      "debrief": {
+        "problem": "{fehler} Zusammen war das Angebot um {unterschied} zu niedrig.",
+        "why": "Ein Fehler oben im Blatt wandert durch alle Zeilen darunter. Darum kontrolliert man von oben nach unten und macht am Ende die Probe aus Sicht des Kunden.",
+        "exam": "Auch in der Prüfung gibt es Aufgaben, in denen du eine fertige Kalkulation prüfen sollst. Schreibe zu jedem Fehler die richtige Basis und den richtigen Betrag auf."
+      }
+    },
+    {
+      "id": "sys-r13",
+      "mode": "reparieren",
+      "level": 3,
+      "topic": "wirtschaft.klr",
+      "title": "Mehr Kunden, trotzdem Verlust",
+      "scene": "be",
+      "fault": "art",
+      "brief": "Für **{paket}** war die Gewinnschwelle erreicht, so stand es im Plan. Am Monatsende fehlt trotzdem Geld. Alle Beträge sind aus den Unterlagen übernommen.\n\nUntersuche den Plan Zeile für Zeile und stelle ihn richtig.",
+      "hints": [
+        "Die Beträge stimmen. Überlege bei jeder Kostenart: Wird sie größer, wenn ein Vertrag dazukommt?",
+        "Der Deckungsbeitrag im Plan ist {dbFalsch}. Dabei wurden nicht alle Kosten abgezogen, die ein einzelner Vertrag verursacht.",
+        "Die Hotline kostet {hotline} je Vertrag, steht aber bei den fixen Kosten. Stelle sie auf variabel. Der Deckungsbeitrag sinkt auf {db}, die Gewinnschwelle steigt von {beFalsch} auf {be} Verträge."
+      ],
+      "debrief": {
+        "problem": "Die Hotline stand als fixe Kosten im Plan. Sie zählte dadurch nur einmal im Monat mit {hotline}, statt bei jedem Vertrag.",
+        "why": "Variable Kosten wachsen mit der Menge, fixe bleiben gleich. {lizenz} Lizenz und {hotline} Hotline ergeben {var} variable Kosten. Vom Preis {preis} bleiben {db} Deckungsbeitrag.",
+        "exam": "Oft musst du eine Kostenliste erst in fixe und variable Kosten sortieren. Frage dich: Fällt der Betrag auch an, wenn nichts verkauft wird? Dann ist er fix."
+      }
+    },
+    {
+      "id": "sys-r15",
+      "mode": "reparieren",
+      "level": 3,
+      "topic": "wirtschaft.klr",
+      "title": "Die Schwelle liegt zu niedrig",
+      "scene": "be",
+      "fault": "teiler",
+      "brief": "Laut Plan sollte **{paket}** schon mit wenigen Kunden Gewinn bringen. Der Probemonat zeigt ein ganz anderes Bild. Beträge und Kostenarten hast du schon mit den Unterlagen verglichen, sie stimmen.\n\nUntersuche den Plan, bis du den Fehler gefunden hast, und lege ihn neu vor.",
+      "hints": [
+        "Überlege, wie viel Geld von einem Vertrag wirklich für Miete und Leasing übrig bleibt. Ist das der ganze Preis?",
+        "Öffne die Zeile **Gewinnschwelle**. Durch welchen Betrag werden die Fixkosten geteilt?",
+        "Teile durch den Deckungsbeitrag statt durch den Preis: {fix} ÷ {db}, aufgerundet {be} Verträge. Im Plan stand {fix} ÷ {preis}, das ergab {beFalsch}."
+      ],
+      "debrief": {
+        "problem": "Die Fixkosten wurden durch den vollen Preis von {preis} geteilt. Die variablen Kosten von {var} je Vertrag hat der Plan dabei vergessen.",
+        "why": "Von jedem Vertrag gehen zuerst {var} für Lizenz und Hotline weg. Nur {db} helfen beim Bezahlen der Fixkosten. Darum steht der Deckungsbeitrag unter dem Bruchstrich.",
+        "exam": "Rechne den Deckungsbeitrag immer als eigenen Schritt aus. Dafür gibt es in der Regel eigene Punkte, und der Fehler fällt dir sofort auf."
+      }
+    },
+    {
+      "id": "sys-f1",
+      "mode": "frei",
+      "topic": "wirtschaft.kalkulation",
+      "title": "Freies Kalkulieren",
+      "scene": "kalk",
+      "variant": "frei",
+      "brief": "Hier darfst du alles verstellen: Preise, Prozentsätze, Rechenwege und die Richtung. **{kunde}** wartet auf dein Angebot, zahlt aber höchstens {budget}. Es geht um: **{ware}**.\n\nIdeen:\n- Wie viel Kundenrabatt verträgt der Preis, bevor nichts übrig bleibt?\n- Stelle Kundenskonto auf „vom Hundert“ und schau, was am Ende fehlt.\n- Wechsle zu **Rückwärts** und suche den höchsten Einkaufspreis."
+    },
+    {
+      "id": "sys-f2",
+      "mode": "frei",
+      "topic": "wirtschaft.nutzwert",
+      "title": "Freier Angebotsvergleich",
+      "scene": "nutz",
+      "variant": "frei",
+      "brief": "Drei Angebote für **{kunde}**, es geht um: **{ware}**. Muss-Kriterium: {muss}.\n\nIdeen:\n- Setze den Preis auf 100 %. Wer gewinnt?\n- Mach ein Gewicht so groß, dass der Sieger kippt.\n- Dreh bei einem Kriterium die Punkte um.\n- Nimm ein Angebot aus der Wertung oder gib dem falschen den Zuschlag."
+    },
+    {
+      "id": "sys-f4",
+      "mode": "frei",
+      "topic": "wirtschaft.kalkulation",
+      "title": "Freie Gewinnschwelle",
+      "scene": "be",
+      "variant": "frei",
+      "brief": "Dein Paket **{paket}**: Preis, Kosten und Menge gehören dir. Das Diagramm zeichnet sofort mit.\n\nIdeen:\n- Senke den Preis unter die variablen Kosten. Was macht die Gewinnschwelle?\n- Verdopple die Fixkosten.\n- Suche den Preis, bei dem genau eine Null herauskommt."
+    },
+    {
+      "id": "sys-f3",
+      "mode": "frei",
+      "topic": "wirtschaft.klr",
+      "title": "Freie Kostenrechnung",
+      "scene": "be",
+      "variant": "frei",
+      "reich": true,
+      "brief": "Dein Paket **{paket}** mit mehreren Kostenarten und zwei Anfragen für Zusatzaufträge. Alles ist erlaubt.\n\nIdeen:\n- Buche die Miete als variable Kosten. Was wird aus dem Deckungsbeitrag?\n- Nimm einen Zusatzauftrag unter den variablen Kosten an.\n- Teile die Fixkosten durch den Preis statt durch den Deckungsbeitrag."
+    }
+  ]
+}
