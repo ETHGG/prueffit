@@ -510,14 +510,14 @@ function nutzAnswer(state) {
 function beAnswer(state) {
   const [first] = beDeviations(state);
   if (first && searching(state)) return no('Der Plan stimmt noch nicht. Rechne bitte noch einmal nach.');
-  const { result } = realPlan(state);
+  const { result, db } = realPlan(state);
   const [low, cap] = state.facts.price ?? [null, null];
   if (low === null && cap !== null && state.price > cap) return no(`Für ${eur(state.price)} kauft das niemand. Woanders kostet es ${eur(cap)}.`);
   if (state.capacity && usedCapacity(state) > state.capacity) return no('So viel schafft das Team nicht. Die ersten Kunden kündigen.');
   if (first) return no(`So kann ich den Plan nicht freigeben. ${first.text}`);
   if (result < state.target) return no(result < 0 ? `Am Monatsende fehlen ${eur(-result)}.` : `Nur ${eur(result)} im Monat? Das ist mir zu wenig.`, result);
   const loss = (state.extras ?? []).some((x) => x.on && x.price < realPlan(state).variable);
-  return yes(`Der Plan geht auf: ${eur(result)} im Monat${loss ? ', aber ein Zusatzauftrag kostet uns Geld' : ''}.`, result);
+  return yes(`Der Plan geht auf: ${eur(result)} im Monat${db < 0 ? ', aber jeder Vertrag kostet uns Geld' : loss ? ', aber ein Zusatzauftrag kostet uns Geld' : ''}.`, result);
 }
 
 /** What the customer misses at offer `i`: the criterion with the largest loss against the really best offer. */

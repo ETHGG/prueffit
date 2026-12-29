@@ -191,7 +191,7 @@ export function ruleText(state, id, field, rows = null) {
   if (field === 'gp') return `Gesamtpuffer = SAZ − FAZ${rows ? ` = ${minus(v(id, 'saz'), v(id, 'faz'))}` : ''}${res}.`;
   if (!next.length) return `Freier Puffer = Projektende − FEZ${rows ? ` = ${minus(end, v(id, 'fez'))}` : ''}${res}, weil es keinen Nachfolger gibt.`;
   const first = rows ? ` ${Math.min(...next.map((s) => rows[s].faz))}` : '';
-  return `Freier Puffer = kleinster FAZ der Nachfolger${next.length > 1 ? ` (${next.map((s) => s + v(s, 'faz')).join(', ')})` : ` ${next[0]}`} − FEZ${rows ? ` = ${minus(first, v(id, 'fez'))}` : ''}${res}.`;
+  return `Freier Puffer = ${next.length > 1 ? `kleinster FAZ der Nachfolger (${next.map((s) => s + v(s, 'faz')).join(', ')})` : `FAZ des Nachfolgers ${next[0]}`} − FEZ${rows ? ` = ${minus(first, v(id, 'fez'))}` : ''}${res}.`;
 }
 
 /**
