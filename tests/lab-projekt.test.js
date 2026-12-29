@@ -858,7 +858,9 @@ describe('every claim of every message is true', () => {
         is(numbers(`dauert ${DAY} länger`), [node(a).late]);
         if (node(a).out) return is(x.why.includes('Fremdfirma'), true);
         is(numbers(`${DAY} Gesamtpuffer`), [plain.buffer[a]]);
-        return is(numbers(`= ${DAY}\\.$`), [calc(first, (n) => ({ late: n.id === a ? n.late : 0, cut: 0, out: false })).end - plain.end]);
+        const shift = calc(first, (n) => ({ late: n.id === a ? n.late : 0, cut: 0, out: false })).end - plain.end;
+        is(x.why.endsWith(' Der Puffer fängt die Verzögerung ganz auf.'), shift === 0);
+        return is(numbers(`= ${DAY}\\.`), [shift]);
       },
       deadline() {
         if (x.kind === 'ok') { is(numbers('Ende an Tag (\\d+), vereinbart ist Tag (\\d+)'), [now.end, s.deadline]); return is(now.end <= s.deadline, true); }

@@ -417,12 +417,12 @@ function rescueStatus(state, plan, mode) {
   for (const n of late) {
     const { gp } = before.rows[n.id];
     const used = Math.min(gp, n.late);
-    const sum = used === n.late ? '0 Tage, der Puffer fängt alles auf' : `${n.late} − ${used} = ${days(n.late - used)}`;
+    const sum = `${n.late} − ${used} = ${days(n.late - used)}.${used === n.late ? ' Der Puffer fängt die Verzögerung ganz auf.' : ''}`;
     list.push({
       id: `late-${n.id}`, kind: 'warn', text: `${n.lateText ?? 'Panne!'} ${quote(state, n.id)} dauert ${days(n.late)} länger als geplant.`,
       why: n.out ? 'Die Fremdfirma übernimmt den Vorgang. Die Verzögerung spielt dadurch keine Rolle mehr.'
-        : late.length > 1 ? `Im Plan ohne Pannen hat ${n.id} ${days(gp)} Gesamtpuffer. Gäbe es nur diese Panne: Verschiebung des Projektendes = ${sum}.`
-          : `Vor der Verzögerung hatte ${n.id} ${days(gp)} Gesamtpuffer. Ohne Gegenmaßnahme: Verschiebung des Projektendes = ${sum}.`,
+        : late.length > 1 ? `Im Plan ohne Pannen hat ${n.id} ${days(gp)} Gesamtpuffer. Gäbe es nur diese Panne: Verschiebung des Projektendes = ${sum}`
+          : `Vor der Verzögerung hatte ${n.id} ${days(gp)} Gesamtpuffer. Ohne Gegenmaßnahme: Verschiebung des Projektendes = ${sum}`,
     });
   }
   if (late.length > 1) {
