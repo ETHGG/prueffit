@@ -31,7 +31,7 @@
 .systemhaus-paper dl { margin: 0; font-size: .92rem; }
 .systemhaus-paper dl > div { display: flex; justify-content: space-between; gap: .75rem; padding: .15rem 0; }
 .systemhaus-paper dl > div + div { border-top: 1px dotted var(--border); }
-.systemhaus-paper dt { min-width: 0; }
+.systemhaus-paper dt { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
 .systemhaus-paper dd { margin: 0; flex: 0 1 auto; max-width: 60%; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: normal; }
 
 /* Worksheet */
