@@ -105,3 +105,54 @@ test('Ransomware: verschlüsselte Kopie geht nicht, die getrennte schon (auch f�
   await expectNoHorizontalOverflow(page);
   expect(problems).toEqual([]);
 });
+
+test('Erster Auftrag: Hinweise passen zum leeren Server, jedes Level ist kurz erklärt, ein Fehlversuch hinterlässt nichts', async ({ page }) => {
+  await open(page, 'sp-raid-start');
+  await expect(page.locator('#lab-bench')).toContainText('Der Server ist noch leer.');
+  await insert(page, 'p1', 0);
+  await insert(page, 'p2', 1);
+  await expect(page.locator('#lab-bench')).toContainText('Tippe eine Platte an, um sie zu prüfen.');
+  const text = page.locator('#lab-bench .speicher-leveltext');
+  for (const level of [10, 6, 5, 1, 0]) {
+    await page.locator(`label:has(#speicher-level-${level})`).click();
+    await expect(text).toHaveText(new RegExp(`^RAID ${level} .{20,}`));
+  }
+  await bench(page, 'create').click();
+  await bench(page, 'destroy').click();
+  await expect(page.locator('#lab-status')).not.toContainText('Daten sind weg');
+  await page.locator('label:has(#speicher-level-1)').click();
+  await bench(page, 'create').click();
+  await expect(page.locator('#lab-debrief-title')).toContainText('Gelöst');
+  await bench(page, 'bay-0').click();
+  await bench(page, 'fail').click();
+  await expect(page.locator('#lab-status li[data-status="degraded"]')).toBeVisible();
+  await expect(page.locator('#lab-status')).not.toContainText('leer');
+});
+
+test('Was sich beim Antippen öffnet, liegt ganz über der Tab-Leiste', async ({ page }) => {
+  const above = async (locator) => {
+    const [box, bar] = [await locator.boundingBox(), await page.locator('.tabbar').boundingBox()];
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+  };
+  await open(page, 'sp-fix-ransom');
+  const last = page.locator('#lab-bench [data-key^="set-"]').last();
+  await last.scrollIntoViewIfNeeded();
+  await last.click();
+  await above(page.locator('#lab-bench [data-key^="restore-"]').last());
+  await open(page, 'sp-fix-platte');
+  await page.locator('#lab-bench .speicher-bay.is-bad').click();
+  await above(bench(page, 'pull'));
+});
+
+test('Platten: Schrift mindestens 12 px, nichts ragt heraus', async ({ page }) => {
+  for (const task of ['sp-fix-spiegel', 'sp-raid-zwei']) {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      await gotoApp(page, `./#/werkstatt/speicher/${task}?seed=${seed}`);
+      await expect(page.locator('#lab-bench .speicher-bay').first()).toBeVisible();
+      if (task === 'sp-raid-zwei') for (const [i, id] of (await page.locator('#lab-bench .speicher-chip').evaluateAll((x) => x.map((e) => e.dataset.key.slice(5)))).entries()) await insert(page, id, i);
+      const bad = await page.locator('#lab-bench .speicher-bay').evaluateAll((bays) => bays.flatMap((bay) => [bay, ...bay.querySelectorAll('*')])
+        .filter((x) => x.scrollWidth > x.clientWidth + 1 && x.clientWidth > 0 || parseFloat(getComputedStyle(x).fontSize) < 12).map((x) => `${x.className} ${x.textContent}`));
+      expect(bad, `${task} ${seed}`).toEqual([]);
+    }
+  }
+});

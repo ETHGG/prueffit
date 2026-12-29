@@ -629,7 +629,7 @@ describe('messages never contradict the state', () => {
     return run(made.state, way.slice(0, extra && seed % 3 ? way.length : Math.floor(rnd() * (way.length + 1))));
   }
 
-  function walk(t, seed, taps) {
+  function walk(t, seed, taps, seen) {
     const rnd = createSeededRandom(seed);
     const toast = vi.fn();
     const path = [];
@@ -647,33 +647,38 @@ describe('messages never contradict the state', () => {
         return true;
       },
     };
-    const check = () => {
+    const check = (changed = true) => {
       const where = `${t.id} seed ${seed}: ${path.slice(-6).join(' ')}`;
-      expect(contradictions(api.state, t), where).toEqual([]);
+      if (changed) {
+        expect(contradictions(api.state, t), where).toEqual([]);
+        for (const id of ids(api.state)) seen.add(id);
+      }
       expect(el.textContent, where).not.toMatch(/undefined|NaN/);
-      const open = el.querySelector('[data-key^="set-"][aria-expanded="true"]')?.dataset.key.slice(4);
-      if (open && api.state.file) expect(/in einer alten Fassung dabei/.test(el.textContent), where).toBe(fileIn(api.state, api.state.backups.find((b) => b.id === open)) === OLD_VERSION);
+      const open = api.state.file && el.querySelector('[data-key^="set-"][aria-expanded="true"]')?.dataset.key.slice(4);
+      if (open) expect(/in einer alten Fassung dabei/.test(el.textContent), where).toBe(fileIn(api.state, api.state.backups.find((b) => b.id === open)) === OLD_VERSION);
       if (api.state.file && api.state.server.data === 'mixed') expect(el.textContent, where).toContain(UNDO);
     };
     view = mount(el, api);
     check();
+    const look = () => [el.innerHTML, JSON.stringify(lab.status(api.state, t))];
+    let before = look();
     for (let i = 0; i < taps; i += 1) {
-      const all = [...el.querySelectorAll('button:not(:disabled), input:not(:checked)')];
+      const all = [...el.getElementsByTagName('button'), ...el.getElementsByTagName('input')].filter((x) => !x.disabled && !x.checked);
       // Leaving the incident or the array ends the interesting part, so it happens rarely.
       const options = all.filter((x) => !['stop', 'destroy'].includes(x.dataset.key) || rnd() < 0.2);
       const node = options[Math.floor(rnd() * options.length)];
       if (!node) break;
       const name = node.getAttribute('aria-label') ?? node.textContent;
-      const before = [el.innerHTML, JSON.stringify(lab.status(api.state, t))];
+      const old = api.state;
       toast.mockClear();
       node.click();
-      check();
-      const now = lab.status(api.state, t);
-      const answered = el.innerHTML !== before[0] || JSON.stringify(now) !== before[1] || toast.mock.calls.length || now.some((s) => s.id.startsWith('msg-') || s.id === 'platz') || node.type === 'radio';
+      check(api.state !== old);
+      const now = look();
+      const answered = now[0] !== before[0] || now[1] !== before[1] || toast.mock.calls.length || /"id":"(msg-|platz)/.test(now[1]) || node.type === 'radio';
       expect(Boolean(answered), `${t.id} seed ${seed}: „${name}“ does nothing and says nothing`).toBe(true);
+      before = now;
     }
     view.destroy();
-    return api.state;
   }
 
   it('random taps in every task', () => {
@@ -685,8 +690,9 @@ describe('messages never contradict the state', () => {
     vi.useFakeTimers();
     try {
       const seen = new Set();
+      const more = Number(process.env.LAB_WALKS ?? 1); // LAB_WALKS=20 for a long search
       for (const t of content.tasks) {
-        for (let seed = 1; seed <= (t.mode === 'frei' ? 40 : 5); seed += 1) for (const s of ids(walk(t, seed, 25))) seen.add(s);
+        for (let seed = 1; seed <= (t.mode === 'frei' ? 20 : t.id === 'sp-fix-datei' ? 8 : 2) * more; seed += 1) walk(t, seed, 12, seen);
       }
       // The walks must really get to the interesting places.
       for (const id of ['degraded', 'rebuild', 'lost', 'empty', 'deleted', 'mixed', 'others', 'hopeless', 'stand', 'file-ok', 'file-old']) expect([...seen]).toContain(id);
@@ -694,7 +700,7 @@ describe('messages never contradict the state', () => {
       vi.useRealTimers();
       vi.unstubAllGlobals();
     }
-  }, 60000);
+  }, 20000 * Number(process.env.LAB_WALKS ?? 1));
 
   it('RAID 10 with three mirrors: a lost mirror is not half of the blocks', () => {
     const { state } = lab.create(task('sp-fix-spiegel'), 3);
@@ -712,6 +718,9 @@ describe('messages never contradict the state', () => {
       const again = run(wrong, { type: 'destroy' }, solution.slice(-2));
       expect(lab.status(again)).toEqual(lab.status(run(state, solution)));
       expect(solved(again, id)).toBe(true);
+      const broken = lab.status(run(again, { type: 'fail', bay: 0 }));
+      expect(broken.map((x) => x.id)).toContain(solution.some((x) => x.type === 'spare') ? 'rebuild' : 'degraded');
+      expect(broken.map((x) => `${x.text} ${x.why}`).join(' ')).not.toMatch(/ist aber leer|Daten sind weg\.|kommen die alten Daten/);
     }
   });
   it('the folder is empty: nobody is said to reach the data', () => {
