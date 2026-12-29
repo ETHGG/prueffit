@@ -22,7 +22,7 @@
         "Es fehlen drei Pfeile. Der Router (C) braucht die gelieferten Geräte (A). Der WLAN-Test (D) braucht die Kabel (B) und den Router (C).",
         "{loesung} B und C dürfen gleichzeitig laufen, denn beide warten nur auf A. D wartet auf beide."
       ],
-      "debrief": {"problem": "Ohne Pfeile dachte der Plan, alle könnten an Tag 0 gleichzeitig anfangen. Das WLAN wäre getestet worden, bevor überhaupt ein Router da ist.", "why": "Jetzt kennt der Plan die Abhängigkeiten. D beginnt erst, wenn der spätere der beiden Vorgänger fertig ist. Der längste Weg **{pfad}** bestimmt das Ende: Tag {ende}. Das ist der kritische Pfad.", "exam": "Du bekommst eine Vorgangsliste mit Dauer und Vorgängern und sollst den Netzplan zeichnen. Achte auf Vorgänge mit zwei Vorgängern: Sie bekommen auch zwei Pfeile."},
+      "debrief": {"problem": "Im Plan stand nur der Pfeil von A nach B. C und D wären deshalb auch an Tag 0 losgelaufen. Das WLAN wäre getestet worden, bevor überhaupt ein Router da ist.", "why": "Jetzt kennt der Plan die Abhängigkeiten. D beginnt erst, wenn der spätere der beiden Vorgänger fertig ist. Der längste Weg **{pfad}** bestimmt das Ende: Tag {ende}. Das ist der kritische Pfad.", "exam": "Du bekommst eine Vorgangsliste mit Dauer und Vorgängern und sollst den Netzplan zeichnen. Achte auf Vorgänge mit zwei Vorgängern: Sie bekommen auch zwei Pfeile."},
       "plan": {
         "can": {"link": true},
         "build": {"edges": [["A", "B"]]},
@@ -182,9 +182,9 @@
       "hints": [
         "Schau nach jeder Maßnahme neu auf den kritischen Pfad. Sobald ein Weg kürzer ist, kann ein anderer der längste sein.",
         "Der kritische Pfad ist am Anfang {pfad}, du musst {zuspaet} aufholen. Lies bei G nach, was das Schulungsteam wirklich braucht. Eine einzelne Maßnahme reicht nicht.",
-        "{loesung} Der kritische Pfad ist danach {pfadNeu}. Das Projekt endet an Tag {ende} und kostet {kosten} mehr."
+        "{loesung} {kritischNeu}. Das Projekt endet an Tag {ende} und kostet {kosten} mehr."
       ],
-      "debrief": {"problem": "Die Verzögerung bei {vorgang} war größer als sein Gesamtpuffer, deshalb rutschte das Projektende. Außerdem stand im Plan ein Pfeil von F nach G, den es fachlich nicht braucht: Die Schulung musste ohne Grund auf den Testlauf warten.", "why": "Erst parallel arbeiten, dann Geld ausgeben: Das Lösen des Pfeils ist kostenlos. Danach ist ein anderer Weg der längste ({pfadNeu}). Nur wer den kritischen Pfad nach jedem Schritt neu bestimmt, gibt sein Geld an der richtigen Stelle aus.", "exam": "Auf Prüfungsniveau sollst du Maßnahmen vergleichen: Überstunden, mehr Personal, Fremdvergabe oder parallel arbeiten. Nenne zu jeder Maßnahme auch den Preis, zum Beispiel Kosten, Abstimmungsaufwand oder Qualitätsrisiko."},
+      "debrief": {"problem": "Die Verzögerung bei {vorgang} war größer als sein Gesamtpuffer, deshalb rutschte das Projektende. Außerdem stand im Plan ein Pfeil von F nach G, den es fachlich nicht braucht: Die Schulung musste ohne Grund auf den Testlauf warten.", "why": "Erst parallel arbeiten, dann Geld ausgeben: Das Lösen des Pfeils ist kostenlos. Danach entscheidet ein anderer Weg über das Ende. {kritischNeu}. Nur wer den kritischen Pfad nach jedem Schritt neu bestimmt, gibt sein Geld an der richtigen Stelle aus.", "exam": "Auf Prüfungsniveau sollst du Maßnahmen vergleichen: Überstunden, mehr Personal, Fremdvergabe oder parallel arbeiten. Nenne zu jeder Maßnahme auch den Preis, zum Beispiel Kosten, Abstimmungsaufwand oder Qualitätsrisiko."},
       "plan": {
         "can": {"link": true},
         "soft": [["F", "G"]],
@@ -324,7 +324,7 @@
         "Tippe {nach2} an. Lies, was das Team braucht, und vergleiche es mit der Liste „Wartet auf“.",
         "{loesung} {nach2} braucht nichts von {von2}. Danach endet der Plan an Tag {soll}."
       ],
-      "debrief": {"problem": "Der Pfeil {zuviel} hatte keinen fachlichen Grund. Trotzdem musste {nach2} warten, bis {von2} fertig war.", "why": "Jeder Pfeil ist ein Zwang. Ohne den überflüssigen Pfeil laufen {von2} und {nach2} gleichzeitig, und das Projekt endet an Tag {soll} statt {ist}.", "exam": "Beliebt ist die Frage, wie sich ein Projekt ohne Mehrkosten verkürzen lässt. Eine gute Antwort: prüfen, welche Vorgänge fachlich unabhängig sind, und sie gleichzeitig ausführen, wenn genug Personal da ist."},
+      "debrief": {"problem": "Der Pfeil {zuviel} hatte keinen fachlichen Grund. Trotzdem musste {nach2} warten, bis {von2} fertig war.", "why": "Jeder Pfeil ist ein Zwang. Ohne den überflüssigen Pfeil können {von2} und {nach2} nebeneinander laufen, und das Projekt endet an Tag {soll} statt {ist}.", "exam": "Beliebt ist die Frage, wie sich ein Projekt ohne Mehrkosten verkürzen lässt. Eine gute Antwort: prüfen, welche Vorgänge fachlich unabhängig sind, und sie gleichzeitig ausführen, wenn genug Personal da ist."},
       "plan": {
         "can": {"link": true, "dur": true},
         "faults": ["extra"],
@@ -353,11 +353,11 @@
       "level": 2,
       "topic": "projekt.planung",
       "title": "Fertig, aber niemand kommt",
-      "brief": "Die Musikschule Tonart bekommt neue Computerräume. Ein Team war viel früher fertig als geplant und stand dann tagelang herum.\n\nDer Plan endet erst nach dem zugesagten Tag **{ende}**. Die Pfeile hat schon jemand geprüft, sie stimmen. Suche weiter.",
+      "brief": "Die Musikschule Tonart bekommt neue Computerräume. Ein Team war früher fertig als geplant, aber danach ging es nicht weiter.\n\nDer Plan endet erst nach dem zugesagten Tag **{ende}**. Die Pfeile hat schon jemand geprüft, sie stimmen. Suche weiter.",
       "hints": [
         "Aufwand und Dauer sind nicht dasselbe. Wie viele Leute arbeiten gleichzeitig?",
         "Schau dir {vorgang} an. Das Team nennt den Aufwand in Stunden und sagt, wie viele Leute es sind. Dauer = Aufwand ÷ (Personen × Stunden pro Tag).",
-        "{loesung} Rechnung: {aufwand} ÷ ({personen} × 8) = {richtig}. Im Plan standen {falsch}, als würde eine Person alles allein machen."
+        "{loesung} Rechnung: {aufwand} ÷ ({personen} × 8) = {richtig}. Dauer im Plan: {falsch}, als würde eine Person alles allein machen."
       ],
       "debrief": {"problem": "Bei „{name}“ stand als Dauer {falsch}. Das wäre richtig, wenn eine Person allein arbeitet. Es sind aber {personen} Personen.", "why": "{aufwand} Stunden ÷ ({personen} Personen × 8 Stunden) = {richtig}. Mit der richtigen Dauer beginnen die Nachfolger pünktlich, und der Plan endet an Tag {ende}.", "exam": "Die Umrechnung von Personenstunden in Tage kommt oft als erster Aufgabenteil. Vorsicht: In der Praxis halbiert doppelt so viel Personal die Zeit selten genau, weil Absprachen dazukommen."},
       "plan": {
@@ -394,7 +394,7 @@
         "Es geht um {vorgang}. Lies dort nach, was das Team braucht. Lies danach bei den anderen, wer etwas von {vorgang} braucht.",
         "{loesung} Vorgänger von {vorgang}: {vorher}. Nachfolger: {nachher}."
       ],
-      "debrief": {"problem": "„{name}“ hing in der Luft: kein Vorgänger, kein Nachfolger. Der Plan setzte den Vorgang einfach auf Tag 0.", "why": "Mit Pfeilen in beide Richtungen ist {vorgang} richtig eingeordnet. Er beginnt nach {vorher}, und {nachher} wartet auf das Ergebnis. Nur eine Seite zu verbinden reicht nicht.", "exam": "Jeder Vorgang außer Start und Ende braucht mindestens einen Vorgänger und einen Nachfolger. Ein Kasten ohne Pfeile ist in der Prüfung fast immer ein Zeichenfehler."},
+      "debrief": {"problem": "„{name}“ hing in der Luft: kein Vorgänger, kein Nachfolger. Der Plan setzte den Vorgang einfach auf Tag 0.", "why": "Mit Pfeilen in beide Richtungen ist {vorgang} richtig eingeordnet. Er beginnt nach {vorher}, und {nachher} {warten} auf das Ergebnis. Nur eine Seite zu verbinden reicht nicht.", "exam": "Jeder Vorgang außer Start und Ende braucht mindestens einen Vorgänger und einen Nachfolger. Ein Kasten ohne Pfeile ist in der Prüfung fast immer ein Zeichenfehler."},
       "plan": {
         "can": {"link": true, "dur": true},
         "faults": ["loose"],
@@ -432,7 +432,7 @@
         "Sieh dir {vorgang} an. Dort kommen mehrere Pfeile an ({vorher}). Welcher Vorgänger ist zuletzt fertig?",
         "{loesung} {rechnung} Alle anderen Felder rechnen sich danach von selbst neu aus."
       ],
-      "debrief": {"problem": "Beim FAZ von {vorgang} stand {falsch}. Das ist der kleinste FEZ der Vorgänger. Zu diesem Zeitpunkt war erst einer von ihnen fertig.", "why": "Ein Vorgang kann erst beginnen, wenn **alle** Vorgänger fertig sind. Deshalb zählt der größte FEZ: {rechnung} Der Fehler hatte sich bis zum Projektende durchgezogen.", "exam": "Verrechnest du dich einmal, werden Folgewerte falsch. Meist gibt es dafür trotzdem Punkte, wenn der Rechenweg stimmt. Schreib ihn deshalb immer hin."},
+      "debrief": {"problem": "Beim FAZ von {vorgang} stand {falsch}. Das ist der kleinste FEZ der Vorgänger. Zu diesem Zeitpunkt war erst einer von ihnen fertig.", "why": "Ein Vorgang kann erst beginnen, wenn **alle** Vorgänger fertig sind. Deshalb zählt der größte FEZ: {rechnung} Mit dem falschen FAZ war auch der FEZ von {vorgang} falsch, und alles dahinter rechnet damit weiter.", "exam": "Verrechnest du dich einmal, werden Folgewerte falsch. Meist gibt es dafür trotzdem Punkte, wenn der Rechenweg stimmt. Schreib ihn deshalb immer hin."},
       "plan": {
         "faults": ["boxFaz"],
         "nodes": [
@@ -464,9 +464,9 @@
       "hints": [
         "Das Team hat sich nach dem spätesten Ende gerichtet. Späteste Zeiten entstehen bei der Rückwärtsrechnung. Fang also am Projektende an.",
         "Sieh dir {vorgang} an. Danach geht es an mehreren Stellen weiter ({nachher}). Welcher Nachfolger muss zuerst loslegen?",
-        "{loesung} {rechnung} SAZ, Gesamtpuffer und die Vorgänge davor rechnen sich danach von selbst richtig aus."
+        "{loesung} {rechnung} Alle Felder, die mit diesem SEZ rechnen, stimmen danach von selbst wieder."
       ],
-      "debrief": {"problem": "Beim SEZ von {vorgang} stand {falsch}. Das ist der größte SAZ der Nachfolger. Der andere Nachfolger hätte da längst begonnen haben müssen.", "why": "Rückwärts gilt das Gegenstück zur Vorwärtsrechnung: Der **kleinste** SAZ der Nachfolger zählt. {rechnung} Nur so kommt kein Nachfolger zu spät dran.", "exam": "Merke dir das Paar: vorwärts der größte FEZ der Vorgänger, rückwärts der kleinste SAZ der Nachfolger. Zur Kontrolle: Der erste Vorgang auf dem kritischen Pfad muss am Ende SAZ 0 haben."},
+      "debrief": {"problem": "Beim SEZ von {vorgang} stand {falsch}. Das ist der größte SAZ der Nachfolger. Ein anderer Nachfolger hätte da schon begonnen haben müssen.", "why": "Rückwärts gilt das Gegenstück zur Vorwärtsrechnung: Der **kleinste** SAZ der Nachfolger zählt. {rechnung} Nur so kommt kein Nachfolger zu spät dran.", "exam": "Merke dir das Paar: vorwärts der größte FEZ der Vorgänger, rückwärts der kleinste SAZ der Nachfolger. Zur Kontrolle: Der erste Vorgang auf dem kritischen Pfad muss am Ende SAZ 0 haben."},
       "plan": {
         "faults": ["boxSez"],
         "nodes": [
@@ -535,7 +535,7 @@
         "Zu früh: Bei {nach} fehlt ein Pfeil. Ohne Grund gewartet: Prüfe, worauf {nach2} laut Plan wartet. Schneller fertig: Rechne die Dauer von {vorgang} aus dem Aufwand nach.",
         "{loesung} Die Dauer kommt aus {aufwand} ÷ ({personen} × 8) = {richtig}. Danach endet der Plan an Tag {ende}."
       ],
-      "debrief": {"problem": "Im Plan steckten drei Fehler: Der Pfeil {von} → {nach} fehlte, der Pfeil {zuviel} war überflüssig, und bei {vorgang} stand die Dauer {falsch} statt {richtig}.", "why": "Fehlende Pfeile lassen Teams zu früh kommen, überflüssige Pfeile lassen sie grundlos warten, falsche Dauern verschieben alles dahinter. Erst wenn alle drei behoben sind, stimmt auch der kritische Pfad: {pfad}.", "exam": "In der Prüfung findest du solche Fehler, indem du deinen Netzplan Zeile für Zeile mit der Vorgangsliste vergleichst: Dauer, Vorgänger, Richtung der Pfeile."},
+      "debrief": {"problem": "Im Plan steckten drei Fehler: Der Pfeil {von} → {nach} fehlte, der Pfeil {zuviel} war überflüssig, und bei {vorgang} stand die Dauer {falsch} statt {richtig}.", "why": "Fehlende Pfeile lassen Teams zu früh kommen, überflüssige Pfeile lassen sie grundlos warten, falsche Dauern verschieben alles dahinter. Erst wenn alle drei behoben sind, stimmen auch die Termine. {kritisch}.", "exam": "In der Prüfung findest du solche Fehler, indem du deinen Netzplan Zeile für Zeile mit der Vorgangsliste vergleichst: Dauer, Vorgänger, Richtung der Pfeile."},
       "plan": {
         "can": {"link": true, "dur": true},
         "faults": ["missing", "extra", "dur"],

@@ -45,8 +45,13 @@ test('repair a circle; breaking the plan further, undo and restart', async ({ pa
   await expect(status.locator('[data-status="cycle"]')).toBeVisible();
   await expect(status).not.toContainText('Warum?');
   await expect(page.locator('.projekt-summary')).toContainText('Ende nie');
+  // Neither the list of predecessors nor the calculation gives the circle away.
+  for (const id of ['A', 'B', 'C', 'D', 'E']) {
+    await box(page, id).click();
+    await expect(page.locator('.projekt-head h3')).toContainText(`${id} ·`);
+    await expect(page.locator('.projekt-detail')).not.toContainText('Kreis');
+  }
   // Break something else on purpose: that is explained at once.
-  await box(page, 'E').click();
   await page.locator('[data-key="pred-D"]').click();
   await expect(status.locator('[data-status^="missing-D-E"], [data-status="loose-E"]')).toContainText('Warum?');
   await page.locator('#lab-restart').click();
