@@ -6,6 +6,7 @@ import {
 } from '../js/labs/systemhaus.js';
 import { fillText } from '../js/labs/engine.js';
 import { round2 } from '../js/generator.js';
+import { createSeededRandom } from '../js/questions.js';
 
 const { tasks } = JSON.parse(readFileSync(new URL('../data/labs/systemhaus.json', import.meta.url), 'utf8'));
 const task = (id) => tasks.find((t) => t.id === `sys-${id}`);
@@ -221,6 +222,52 @@ describe('actions', () => {
         }
       }
     }
+  });
+
+  // Every percentage row with every way of calculating, together with every mix of lowest and highest values.
+  const kalk = tasks.filter((t) => lab.create(t, 5).state.scene === 'kalk')
+    .flatMap((t) => (t.mode === 'frei' ? ['vor', 'rueck', 'diff'] : [lab.create(t, 5).state.dir]).map((dir) => [t.id, dir, t]));
+
+  it.each(kalk)('%s, %s: no way and no limit gives NaN, no impossible price is accepted', (_, dir, t) => {
+    const { state, vars } = lab.create(t, 5);
+    const start = lab.apply(state, { type: 'richtung', dir });
+    expect(start.dir).toBe(dir);
+    const rows = Object.keys(rightMethods(dir));
+    const waysOf = (row) => basesFor(dir, row).flatMap((base) => ['vom', 'im', 'auf'].map((how) => ({ type: 'weg', row, base, how })));
+    let corners = [start];
+    for (const field of ['list', 'rabatt', 'skonto', 'bezug', 'hk', 'gewinn', 'kskonto', 'krabatt', 'vk']) {
+      const range = limits(start, field);
+      if (range) corners = corners.flatMap((s) => [range[0], range[1]].map((x) => lab.apply(s, { type: 'set', field, value: x / 100 })));
+    }
+    const bad = [];
+    const check = (s, text) => {
+      const r = calculate(s);
+      const real = kalkReality(s);
+      const said = outcome(lab.apply(s, SEND));
+      const prices = ['list', 'ziel', 'bar', 'ep', 'sk', 'bvp', 'zvp', 'lvp'].map((p) => r[p]);
+      const numbers = [...prices, ...rows.map((x) => r[x]), r.gewinn, r.gewinnPct ?? 0, real.income, real.cost, real.profit, real.goal, said.money];
+      const wrong = !numbers.every(Number.isSafeInteger) || (said.kind === 'gut' && prices.some((x) => x < 0))
+        || (text && /NaN|∞|undefined|null/.test([...lab.status(s, t, vars), ...lab.goals(s, t), said].map((x) => x.text + (x.why ?? '')).join()));
+      if (wrong) bad.push(JSON.stringify({ v: s.v, m: s.m }));
+    };
+    for (const row of rows) for (const way of waysOf(row)) corners.forEach((s, i) => check(lab.apply(s, way), i === corners.length - 1));
+    // All rows changed at once, drawn at random.
+    const rnd = createSeededRandom(7);
+    const draw = (list) => list[Math.floor(rnd() * list.length)];
+    for (let i = 0; i < 2000; i += 1) check(run(draw(corners), rows.map((row) => draw(waysOf(row)))), i % 20 === 0);
+    expect(bad.slice(0, 3)).toEqual([]);
+  });
+
+  it('a price below zero is refused and named', () => {
+    const t = task('f1');
+    const { state } = lab.create(t, 5);
+    const s = run(state, [
+      { type: 'set', field: 'rabatt', value: 50 }, { type: 'weg', row: 'rabatt', base: 'list', how: 'im' },
+      { type: 'set', field: 'skonto', value: 10 }, { type: 'weg', row: 'skonto', base: 'list', how: 'vom' }, { type: 'set', field: 'bezug', value: 0 }, SEND,
+    ]);
+    expect(calculate(s).lvp).toBeLessThan(0); // 50 % im Hundert = the whole price, then another 10 % off
+    expect(outcome(s)).toMatchObject({ kind: 'schlecht', money: 0 });
+    expect(lab.status(s, t).some((x) => x.id === 'negativ' && x.kind === 'bad')).toBe(true);
   });
 
   it('a change takes the offer back', () => {
