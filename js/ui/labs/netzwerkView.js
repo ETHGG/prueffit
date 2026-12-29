@@ -73,13 +73,16 @@ export function mount(el, api) {
     el.querySelectorAll('.netzwerk-saved').forEach((x) => x.remove());
   }
 
+  /** Enter in a field of a form works like its button. */
+  const enter = (id) => ({ enterkeyhint: 'done', onKeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); el.querySelector(`#netzwerk-${id}-apply`).click(); } } });
+
   function textField(d, id, name, label, { mask = false, hint = '' } = {}) {
     const fieldId = `netzwerk-${id}-${name}`;
     const error = d.errors.find((e) => e.field === name);
     const prefix = mask ? h('span', { class: 'lab-unit netzwerk-prefix' }) : null;
     const showPrefix = () => { if (prefix) { const m = parseMask(d.values[name]); prefix.textContent = m.prefix ? `/${m.prefix}` : '/?'; } };
     const input = h('input', {
-      id: fieldId, type: 'text', inputmode: 'decimal', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 15, value: d.values[name],
+      id: fieldId, type: 'text', inputmode: 'decimal', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 15, value: d.values[name], ...enter(id),
       'aria-invalid': error?.hard ? 'true' : 'false', 'aria-describedby': error || hint ? `${fieldId}-text` : null,
       onInput: () => {
         // The number pad of a German iPhone has a comma instead of a dot.
@@ -219,7 +222,7 @@ export function mount(el, api) {
         h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} ändern`, onClick: () => { Object.assign(d.values, { name: r.name, ip: r.ip }); saved.id = null; draw(); el.querySelector(`#netzwerk-${id}-ip`)?.focus(); } }, 'Ändern'),
         h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} löschen`, onClick: () => act({ type: 'record', node: n.id, name: r.name, ip: '' }) }, 'Löschen')))) : h('p', { class: 'small muted', text: 'Noch keine Einträge.' }),
       h('div', { class: 'lab-field' }, h('label', { for: nameId }, 'Name'),
-        h('input', { id: nameId, type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 60, value: d.values.name, 'aria-invalid': nameError ? 'true' : 'false', 'aria-describedby': nameError ? `${nameId}-text` : null, onInput: (e) => { d.values.name = e.target.value; typed(id); } }),
+        h('input', { id: nameId, type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 60, value: d.values.name, ...enter(id), 'aria-invalid': nameError ? 'true' : 'false', 'aria-describedby': nameError ? `${nameId}-text` : null, onInput: (e) => { d.values.name = e.target.value; typed(id); } }),
         nameError ? h('p', { id: `${nameId}-text`, class: 'small netzwerk-field-note is-error', text: `✗ ${nameError.text}` }) : null),
       textField(d, id, 'ip', 'IP-Adresse'),
       applyButton(id, save, 'Eintrag speichern'),
