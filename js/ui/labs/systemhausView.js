@@ -4,9 +4,8 @@
 
 import { h } from '../dom.js';
 import { s, numberField, selectField, choiceField, redraw } from './kit.js';
-import { de } from '../../generator.js';
 import {
-  STEPS, NAMES, HOWS, basesFor, calculate, limits, eur, pct, rawText, contracts, days, quotient, utility, breakEven, demandAt, outcome, account, scorePoints,
+  de, STEPS, NAMES, HOWS, basesFor, calculate, limits, eur, pct, rawText, contracts, days, quotient, utility, breakEven, demandAt, outcome, account, scorePoints,
 } from '../../labs/systemhaus.js';
 
 const SIGNS = { rabatt: '−', skonto: '−', bezug: '+', hk: '+', gewinn: '+', kskonto: '+', krabatt: '+' };
@@ -30,13 +29,14 @@ function shopPicture(face, mood) {
 
 // ---------------------------------------------------------------- worksheet rows
 
-/** Rows of the worksheet; at most one is open. `build()` of an input row returns { el, update } for the inside. */
-function worksheet() {
+/** Rows of the worksheet; at most one is open. `build()` of an input row returns { els, update } for the inside. */
+function worksheet(onOpen) {
   const rows = new Map();
   let open = null;
   const toggle = (id) => {
     open = open === id ? null : id;
     for (const r of rows.values()) r.show(r.id === open);
+    if (open) onOpen(rows.get(id).el);
   };
   return {
     clear() { rows.clear(); },
@@ -76,7 +76,7 @@ function worksheet() {
 export function mount(el, api) {
   const { mode } = api;
   const repair = mode === 'reparieren';
-  const sheet = worksheet();
+  const sheet = worksheet(intoView);
   const act = (action) => api.act(action);
 
   /** Number field for a field of the state in hundredths. */
@@ -101,11 +101,12 @@ export function mount(el, api) {
       h('h3', {}, h('span', { 'aria-hidden': 'true', text: `${d.icon} ` }), d.title),
       h('dl', {}, d.lines.map(([k, v]) => h('div', {}, h('dt', { text: k }), h('dd', { text: v })))))));
   const body = h('div', { class: 'systemhaus-body' });
+  const reply = h('p', { class: 'systemhaus-reply', hidden: true });
   const figures = h('div', { class: 'systemhaus-figures' });
   const drawer = h('div', { class: 'systemhaus-drawer', hidden: true });
   const papersButton = api.state.docs.length ? h('button', { type: 'button', class: 'button secondary', id: 'sys-papers-button', 'aria-expanded': 'false', 'aria-controls': 'sys-papers', onClick: () => fetchPapers(drawer.hidden) }, 'Unterlagen') : null;
   const send = h('button', { type: 'button', class: 'button', id: 'sys-send', onClick: () => handIn() });
-  const bar = h('div', { class: 'systemhaus-bar', role: 'group', 'aria-label': 'Ergebnis' }, drawer, figures, h('div', { class: 'systemhaus-buttons' }, papersButton, send));
+  const bar = h('div', { class: 'systemhaus-bar', role: 'group', 'aria-label': 'Ergebnis' }, drawer, reply, figures, h('div', { class: 'systemhaus-buttons' }, papersButton, send));
 
   /** Brings the papers into the bar at the bottom and back, so nobody has to scroll to copy a number. */
   function fetchPapers(show) {
@@ -117,15 +118,21 @@ export function mount(el, api) {
     papersButton.textContent = show ? 'Einklappen' : 'Unterlagen';
   }
 
+  /** Scrolls an opened row between the header and the bar, which cover most of the screen in landscape. */
+  function intoView(row) {
+    const top = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
+    const box = row.getBoundingClientRect();
+    const below = box.bottom - bar.getBoundingClientRect().top;
+    if (box.top < top || below > 0) window.scrollBy(0, Math.min(box.top - top, Math.max(below, 0)));
+  }
+
   function handIn() {
     const { state } = api;
     const done = state.scene === 'nutz' ? act({ type: 'zuschlag', nr: utility(state).winners[0] }) : act({ type: 'abgeben' });
     if (done) answer();
   }
   function answer() {
-    const line = `${api.state.wer}: „${outcome(api.state).text}“`;
-    // Solved: the frame already shows its own message, two of them would cover the result.
-    if (api.isDone) api.say(line); else api.toast(line);
+    api.say(`${api.state.wer}: „${outcome(api.state).text}“`);
   }
 
   if (papersButton) paperSlot.append(papers);
@@ -146,6 +153,10 @@ export function mount(el, api) {
       picture.className = `systemhaus-face is-${mood}`;
     }
     bubble.textContent = `„${said.text}“`;
+    // The answer belongs to what was handed in: any change of the sheet takes it away.
+    reply.hidden = said.kind === 'offen';
+    reply.className = `systemhaus-reply is-${said.kind}`;
+    reply.textContent = `${said.kind === 'gut' ? '✓' : '✗'} ${state.wer}: „${said.text}“`;
     till.textContent = `Kontostand: ${eur(account(state))}`;
     till.classList.toggle('is-minus', account(state) < state.konto);
     const next = view.shape(state);
