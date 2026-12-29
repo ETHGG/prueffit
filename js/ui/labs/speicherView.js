@@ -7,7 +7,7 @@ import { s, redraw, choiceField } from './kit.js';
 import { de } from '../../generator.js';
 import {
   lab, LEVELS, ROWS, blocksOf, diskOf, shelfOf, raidFigures, remainingSafe, rebuildHours,
-  DAYS, KINDS, SLOT_HOURS, TARGETS, EVENTS, planInfo, fileIn, timeText, lossText,
+  DAYS, KINDS, SLOT_HOURS, TARGETS, EVENTS, planInfo, bestStand, fileIn, OLD_VERSION, timeText, lossText,
 } from '../../labs/speicher.js';
 
 const num = (v) => de(v, Number.isInteger(v) ? 0 : 1);
@@ -237,7 +237,7 @@ export function mount(el, api) {
           type: 'button', class: `speicher-cell${fails(i) && kind ? ' is-bad' : ''}`, 'data-key': `cell-${i}`, 'aria-label': label,
           onClick: () => {
             const next = ui.brush === 'leer' ? null : ui.brush;
-            act({ type: 'cell', i, kind: st.cells[i] === next ? null : next });
+            if (!act({ type: 'cell', i, kind: st.cells[i] === next ? null : next })) api.toast('Hier ist schon keine Sicherung geplant.');
           },
         }, body);
     };
@@ -252,7 +252,7 @@ export function mount(el, api) {
         slots.map((slot) => (locked ? h('span', { class: 'speicher-weekhead', text: `${SLOT_HOURS[slot]} Uhr` })
           : h('button', {
             type: 'button', class: 'speicher-all', 'data-key': `all-${slot}`, 'aria-label': `${SLOT_HOURS[slot]} Uhr an allen Tagen: ${KINDS[ui.brush] ?? 'keine Sicherung'}`,
-            onClick: () => act({ type: 'fill', slot, kind: ui.brush === 'leer' ? null : ui.brush }),
+            onClick: () => { if (!act({ type: 'fill', slot, kind: ui.brush === 'leer' ? null : ui.brush })) api.toast('Das steht schon an allen Tagen so.'); },
           }, slots.length > 1 ? `${SLOT_HOURS[slot]} Uhr: alle` : `${SLOT_HOURS[slot]} Uhr: alle Tage`))),
         DAYS.map((name, day) => [h('span', { class: 'speicher-day', 'aria-hidden': 'true', text: name }), slots.map((slot) => cell(day, slot))])));
   }
@@ -288,10 +288,10 @@ export function mount(el, api) {
     const done = (x) => st.steps.includes(x);
     const stepButton = (id, text, doneText) => button(`step-${id}`, done(id) ? `✓ ${doneText}` : text, () => act({ type: 'step', step: id }), done(id) ? 'button secondary' : 'button', { disabled: done(id) });
     const [look, title, text] = {
-      down: ['bad', 'Server ausgefallen', 'Keine Daten'], crypt: ['lock', 'Server verschlüsselt', 'Nichts lässt sich öffnen'], empty: ['empty', 'Server läuft, ist leer', 'Bereit zum Zurückspielen'],
-      mixed: ['bad', 'Dateien durcheinander', 'Fang mit der Vollsicherung neu an'],
+      down: ['bad', 'Server ausgefallen', 'Keine Daten'], crypt: ['lock', 'Server verschlüsselt', 'Nichts lässt sich öffnen'], empty: ['empty', 'Server läuft, ist leer', bestStand(st) === null ? 'Keine Sicherung ist brauchbar' : 'Bereit zum Zurückspielen'],
+      mixed: ['bad', 'Dateien durcheinander', st.file ? 'Geh mit „Rückgängig“ zurück' : 'Fang mit der Vollsicherung neu an'],
       ok: ['ok', `Stand ${stand === null ? '' : timeText(stand)}`, `Datenverlust ${stand === null ? '' : lossText(t - stand)}`],
-      live: ['ok', 'Server läuft normal', st.file?.have === null ? 'Nur eine Datei fehlt' : 'Die Datei ist zurück'],
+      live: ['ok', 'Server läuft normal', st.file?.have === null ? 'Nur eine Datei fehlt' : st.file?.have === OLD_VERSION ? 'Die Datei ist zurück, aber alt' : 'Die Datei ist zurück'],
     }[data];
     return h('section', { class: 'card speicher-card', 'aria-label': 'Server' },
       h('div', { class: 'speicher-serverrow' }, serverPicture(look), h('div', {}, h('p', { class: 'speicher-servertitle', text: title }), h('p', { class: 'speicher-serversub', text }))),
@@ -309,7 +309,7 @@ export function mount(el, api) {
     const msg = lab.status(st).find((x) => x.id.startsWith('msg-'));
     const what = b.type === 'voll' ? 'Enthält alle Dateien.' : b.type === 'diff' ? `Enthält alle Änderungen seit der Vollsicherung (${timeText(b.prev)}).` : `Enthält nur die Änderungen seit ${timeText(b.prev)}.`;
     const version = st.file ? fileIn(st, b) : null;
-    const file = st.file ? version === null ? ' „Angebot.xlsx“ ist nicht dabei.' : version < 0 ? ' „Angebot.xlsx“ ist in einer alten Fassung dabei.' : ` „Angebot.xlsx“ ist dabei, Fassung von ${timeText(version)}.` : '';
+    const file = st.file ? version === null ? ' „Angebot.xlsx“ ist nicht dabei.' : version === OLD_VERSION ? ' „Angebot.xlsx“ ist in einer alten Fassung dabei.' : version < 0 ? ' „Angebot.xlsx“ ist dabei, Fassung von letzter Woche.' : ` „Angebot.xlsx“ ist dabei, Fassung von ${timeText(version)}.` : '';
     return h('div', { class: 'speicher-setpanel' },
       h('p', {}, what, file),
       h('ul', { class: 'plain-list' }, from.map((x) => h('li', {}, `${TARGETS[x].name}: ${ON[b.on[x]][0]} ${ON[b.on[x]][1]}`))),

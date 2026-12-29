@@ -115,10 +115,16 @@ const isLost = ({ level, members }) => {
 const LOST_WHY = {
   0: 'RAID 0 verteilt jede Datei auf alle Platten und speichert nichts doppelt. Fehlt eine einzige Platte, fehlt von fast jeder Datei ein Stück.',
   1: 'Bei RAID 1 trägt jede Platte dieselben Daten. Jetzt ist aber keine vollständige Kopie mehr übrig.',
-  5: 'RAID 5 hat nur eine Parität und kann damit genau eine fehlende Platte ausrechnen. Jetzt fehlen zwei. Eine Platte, deren Rebuild noch läuft, zählt auch als fehlend.',
-  6: 'RAID 6 hat zwei Paritäten und kann damit zwei fehlende Platten ausrechnen. Jetzt fehlen drei. Eine Platte, deren Rebuild noch läuft, zählt auch als fehlend.',
-  10: 'Bei RAID 10 hat jede Platte genau einen Spiegelpartner. Jetzt fehlen beide Platten desselben Spiegels, und damit die Hälfte aller Blöcke. Zwei Ausfälle in verschiedenen Spiegeln hätte das RAID überstanden.',
+  5: 'RAID 5 hat nur eine Parität und kann damit genau eine fehlende Platte ausrechnen. Jetzt fehlt mehr als eine. Eine Platte, deren Rebuild noch läuft, zählt auch als fehlend.',
+  6: 'RAID 6 hat zwei Paritäten und kann damit zwei fehlende Platten ausrechnen. Jetzt fehlen mehr als zwei. Eine Platte, deren Rebuild noch läuft, zählt auch als fehlend.',
+  10: 'Bei RAID 10 hat jede Platte genau einen Spiegelpartner. Jetzt fehlen beide Platten desselben Spiegels, und damit alle Blöcke dieses Spiegels. Zwei Ausfälle in verschiedenen Spiegeln hätte das RAID überstanden.',
 };
+
+/** Benches where a new array is only planned hold no data that could get lost. */
+const holdsData = (st) => st.free || Boolean(st.want.data);
+/** Lost data that nothing on this bench can bring back: only undo helps. */
+const isDeadEnd = (st) => Boolean(st.want.data) && !st.copy;
+const RAID_UNDO = ' Eine Sicherung gibt es hier nicht. Geh mit „Rückgängig“ zurück.';
 
 const usable = (st, d) => d.health !== 'defekt' && d.size >= st.array.k;
 
@@ -178,7 +184,7 @@ const raidActions = {
     return { ...st, array: { level: st.level, k: p.k, members, lost: false }, data: st.data === 'none' ? 'ok' : 'empty' };
   },
   destroy(st) {
-    return st.array ? { ...st, array: null, data: 'lost' } : st;
+    return st.array ? { ...st, array: null, data: holdsData(st) ? 'lost' : 'none' } : st;
   },
   tick(st) {
     if (!isRunning(st) || !st.array.members.some((m) => m.disk !== null && m.rows < ROWS)) return st;
@@ -205,11 +211,17 @@ const raidActions = {
 
 const levelReason = (level) => ({
   0: 'Es gibt keine Kopie und keine Parität.',
-  1: 'Die übrige Platte trägt alle Daten noch einmal.',
+  1: 'Jede heile Platte trägt alle Daten noch einmal.',
   5: 'Die fehlenden Blöcke werden aus den übrigen Platten und der Parität berechnet.',
   6: 'Die fehlenden Blöcke werden aus den übrigen Platten und den beiden Paritäten berechnet.',
   10: 'Jeder fehlende Block liegt noch auf dem Spiegelpartner.',
 }[level]);
+
+const rebuildReason = (level) => {
+  if (level === 10) return 'Beim Rebuild wird jede neue Platte von ihrem Spiegelpartner kopiert. Erst danach zählt sie als Schutz. So lange läuft der Partner unter Volllast.';
+  if (level === 1) return 'Beim Rebuild wird die neue Platte von einer heilen kopiert. Erst danach zählt sie als Schutz. So lange steht die heile unter Volllast.';
+  return 'Beim Rebuild wird die neue Platte aus den übrigen berechnet und vollgeschrieben. Erst danach zählt sie als Schutz. So lange laufen die alten Platten unter Volllast.';
+};
 
 const bayNo = (st, id) => st.bays.indexOf(id) + 1;
 
@@ -218,20 +230,20 @@ function raidStatus(st) {
   const add = (id, kind, text, why = null) => out.push({ id, kind, text, why });
   const { array } = st;
   if (!array) {
-    if (st.data === 'lost') add('lost', 'bad', 'Die Daten sind weg.', 'Mit dem alten RAID ist auch die Verteilung der Blöcke weg. Zurück kommen die Daten nur aus einer Sicherung.');
+    if (st.data === 'lost') add('lost', 'bad', 'Die Daten sind weg.', `Mit dem alten RAID ist auch die Verteilung der Blöcke weg.${isDeadEnd(st) ? RAID_UNDO : ' Zurück kommen die Daten nur aus einer Sicherung.'}`);
     const p = raidPreview(st);
     if (!p.n && st.level === null) return out;
     if (p.error) add('plan', 'warn', p.error, p.why);
     else add('plan', 'ok', `Bereit: RAID ${st.level} aus ${p.n} Platten mit ${num(p.net)} TB nutzbar.`, RAID_SUM[st.level](p));
   } else if (array.lost) {
-    add('lost', 'bad', 'Das Laufwerk ist weg. Niemand kommt mehr an die Daten.', LOST_WHY[array.level]);
+    add('lost', 'bad', `Das Laufwerk ist weg.${holdsData(st) ? ' Niemand kommt mehr an die Daten.' : ''}`, `${LOST_WHY[array.level]}${isDeadEnd(st) ? RAID_UNDO : ''}`);
   } else {
     const f = raidFigures(st);
     const missing = array.members.filter((m) => m.disk === null).length;
     const building = array.members.filter((m) => m.disk !== null && m.rows < ROWS);
     if (missing || building.length) {
       const rest = remainingSafe(st);
-      add('degraded', 'warn', 'Der Server piept und arbeitet langsamer. Alle kommen noch an ihre Daten.',
+      add('degraded', 'warn', `Der Server piept und arbeitet langsamer. ${holdsData(st) && st.data === 'ok' ? 'Alle kommen noch an ihre Daten.' : 'Das Laufwerk läuft weiter.'}`,
         `${missing + building.length === 1 ? 'Eine Platte fehlt' : `${missing + building.length} Platten fehlen`} im RAID ${array.level}. ${levelReason(array.level)} ${
           array.level === 10 ? 'Fällt jetzt der Partner einer fehlenden Platte aus, sind alle Daten weg.'
             : rest ? `Noch ${rest === 1 ? 'eine weitere Platte darf' : `${rest} weitere Platten dürfen`} ausfallen.` : 'Fällt jetzt noch eine Platte aus, sind alle Daten weg.'}`);
@@ -239,7 +251,7 @@ function raidStatus(st) {
     if (building.length) {
       const least = Math.min(...building.map((m) => m.rows));
       add('rebuild', 'warn', `Rebuild läuft: ${least * 25} %, noch mindestens ${de(rebuildHours(array.k) * (1 - least / ROWS), 1)} Stunden.`,
-        'Beim Rebuild wird die neue Platte aus den übrigen vollgeschrieben. Erst danach zählt sie als Schutz. So lange laufen die alten Platten unter Volllast.');
+        rebuildReason(array.level));
     }
     if (missing) {
       const idle = st.bays.filter((id) => id && !memberOf(st, id) && diskOf(st, id).health !== 'defekt').map((id) => diskOf(st, id));
@@ -257,7 +269,11 @@ function raidStatus(st) {
     if (weak) add('smart', 'warn', 'Im Protokoll steht eine Vorwarnung zu einer Platte.', `Die Platte in Schacht ${bayNo(st, weak.id)} meldet über SMART immer mehr defekte Sektoren. Sie läuft noch, sollte aber bald getauscht werden.`);
     if (st.data === 'deleted') add('deleted', 'bad', 'Der Ordner „Angebote“ ist leer.', 'RAID führt jede Änderung sofort auf allen Platten aus, auch das Löschen. Es schützt nur vor dem Ausfall einer Platte. RAID ersetzt kein Backup.');
     if (st.data === 'encrypted') add('encrypted', 'bad', 'Alle Dateien enden auf „.locked“ und lassen sich nicht öffnen.', 'Für das RAID ist Verschlüsseln ein normales Schreiben. Kopien und Parität enthalten jetzt den verschlüsselten Stand. RAID ersetzt kein Backup.');
-    if (st.data === 'empty') add('empty', 'warn', 'Das RAID läuft, ist aber leer.', st.copy ? 'Beim Anlegen werden die Platten neu eingeteilt. Die Daten kommen erst mit der Sicherung zurück.' : 'Beim Anlegen werden die Platten neu eingeteilt. Ohne Sicherung kommen die alten Daten nicht zurück.');
+    if (st.data === 'empty') {
+      add('empty', 'warn', 'Das RAID läuft, ist aber leer.', `Beim Anlegen werden die Platten neu eingeteilt.${
+        st.copy === 'ok' ? ' Die Daten kommen erst mit der Sicherung zurück.' : st.copy ? ' Auch in deiner Sicherung steckt nur der kaputte Stand.'
+          : isDeadEnd(st) ? RAID_UNDO : ' Ohne Sicherung kommen die alten Daten nicht zurück.'}`);
+    }
     if (isComplete(st) && st.data === 'ok') {
       add('fine', 'ok', `RAID ${array.level} läuft: ${num(f.net)} TB nutzbar, ${f.safe === 0 ? 'keine Platte darf' : f.safe === 1 ? 'eine beliebige Platte darf' : `${f.safe} beliebige Platten dürfen`} ausfallen.`, RAID_SUM[array.level](f));
     }
@@ -312,7 +328,7 @@ const MAX_POS = 28; // two weeks
 const timeOf = (i) => Math.floor(i / 2) * 24 + SLOT_HOURS[i % 2];
 export function timeText(t) {
   const h = ((t % 24) + 24) % 24;
-  return `${DAYS[Math.floor(t / 24) % 7]} ${h}:00${t >= 168 ? ' (Woche 2)' : ''}`;
+  return `${DAYS[Math.floor(t / 24) % 7]} ${h}:00${t >= 168 ? ` (Woche ${Math.floor(t / 168) + 1})` : ''}`;
 }
 export function lossText(h) {
   const days = Math.floor(h / 24);
@@ -377,11 +393,13 @@ export function bestStand(st) {
   return ok.length ? Math.max(...ok.map((b) => b.t)) : null;
 }
 
-/** Version of the lost file in a backup set: time of its last change, -1 for the old version, null = not in it. */
+/** The version before the last change. Real times are never -1: free play goes back to -23 and -11. */
+export const OLD_VERSION = -1;
+/** Version of the lost file in a backup set: time of its last change (below 0: last week), OLD_VERSION, null = not in it. */
 export function fileIn(st, b) {
   const f = st.file;
   if (!f || b.t >= f.deleted) return null;
-  if (b.type === 'voll') return f.changed <= b.t ? f.changed : -1;
+  if (b.type === 'voll') return f.changed <= b.t ? f.changed : OLD_VERSION;
   return f.changed > b.prev && f.changed <= b.t ? f.changed : null;
 }
 
@@ -460,13 +478,16 @@ const backupActions = {
     const put = (stand, full) => {
       const used = b.type === 'voll' ? 1 : st.server.used + 1; // sets since the last full one
       const next = { ...st, server: { data: 'ok', full, stand, used } };
-      if (st.file) next.file = { ...st.file, have: stand >= st.file.deleted ? null : stand >= st.file.changed ? st.file.changed : -1 };
+      if (st.file) next.file = { ...st.file, have: stand >= st.file.deleted ? null : stand >= st.file.changed ? st.file.changed : OLD_VERSION };
       return next;
     };
     const { data, full, stand } = st.server;
     if (b.type === 'voll') return data === 'ok' && stand === b.t ? say('same') : put(b.t, b.id);
     if (data === 'empty' || data === 'mixed') return say('no-base');
-    const mixed = (msg) => ({ ...say(msg), server: { data: 'mixed', full: null, stand: null } });
+    const mixed = (msg) => ({
+      ...say(msg), server: { data: 'mixed', full: null, stand: null },
+      file: st.file && { ...st.file, have: fileIn(st, b) ?? st.file.have },
+    });
     if (data === 'live') return mixed('older');
     if (stand === b.t) return say('same');
     if (stand > b.t) return mixed('older');
@@ -475,11 +496,12 @@ const backupActions = {
   },
   restoreFile(st, { id, from }) {
     const b = st.phase === 'crisis' && st.file ? st.backups.find((x) => x.id === id) : null;
-    if (!b || !has(b.on, from) || !['live', 'ok'].includes(st.server.data)) return st;
+    if (!b || !has(b.on, from)) return st;
+    if (st.server.data === 'mixed') return { ...st, msg: 'too-late' };
     if (b.on[from] !== 'ok') return { ...st, msg: b.on[from] };
     const have = fileIn(st, b);
     if (have === null) return { ...st, msg: 'not-in' };
-    return have === st.file.have ? st : { ...st, file: { ...st.file, have } };
+    return have === st.file.have ? { ...st, msg: 'same-file' } : { ...st, file: { ...st.file, have } };
   },
 };
 
@@ -502,7 +524,26 @@ const MESSAGES = {
   older: ['Neuere Dateien wurden mit älteren überschrieben.', 'Du hast eine ältere Sicherung über einen neueren Stand gespielt. Fang mit der Vollsicherung an und geh der Zeit nach vorwärts.'],
   same: ['Es ändert sich nichts, dieser Stand ist schon da.', 'Alles aus dieser Sicherung ist bereits eingespielt. Schau nach einer neueren.'],
   'not-in': ['In dieser Sicherung ist die Datei nicht.', 'Eine inkrementelle Sicherung enthält nur Änderungen seit der Sicherung davor, eine differenzielle alle seit der Vollsicherung. Und nach dem Löschen wird die Datei nicht mehr gesichert.'],
+  'same-file': ['Es ändert sich nichts, diese Fassung der Datei ist schon zurück.', 'Auf dem Server liegt bereits genau die Fassung aus dieser Sicherung.'],
+  'too-late': ['Eine einzelne Datei hilft jetzt nicht mehr.', 'Auf dem ganzen Server sind die Dateien durcheinander.'],
 };
+// If only one file is missing, the full backup is no way out: it overwrites the new work of everybody else.
+const FILE_UNDO = 'Geh mit „Rückgängig“ zurück, bis der Server wieder normal läuft, und hole nur die Datei.';
+const FILE_WHY = {
+  older: `Damit ist die neue Arbeit der anderen überschrieben. ${FILE_UNDO}`,
+  hole: `Zwischen dem eingespielten Stand und dieser Sicherung fehlt mindestens eine andere. ${FILE_UNDO}`,
+  'no-base': `Sie enthält nur Änderungen. ${FILE_UNDO}`,
+  same: `Alles aus dieser Sicherung ist bereits eingespielt. ${FILE_UNDO}`,
+  'too-late': `${MESSAGES['too-late'][1]} ${FILE_UNDO}`,
+};
+
+/** Why the last tap did not work; the advice fits what is still possible. */
+function messageWhy(st) {
+  if (st.file && FILE_WHY[st.msg]) return FILE_WHY[st.msg];
+  if (st.msg === 'same' && st.server.stand === bestStand(st)) return 'Alles aus dieser Sicherung ist bereits eingespielt. Neuer geht es mit den vorhandenen Sicherungen nicht.';
+  if (st.msg === 'dormant' && bestStand(st) === null) return 'In dieser Sicherung steckte die Schadsoftware schon. Sie war vor der Verschlüsselung eine Zeit lang unbemerkt auf dem Server. Einen älteren Stand gibt es nicht.';
+  return MESSAGES[st.msg][1];
+}
 
 /** More sets restored than the state on the server needs (only judged if the task asks for it). */
 function tooMany(st) {
@@ -548,14 +589,14 @@ function backupStatus(st) {
   const { data, stand } = st.server;
   if (type === 'file') {
     if (st.file.have === null) add('incident', 'bad', ...INCIDENT.file);
-    else if (st.file.have < st.file.changed) add('file-old', 'warn', 'Die Datei ist wieder da, aber in einer alten Fassung.', `Sie wurde am ${DAY_NAMES[Math.floor(st.file.changed / 24) % 7]} noch einmal geändert. ${
+    else if (st.file.have !== st.file.changed) add('file-old', 'warn', 'Die Datei ist wieder da, aber in einer alten Fassung.', `Sie wurde am ${DAY_NAMES[Math.floor(st.file.changed / 24) % 7]} noch einmal geändert. ${
       st.backups.some((b) => fileIn(st, b) === st.file.changed && Object.values(b.on).includes('ok')) ? 'Diese Fassung steckt in einer späteren Sicherung.' : 'Diese Fassung wurde nie gesichert, sie ist verloren.'}`);
     else add('file-ok', 'ok', 'Die Datei ist in der letzten Fassung zurück.');
-    if (data === 'ok') add('others', 'bad', `Der ganze Server steht wieder auf ${timeText(stand)}. Alle anderen haben ihre neue Arbeit verloren.`, 'Du hast den kompletten Server zurückgesetzt. Für eine einzelne Datei genügt es, nur diese Datei zurückzuholen.');
-  } else if (data === 'empty') add('empty', 'warn', 'Der Server läuft wieder, ist aber noch leer.', 'Jetzt kannst du die Sicherungen zurückspielen, die Vollsicherung zuerst.');
+    if (data === 'ok') add('others', 'bad', `Der ganze Server steht wieder auf ${timeText(stand)}. Alle anderen haben ihre neue Arbeit verloren.`, `Du hast den kompletten Server zurückgesetzt. Für eine einzelne Datei genügt es, nur diese Datei zurückzuholen. ${FILE_UNDO}`);
+  } else if (data === 'empty') add('empty', 'warn', 'Der Server läuft wieder, ist aber noch leer.', bestStand(st) === null ? 'Zurückspielen lässt sich nichts, keine Sicherung ist brauchbar.' : 'Jetzt kannst du die Sicherungen zurückspielen, die Vollsicherung zuerst.');
   else if (data === 'down' || data === 'crypt') add('incident', 'bad', ...INCIDENT[type]);
   if (type === 'ransom' && st.targets.some((x) => !TARGETS[x].safe) && data !== 'ok') add('net-copy', 'warn', 'Die Sicherungen auf dem NAS lassen sich auch nicht öffnen.', 'Das NAS war dauerhaft verbunden. Für die Schadsoftware war es nur ein weiteres Laufwerk.');
-  if (data === 'mixed') add('mixed', 'bad', 'Der Server startet, aber viele Dateien sind durcheinander.', 'Die Sicherungen wurden in falscher Auswahl oder Reihenfolge eingespielt. Eine Vollsicherung bringt wieder eine saubere Grundlage.');
+  if (data === 'mixed') add('mixed', 'bad', 'Der Server startet, aber viele Dateien sind durcheinander.', `Die Sicherungen wurden in falscher Auswahl oder Reihenfolge eingespielt. ${type === 'file' ? FILE_UNDO : 'Eine Vollsicherung bringt wieder eine saubere Grundlage.'}`);
   if (data === 'ok' && type !== 'file') {
     const best = stand === bestStand(st);
     add('stand', best ? 'ok' : 'warn', `Der Server hat Daten vom Stand ${timeText(stand)}. Verloren: ${lossText(t - stand)} Arbeit.`,
@@ -565,7 +606,7 @@ function backupStatus(st) {
     ? 'Alle Kopien waren erreichbar oder zerstört. Mit einer getrennten Kopie außer Haus wäre das nicht passiert. Geh zurück zum Plan und versuch es noch einmal.'
     : 'Alle Sicherungen entstanden erst nach dem Befall, es fehlt ein älterer Stand. Geh zurück zum Plan und lass vor dem Ernstfall mehr Zeit vergehen.');
   if (tooMany(st)) add('too-many', 'warn', `Du hast ${st.server.used} Sicherungen eingespielt. Es wäre mit weniger gegangen.`, 'Jede überflüssige Sicherung verlängert den Ausfall. Schau dir an, was jede enthält. Mit der Vollsicherung kannst du neu anfangen.');
-  if (st.msg) add(`msg-${st.msg}`, 'warn', ...MESSAGES[st.msg]);
+  if (st.msg) add(`msg-${st.msg}`, 'warn', MESSAGES[st.msg][0], messageWhy(st));
   return out;
 }
 
