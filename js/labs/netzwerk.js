@@ -900,7 +900,8 @@ const CHECKS = {
   own: (w, { node }) => problems(w.state).find((p) => p.id.startsWith('dup-') && p.nodes.includes(node))?.why ?? true,
   sent: (w) => w.state.sent === true || 'Noch ist kein Ping angekommen.',
   /** Everything answers, but something is still wrong: not finished. */
-  clean: (w) => problems(w.state).find((p) => p.kind === 'bad')?.why ?? true,
+  /** No red message, and of the yellow ones none that would break a real network although it runs here. */
+  clean: (w) => problems(w.state).find((p) => p.kind === 'bad' || /^(access|dhcp2)-/.test(p.id))?.why ?? true,
   // What people claim in a report (`holds`); only whether it is true counts, nobody reads the reason.
   dead: (w, c) => reach(w, c) === 'dead' || 'Geht noch.',
   flaky: (w, { from }) => w.state.nodes.some((n) => n.id !== from && n.kind !== 'switch' && reach(w, { from, to: n.id }) === 'flaky') || 'Nichts wechselt.',
@@ -1226,7 +1227,7 @@ const REPAIR = {
     return {
       o, vars: { pc1: p1, pc2: p2, srv, netA: `${a(0)}/24`, netB: `${b(0)}/24`, ursache: text[0], loesung: text[1] },
       goals: [
-        { id: 'far', text: `Beide PCs erreichen den Server unter ${srv}, und es bleibt kein Fehler zurück.`, checks: [far, near, { t: 'net', node: 'server', net: b(0), prefix: 24, ip: srv }, CLEAN] },
+        { id: 'far', text: `Beide PCs erreichen den Server unter ${srv}, und es bleibt kein Fehler zurück.`, checks: [far, near, { t: 'net', node: 'server', net: b(0), prefix: 24, ip: srv }, { t: 'ping', from: 'server', to: 'net' }, CLEAN] },
         { id: 'rest', text: 'Beide PCs kommen ins Internet und erreichen sich gegenseitig.', checks: rest },
       ],
       reports: [
