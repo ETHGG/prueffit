@@ -22,6 +22,17 @@ export const MAX_NAME = 28;
 /** What can go wrong in free mode (action `late` with `event` = index). */
 export const EVENTS = ['Der Lieferant kommt zu spät.', 'Eine Kollegin ist krank.', 'Die Zugriffsrechte fehlen.', 'Ein Bauteil ist defekt.', 'Der Kunde hat noch einen Änderungswunsch.'];
 
+/** At most MAX_NAME long, without cutting an emoji in two (also joined ones such as a family). */
+function shorten(name) {
+  const signs = Intl.Segmenter ? Array.from(new Intl.Segmenter('de').segment(name), (x) => x.segment) : Array.from(name);
+  let text = '';
+  for (const sign of signs) {
+    if (text.length + sign.length > MAX_NAME) break;
+    text += sign;
+  }
+  return text;
+}
+
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 export const days = (n) => `${n} ${Math.abs(n) === 1 ? 'Tag' : 'Tage'}`;
 export const euro = (n) => `${n.toLocaleString('de-DE')}\u00a0€`;
@@ -243,7 +254,8 @@ const ACTIONS = {
     return withNode(state, id, { out: on, cut: 0 });
   },
   add(state) {
-    const id = [...LETTERS].find((x) => !nodeById(state, x));
+    // A letter of the task stays reserved after removal: its needs and what the teams say still mean the old activity.
+    const id = [...LETTERS].find((x) => !nodeById(state, x) && !state.needs.some((e) => e[0] === x || e[1] === x));
     if (!state.can.nodes || state.nodes.length >= MAX_NODES || !id) return state;
     return { ...state, nodes: [...state.nodes, makeNode({ id, name: `Vorgang ${id}`, says: '', dur: 1, real: null })] };
   },
@@ -257,7 +269,7 @@ const ACTIONS = {
   },
   rename(state, { id, name }) {
     const n = nodeById(state, id);
-    const text = typeof name === 'string' ? name.trim().slice(0, MAX_NAME).replace(/[\uD800-\uDBFF]$/, '').trim() : '' // never half an emoji;
+    const text = typeof name === 'string' ? shorten(name.trim()).trim() : '';
     if (!state.can.nodes || !n || !text || n.name === text) return state;
     return withNode(state, id, { name: text });
   },
@@ -680,30 +692,54 @@ const describeAll = (state, list) => list.map((a) => `${describe(state, a)}.`).j
 
 /** Every combination of measures: { actions, cost, end } (extra people, contractor, unnecessary arrows removed). */
 export function allRescues(state) {
-  let list = [{ nodes: state.nodes, edges: state.edges, actions: [], cost: 0 }];
-  for (const n of state.nodes) {
+  // Hundreds of combinations per variant: each holds only its durations, and the order of the plan is found once.
+  let list = [{ durs: state.nodes.map(duration), actions: [], cost: 0 }];
+  state.nodes.forEach((n, i) => {
     const options = [];
-    for (let k = 1; k <= Math.min(n.crash?.max ?? 0, n.dur); k += 1) options.push([{ type: 'cut', id: n.id, value: k }, { cut: k }]);
-    if (n.ext) options.push([{ type: 'out', id: n.id, on: true }, { out: true }]);
-    list = [...list, ...options.flatMap(([action, patch]) => list.map((x) => ({
-      ...x, nodes: x.nodes.map((m) => (m.id === n.id ? { ...m, ...patch } : m)), actions: [...x.actions, action], cost: x.cost + costOf({ ...n, ...patch }),
-    })))];
-  }
+    for (let k = 1; k <= Math.min(n.crash?.max ?? 0, n.dur); k += 1) options.push([{ type: 'cut', id: n.id, value: k }, { ...n, cut: k }]);
+    if (n.ext) options.push([{ type: 'out', id: n.id, on: true }, { ...n, out: true }]);
+    list = [...list, ...options.flatMap(([action, changed]) => {
+      const dur = duration(changed);
+      const cost = costOf(changed);
+      return list.map((x) => {
+        const durs = x.durs.slice();
+        durs[i] = dur;
+        return { durs, actions: [...x.actions, action], cost: x.cost + cost };
+      });
+    })];
+  });
+  let plans = [{ edges: state.edges, cuts: [] }];
   for (const [a, b] of state.edges.filter(([x, y]) => !reaches(state.needs, x, y))) {
-    list = [...list, ...list.map((x) => ({ ...x, edges: without(x.edges, a, b), actions: [{ type: 'unlink', from: a, to: b }, ...x.actions] }))];
+    plans = [...plans, ...plans.map((p) => ({ edges: without(p.edges, a, b), cuts: [{ type: 'unlink', from: a, to: b }, ...p.cuts] }))];
   }
-  return list.map((x) => ({ actions: x.actions, cost: x.cost, end: Math.max(...earlyEnds(x)) }));
+  return plans.flatMap(({ edges, cuts }) => {
+    const end = endOf(state.nodes, edges);
+    return list.map((x) => ({ actions: [...cuts, ...x.actions], cost: x.cost, end: end(x.durs) }));
+  });
 }
 
-/** Forward pass only (fast): FEZ of every activity of a plan without a circle. */
-function earlyEnds({ nodes, edges }) {
-  const fez = new Map();
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const visit = (id) => {
-    if (!fez.has(id)) fez.set(id, Math.max(0, ...predecessors(edges, id).map(visit)) + duration(byId.get(id)));
-    return fez.get(id);
+/** Forward pass only, for many durations (by index) of the same plan without a circle: durations → end. */
+function endOf(nodes, edges) {
+  const index = new Map(nodes.map((n, i) => [n.id, i]));
+  const before = nodes.map((n) => predecessors(edges, n.id).map((id) => index.get(id)));
+  const order = [];
+  const visit = (i) => {
+    if (order.includes(i)) return;
+    before[i].forEach(visit);
+    order.push(i);
   };
-  return nodes.map((n) => visit(n.id));
+  nodes.forEach((_, i) => visit(i));
+  const fez = nodes.map(() => 0);
+  return (durs) => {
+    let end = 0;
+    for (const i of order) {
+      let start = 0;
+      for (const p of before[i]) if (fez[p] > start) start = fez[p];
+      fez[i] = start + durs[i];
+      if (fez[i] > end) end = fez[i];
+    }
+    return end;
+  };
 }
 
 function startRescue(task, base, rnd) {
