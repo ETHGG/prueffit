@@ -869,6 +869,7 @@ const CHECKS = {
   },
   uplink: (w) => w.state.cables.filter((c) => [c.a, c.b].some(({ n, p }) => w.nodes.get(n).kind === 'router' && p !== WAN)).length === 1 || 'Zum Router soll genau ein Kabel führen.',
   fixed: (w, { node }) => ifacesOf(w, node)[0].via === 'static' || `${nameOf(w, node)} hat keine feste Adresse.`,
+  own: (w, { node }) => problems(w.state).find((p) => p.id.startsWith('dup-') && p.nodes.includes(node))?.why ?? true,
   sent: (w) => w.state.sent === true || 'Noch ist kein Ping angekommen.',
   /** Everything answers, but something is still wrong: not finished. */
   clean: (w) => problems(w.state).find((p) => p.kind === 'bad')?.why ?? true,
@@ -912,8 +913,10 @@ function status(state, task, vars) {
   const open = task.mode === 'reparieren' && !out.length ? vars.goals.find((g) => failed(w, g) !== null) : null;
   if (open) out.push({ id: 'goal-open', kind: 'bad', text: 'Die Administration meldet: „Es passen noch nicht alle Einstellungen zusammen.“', why: failed(w, open) });
   if (task.mode !== 'reparieren' || !out.length) {
+    const todo = (vars.goals ?? []).find((g) => failed(w, g) !== null);
     const net = state.nodes.filter((n) => isHost(n) && state.nodes.some((i) => i.kind === 'internet' && CHECKS.ping(w, { from: n.id, to: i.id, name: PUBLIC_NAME }) === true));
     if (net.length) out.push({ id: 'internet', kind: 'ok', text: `Ins Internet kommen: ${net.map((n) => n.name).join(', ')}.`, why: null });
+    else if (!out.length && todo) out.push({ id: 'todo', kind: 'warn', text: 'Keine Störung zu sehen, aber der Auftrag ist noch nicht fertig.', why: failed(w, todo) });
     else if (!out.length) out.push({ id: 'fine', kind: 'ok', text: 'Keine Störung zu sehen.', why: null });
   }
   return out;
@@ -1110,8 +1113,8 @@ const REPAIR = {
     return {
       o, vars: { old, right: o.printer, name: PRINTER_NAME },
       goals: [
-        { id: 'print', text: `Alle PCs erreichen den Drucker unter ${PRINTER_NAME}.`, checks: print },
-        { id: 'rest', text: 'Internet und Server laufen weiter, und es bleibt kein Fehler zurück.', checks: [...rest, CLEAN] },
+        { id: 'print', text: `Alle PCs erreichen den Drucker unter ${PRINTER_NAME}, und es bleibt kein Fehler zurück.`, checks: [...print, CLEAN] },
+        { id: 'rest', text: 'Internet und Server laufen weiter.', checks: rest },
       ],
       reports: [
         { id: 'print', text: `${o.who[0]}: „Seit der Drucker umgezogen ist, klappt das Drucken nicht mehr. Er ist aber an.“`, holds: print.map((c) => ({ ...c, t: 'dead' })), later: Array(2).fill(`${o.who[0]}: „An {x} klappt das Drucken gerade nicht richtig.“`), parts: print.map((c) => ({ name: o.plan.node(c.from).name, checks: [c] })) },
@@ -1201,9 +1204,9 @@ const REPAIR = {
     return {
       o: { plan, company: pick(rnd, COMPANIES), who }, vars: { va, vb },
       goals: [
-        { id: 'guest', text: `Gast EG und Gast OG liegen in VLAN ${vb} und erreichen sich.`, checks: [...inVlan(['tel1', 'tel2'], vb), ...guest] },
+        { id: 'guest', text: `Gast EG und Gast OG liegen in VLAN ${vb} und erreichen sich, und es bleibt kein Fehler zurück.`, checks: [...inVlan(['tel1', 'tel2'], vb), ...guest, CLEAN] },
         { id: 'office', text: `PC EG und PC OG liegen in VLAN ${va} und erreichen sich.`, checks: [...inVlan(['pc1', 'pc2'], va), ...staff] },
-        { id: 'apart', text: 'Büro und Gäste bleiben getrennt, und es bleibt kein Fehler zurück.', checks: [...apart, CLEAN] },
+        { id: 'apart', text: 'Büro und Gäste bleiben getrennt.', checks: apart },
       ],
       reports: [
         { id: 'guest', text: `${who[0]}: „Die Gäste-PCs im Erdgeschoss und im Obergeschoss finden sich nicht.“`, holds: [{ ...guest[0], t: 'dead' }], later: [`${who[0]}: „Die Verbindung zwischen den Gäste-PCs hakt ständig.“`], checks: guest },
@@ -1241,7 +1244,7 @@ const BUILD = {
       o: { plan, company: pick(rnd, COMPANIES) }, vars: { pc1: `PC ${r1}`, pc2: `PC ${r2}`, ip1: net(own), ip2: net(free), mask: maskText(24) },
       goals: [
         { id: 'link', text: `PC ${r2} ist verkabelt.`, checks: [{ t: 'link', node: 'pc2' }] },
-        { id: 'addr', text: `PC ${r2} liegt mit der Maske ${maskText(24)} im selben Netz wie PC ${r1}.`, checks: [{ t: 'net', node: 'pc2', net: net(0), prefix: 24 }] },
+        { id: 'addr', text: `PC ${r2} hat eine eigene Adresse im selben Netz wie PC ${r1} (Maske ${maskText(24)}).`, checks: [{ t: 'own', node: 'pc2' }, { t: 'net', node: 'pc2', net: net(0), prefix: 24 }] },
         { id: 'ping', text: `Dein Ping zwischen PC ${r1} und PC ${r2} kommt an, und es bleibt kein Fehler zurück.`, checks: [CLEAN, { t: 'sent' }, { t: 'ping', from: 'pc2', to: 'pc1' }] },
       ],
       solution: [{ type: 'connect', a: 'pc2', b: 'sw' }, setIp('pc2', fix(net(free), 24).cfg), { type: 'ping', a: 'pc2', b: 'pc1' }],
@@ -1260,8 +1263,8 @@ const BUILD = {
       goals: [
         { id: 'local', text: `${n.name} liegt mit einer festen Adresse im Netz ${o.net(0)}/24 und erreicht Server und Drucker.`, checks: [{ t: 'fixed', node: 'pc2' }, { t: 'net', node: 'pc2', net: o.net(0), prefix: 24 }, { t: 'ping', from: 'pc2', to: 'server' }, { t: 'ping', from: 'pc2', to: 'printer' }] },
         { id: 'gw', text: `${n.name} erreicht das Internet (9.9.9.9).`, checks: [{ t: 'ping', from: 'pc2', to: 'net' }] },
-        { id: 'dns', text: `${n.name} öffnet ${PUBLIC_NAME} und findet ${PRINTER_NAME}.`, checks: [officeChecks('pc2')[0], officeChecks('pc2')[2]] },
-        { id: 'rest', text: `${other.name} funktioniert weiter, und es bleibt kein Fehler zurück.`, checks: [...officeChecks('pc1'), CLEAN] },
+        { id: 'dns', text: `${n.name} öffnet ${PUBLIC_NAME} und findet ${PRINTER_NAME}, und es bleibt kein Fehler zurück.`, checks: [officeChecks('pc2')[0], officeChecks('pc2')[2], CLEAN] },
+        { id: 'rest', text: `${other.name} funktioniert weiter.`, checks: officeChecks('pc1') },
       ],
       solution: [setIp('pc2', good)],
     };

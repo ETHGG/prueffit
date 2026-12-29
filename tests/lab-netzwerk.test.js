@@ -745,6 +745,33 @@ describe('expert review: orders', () => {
   });
 });
 
+describe('rules that only show with unusual settings', () => {
+  it('an access port drops tagged frames: a trunk at one end only carries nothing', () => {
+    const t = tasks.find((x) => x.id === 'netz-r10');
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const m = lab.create(t, seed);
+      const half = lab.apply(m.state, m.solution[0]);
+      for (const a of ['pc1', 'tel1']) for (const b of ['pc2', 'tel2']) expect(pingNodes(half, a, b), `${seed} ${a} ${b}`).toMatchObject({ ok: false, there: [a], back: [] }); // the question does not even arrive
+      expect(lab.status(half, t, m.vars).map((x) => x.text).join(' ')).not.toMatch(/im selben Netz wie das Büro/);
+    }
+  });
+
+  it('a router takes the most exact network when two of its networks contain the target', () => {
+    let s = run(bench(), add('pc', 0, 2), add('pc', 2, 2));
+    const [a, b] = s.nodes.slice(-2).map((n) => n.id);
+    s = run(s, plug('router', a), plug('router', b), iface(0, '10.5.0.1', 8), iface(1, '10.1.1.1', 24), ip(a, '10.5.0.2', 24, '10.5.0.1'), ip(b, '10.1.1.10', 24, '10.1.1.1'));
+    expect(pingNodes(s, a, b)).toMatchObject({ ok: true, there: [a, 'router', b] });
+  });
+
+  it('double gateway address: the way through the router works at times, whoever is found first', () => {
+    const { state, ids: [a, twin], sw } = office('pc', 'pc');
+    let s = run(state, ip(a, '192.168.1.10', 24, '192.168.1.1'), ip(twin, '192.168.1.1'));
+    s = run(s, { type: 'disconnect', cable: cablesOf(s, 'router').find((c) => [c.a.n, c.b.n].includes(sw)).id });
+    s = run(s, { type: 'disconnect', cable: cablesOf(s, twin)[0].id }, plug(twin, sw), plug('router', sw)); // twin on the first port
+    expect(pingNodes(s, a, 'net').kind).toBe('flaky');
+  });
+});
+
 describe('no message contradicts the network', () => {
   const WWW = 'www.beispiel.de';
   const NAMES = { Internet: ['net', WWW], Server: ['server', 'server.firma.internal'], Drucker: ['printer', 'drucker.firma.internal'] };
@@ -901,6 +928,30 @@ describe('no message contradicts the network', () => {
         expect(list.filter((x) => /gerade|vorhin|hakt ständig|keine Adresse vom Server|Jetzt/.test(x)), `${t.id} ${seed}`).toEqual([]);
       }
     }
+  });
+
+  it('no order promises „kein Fehler zurück“ as done before the work starts, but exactly one goal says it', () => {
+    for (const t of tasks.filter((x) => x.mode !== 'frei')) {
+      for (let seed = 1; seed <= 40; seed += 1) {
+        const m = lab.create(t, seed);
+        const clean = lab.goals(m.state, t, m.vars).filter((g) => g.text.includes('kein Fehler zurück'));
+        expect(clean.map((g) => g.ok), `${t.id} ${seed}`).toEqual([false]);
+      }
+    }
+  });
+
+  it('building: „Keine Störung“ says that the order is open, and a double address is not an own one', () => {
+    const b4 = tasks.find((x) => x.scene === 'gaeste');
+    const m = lab.create(b4, 5);
+    const half = lab.apply(m.state, m.solution[0]);
+    expect(lab.status(half, b4, m.vars)).toEqual([expect.objectContaining({ kind: 'warn', text: expect.stringContaining('noch nicht fertig'), why: expect.stringMatching(/VLAN|erreich/) })]);
+    const done = m.solution.reduce(lab.apply, m.state);
+    expect(lab.status(done, b4, m.vars)).toEqual([expect.objectContaining({ id: 'fine', kind: 'ok' })]);
+
+    const b1 = tasks.find((x) => x.scene === 'start');
+    const n = lab.create(b1, 5);
+    const twin = run(n.state, plug('pc2', 'sw'), ip('pc2', n.vars.ip1));
+    expect(lab.goals(twin, b1, n.vars).find((g) => g.id === 'addr')).toMatchObject({ ok: false, text: expect.stringContaining('eigene Adresse') });
   });
 
   it('no order counts as solved while a red message stands', () => {
