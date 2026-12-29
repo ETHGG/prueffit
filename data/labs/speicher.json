@@ -8,6 +8,7 @@
     "Kapazitäten sind Herstellerangaben: 1 TB = 1.000 GB. Das Betriebssystem zeigt oft weniger an, weil es in TiB rechnet.",
     "Jeden Tag ändert sich gleich viel, und immer andere Daten. Kompression und Deduplizierung gibt es hier nicht.",
     "Jede Sicherung geht auf alle gewählten Ziele und wird eine Woche aufbewahrt. Nur wenn du die Zeit selbst laufen lässt, bleiben alle Sicherungen liegen. In echt lagert man oft nur einmal pro Woche ein Medium aus und hebt mehrere Wochen auf.",
+    "Die Platzrechnung tut so, als wäre das Ziel jeden Sonntag leer. Wer immer sieben Tage zurück will, muss die alte Kette länger behalten und braucht mehr Platz.",
     "Sicherungen und Zurückspielen dauern hier keine Zeit. In echt ist die Dauer wichtig für das RTO, die erlaubte Ausfallzeit.",
     "Nach Ransomware gehören auch alle anderen Geräte geprüft, dazu Beweissicherung, Anzeige und Meldepflichten. Hier geht es nur um den Server."
   ],
@@ -341,7 +342,7 @@
       "level": 2,
       "topic": "sicherheit.backup",
       "scene": "brokenLink",
-      "title": "Ein Glied fehlt",
+      "title": "Getestet hat das nie jemand",
       "brief": "Anruf von **{firma}** am {tag}morgen: „Der Server ist hinüber. Zum Glück sichern wir jede Nacht, sonntags voll, sonst inkrementell.“ Ziel ist: {ziel}. Getestet hat die Sicherungen noch nie jemand. Hole so viel zurück wie möglich.",
       "hints": [
         "Sieh dir jede Sicherung an, bevor du loslegst. Eine Kette ist nur so gut wie ihr schwächstes Glied.",

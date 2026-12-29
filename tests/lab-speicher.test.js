@@ -1,11 +1,14 @@
 // Storage and backup lab: every rule with its limits, expected values worked out by hand.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
 import {
-  lab, blocksOf, raidPreview, raidFigures, remainingSafe, rebuildHours, usableSpare, planInfo, chainOf, bestStand, fileIn, timeText, lossText,
+  lab, blocksOf, raidPreview, raidFigures, remainingSafe, rebuildHours, usableSpare, planInfo, chainOf, bestStand, fileIn, OLD_VERSION, timeText, lossText,
 } from '../js/labs/speicher.js';
 import { generateTask } from '../js/generator.js';
 import { isSolved } from '../js/labs/engine.js';
+import { createSeededRandom } from '../js/questions.js';
+import { mount } from '../js/ui/labs/speicherView.js';
 
 const content = JSON.parse(readFileSync(new URL('../data/labs/speicher.json', import.meta.url), 'utf8'));
 const task = (id) => content.tasks.find((t) => t.id === id);
@@ -549,6 +552,191 @@ describe('expert review: messages match what really happened', () => {
     const st = run(build(1, ['p7', 'p5']), pull(0), insert('p6', 0), ticks(4)); // 2 and 8 TB, the small one replaced by 8 TB
     expect(raidFigures(st).unused).toBe(12);
     expect(why(st, 'unused')).toBe('Das RAID nutzt auf jeder Platte 2 TB. So groß war beim Anlegen die kleinste Platte.');
+  });
+});
+
+describe('messages never contradict the state', () => {
+  const UNDO = 'Rückgängig';
+  const missingData = (st) => (st.kind === 'raid' ? ['lost', 'empty'].includes(st.data) : st.phase === 'crisis' && st.server.data === 'mixed');
+  /** Position of a printed time ("Mo 9:00 (Woche 3)") on the real time line. */
+  const hoursOf = (text) => {
+    const [, day, h, week] = /^(So|Mo|Di|Mi|Do|Fr|Sa) (\d+):00(?: \(Woche (\d+)\))?$/.exec(text);
+    return ((week ?? 1) - 1) * 168 + ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'].indexOf(day) * 24 + Number(h);
+  };
+
+  /** Every rule that a message has to keep, whatever has been tapped before. */
+  function contradictions(st, t) {
+    const list = lab.status(st, t);
+    const out = [];
+    const rule = (name, ok) => { if (!ok) out.push(name); };
+    const all = list.map((s) => `${s.text} ${s.why ?? ''}`);
+    const says = (re) => all.some((x) => re.test(x));
+    const everything = all.join(' | ');
+    rule('placeholder', !/undefined|NaN|null|\{|\}/.test(everything));
+    for (const s of list) if (s.kind !== 'ok') rule(`why missing: ${s.text}`, s.why?.length >= 15);
+    if (t.mode !== 'frei' && isSolved(lab.goals(st, t))) {
+      rule('solved, but something is wrong', list.every((s) => s.kind !== 'bad' && !/ist weg|sind weg|ist (aber )?(noch )?leer|durcheinander|nicht zurück/.test(s.text)));
+    }
+    if (st.kind === 'raid') {
+      const running = Boolean(st.array) && !st.array.lost;
+      rule('people reach data that is not there', !says(/kommen noch an ihre Daten/) || (running && st.data === 'ok'));
+      rule('loss of data that never existed', st.free || st.want.data || !says(/Daten sind weg\.|an die Daten|ist aber leer/));
+      rule('no way back without a copy', !st.want.data || st.copy || !missingData(st) || says(new RegExp(UNDO)));
+      rule('advice: use the copy', !says(/kommen erst mit der Sicherung/) || st.copy === 'ok');
+      rule('advice: pull the broken disk', !says(/Zieh sie zuerst heraus/) || st.bays.some((id) => st.disks.some((d) => d.id === id && d.health === 'defekt')));
+      if (running) {
+        const works = st.array.members.filter((m) => m.disk && m.rows === 4).map((m) => st.bays.indexOf(m.disk));
+        const survives = works.filter((bay) => !lab.apply(st, { type: 'fail', bay }).array.lost).length;
+        rule('one more failure is said to be fine', !says(/Noch (eine|\d) weitere/) || survives === works.length);
+        rule('one more failure is said to be the end', !says(/Fällt jetzt noch eine Platte aus/) || survives === 0);
+        rule('the partner of a missing disk is said to be the end', !says(/Fällt jetzt der Partner/) || survives < works.length);
+        rule('RAID 10 copies only from the partner', st.array.level !== 10 || !says(/aus den übrigen/));
+      } else if (st.array?.level === 10) rule('share of the blocks', !says(/Hälfte|Drittel/));
+      return out;
+    }
+    if (st.phase !== 'crisis') return out;
+    const { data, stand } = st.server;
+    const best = bestStand(st);
+    const fulls = st.backups.filter((b) => b.type === 'voll').flatMap((b) => Object.keys(b.on).map((x) => restore(b.id, x)));
+    for (const x of all.filter((a) => /Fang .*Vollsicherung|Vollsicherung (bringt|zuerst|als Grundlage)|Mit der Vollsicherung kannst/.test(a) && best !== null)) {
+      rule(`advice leads nowhere: ${x}`, !st.file && (data === 'down' || data === 'crypt' || fulls.some((a) => lab.apply(st, a).server.data === 'ok')));
+    }
+    rule('advice: restore, but nothing is usable', !says(/Jetzt kannst du die Sicherungen|nimm einen älteren Stand/) || best !== null);
+    rule('advice: newer backups', !says(/Schau nach einer neueren|noch neuere brauchbare/) || (data === 'ok' && stand < best));
+    rule('nothing newer', !says(/Neuer geht es/) || stand === best);
+    rule('advice: change the plan', !says(/zurück zum Plan/i) || lab.apply(st, { type: 'stop' }) !== st);
+    rule('advice: only the file, but the server is not normal', !st.file || data === 'live' || says(new RegExp(UNDO)));
+    if (st.file && data !== 'mixed') {
+      const newest = st.backups.some((b) => fileIn(st, b) === st.file.changed);
+      rule('promised version of the file', !says(/steckt in einer späteren/) || newest);
+      rule('version of the file', ids(st).includes('file-old') === (st.file.have === OLD_VERSION) && ids(st).includes('file-ok') === (st.file.have === st.file.changed));
+    }
+    const times = [...st.backups.map((b) => b.t), st.incident.t];
+    rule('times out of order', times.every((x) => hoursOf(timeText(x)) === x));
+    return out;
+  }
+
+  // Taps on what the view really offers, so that no button is left out and disabled ones are not used.
+  // Every walk begins somewhere on the way to the solution (or to an incident), otherwise chance rarely gets there.
+  function start(t, seed, rnd) {
+    const made = lab.create(t, seed);
+    const fails = ['disk', 'file', 'ransom', 'fire'];
+    const extra = {
+      'sp-frei-raid': [...FOUR.map((d, i) => insert(d, i)), { type: 'level', level: [0, 1, 5, 6, 10][seed % 5] }, { type: 'create' }],
+      'sp-frei-backup': [...[[], [target('band')]][seed % 2], { type: 'start' }, ticks([1, 2, 5, 9, 28][seed % 5]), { type: 'event', event: fails[seed % 4] }].flat(),
+    }[t.id];
+    const way = extra ?? made.solution;
+    return run(made.state, way.slice(0, extra && seed % 3 ? way.length : Math.floor(rnd() * (way.length + 1))));
+  }
+
+  function walk(t, seed, taps) {
+    const rnd = createSeededRandom(seed);
+    const toast = vi.fn();
+    const path = [];
+    let view = null;
+    const el = document.createElement('div');
+    document.body.replaceChildren(el);
+    const api = {
+      state: start(t, seed, rnd), task: t, mode: t.mode, vars: {}, isDone: false, say() {}, toast,
+      act(action) {
+        path.push(JSON.stringify(action));
+        const next = lab.apply(api.state, action);
+        if (next === api.state) return false;
+        api.state = next;
+        view.update();
+        return true;
+      },
+    };
+    const check = () => {
+      const where = `${t.id} seed ${seed}: ${path.slice(-6).join(' ')}`;
+      expect(contradictions(api.state, t), where).toEqual([]);
+      expect(el.textContent, where).not.toMatch(/undefined|NaN/);
+      const open = el.querySelector('[data-key^="set-"][aria-expanded="true"]')?.dataset.key.slice(4);
+      if (open && api.state.file) expect(/in einer alten Fassung dabei/.test(el.textContent), where).toBe(fileIn(api.state, api.state.backups.find((b) => b.id === open)) === OLD_VERSION);
+      if (api.state.file && api.state.server.data === 'mixed') expect(el.textContent, where).toContain(UNDO);
+    };
+    view = mount(el, api);
+    check();
+    for (let i = 0; i < taps; i += 1) {
+      const all = [...el.querySelectorAll('button:not(:disabled), input:not(:checked)')];
+      // Leaving the incident or the array ends the interesting part, so it happens rarely.
+      const options = all.filter((x) => !['stop', 'destroy'].includes(x.dataset.key) || rnd() < 0.2);
+      const node = options[Math.floor(rnd() * options.length)];
+      if (!node) break;
+      const name = node.getAttribute('aria-label') ?? node.textContent;
+      const before = [el.innerHTML, JSON.stringify(lab.status(api.state, t))];
+      toast.mockClear();
+      node.click();
+      check();
+      const now = lab.status(api.state, t);
+      const answered = el.innerHTML !== before[0] || JSON.stringify(now) !== before[1] || toast.mock.calls.length || now.some((s) => s.id.startsWith('msg-') || s.id === 'platz') || node.type === 'radio';
+      expect(Boolean(answered), `${t.id} seed ${seed}: „${name}“ does nothing and says nothing`).toBe(true);
+    }
+    view.destroy();
+    return api.state;
+  }
+
+  it('random taps in every task', () => {
+    const { window } = new JSDOM('<!doctype html><body></body>');
+    window.Element.prototype.scrollIntoView = () => {};
+    vi.stubGlobal('document', window.document);
+    vi.stubGlobal('Node', window.Node);
+    vi.stubGlobal('CSS', { escape: (x) => x });
+    vi.useFakeTimers();
+    try {
+      const seen = new Set();
+      for (const t of content.tasks) {
+        for (let seed = 1; seed <= (t.mode === 'frei' ? 40 : 5); seed += 1) for (const s of ids(walk(t, seed, 25))) seen.add(s);
+      }
+      // The walks must really get to the interesting places.
+      for (const id of ['degraded', 'rebuild', 'lost', 'empty', 'deleted', 'mixed', 'others', 'hopeless', 'stand', 'file-ok', 'file-old']) expect([...seen]).toContain(id);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  }, 60000);
+
+  it('RAID 10 with three mirrors: a lost mirror is not half of the blocks', () => {
+    const { state } = lab.create(task('sp-fix-spiegel'), 3);
+    const bay = state.array.members.findIndex((m) => m.disk === null) ^ 1;
+    expect(entry(run(state, pull(bay)), 'lost').why).toContain('alle Blöcke dieses Spiegels');
+  });
+  it.each(['sp-raid-start', 'sp-raid-platz', 'sp-raid-zwei', 'sp-raid-reserve'])('%s: a second try after a wrong level is as good as the first', (id) => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const { state, solution } = lab.create(task(id), seed);
+      const places = solution.filter((a) => a.type === 'insert' || a.type === 'spare');
+      const wrong = run(state, places, { type: 'level', level: 0 }, { type: 'create' });
+      for (const st of [wrong, run(wrong, pull(0), insert('p1', 0))]) {
+        expect(ids(run(st, { type: 'destroy' }))).not.toContain('lost');
+      }
+      const again = run(wrong, { type: 'destroy' }, solution.slice(-2));
+      expect(lab.status(again)).toEqual(lab.status(run(state, solution)));
+      expect(solved(again, id)).toBe(true);
+    }
+  });
+  it('the folder is empty: nobody is said to reach the data', () => {
+    const { state } = lab.create(task('sp-fix-trotzraid'), 3);
+    expect(entry(state, 'degraded').text).toBe('Der Server piept und arbeitet langsamer. Das Laufwerk läuft weiter.');
+    expect(entry(run(state, { type: 'restore' }), 'degraded').text).toContain('Alle kommen noch an ihre Daten.');
+  });
+  it('one file: after resetting the server every message leads back with undo', () => {
+    const { state } = lab.create(task('sp-fix-datei'), 3);
+    const last = state.backups.at(-1).id;
+    const reset = run(state, restore(last, 'nas'));
+    expect(entry(reset, 'msg-older').why).toContain(UNDO);
+    expect(entry(run(reset, { type: 'restoreFile', id: 'b1', from: 'nas' }), 'msg-too-late').why).toContain(UNDO);
+    expect(entry(run(reset, restore('b1', 'nas')), 'others').why).toContain(UNDO);
+    const twice = run(state, { type: 'restoreFile', id: 'b1', from: 'nas' }, { type: 'restoreFile', id: 'b1', from: 'nas' });
+    expect(ids(twice)).toEqual(['file-old', 'msg-same-file']);
+  });
+  it('times from the third week on keep their order', () => {
+    expect([timeText(334), timeText(345)]).toEqual(['Sa 22:00 (Woche 2)', 'So 9:00 (Woche 3)']);
+    for (let t = 1; t < 400; t += 1) expect(hoursOf(timeText(t))).toBe(t);
+  });
+  it('a file changed last week is not an old version', () => {
+    const st = run(lab.create(task('sp-frei-backup'), 1).state, { type: 'start' }, ticks(2), { type: 'event', event: 'file' });
+    expect([st.file.changed, fileIn(st, st.backups[0])]).toEqual([-11, -11]);
+    expect(ids(run(st, { type: 'restoreFile', id: 'b1', from: 'nas' }))).toEqual(['file-ok']);
   });
 });
 
