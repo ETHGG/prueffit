@@ -15,6 +15,7 @@ Diese Datei ist die zentrale Arbeitsanweisung für Claude Code. Lies sie **vor j
 2. **Karteikarten**: Leitner-System (5 Fächer, Spaced Repetition)
 3. **Statistik**: Trefferquote pro Thema, Ampel-System, „Heute üben“-Vorschlag
 4. **Prüfungssimulation**: Timer, Punkte, Note nach IHK-Schlüssel
+5. **Werkstatt** (seit 2.24): Labore zum Bauen, Kaputtmachen und Reparieren (`#/werkstatt`), Aufbau und Regeln in `docs/WERKSTATT.md`
 
 **Zielgruppe:** Auszubildende, Nutzung hauptsächlich auf dem **iPhone** (Safari, „Zum Home-Bildschirm“) und am PC.
 
@@ -112,6 +113,7 @@ prueffit/
 ├── README.md
 ├── css/
 │   ├── styles.css
+│   ├── labs.css              # Rahmen der Werkstatt (seit 2.24), lab-<labor>.css erst mit dem Labor geladen
 │   ├── print.css             # Layout der PDFs (A4)
 │   └── print-screen.css      # Druckansicht nur am Bildschirm (schmale Handys), nicht in der PDF-Prüfsumme (seit 2.22.20)
 ├── pdf/                      # PDFs je Beruf: lernzettel-ap1, lernzettel-ap2-<beruf>, abkuerzungen-<beruf>, formeln-<beruf> (seit 2.10.3) + manifest.json (je PDF: Größe, Prüfsumme `hash`, Tag der Erzeugung `built`; seit 2.22.16)
@@ -133,6 +135,7 @@ prueffit/
 │   ├── glossary.json         # Abkürzungsverzeichnis
 │   ├── scenarios.json        # AP2-Handlungssituationen
 │   ├── formulas.json         # Formelsammlung (seit 2.9): id, topic, name, formula, legend?, example?
+│   ├── labs/<labor>.json     # Aufträge der Werkstatt (seit 2.24), Format in docs/WERKSTATT.md
 │   ├── questions/
 │   │   ├── netzwerke.json
 │   │   ├── hardware.json
@@ -175,6 +178,11 @@ prueffit/
 │   ├── finalGrade.js         # Gesamtnote, Bestehensregeln, mündliche Ergänzungsprüfung (seit 2.3, UI ab 2.4)
 │   ├── transfer.js           # Import/Export von Fortschritt und eigenen Fragen (JSON-Datei), Lernstand zweier Geräte zusammenführen (`mergeProgress`, seit 2.23)
 │   ├── notices.js            # einmalige Hinweise, Schlüssel `prueffit.notices` (seit 2.9.5)
+│   ├── labs/                 # Werkstatt (seit 2.24), reine Funktionen
+│   │   ├── registry.js       # Liste der sichtbaren Labore und ihrer Themen
+│   │   ├── engine.js         # Seed + Aktionsliste → Zustand, Hilfen für alle Labore
+│   │   ├── store.js          # Schlüssel `prueffit.labs`: prüfen, sichern, zusammenführen
+│   │   └── <labor>.js        # Simulation je Labor: create, apply, status, goals
 │   └── ui/
 │       ├── dom.js            # DOM-Helfer (nur textContent, kein innerHTML)
 │       ├── charts.js         # Chart.js bei Bedarf laden, Diagramme passend zum Design
@@ -200,6 +208,7 @@ prueffit/
 │       ├── projectView.js    # #/projekt (seit 2.3)
 │       ├── formulasView.js   # #/formeln (seit 2.9)
 │       ├── searchView.js     # #/suche (seit 2.14), Lupe in der Kopfzeile
+│       ├── labs/             # Werkstatt (seit 2.24): labsView.js (Übersicht, Auftrag, Hilfe, Auflösung), kit.js (SVG, Zahlenfeld), <labor>View.js
 │       ├── transferView.js   # „Sicherung teilen“, Link/QR-Code (Einstellungen) und #/uebertragen/<daten> (seit 2.15)
 │       └── settingsView.js
 ├── tests/                    # Unit-Tests (Vitest), eine Datei je Logik-Modul, Liste in Abschnitt 9
@@ -210,6 +219,7 @@ prueffit/
     ├── ABSCHLUSSBERICHT.md
     ├── ABGLEICH.md           # Abgleich mit den Ausbildungsverordnungen (seit 2.1)
     ├── QUELLEN.md            # genutzte Quellen (seit 2.0)
+    ├── WERKSTATT.md          # Werkstatt: Aufbau, Regeln und Datenformat der Labore (seit 2.24)
     └── PRUEFPROTOKOLL.md     # fachliche Prüfung je Thema (Qualitätsrunden)
 ```
 
@@ -301,6 +311,7 @@ Erzeugte Rechenaufgaben (seit 2.13, IDs `gen-<art>-<seed>`) werden nie unter `an
 Karteikarten aus dem Abkürzungsverzeichnis haben die IDs `ab-<abkürzung>` und liegen ebenfalls unter `cards`.
 Übertragung (seit 2.15): Link `#/uebertragen/<code>`, `code` = `z` + base64url(deflate-raw(Export-JSON)) bzw. `j` + base64url(JSON) ohne Kompression; Export wie die Sicherungsdatei, Import über `parseProgressImport` (Migration), Backup `prueffit.backup.import`, Berufssperre `applyJobLock`.
 Zusammenführen (seit 2.23, `mergeProgress`/`mergeProject` in `js/transfer.js`, bei Datei- und Link-Import, nur wenn das Gerät schon Fortschritt hat): je Frage gewinnt der Eintrag mit späterem `lastAt` (gleich: mehr Versuche), je Karte die spätere letzte Wiederholung (`nextDue` − Intervall des Fachs); nichts wird addiert (gemeinsame Vorgeschichte); `exams` ohne Doppelte nach Datum, `daily` je Tag der höhere Wert, Lernserie aus den vereinigten Tagen (nie kürzer als gespeichert), `readinessHistory` je Woche (Gerät gewinnt); Einstellungen bleiben die des Geräts, fehlender Beruf/Prüfungstermin kommt aus der Sicherung; Projektdaten vereinigt, Gerät gewinnt.
+Werkstatt (seit 2.24, `js/labs/store.js`): eigener Schlüssel `prueffit.labs` = `{ v: 1, solved: { <auftrag>: { count, help, last } }, runs: { <auftrag>: { lab, seed, log, help, done, demo, at } } }`; `help` = beste (kleinste) Hilfestufe 0–3; gespeichert wird je Lauf nur Seed und Aktionsliste (höchstens 1.000 Schritte, die 12 neuesten Läufe). Gelöste Aufträge zählen nur in `daily`/`streak`, nie unter `answers`; „Lösung vorführen“ zählt nicht. In der Sicherung und im Übertragungslink als Feld `labs` neben `data` (fehlt in älteren Dateien); Zusammenführen: beste Hilfestufe, höhere Anzahl, neuerer Lauf; Sicherung vor Import und Zurücksetzen unter `prueffit.backup.labs`.
 Weitere Schlüssel: `prueffit.exam` (laufende Prüfung), `prueffit.project` (`checked`: abgehakte Punkte der Projekt-Checklisten seit 2.3, `points`: Eingaben des Gesamtnoten-Rechners seit 2.4, `ratings`: Selbsteinschätzung im Fachgespräch-Training `{ <frage-id>: 'yes'|'partly'|'no' }` seit 2.14, nur wenn vorhanden; defekte Daten → leer; seit 2.5.1 als Feld `project` neben `data` in der Fortschritts-Sicherung), `prueffit.custom` (importierte eigene Fragen/Karten), `sessionStorage` `prueffit.quizSession` (laufende Quiz-Runde).
 
 ---
@@ -427,6 +438,8 @@ Die App muss **ohne `npm install`** im Browser laufen. `node_modules/` ist in `.
 | `quiz.test.js` | Quiz-Ablauf (Zustandsmaschine), ungültige Eingaben, Mischen, Sitzung speichern/wiederherstellen, Tastatur (`quizShortcut`) |
 | `transfer.test.js` | Export/Import des Fortschritts (Migration, defekte/neuere Dateien), eigene Fragen (Formate, ungültige Einträge, ID-Konflikte, Größe), Zusammenführen (neuerer Stand je Frage/Karte, keine Summen, Prüfungen ohne Doppelte, Lernserie, Einstellungen, idempotent, defekte Daten; seit 2.23) |
 | `notices.test.js` | einmalige Hinweise, defekte Daten |
+| `labs.test.js` / `labStore.test.js` | Werkstatt (seit 2.24): jede Datei in `data/labs/`, jeder Beruf versorgt, 200 Varianten je Auftrag am Anfang ungelöst und mit der hinterlegten Lösung lösbar, Speicher und Rechenkern mit defekten Daten |
+| `lab-<labor>.test.js` | Simulation je Labor mit von Hand nachgerechneten Werten, Grenzfällen, anderen richtigen und naheliegenden falschen Lösungen (seit 2.24) |
 | `pwa.test.js` | Service-Worker-Cacheliste vollständig, Versionen gleich, relative Pfade |
 | `pdfs.test.js` | Dateinamen (auch Formelsammlung je Beruf), Reihenfolge der Lernzettel, Dateigrößen-Anzeige, Abbildungen im PDF ≤ 1200 px breit und PDFs zusammen ≤ 90 MB (seit 2.22.11) (Aktualität der PDFs prüft `data.test.js`); Prüfsumme je PDF (seit 2.22.16): geänderter Lernzettel/Abkürzung/Formel/Abbildung trifft nur die betroffenen PDFs, Fragen und Karten keines, Bauplan (unverändert, geändert, fehlt, neu, altes Manifest), „Stand“-Zeile |
 
@@ -473,6 +486,7 @@ Die App muss **ohne `npm install`** im Browser laufen. `node_modules/` ist in `.
 | **2.21** | Mehr zu RAID: Lernzettel (Parität, Write Penalty, Rebuild, Hardware/Software-RAID, RAID 50/60), Bild, Aufgaben, Karten, Rechentraining | erledigt |
 | **2.22** | Quiz „Nur Fragen mit Bild“ und „Fragen zu diesem Bild üben“, Antwortoptionen gemischt (Quiz, Simulation, Druck), Tippfläche der Abkürzungen 44 px, Rechentraining 4–20 mA, Spannungsfall, Verzugszinsen | erledigt |
 | **2.23** | Lernstand zweier Geräte zusammenführen (Import per Datei, Link oder QR-Code: „Zusammenführen“ statt nur „Ersetzen“) | erledigt |
+| **2.24** | Werkstatt: Netzwerk-, Speicher-/Backup-, Systemhaus- und Projekt-Labor mit Bauen, Reparieren und freiem Basteln | erledigt |
 
 Der Status wird von Claude nach jeder Phase hier **und** in `docs/STATUS.md` aktualisiert.
 
