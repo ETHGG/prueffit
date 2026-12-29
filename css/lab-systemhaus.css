@@ -60,6 +60,7 @@ div.systemhaus-line { padding-right: calc(10px + .7rem + .4rem); }
 .systemhaus .lab-choice legend { font-weight: 600; font-size: 1rem; }
 .systemhaus .segmented { align-items: stretch; }
 .systemhaus .segmented span { height: 100%; font-size: .92rem; line-height: 1.25; }
+.systemhaus .segmented input:not(:checked) + span { border-color: var(--muted); }
 
 /* Price composition */
 .systemhaus-mix { margin: 0 0 .75rem; }
@@ -111,6 +112,8 @@ div.systemhaus-line { padding-right: calc(10px + .7rem + .4rem); }
 /* Result bar: stays above the tab bar */
 .systemhaus-bar { position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-bottom)); z-index: 5; padding: .5rem .75rem; background: var(--surface); border: 2px solid var(--primary); border-radius: var(--radius); box-shadow: 0 -4px 16px rgb(0 0 0 / 15%); }
 .systemhaus-reply { margin: 0 0 .5rem; padding: .35rem .6rem; border-radius: 8px; font-size: .92rem; font-weight: 600; line-height: 1.3; }
+.systemhaus-reply:focus { outline: none; }
+.systemhaus-reply:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .systemhaus-reply.is-gut { background: var(--ok-bg); color: var(--ok); }
 .systemhaus-reply.is-schlecht { background: var(--bad-bg); color: var(--bad); }
 .systemhaus-figures { display: flex; gap: .75rem; }

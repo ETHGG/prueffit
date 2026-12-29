@@ -146,10 +146,12 @@ export function kalkReality(state) {
   v.bezug = clamp(v.bezug, state.facts.bezug);
   v.list = clamp(r.list, state.facts.list);
   v.vk = r.lvp;
-  const real = calculate(sheet('diff', v));
+  // A right sheet is what happens; calculating it back from the price could differ by a cent.
+  const exact = kalkDeviations(state).length === 0;
+  const real = exact ? r : calculate(sheet('diff', v));
   const goal = state.facts.gewinn?.[0] ?? 0;
   return {
-    income: real.bvp, cost: real.sk, profit: real.gewinn, pct: real.gewinnPct, goal: divRound(real.sk * goal, 10000),
+    exact, income: real.bvp, cost: real.sk, profit: real.gewinn, pct: real.gewinnPct, goal: divRound(real.sk * goal, 10000),
     ok: real.gewinn >= divRound(real.sk * goal, 10000) - 2, // two cents: the price itself is rounded twice
   };
 }
@@ -451,9 +453,10 @@ function kalkAnswer(state) {
   if (state.suppliers && state.suppliers[state.supplier].tage > state.tage) return no(`Das dauert mir zu lange. Ich brauche es in höchstens ${days(state.tage, 'Tagen')}.`);
   if (searching(state)) return kalkIsRight(state) ? yes('Abgemacht, ich nehme das Angebot an.', real.profit) : boss('Halt, das geht so nicht raus. Die Kalkulation stimmt noch nicht. Rechne bitte noch einmal nach.');
   if (state.suppliers && !cheapest(state)) return boss('Halt, das geht so nicht raus. Ein anderer Lieferant ist pünktlich und im Bezugspreis günstiger.');
-  if (!real.ok) return boss(real.profit < 0 ? `Halt, das geht so nicht raus. Am Ende fehlen uns ${eur(-real.profit)}.` : `Halt, das geht so nicht raus. Nur ${eur(real.profit)} Gewinn? Ich will mindestens ${eur(real.goal)}.`);
   const [first] = kalkDeviations(state);
-  return first ? boss(`Halt, das geht so nicht raus. ${first.text}`) : yes('Abgemacht, ich nehme das Angebot an.', real.profit);
+  if (first) return boss(`Halt, das geht so nicht raus. ${first.text}`);
+  if (!real.ok) return boss(real.profit < 0 ? `Halt, das geht so nicht raus. Am Ende fehlen uns ${eur(-real.profit)}.` : `Halt, das geht so nicht raus. Nur ${eur(real.profit)} Gewinn? Ich will mindestens ${eur(real.goal)}.`);
+  return yes('Abgemacht, ich nehme das Angebot an.', real.profit);
 }
 
 function nutzAnswer(state) {
@@ -472,8 +475,9 @@ function beAnswer(state) {
   const [low, cap] = state.facts.price ?? [null, null];
   if (low === null && cap !== null && state.price > cap) return no(`Für ${eur(state.price)} kauft das niemand. Woanders kostet es ${eur(cap)}.`);
   if (state.capacity && usedCapacity(state) > state.capacity) return no('So viel schafft das Team nicht. Die ersten Kunden kündigen.');
+  if (first) return no(`So kann ich den Plan nicht freigeben. ${first.text}`);
   if (result < state.target) return no(result < 0 ? `Am Monatsende fehlen ${eur(-result)}.` : `Nur ${eur(result)} im Monat? Das ist mir zu wenig.`, result);
-  return first ? no(`So kann ich den Plan nicht freigeben. ${first.text}`) : yes(`Der Plan geht auf: ${eur(result)} im Monat.`, result);
+  return yes(`Der Plan geht auf: ${eur(result)} im Monat.`, result);
 }
 
 /** What the customer misses at offer `i`: the criterion with the largest loss against the really best offer. */
@@ -516,10 +520,15 @@ function kalkStatus(state, repair) {
   }
   if (budget !== null && r.lvp > budget) out.push(entry('teuer', 'bad', `${state.kunde}: „Das ist ${eur(r.lvp - budget)} teurer, als ich zahlen will.“`, `Die Grenze liegt bei ${eur(budget)}. Jeder Zuschlag im Schema landet am Ende im Preis.`));
   const after = real.income === r.lvp ? 'Am Ende' : 'Nach Rabatt und Skonto';
-  const why = `Der Kunde zahlt am Ende ${eur(real.income)}. Deine Selbstkosten sind ${eur(real.cost)}. Die Differenz ist dein Gewinn.`;
-  if (real.profit < 0) out.push(entry('gewinn', 'bad', `${after} fehlen ${eur(-real.profit)}. Du zahlst bei diesem Auftrag drauf.`, why));
-  else if (!real.ok) out.push(entry('gewinn', repair ? 'bad' : 'warn', `${after} bleiben nur ${eur(real.profit)} Gewinn. Geplant waren ${eur(real.goal)}.`, why));
-  else if (!repair || !out.length) out.push(entry('gewinn', 'ok', `${after} bleiben ${eur(real.profit)} Gewinn${real.pct === null ? '' : ` (${pct(real.pct)} der Selbstkosten)`}.`, why));
+  // "Gewinn" and "Selbstkosten" are the amounts of the sheet. If it is wrong, the real ones get other words.
+  const { exact } = real;
+  const why = exact ? `Der Kunde zahlt am Ende ${eur(real.income)}. Deine Selbstkosten sind ${eur(real.cost)}. Die Differenz ist dein Gewinn.`
+    : `Abgerechnet wird, was vereinbart ist, nicht was im Blatt steht: Der Kunde zahlt am Ende ${eur(real.income)}, und der Auftrag kostet dich ${eur(real.cost)}.`;
+  const left = `${eur(real.profit)} ${exact ? 'Gewinn' : 'übrig'}`;
+  const really = exact ? '' : 'wirklich ';
+  if (real.profit < 0) out.push(entry('gewinn', 'bad', `${after} fehlen ${really}${eur(-real.profit)}. Du zahlst bei diesem Auftrag drauf.`, why));
+  else if (!real.ok) out.push(entry('gewinn', repair ? 'bad' : 'warn', `${after} bleiben ${really}nur ${left}. Deine Chefin will mindestens ${eur(real.goal)}.`, why));
+  else if (!repair || !out.length) out.push(entry('gewinn', 'ok', `${after} bleiben ${really}${left}${exact && real.pct !== null ? ` (${pct(real.pct)} der Selbstkosten)` : ''}.`, why));
   return out;
 }
 
@@ -545,10 +554,12 @@ function beStatus(state, repair) {
   const plan = breakEven(state);
   const real = realPlan(state);
   const out = [];
+  // Results always come from the agreed costs. If the sheet shows other figures, the message says so.
+  const source = ['variable', 'fix', 'menge', 'result'].every((x) => plan[x] === real[x]) ? '' : 'Mit den Werten aus den Unterlagen: ';
   const cap = state.facts.price?.[1] ?? null;
   if (cap !== null && state.price > cap && state.facts.price[0] === null) out.push(entry('teuer', 'bad', `Für ${eur(state.price)} kauft das niemand.`, `Bei der Konkurrenz kostet das Gleiche ${eur(cap)}.`));
-  if (real.db === 0) out.push(entry('db', 'bad', 'Von jedem Vertrag bleibt nichts für die Fixkosten übrig.', 'Der Preis deckt genau die variablen Kosten, der Deckungsbeitrag ist 0\u00a0€. Das ist die kurzfristige Preisuntergrenze. Mehr Absatz hilft hier nicht.'));
-  if (real.db < 0) out.push(entry('db', 'bad', `Jeder verkaufte Vertrag kostet dich ${eur(-real.db)} extra.`, 'Der Preis deckt nicht einmal die variablen Kosten. Der Deckungsbeitrag ist nicht positiv, also hilft auch mehr Absatz nicht.'));
+  if (real.db === 0) out.push(entry('db', 'bad', `${source}Von jedem Vertrag bleibt nichts für die Fixkosten übrig.`, 'Der Preis deckt genau die variablen Kosten, der Deckungsbeitrag ist 0\u00a0€. Das ist die kurzfristige Preisuntergrenze. Mehr Absatz hilft hier nicht.'));
+  if (real.db < 0) out.push(entry('db', 'bad', `${source}Jeder verkaufte Vertrag kostet dich ${eur(-real.db)} extra.`, 'Der Preis deckt nicht einmal die variablen Kosten. Der Deckungsbeitrag ist nicht positiv, also hilft auch mehr Absatz nicht.'));
   if (repair && plan.be !== real.be) {
     // The trial month is over: its number of contracts and its result never change, only what the plan says.
     const left = state.probe * real.db - real.fix;
@@ -559,12 +570,13 @@ function beStatus(state, repair) {
   }
   if (state.capacity && usedCapacity(state) > state.capacity) out.push(entry('kapazitaet', 'bad', `Das Team schafft ${contracts(state.capacity)}, geplant sind ${de(usedCapacity(state))}.`, 'Mit mehr Leuten würden auch die Fixkosten steigen. Freie Kapazität ist die Voraussetzung für Zusatzaufträge unter den Selbstkosten.'));
   for (const [i, x] of (state.extras ?? []).entries()) {
-    if (x.on && x.price < real.variable) out.push(entry(`verlust-${i}`, 'warn', `${x.name} kostet dich ${eur(x.n * (real.variable - x.price))} im Monat.`, `Der Preis von ${eur(x.price)} liegt unter den variablen Kosten von ${eur(real.variable)}. Das ist die kurzfristige Preisuntergrenze.`));
+    if (x.on && x.price < real.variable) out.push(entry(`verlust-${i}`, 'warn', `${source}${x.name} kostet dich ${eur(x.n * (real.variable - x.price))} im Monat.`, `Der Preis von ${eur(x.price)} liegt unter den variablen Kosten von ${eur(real.variable)}. Das ist die kurzfristige Preisuntergrenze.`));
   }
   if (!repair) {
+    const n = contracts(real.menge + usedCapacity(state) - demandAt(state), 'Verträgen');
     const why = `Erlöse ${eur(real.revenue + (state.extras ?? []).reduce((s, x) => s + (x.on ? x.n * x.price : 0), 0))}, davon gehen variable und fixe Kosten ab.`;
-    if (real.result < 0) out.push(entry('ergebnis', 'bad', `Bei ${contracts(usedCapacity(state), 'Verträgen')} machst du im Monat ${eur(-real.result)} Verlust.`, why));
-    else out.push(entry('ergebnis', 'ok', `Bei ${contracts(usedCapacity(state), 'Verträgen')} machst du im Monat ${eur(real.result)} Gewinn.`, why));
+    if (real.result < 0) out.push(entry('ergebnis', 'bad', `${source}Bei ${n} machst du im Monat ${eur(-real.result)} Verlust.`, why));
+    else out.push(entry('ergebnis', 'ok', `${source}Bei ${n} machst du im Monat ${eur(real.result)} Gewinn.`, why));
   }
   return out;
 }
