@@ -13,6 +13,14 @@ import {
 const num = (v) => de(v, Number.isInteger(v) ? 0 : 1);
 const PLAY_MS = 900;
 const LETTER = { voll: 'V', diff: 'D', inkr: 'I' };
+/** How a level works; what that means for space and failures is the task. */
+const LEVEL_TEXT = {
+  0: 'verteilt jede Datei in Stücken auf alle Platten. Nichts ist doppelt.',
+  1: 'speichert auf jeder Platte dasselbe, wie ein Spiegel.',
+  5: 'verteilt die Daten und dazu eine Parität auf alle Platten. Aus ihr lassen sich fehlende Stücke berechnen.',
+  6: 'arbeitet wie RAID 5, aber mit zwei Paritäten.',
+  10: 'spiegelt je zwei Platten und verteilt die Daten auf diese Paare.',
+};
 const LONG_DAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
 // ---- drawings ----
@@ -52,10 +60,13 @@ export function mount(el, api) {
     ui.back = back;
     if (act(action)) el.scrollIntoView({ block: 'start' });
   };
+  /** The buttons of what was just opened must not hide behind the tab bar. */
+  const reveal = () => el.querySelector('.speicher-panel, .speicher-setpanel')?.scrollIntoView({ block: 'nearest' });
   const select = (key, value, text) => {
     ui[key] = ui[key] === value ? null : value;
     draw();
     if (ui[key] !== null && text) api.say(text);
+    reveal();
   };
 
   // ---- time ----
@@ -132,7 +143,7 @@ export function mount(el, api) {
     const { bay } = ui;
     const id = bay === null ? null : st.bays[bay];
     if (bay !== null && !id) return h('p', { class: 'speicher-hint' }, `Schacht ${bay + 1} ist leer. Tippe unten eine Platte an.`);
-    if (!id) return h('p', { class: 'speicher-hint' }, ui.disk ? `Platte mit ${num(diskOf(st, ui.disk).size)} TB gewählt. Tippe jetzt einen leeren Schacht an.` : 'Tippe eine Platte an, um sie zu prüfen.');
+    if (!id) return h('p', { class: 'speicher-hint' }, ui.disk ? `Platte mit ${num(diskOf(st, ui.disk).size)} TB gewählt. Tippe jetzt einen leeren Schacht an.` : st.bays.some(Boolean) ? 'Tippe eine Platte an, um sie zu prüfen.' : 'Der Server ist noch leer. Tippe unten im Lager eine Platte an.');
     const disk = diskOf(st, id);
     const { member, spare, mirror } = diskFace(st, disk, bay);
     const pair = mirror ? ` Gehört zu Spiegel ${mirror}.` : '';
@@ -189,7 +200,8 @@ export function mount(el, api) {
       array
         ? button('destroy', 'RAID auflösen', () => act({ type: 'destroy' }), 'button secondary block spaced')
         : h('div', { class: 'speicher-level' },
-          choiceField({ name: 'speicher-level', label: 'RAID-Level', value: st.level, options: LEVELS.map((v) => ({ value: v, label: String(v) })), onChange: (v) => act({ type: 'level', level: v }) }),
+          choiceField({ name: 'speicher-level', label: 'RAID-Level', value: st.level, options: LEVELS.map((v) => ({ value: v, label: String(v) })), onChange: (v) => { act({ type: 'level', level: v }); api.say(`RAID ${v} ${LEVEL_TEXT[v]} ${lab.status(api.state).find((x) => x.id === 'plan')?.text ?? ''}`); } }),
+          h('p', { class: 'speicher-hint speicher-leveltext' }, st.level === null ? 'Tippe ein Level an, dann steht hier, wie es arbeitet.' : `RAID ${st.level} ${LEVEL_TEXT[st.level]}`),
           h('button', { type: 'button', class: 'button block', 'data-key': 'create', disabled: Boolean(f.error), onClick: () => { ui.bay = null; ui.back = 'bay-0'; act({ type: 'create' }); } }, 'RAID anlegen'),
           f.error ? h('p', { class: 'speicher-hint', text: f.error }) : null));
 
@@ -331,7 +343,7 @@ export function mount(el, api) {
         return h('li', { class: `speicher-set${mark}` },
           h('button', {
             type: 'button', 'data-key': `set-${b.id}`, 'aria-expanded': open ? 'true' : 'false', 'aria-label': `${timeText(b.t)}, ${KINDS[b.type]}, ${num(b.size)} GB${mark === ' is-stand' ? ', aktueller Stand des Servers' : ''}`,
-            onClick: () => { ui.set = open ? null : b.id; draw(); },
+            onClick: () => { ui.set = open ? null : b.id; draw(); reveal(); },
           }, h('span', { class: 'speicher-when', text: timeText(b.t) }), kindChip(b.type), h('span', { class: 'speicher-cellsize' }, sizeBar(b.size, st.full, b.type), h('span', { text: `${num(b.size)} GB` })),
           h('span', { class: 'speicher-flag', text: mark === ' is-stand' ? '◀ Stand' : open ? '▴' : '▾' })),
           open ? setPanel(st, b) : null);
