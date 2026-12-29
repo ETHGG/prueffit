@@ -161,7 +161,7 @@ export function mount(el, api) {
   function reveal(target, behavior = reduced() ? 'auto' : 'smooth') {
     if (!target) return;
     if (dock.getBoundingClientRect().left >= target.getBoundingClientRect().right) { // landscape: side by side
-      intoSight(target, behavior);
+      intoSight(target);
       return;
     }
     // Where the dock comes to rest: it may still be below its sticky position.

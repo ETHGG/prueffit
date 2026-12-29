@@ -129,7 +129,7 @@ export function mount(el, api) {
       draw();
       const field = el.querySelector(`#netzwerk-${id}-${hard[0].field}`);
       field?.focus({ preventScroll: true });
-      intoSight(field?.closest('.lab-field'), calm() ? 'auto' : 'smooth'); // with its message
+      intoSight(field?.closest('.lab-field')); // with its message
       api.say(hard[0].text);
       return;
     }
@@ -146,7 +146,7 @@ export function mount(el, api) {
     // A second Enter changes nothing: the confirmation of the first one stays.
     if (changed || saved.id !== id) saved = { id, text: changed ? `✓ ${done}` : 'Das war schon so eingestellt.', warn: changed ? [...soft, ...fresh].map((x) => x.text) : [] };
     draw();
-    intoSight([...el.querySelectorAll('.netzwerk-saved')].at(-1), calm() ? 'auto' : 'smooth');
+    intoSight([...el.querySelectorAll('.netzwerk-saved')].at(-1));
     api.say([saved.text, ...saved.warn].join(' '));
   }
 
@@ -411,13 +411,13 @@ export function mount(el, api) {
 
   /** Scrolls to the top of `target` if that lies behind the header or above it. */
   function intoView(target) {
-    if (target.getBoundingClientRect().top < parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) target.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+    if (target.getBoundingClientRect().top < parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) target.scrollIntoView({ block: 'start' });
   }
 
   /** Keeps the table in sight and still shows where the panel below it begins. */
   function reveal(panel) {
     const missing = panel.getBoundingClientRect().top - (window.innerHeight - 260);
-    if (missing > 0) window.scrollBy({ top: missing, behavior: calm() ? 'auto' : 'smooth' });
+    if (missing > 0) window.scrollBy({ top: missing }); // not smooth, see intoSight()
   }
 
   function select(id) {
