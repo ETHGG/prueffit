@@ -355,3 +355,31 @@ test('Netzwerk-Labor: the longest addresses stay apart on the smallest phone', a
   for (const i of [1, 2]) expect(boxes[i][0] - boxes[i - 1][1]).toBeGreaterThan(5);
   await expectNoHorizontalOverflow(page);
 });
+
+test('Netzwerk-Labor: a form does not give away the searched mask, but warns about an own gateway', async ({ page }) => {
+  const problems = watchProblems(page);
+  await openTask(page, 'netz-r8');
+  const { state, solution: [fix] } = await variant(page, 'netz-r8');
+  const { cfg } = state.nodes.find((n) => n.id === fix.node);
+  const form = page.locator('#netzwerk-panel');
+  const now = { ip: cfg.ip, mask: `/${cfg.prefix}`, gw: cfg.gw };
+  await setAddress(page, fix.node, { ...now, dns: '9.9.9.9' });
+  await expect(form).toContainText('✓');
+  await expect(form).not.toContainText('außerhalb');
+  await setAddress(page, fix.node, { ...now, dns: 'abc' });
+  await expect(form.locator('.netzwerk-field-note.is-error')).toHaveCount(1);
+  await expect(form).not.toContainText('außerhalb');
+  await setAddress(page, fix.node, { ip: cfg.ip, mask: `/${fix.prefix}`, gw: '172.31.0.1', dns: cfg.dns });
+  await expect(form).toContainText('außerhalb');
+  expect(problems).toEqual([]);
+});
+
+test('Netzwerk-Labor: arp -a answers in the console', async ({ page }) => {
+  await openTask(page, 'netz-r4');
+  await tool(page, 'Einstellen');
+  await node(page, 'pc1').click();
+  await tab(page, 'Konsole');
+  await page.getByRole('button', { name: 'arp -a', exact: true }).click();
+  await expect(page.locator('#netzwerk-panel')).toContainText('Physische Adresse');
+  await expectNoHorizontalOverflow(page);
+});

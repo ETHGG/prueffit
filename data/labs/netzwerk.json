@@ -2,7 +2,7 @@
   "lab": "netzwerk",
   "simplifications": [
     "Nur IPv4. Firewalls gibt es hier nicht. In echt blockieren viele Firewalls und auch Windows selbst Pings, dann heißt „keine Antwort“ nicht automatisch „kaputt“.",
-    "Bei einer doppelten IP-Adresse antworten hier beide Geräte abwechselnd. Windows bemerkt den Konflikt oft selbst, meldet ihn und legt eine der Adressen still.",
+    "Bei einer doppelten IP-Adresse antworten hier beide Geräte abwechselnd. Windows bemerkt den Konflikt oft selbst, meldet ihn und legt eine der Adressen still. Der Befehl arp -a zeigt hier alle Geräte, die im eigenen Netz antworten, bei einer doppelten Adresse beide MAC-Adressen. In echt steht dort nur eine, und sie wechselt.",
     "Der DHCP-Server überspringt Adressen, die in seinem Netz schon jemand benutzt. Ein DHCP-Relay gibt es nicht: Jedes Netz mit DHCP braucht einen eigenen Bereich am Router oder Server.",
     "Ein Trunk-Port lässt immer alle VLANs durch. VLAN 1 läuft darauf ohne Tag (Native VLAN), alle anderen mit Tag.",
     "Router kennen nur ihre eigenen Netze und die Standardroute ins Internet. Weitere statische Routen gibt es nicht. NAT ist immer eingeschaltet.",
@@ -60,7 +60,7 @@
     {
       "id": "netz-b4", "mode": "bauen", "level": 2, "topic": "netzwerke.vlan", "scene": "gaeste",
       "title": "Gäste weg vom Bürodrucker",
-      "brief": "Bei **{firma}** hängen Gäste und Büro am selben Switch. Gestern hat ein Gast 80 Seiten auf dem Bürodrucker gedruckt.\n\nTrenne die beiden Gruppen am Switch: Büro in **VLAN {va}**, Gäste in **VLAN {vb}**. Innerhalb jeder Gruppe soll weiter alles gehen. Einen zweiten Switch gibt es nicht.",
+      "brief": "Bei **{firma}** hängen Gäste und Büro am selben Switch. Gestern hat ein Gast 80 Seiten auf dem Bürodrucker gedruckt.\n\nTrenne die beiden Gruppen am Switch: Büro in **VLAN {va}**, Gäste in **VLAN {vb}**. Innerhalb jeder Gruppe soll weiter alles gehen. Alle vier Geräte bleiben an diesem einen Switch.",
       "hints": [
         "Im Moment liegen alle Ports in VLAN 1. Das ist eine einzige Broadcast-Domäne. Ein VLAN macht aus einem Switch mehrere getrennte Netze.",
         "Tippe den Switch an. Dort siehst du, welches Gerät an welchem Port hängt. Endgeräte gehören an Access-Ports, also an Ports mit genau einem VLAN.",
@@ -180,7 +180,7 @@
     {
       "id": "netz-r6", "mode": "reparieren", "level": 2, "topic": "netzwerke.dienste", "scene": "dhcp",
       "title": "Seltsame Adresse 169.254",
-      "brief": "**{firma}** meldet Netzwerkprobleme. Alle PCs sollen ihre Adresse automatisch vom Server bekommen. Bei mindestens einem PC steht eine Adresse, die mit 169.254 beginnt.\n\nFinde heraus, warum, und sorge dafür, dass alle drei PCs wieder per DHCP versorgt werden.",
+      "brief": "**{firma}** meldet Netzwerkprobleme. Alle PCs sollen ihre Adresse automatisch per DHCP bekommen. Bei mindestens einem PC steht eine Adresse, die mit 169.254 beginnt.\n\nFinde heraus, warum, und sorge dafür, dass alle drei PCs wieder per DHCP versorgt werden.",
       "hints": [
         "169.254.x.x gibt sich Windows selbst, wenn es keine Adresse vom DHCP-Server bekommt. Der Fehler muss also nicht am PC liegen. Betroffen: {betroffen}.",
         "Geh zu dem Gerät, das die Adressen verteilt. {tipp}",

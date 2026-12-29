@@ -2,8 +2,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  lab, toNum, toIp, maskText, netOf, broadcastOf, parseMask, hostError, checkHost, checkPool, isName, pingNodes, addressOf, runCommand, problems, cableProblem, cablesOf, nodeById, consoleTargets,
+  lab, toNum, toIp, maskText, netOf, broadcastOf, parseMask, hostError, checkHost, checkPool, isName, pingNodes, addressOf, runCommand, problems, cableProblem, cablesOf, nodeById, consoleTargets, ownProblems, healed,
 } from '../js/labs/netzwerk.js';
+import { visibleStatus } from '../js/labs/engine.js';
 
 const { tasks } = JSON.parse(readFileSync(new URL('../data/labs/netzwerk.json', import.meta.url), 'utf8'));
 const task = (scene) => tasks.find((t) => t.scene === scene);
@@ -980,4 +981,135 @@ describe('no message contradicts the network', () => {
     expect(wrong.slice(0, 12)).toEqual([]);
     expect(solved).toBeGreaterThan(300);
   }, 60000);
+});
+
+describe('expert review: every detail of an order counts, no cause leaks', () => {
+  const byId = (id) => tasks.find((t) => t.id === id);
+  const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
+  const open = (s, t, vars) => lab.goals(s, t, vars).filter((g) => !g.ok).map((g) => g.id);
+  const end = (m) => m.solution.reduce(lab.apply, m.state);
+  /** A new device on the first free place. */
+  const place = (s, kind) => {
+    for (let y = 0; y < s.rows; y += 1) for (let x = 0; x < 3; x += 1) if (!s.nodes.some((n) => n.x === x && n.y === y)) return run(s, add(kind, x, y));
+    throw new Error('no free place');
+  };
+
+  it('two subnets: LAN 1 and LAN 2 swapped does not count, neither does DHCP or another DNS server', () => {
+    const t = byId('netz-b5');
+    for (const seed of SEEDS) {
+      const m = lab.create(t, seed);
+      const done = end(m);
+      const [a, b] = nodeById(done, 'router').ifs;
+      const free = [0, 1].reduce((s, port) => lab.apply(s, { type: 'disconnect', cable: s.cables.find((c) => [c.a, c.b].some((x) => x.n === 'router' && x.p === port)).id }), done);
+      const far = (id) => { const [c] = cablesOf(done, id); return c.a.n === id ? c.b.n : c.a.n; };
+      let s = run(free, plug('router', far('pc2')), plug('router', far('pc1')));
+      s = run(s, iface(0, '172.31.0.1', 30), iface(1, a.ip, a.prefix), iface(0, b.ip, b.prefix));
+      expect(pingNodes(s, 'pc1', 'pc2').ok, `seed ${seed}`).toBe(true);
+      expect(open(s, t, m.vars).length, `seed ${seed}`).toBeGreaterThan(0);
+      const { cfg } = nodeById(done, 'pc1');
+      expect(solvedIn(lab.apply(done, ip('pc1', cfg.ip, cfg.prefix, cfg.gw, '')), t, m.vars)).toBe(false);
+    }
+  });
+
+  it('DHCP order: the router serves, the printer keeps its address, the PCs get 9.9.9.9', () => {
+    const t = byId('netz-b3');
+    for (const seed of SEEDS) {
+      const m = lab.create(t, seed);
+      const done = end(m);
+      const [lan] = nodeById(done, 'router').ifs;
+      expect(solvedIn(done, t, m.vars)).toBe(true);
+      const other = lan.ip.replace(/\d+$/, '99');
+      expect(solvedIn(lab.apply(done, { ...iface(0, lan.ip, lan.prefix, { ...lan.pool, dns: '' }) }), t, m.vars)).toBe(false);
+      expect(solvedIn(lab.apply(done, iface(0, other, lan.prefix, lan.pool)), t, m.vars)).toBe(false);
+      expect(solvedIn(lab.apply(done, ip('printer', lan.ip.replace(/\d+$/, '98'), 24, lan.ip)), t, m.vars)).toBe(false);
+    }
+  });
+
+  it('guests and office: moving a group to a second switch does not count', () => {
+    const t = byId('netz-b4');
+    const m = lab.create(t, 5);
+    let s = place(end(m), 'switch');
+    const extra = s.nodes.at(-1).id;
+    for (const id of ['g1', 'g2']) s = run(s, { type: 'disconnect', cable: cablesOf(s, id)[0].id }, plug(id, extra));
+    s = [0, 1].reduce((x, i) => run(x, vlan(extra, i, m.vars.vb)), s);
+    expect(pingNodes(s, 'g1', 'g2').ok).toBe(true);
+    expect(solvedIn(s, t, m.vars)).toBe(false);
+  });
+
+  it('DHCP range with fixed addresses in it: yellow hint, still solved', () => {
+    const t = byId('netz-r6');
+    let hits = 0;
+    for (const seed of SEEDS) {
+      const m = lab.create(t, seed);
+      const srv = nodeById(m.state, 'server');
+      const at = (n) => srv.cfg.ip.replace(/\d+$/, String(n));
+      const s = lab.apply(m.state, { type: 'pool', node: 'server', pool: { ...srv.pool, on: true, from: at(1), to: at(254) } });
+      expect(solvedIn(s, t, m.vars)).toBe(true);
+      const hint = lab.status(s, t, m.vars).find((x) => x.id.startsWith('fixed-'));
+      expect(hint).toMatchObject({ kind: 'warn', why: expect.stringContaining(srv.cfg.ip) });
+      hits += 1;
+    }
+    expect(hits).toBe(SEEDS.length);
+    // Worked out by hand: router .1 and printer .120 are fixed, only .120 lies in .100 to .150.
+    const { state, ids: [printer] } = office('printer', 'pc');
+    expect(problems(state).filter((p) => p.id.startsWith('fixed-'))).toEqual([]);
+    const s = run(state, ip(printer, '192.168.1.120', 24, '192.168.1.1'));
+    expect(problems(s).find((p) => p.id.startsWith('fixed-')).why).toContain('darin: 192.168.1.120.');
+  });
+
+  it('arp -a lists the neighbours with their hardware address, a double address twice', () => {
+    const { state, ids: [pc, twin] } = office('pc', 'pc');
+    const s = run(state, ip(pc, '192.168.1.10'), ip(twin, '192.168.1.11'));
+    const rows = (x) => [...lines(x, pc, 'arp -a').matchAll(/^ {2}(\d\S+) +((?:[0-9A-F]{2}-){5}[0-9A-F]{2})$/gm)].map((r) => [r[1], r[2]]);
+    expect(rows(s).map(([a]) => a)).toEqual(['192.168.1.1', '192.168.1.11']);
+    expect(lines(s, twin, 'ipconfig /all')).toContain(rows(s)[1][1]);
+    const third = run(s, add('pc', 2, 3));
+    const { id } = third.nodes.at(-1);
+    const sw = s.nodes.find((n) => n.kind === 'switch').id;
+    const dup = rows(run(third, plug(id, sw), ip(id, '192.168.1.11'))).filter(([a]) => a === '192.168.1.11');
+    expect(dup).toHaveLength(2);
+    expect(dup[0][1]).not.toBe(dup[1][1]);
+    expect(lines(run(s, { type: 'disconnect', cable: cablesOf(s, pc)[0].id }), pc, 'arp -a')).toMatch(/keine ARP-Einträge/);
+    expect(lines(s, pc, 'arp')).toMatch(/arp -a/);
+  });
+
+  it('repairs: neither pings, console nor new messages name a fault that was there at the start', () => {
+    const CAUSE = /Gateway|Maske|DNS(?!-Antwort)|VLAN|Trunk|Access|doppelt|gibt es zwei|defekt|Bereich/;
+    const leaks = new Set();
+    for (const t of tasks.filter((x) => x.mode === 'reparieren')) {
+      for (const seed of SEEDS) {
+        const m = lab.create(t, seed);
+        const start = m.state;
+        const secret = new Set([...problems(start), ...lab.status(start, t, m.vars)].map((x) => x.why).filter(Boolean));
+        const hosts = start.nodes.filter((n) => n.cfg).map((n) => n.id);
+        // Harmless or careless own changes that leave the fault alone.
+        const touched = [start, place(start, 'pc'), ...hosts.flatMap((id) => {
+          const { cfg } = nodeById(start, id);
+          return cfg.dhcp ? [] : [lab.apply(start, { type: 'ip', node: id, ...cfg, dns: '9.9.9.8' })];
+        })];
+        for (const s of touched) {
+          for (const x of visibleStatus(lab, t, { ...m, start, state: s }, false)) if (x.why && secret.has(x.why)) leaks.add(`${t.id} status: ${x.why}`);
+          for (const p of ownProblems(s)) if (secret.has(p.why)) leaks.add(`${t.id} problem: ${p.why}`);
+          for (const a of hosts) {
+            for (const b of s.nodes.map((n) => n.id)) { const { where } = pingNodes(s, a, b); if (CAUSE.test(where)) leaks.add(`${t.id} ping: ${where}`); }
+            for (const cmd of ['ping 9.9.9.9', 'ping www.beispiel.de', 'ping drucker.firma.internal', 'nslookup www.beispiel.de', 'tracert 9.9.9.9']) {
+              const { where } = runCommand(s, a, cmd);
+              if (where && CAUSE.test(where)) leaks.add(`${t.id} ${cmd}: ${where}`);
+            }
+          }
+        }
+      }
+    }
+    expect([...leaks].slice(0, 12)).toEqual([]);
+  }, 60000);
+
+  it('healed: only the built-in faults disappear, own mistakes stay', () => {
+    for (const t of tasks.filter((x) => x.mode === 'reparieren')) {
+      const m = lab.create(t, 5);
+      expect(problems(healed(m.state)).filter((p) => p.kind === 'bad').map((p) => p.id), t.id).toEqual([]);
+      const pc = m.state.nodes.find((n) => n.kind === 'pc').id;
+      const s = lab.apply(m.state, { type: 'disconnect', cable: cablesOf(m.state, pc)[0].id });
+      expect(problems(healed(s)).some((p) => p.id === `link-${pc}`), t.id).toBe(true);
+    }
+  });
 });

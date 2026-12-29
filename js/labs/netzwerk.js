@@ -481,8 +481,8 @@ function explainWay(w, r) {
     case 'nogw': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt nicht im eigenen Netz ${net}. Für fremde Netze braucht ${inside} ein Standardgateway, es ist aber keins eingetragen.`];
     case 'gwout': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt für dieses Gerät in einem fremden Netz. Das eingetragene Gateway ${toIp(i.gw)} liegt aber auch nicht im eigenen Netz ${net}, also ist es nicht direkt ansprechbar.`];
     case 'arp': return [`${me} fragt im eigenen Netz nach ${dst}, aber niemand antwortet.`, `${me} rechnet mit seiner Maske: ${dst} liegt im eigenen Netz ${net}. Also fragt es per ARP-Broadcast direkt danach. ${elsewhere ? `${nameOf(w, elsewhere.node)} hat diese Adresse, liegt aber nicht in derselben Broadcast-Domäne (Kabel, VLAN oder ein Router dazwischen).` : 'Kein Gerät hat gerade diese Adresse.'}`];
-    case 'gwself': return [`${me} hat sich selbst als Gateway eingetragen.`, `${dst} liegt nicht im eigenen Netz ${net}. ${toIp(i.gw)} ist die eigene Adresse, also verlässt das Paket das Gerät nie. Als Gateway gehört hier die Adresse des Routers hin.`];
-    case 'gwarp': return [`${me} fragt nach seinem Gateway ${toIp(i.gw)}, aber niemand antwortet.`, `${dst} liegt nicht im eigenen Netz ${net}, darum soll das Paket zum Gateway ${toIp(i.gw)}. Unter dieser Adresse ist in seiner Broadcast-Domäne aber kein Gerät zu finden.`];
+    case 'gwself': return [`${me} schickt das Paket gar nicht los.`, `${me} hat sich selbst als Gateway eingetragen. ${dst} liegt nicht im eigenen Netz ${net}. ${toIp(i.gw)} ist die eigene Adresse, also verlässt das Paket das Gerät nie. Als Gateway gehört hier die Adresse des Routers hin.`];
+    case 'gwarp': return [`${me} kommt nicht aus dem eigenen Netz heraus. Auf die Anfrage antwortet niemand.`, `${dst} liegt nicht im eigenen Netz ${net}, darum soll das Paket zum Gateway ${toIp(i.gw)}. Unter dieser Adresse ist in seiner Broadcast-Domäne aber kein Gerät zu finden.`];
     case 'notrouter': return [`Das Paket landet ${at(w, r.at)} und bleibt dort liegen.`, `${me} hat genau die Adresse, die beim Absender als Gateway eingetragen ist. Es ist aber kein Router und leitet nichts weiter.`];
     case 'rarp': return [`${me} fragt im Zielnetz nach ${dst}, aber niemand antwortet.`, `${me} hat eine Schnittstelle im Netz ${net}. In dieser Broadcast-Domäne meldet sich aber kein Gerät mit ${dst}.${elsewhere ? ` ${nameOf(w, elsewhere.node)} hängt in einem anderen VLAN oder an einem anderen Anschluss.` : ''}`];
     case 'noroute': return [`${me} kennt keinen Weg zu ${dst}.`, `${me} hat keine Schnittstelle in diesem Netz und auch keine Verbindung zum Internet.`];
@@ -538,7 +538,7 @@ export function pingNodes(state, a, b) {
   if (ip === null) return none(`${nameOf(w, b)} hat keine IP-Adresse, die du anpingen könntest.`, 'Ein Ping braucht eine Zieladresse. Gib dem Gerät zuerst eine IP-Adresse.');
   const r = roundtrip(w, a, ip);
   const wrong = r.ok && r.there.node !== b;
-  const text = wrong ? { where: `Geantwortet hat ${nameOf(w, r.there.node, 'n')}, nicht ${nameOf(w, b, 'n')}.`, why: `Beide haben die Adresse ${toIp(ip)}. Jede Adresse darf es im Netz nur einmal geben.` } : explain(w, r);
+  const text = wrong ? { where: `Die Antwort kam nicht von ${nameOf(w, b, 'd')}.`.replace('von dem', 'vom'), why: `Geantwortet hat ${nameOf(w, r.there.node, 'n')}. Beide haben die Adresse ${toIp(ip)}. Jede Adresse darf es im Netz nur einmal geben.` } : explain(w, r);
   return { ok: r.ok && !wrong, kind: wrong ? 'flaky' : r.kind, ip: toIp(ip), ...text, there: r.there.path, back: r.back?.path ?? [], flood: r.there.flood ?? r.back?.flood ?? [] };
 }
 
@@ -593,6 +593,7 @@ function ipconfig(w, id, arg) {
   const ip = i.ip === null ? '' : toIp(i.ip);
   return [
     ...head,
+    all ? `${dots('Physische Adresse')}${macOf(i)}` : null,
     all ? `${dots('DHCP aktiviert')}${i.dhcp ? 'Ja' : 'Nein'}` : null,
     i.via === 'apipa' ? `   IPv4-Adresse (Auto. Konfiguration): ${ip}` : `${dots('IPv4-Adresse')}${ip}`,
     `${dots('Subnetzmaske')}${i.ip === null ? '' : maskText(i.prefix)}`,
@@ -600,6 +601,17 @@ function ipconfig(w, id, arg) {
     all && i.via === 'dhcp' ? `${dots('DHCP-Server')}${toIp(i.from)}` : null,
     all ? `${dots('DNS-Server')}${i.dns === null ? '' : toIp(i.dns)}` : null,
   ].filter((l) => l !== null);
+}
+
+/** Made-up hardware address of a device's port, always the same one. */
+const macOf = ({ node, port }) => [2, 0, 94, ...[16, 8, 0].map((bit) => ([...`${node}:${port}`].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 16777213, 7) >> bit) & 255)].map((b) => b.toString(16).padStart(2, '0').toUpperCase()).join('-');
+
+/** `arp -a`: everyone who answers in the own network, both owners of a double address. */
+function arpTable(w, id) {
+  const [i] = ifacesOf(w, id);
+  const near = isUp(w, i) && i.ip !== null ? segment(w, i).map((s) => s.iface).filter((x) => x.ip !== null && x.ip !== i.ip && sameNet(x.ip, i.ip, i.prefix)).sort((a, b) => a.ip - b.ip) : [];
+  if (!near.length) return ['Es wurden keine ARP-Einträge gefunden.'];
+  return [`Schnittstelle: ${toIp(i.ip)} --- 0x4`, '  Internetadresse    Physische Adresse', ...near.map((x) => `  ${toIp(x.ip).padEnd(17)}  ${macOf(x)}`)];
 }
 
 /** Target of ping/tracert: address or name. */
@@ -704,7 +716,7 @@ export function runCommand(state, id, line) {
   switch (cmd) {
     case '': return { lines: [] };
     case 'cls': return { lines: [], clear: true };
-    case 'help': return { lines: ['Diese Befehle gibt es hier:', 'ipconfig, ipconfig /all, ipconfig /release, ipconfig /renew', 'ping <Ziel>, dazu -n <Anzahl> oder -t', 'tracert <Ziel>', 'nslookup <Name> [DNS-Server]', 'cls'] };
+    case 'help': return { lines: ['Diese Befehle gibt es hier:', 'ipconfig, ipconfig /all, ipconfig /release, ipconfig /renew', 'ping <Ziel>, dazu -n <Anzahl> oder -t', 'tracert <Ziel>', 'nslookup <Name> [DNS-Server]', 'arp -a', 'cls'] };
     case 'ipconfig': {
       const arg = (args[0] ?? '').toLowerCase();
       if (arg === '/flushdns') return { lines: ['Windows-IP-Konfiguration', '', 'Der DNS-Auflösungscache wurde geleert.'] };
@@ -714,6 +726,7 @@ export function runCommand(state, id, line) {
     case 'ping': case 'tracert':
       if (args.length !== 1) return { lines: [`Syntax: ${cmd} Zielname`, `Beispiel: ${cmd} 9.9.9.9`] };
       return cmd === 'ping' ? ping(w, id, args[0], count, endless) : tracert(w, id, args[0]);
+    case 'arp': return { lines: args.join() === '-a' ? arpTable(w, id) : ['Hier geht nur arp -a. Damit siehst du, welche MAC-Adresse zu welcher IP-Adresse gehört.'] };
     case 'nslookup':
       if (args.length < 1 || args.length > 2) return { lines: ['Syntax: nslookup Name [DNS-Server]', `Beispiel: nslookup ${PUBLIC_NAME}`] };
       return nslookup(w, id, args[0], args[1]);
@@ -788,6 +801,10 @@ export function problems(state) {
   for (const i of w.ifaces.values()) {
     if (i.pool?.on && !poolWorks(i)) add(`pool-${key(i.node, i.port, i.vlan)}`, 'bad', [i.node], `${nameOf(w, i.node)} verteilt keine IP-Adressen mehr.`, i.dhcp ? 'Ein DHCP-Server braucht selbst eine feste IP-Adresse. Er steht aber auf „Automatisch (DHCP)“.' : `Der DHCP-Bereich ${i.pool.from} bis ${i.pool.to} passt nicht zur eigenen Adresse des Geräts.`);
   }
+  for (const i of [...w.ifaces.values()].filter(poolWorks)) {
+    const inside = [i, ...segment(w, i).map((s) => s.iface)].filter((x) => x.via === 'static' && x.ip >= toNum(i.pool.from) && x.ip <= toNum(i.pool.to));
+    if (inside.length) add(`fixed-${key(i.node, i.port, i.vlan)}`, 'warn', [i.node], `${nameOf(w, i.node)} verteilt per DHCP auch fest vergebene Adressen.`, `Fest vergeben sind darin: ${inside.map((x) => toIp(x.ip)).join(', ')}. Hier überspringt der Dienst sie. In echt droht ein Adresskonflikt, darum gehören feste Adressen nicht in den Bereich.`);
+  }
   for (const n of state.nodes.filter((x) => x.kind === 'router')) {
     const own = ifacesOf(w, n.id).filter((i) => i.ip !== null);
     own.forEach((i, k) => own.slice(k + 1).forEach((o) => {
@@ -847,23 +864,34 @@ const CHECKS = {
     if (r.ok) return `Unter ${toIp(dst)} antwortet ${nameOf(w, r.there.node, 'n')} und nicht ${nameOf(w, to, 'n')}.`;
     return `${name ? `Der Name ${name} zeigt auf ${toIp(dst)}. ` : ''}${explain(w, r).why}`;
   },
-  net(w, { node, net, prefix }) {
-    return ifacesOf(w, node).some((i) => i.ip !== null && i.prefix === prefix && netOf(i.ip, prefix) === toNum(net)) || `${nameOf(w, node)} liegt nicht im Netz ${net}/${prefix}.`;
+  /** An interface of the device in this network; `port` and `ip` say which one and which address if the order does. */
+  net(w, { node, net, prefix, port, ip }) {
+    const fits = (i) => i.ip !== null && i.prefix === prefix && netOf(i.ip, prefix) === toNum(net)
+      && (port === undefined || i.port === port) && (ip === undefined || i.ip === toNum(ip));
+    const which = port !== undefined ? `, LAN ${port + 1},` : '';
+    return ifacesOf(w, node).some(fits) || `${nameOf(w, node)}${which} ${ip ? `hat nicht die Adresse ${ip} mit der Maske /${prefix}` : `liegt nicht im Netz ${net}/${prefix}`}.`;
   },
-  dhcp: (w, { node }) => ifacesOf(w, node)[0].via === 'dhcp' || `${nameOf(w, node)} bekommt keine Adresse vom DHCP-Server.`,
+  gw: (w, { node, ip }) => ifacesOf(w, node)[0].gw === toNum(ip) || `${nameOf(w, node)} hat nicht ${ip} als Gateway.`,
+  dns: (w, { node, ip }) => ifacesOf(w, node)[0].dns === toNum(ip) || `${nameOf(w, node)} hat nicht ${ip} als DNS-Server.`,
+  dhcp(w, { node, from }) {
+    const [i] = ifacesOf(w, node);
+    return (i.via === 'dhcp' && (!from || ifacesOf(w, from).some((s) => s.ip === i.from))) || `${nameOf(w, node)} bekommt keine Adresse per DHCP${from ? ` von ${nameOf(w, from, 'd')}`.replace('von dem', 'vom') : ''}.`;
+  },
+  /** DHCP range at LAN 1 of the router, large enough and without the fixed addresses. */
   pool(w, { min, avoid }) {
     const pools = [...w.ifaces.values()].filter(poolWorks);
     const fixed = avoid.map((id) => ifacesOf(w, id)[0].ip);
-    return (pools.length > 0 && pools.every(({ pool }) => {
+    return (pools.includes(w.ifaces.get(key('router', 0))) && pools.every(({ pool }) => {
       const [from, to] = [toNum(pool.from), toNum(pool.to)];
       return to - from + 1 >= min && !fixed.some((ip) => ip >= from && ip <= to);
-    })) || 'Der DHCP-Bereich ist zu klein oder enthält eine fest vergebene Adresse.';
+    })) || 'Der DHCP-Bereich am Router fehlt, ist zu klein oder enthält eine fest vergebene Adresse.';
   },
   apart(w, { a, b }) {
     return !a.some((x) => ifacesOf(w, x).some((i) => segment(w, i).some((s) => b.includes(s.iface.node)))) || 'Die Geräte liegen noch in derselben Broadcast-Domäne.';
   },
-  vlan(w, { node, vlan }) {
+  vlan(w, { node, vlan, sw }) {
     const peer = w.links.get(`${node}:0`);
+    if (peer && sw && peer.n !== sw) return `${nameOf(w, node)} hängt nicht am vorgesehenen Switch.`;
     const port = peer && w.nodes.get(peer.n).ports?.[peer.p];
     return (port && !port.trunk && port.vlan === vlan) || `${nameOf(w, node)} hängt nicht in VLAN ${vlan}.`;
   },
@@ -878,6 +906,33 @@ const CHECKS = {
   flaky: (w, { from }) => w.state.nodes.some((n) => n.id !== from && n.kind !== 'switch' && reach(w, { from, to: n.id }) === 'flaky') || 'Nichts wechselt.',
   unknown: (w, { from, name }) => resolve(w, from, name).error !== undefined || 'Der Name wird gefunden.',
 };
+
+/** All values of a device as [path, value]. */
+const leaves = (o, path = []) => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? leaves(v, [...path, k]) : [[[...path, k], v]]));
+const valueAt = (o, path) => path.reduce((x, k) => x?.[k], o);
+
+const healedStates = new WeakMap();
+/** The state as if the faults built in at the start of a repair were gone; everything the learner did stays. */
+export function healed(state) {
+  if (!state.faults) return state;
+  if (!healedStates.has(state)) {
+    const copy = structuredClone(state);
+    copy.cables.forEach((c) => { delete c.broken; });
+    for (const { id, path, wrong, right } of state.faults) {
+      const holder = valueAt(nodeById(copy, id), path.slice(0, -1));
+      if (holder && holder[path.at(-1)] === wrong) holder[path.at(-1)] = right;
+    }
+    healedStates.set(state, copy);
+  }
+  return healedStates.get(state);
+}
+
+/** Problems a learner may read while still searching: not the built-in ones and none that only exist because of them. */
+export function ownProblems(state) {
+  if (!state.faults) return problems(state);
+  const own = new Set(problems(healed(state)).map((p) => p.id + p.why));
+  return problems(state).filter((p) => !state.given.includes(p.id) && own.has(p.id + p.why));
+}
 
 const failed = (w, goal) => goal.checks.map((c) => CHECKS[c.t](w, c)).find((r) => r !== true) ?? null;
 
@@ -899,19 +954,22 @@ function goals(state, task, vars) {
   return (vars.goals ?? []).map((g) => ({ id: g.id, text: g.text, ok: failed(w, g) === null }));
 }
 
+const STILL = 'Das hängt mit der Störung zusammen, die du gerade suchst.';
+
 function status(state, task, vars) {
   const w = world(state);
   const out = [];
   if (task.mode === 'reparieren') {
     for (const g of vars.reports) {
       const { text, why } = report(w, g);
-      if (why) out.push({ id: `goal-${g.id}`, kind: 'bad', text, why });
+      // The frame hides the reasons of the first complaints; a later one must not name the built-in fault either.
+      if (why) out.push({ id: `goal-${g.id}`, kind: 'bad', text, why: g.first ? why : report(world(healed(state)), g).why ?? STILL });
     }
   }
   // In a repair task the faults built in at the start show up only through the complaints.
-  out.push(...problems(state).filter((p) => !state.given.includes(p.id)).map(({ id, kind, text, why }) => ({ id, kind, text, why })));
+  out.push(...ownProblems(state).map(({ id, kind, text, why }) => ({ id, kind, text, why })));
   const open = task.mode === 'reparieren' && !out.length ? vars.goals.find((g) => failed(w, g) !== null) : null;
-  if (open) out.push({ id: 'goal-open', kind: 'bad', text: 'Die Administration meldet: „Es passen noch nicht alle Einstellungen zusammen.“', why: failed(w, open) });
+  if (open) out.push({ id: 'goal-open', kind: 'bad', text: 'Die Administration meldet: „Es passen noch nicht alle Einstellungen zusammen.“', why: failed(world(healed(state)), open) ?? STILL });
   if (task.mode !== 'reparieren' || !out.length) {
     const todo = (vars.goals ?? []).find((g) => failed(w, g) !== null);
     const net = state.nodes.filter((n) => isHost(n) && state.nodes.some((i) => i.kind === 'internet' && CHECKS.ping(w, { from: n.id, to: i.id, name: PUBLIC_NAME }) === true));
@@ -1168,7 +1226,7 @@ const REPAIR = {
     return {
       o, vars: { pc1: p1, pc2: p2, srv, netA: `${a(0)}/24`, netB: `${b(0)}/24`, ursache: text[0], loesung: text[1] },
       goals: [
-        { id: 'far', text: 'Beide PCs erreichen den Server, und es bleibt kein Fehler zurück.', checks: [far, near, CLEAN] },
+        { id: 'far', text: `Beide PCs erreichen den Server unter ${srv}, und es bleibt kein Fehler zurück.`, checks: [far, near, { t: 'net', node: 'server', net: b(0), prefix: 24, ip: srv }, CLEAN] },
         { id: 'rest', text: 'Beide PCs kommen ins Internet und erreichen sich gegenseitig.', checks: rest },
       ],
       reports: [
@@ -1199,13 +1257,13 @@ const REPAIR = {
     const who = shuffle(rnd, PEOPLE);
     const guest = [{ t: 'ping', from: 'tel1', to: 'tel2' }];
     const staff = [{ t: 'ping', from: 'pc1', to: 'pc2' }];
-    const inVlan = (nodes, v) => nodes.map((node) => ({ t: 'vlan', node, vlan: v }));
+    const inVlan = (nodes, v) => nodes.map((node, i) => ({ t: 'vlan', node, vlan: v, sw: ['sw1', 'sw2'][i] }));
     const apart = [{ t: 'apart', a: ['pc1', 'pc2'], b: ['tel1', 'tel2'] }];
     return {
       o: { plan, company: pick(rnd, COMPANIES), who }, vars: { va, vb },
       goals: [
-        { id: 'guest', text: `Gast EG und Gast OG liegen in VLAN ${vb} und erreichen sich, und es bleibt kein Fehler zurück.`, checks: [...inVlan(['tel1', 'tel2'], vb), ...guest, CLEAN] },
-        { id: 'office', text: `PC EG und PC OG liegen in VLAN ${va} und erreichen sich.`, checks: [...inVlan(['pc1', 'pc2'], va), ...staff] },
+        { id: 'guest', text: `Gast EG (am Switch EG) und Gast OG (am Switch OG) liegen in VLAN ${vb} und erreichen sich, und es bleibt kein Fehler zurück.`, checks: [...inVlan(['tel1', 'tel2'], vb), ...guest, CLEAN] },
+        { id: 'office', text: `PC EG (am Switch EG) und PC OG (am Switch OG) liegen in VLAN ${va} und erreichen sich.`, checks: [...inVlan(['pc1', 'pc2'], va), ...staff] },
         { id: 'apart', text: 'Büro und Gäste bleiben getrennt.', checks: apart },
       ],
       reports: [
@@ -1262,8 +1320,8 @@ const BUILD = {
       vars: { pc: n.name, net: o.net(0), mask: maskText(24), gw: o.gw, dns: o.srv, used: [o.gw, o.srv, other.cfg.ip, o.printer].join(', '), free: good.ip },
       goals: [
         { id: 'local', text: `${n.name} liegt mit einer festen Adresse im Netz ${o.net(0)}/24 und erreicht Server und Drucker.`, checks: [{ t: 'fixed', node: 'pc2' }, { t: 'net', node: 'pc2', net: o.net(0), prefix: 24 }, { t: 'ping', from: 'pc2', to: 'server' }, { t: 'ping', from: 'pc2', to: 'printer' }] },
-        { id: 'gw', text: `${n.name} erreicht das Internet (9.9.9.9).`, checks: [{ t: 'ping', from: 'pc2', to: 'net' }] },
-        { id: 'dns', text: `${n.name} öffnet ${PUBLIC_NAME} und findet ${PRINTER_NAME}, und es bleibt kein Fehler zurück.`, checks: [officeChecks('pc2')[0], officeChecks('pc2')[2], CLEAN] },
+        { id: 'gw', text: `${n.name} erreicht das Internet (9.9.9.9) über das Gateway ${o.gw}.`, checks: [{ t: 'gw', node: 'pc2', ip: o.gw }, { t: 'ping', from: 'pc2', to: 'net' }] },
+        { id: 'dns', text: `${n.name} öffnet ${PUBLIC_NAME} und findet ${PRINTER_NAME} über den DNS-Server ${o.srv}, und es bleibt kein Fehler zurück.`, checks: [{ t: 'dns', node: 'pc2', ip: o.srv }, officeChecks('pc2')[0], officeChecks('pc2')[2], CLEAN] },
         { id: 'rest', text: `${other.name} funktioniert weiter.`, checks: officeChecks('pc1') },
       ],
       solution: [setIp('pc2', good)],
@@ -1286,10 +1344,10 @@ const BUILD = {
       o: { plan, company: pick(rnd, COMPANIES) },
       vars: { pc1: `PC ${r1}`, pc2: `PC ${r2}`, min, printer: net(printer), gw: net(1), from: net(from), to: net(from + min - 1) },
       goals: [
-        { id: 'lease', text: `Beide PCs bekommen ihre Adresse automatisch per DHCP, aus dem Netz ${net(0)}/24.`, checks: all.flatMap((node) => [{ t: 'dhcp', node }, { t: 'net', node, net: net(0), prefix: 24 }]) },
-        { id: 'pool', text: `Der DHCP-Bereich hat mindestens ${min} Adressen und lässt die feste Adresse des Druckers aus.`, checks: [{ t: 'pool', min, avoid: ['printer'] }] },
-        { id: 'print', text: 'Beide PCs erreichen den Drucker, und es bleibt kein Fehler zurück.', checks: [...all.map((id) => ({ t: 'ping', from: id, to: 'printer' })), CLEAN] },
-        { id: 'www', text: `Beide PCs öffnen ${PUBLIC_NAME}.`, checks: all.map((id) => ({ t: 'ping', from: id, to: 'net', name: PUBLIC_NAME })) },
+        { id: 'lease', text: `Beide PCs bekommen ihre Adresse per DHCP vom Router, aus dem Netz ${net(0)}/24.`, checks: all.flatMap((node) => [{ t: 'dhcp', node, from: 'router' }, { t: 'net', node, net: net(0), prefix: 24 }]) },
+        { id: 'pool', text: `Der DHCP-Bereich am Router (LAN 1, ${net(1)}) hat mindestens ${min} Adressen und lässt die feste Adresse des Druckers aus.`, checks: [{ t: 'net', node: 'router', net: net(0), prefix: 24, port: 0, ip: net(1) }, { t: 'pool', min, avoid: ['printer'] }] },
+        { id: 'print', text: `Beide PCs erreichen den Drucker unter ${net(printer)}, und es bleibt kein Fehler zurück.`, checks: [{ t: 'net', node: 'printer', net: net(0), prefix: 24, ip: net(printer) }, ...all.map((id) => ({ t: 'ping', from: id, to: 'printer' })), CLEAN] },
+        { id: 'www', text: `Beide PCs bekommen den DNS-Server ${PUBLIC_DNS} und öffnen ${PUBLIC_NAME}.`, checks: all.flatMap((id) => [{ t: 'dns', node: id, ip: PUBLIC_DNS }, { t: 'ping', from: id, to: 'net', name: PUBLIC_NAME }]) },
       ],
       solution: [
         { type: 'add', kind: 'switch', x: 1, y: 1 },
@@ -1313,8 +1371,8 @@ const BUILD = {
       o: { plan, company: pick(rnd, COMPANIES) },
       vars: { va, vb, portsA: ['pc', 'printer'].map((id) => port(id) + 1).sort().join(' und '), portsB: ['g1', 'g2'].map((id) => port(id) + 1).sort().join(' und ') },
       goals: [
-        { id: 'office', text: `PC Büro und Drucker Büro liegen in VLAN ${va} und erreichen sich.`, checks: [...['pc', 'printer'].map((node) => ({ t: 'vlan', node, vlan: va })), { t: 'ping', from: 'pc', to: 'printer' }] },
-        { id: 'guest', text: `Gast 1 und Gast 2 liegen in VLAN ${vb} und erreichen sich.`, checks: [...['g1', 'g2'].map((node) => ({ t: 'vlan', node, vlan: vb })), { t: 'ping', from: 'g1', to: 'g2' }] },
+        { id: 'office', text: `PC Büro und Drucker Büro liegen in VLAN ${va} und erreichen sich.`, checks: [...['pc', 'printer'].map((node) => ({ t: 'vlan', node, vlan: va, sw: 'sw' })), { t: 'ping', from: 'pc', to: 'printer' }] },
+        { id: 'guest', text: `Gast 1 und Gast 2 liegen in VLAN ${vb} und erreichen sich.`, checks: [...['g1', 'g2'].map((node) => ({ t: 'vlan', node, vlan: vb, sw: 'sw' })), { t: 'ping', from: 'g1', to: 'g2' }] },
         { id: 'apart', text: 'Gäste und Büro sind auf Schicht 2 getrennt, und es bleibt kein Fehler zurück.', checks: [{ t: 'apart', a: ['pc', 'printer'], b: ['g1', 'g2'] }, CLEAN] },
       ],
       solution: [['pc', va], ['printer', va], ['g1', vb], ['g2', vb]].map(([id, vlan]) => ({ type: 'port', node: 'sw', port: port(id), vlan })),
@@ -1338,10 +1396,10 @@ const BUILD = {
         end1: a(block - 1), end2: a(2 * block - 1), gw1: a(1), gw2: a(block + 1), host1: a(10), host2: a(block + 10), dns: PUBLIC_DNS,
       },
       goals: [
-        { id: 'net1', text: `${p1} und LAN 1 des Routers liegen im ersten Teilnetz, mit der passenden Maske.`, checks: ['pc1', 'router'].map((node) => ({ t: 'net', node, net: nets[0], prefix })) },
-        { id: 'net2', text: `${p2} und LAN 2 des Routers liegen im zweiten Teilnetz, mit der passenden Maske.`, checks: ['pc2', 'router'].map((node) => ({ t: 'net', node, net: nets[1], prefix })) },
+        { id: 'net1', text: `${p1} und LAN 1 des Routers liegen fest eingestellt im ersten Teilnetz, mit der passenden Maske.`, checks: [{ t: 'net', node: 'pc1', net: nets[0], prefix }, { t: 'fixed', node: 'pc1' }, { t: 'net', node: 'router', net: nets[0], prefix, port: 0 }] },
+        { id: 'net2', text: `${p2} und LAN 2 des Routers liegen fest eingestellt im zweiten Teilnetz, mit der passenden Maske.`, checks: [{ t: 'net', node: 'pc2', net: nets[1], prefix }, { t: 'fixed', node: 'pc2' }, { t: 'net', node: 'router', net: nets[1], prefix, port: 1 }] },
         { id: 'route', text: 'Die beiden PCs erreichen sich über den Router.', checks: [{ t: 'ping', from: 'pc1', to: 'pc2' }] },
-        { id: 'www', text: `Beide PCs öffnen ${PUBLIC_NAME}, und es bleibt kein Fehler zurück.`, checks: [...['pc1', 'pc2'].map((from) => ({ t: 'ping', from, to: 'net', name: PUBLIC_NAME })), CLEAN] },
+        { id: 'www', text: `Beide PCs nutzen den DNS-Server ${PUBLIC_DNS} und öffnen ${PUBLIC_NAME}, und es bleibt kein Fehler zurück.`, checks: [...['pc1', 'pc2'].flatMap((from) => [{ t: 'dns', node: from, ip: PUBLIC_DNS }, { t: 'ping', from, to: 'net', name: PUBLIC_NAME }]), CLEAN] },
       ],
       solution: [
         ...[0, 1].map((i) => ({ type: 'iface', node: 'router', i, ip: cfg[i].gw, prefix, pool: noPool() })),
@@ -1365,9 +1423,9 @@ const BUILD = {
       o: { plan, company: pick(rnd, COMPANIES) },
       vars: { va, vb, pc1: `PC ${r1}`, pc2: `PC ${r2}`, gw1: at(va, gwLast), gw2: at(vb, gwLast), net1: `${at(va, 0)}/24`, net2: `${at(vb, 0)}/24` },
       goals: [
-        { id: 'vlan', text: `PC ${r1} liegt in VLAN ${va}, PC ${r2} in VLAN ${vb}.`, checks: [{ t: 'vlan', node: 'pc1', vlan: va }, { t: 'vlan', node: 'pc2', vlan: vb }] },
+        { id: 'vlan', text: `PC ${r1} liegt in VLAN ${va} und Netz ${at(va, 0)}/24, PC ${r2} in VLAN ${vb} und Netz ${at(vb, 0)}/24.`, checks: [['pc1', va], ['pc2', vb]].flatMap(([node, vlan]) => [{ t: 'vlan', node, vlan }, { t: 'net', node, net: at(vlan, 0), prefix: 24 }]) },
         { id: 'uplink', text: 'Vom Netz zum Router führt nur ein Kabel (das zum Internet zählt nicht mit).', checks: [{ t: 'uplink' }] },
-        { id: 'gw', text: 'Der Router liegt mit je einer Schnittstelle in beiden Netzen, und es bleibt kein Fehler zurück.', checks: [...[va, vb].map((v) => ({ t: 'net', node: 'router', net: at(v, 0), prefix: 24 })), CLEAN] },
+        { id: 'gw', text: `Der Router hat in VLAN ${va} die Adresse ${at(va, gwLast)} und in VLAN ${vb} die Adresse ${at(vb, gwLast)}, und es bleibt kein Fehler zurück.`, checks: [...[va, vb].map((v) => ({ t: 'net', node: 'router', net: at(v, 0), prefix: 24, ip: at(v, gwLast) })), CLEAN] },
         { id: 'route', text: 'Die beiden PCs erreichen sich über den Router.', checks: [{ t: 'apart', a: ['pc1'], b: ['pc2'] }, { t: 'ping', from: 'pc1', to: 'pc2' }] },
         { id: 'www', text: `Beide PCs öffnen ${PUBLIC_NAME}.`, checks: ['pc1', 'pc2'].map((from) => ({ t: 'ping', from, to: 'net', name: PUBLIC_NAME })) },
       ],
@@ -1414,6 +1472,9 @@ function create(task, seed) {
   if (task.mode === 'frei') state.nodes.forEach((n) => { n.fixed = false; });
   if (task.mode === 'reparieren') {
     state.given = problems(state).map((p) => p.id);
+    const end = solution.reduce(apply, state);
+    state.faults = state.nodes.flatMap((n) => leaves(n).map(([path, wrong]) => ({ id: n.id, path, wrong, right: valueAt(nodeById(end, n.id), path) })).filter((f) => f.wrong !== f.right));
+    for (const x of reports) x.first = report(world(state), x).why !== null;
     for (const x of reports) if (x.parts) x.said = x.parts.filter((p) => failed(world(state), p) !== null).map((p) => p.name).join();
   }
   return { state: JSON.parse(JSON.stringify(state)), vars: { firma: o.company ?? '', ...vars, goals: spec, reports }, solution };
