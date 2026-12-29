@@ -341,7 +341,7 @@ describe('people agree only if nothing that was agreed is violated', () => {
       // Calculated back, the purchase price is a limit: the agreed price may be lower, two cents are rounding.
       const limited = s.dir === 'rueck' && s.facts.list && s.facts.list[0] === s.facts.list[1];
       const real = calculate({ dir: 'diff', v: { ...s.v, list: limited ? Math.min(r.list, s.facts.list[0]) : r.list, vk: r.lvp }, m: rightMethods('diff') });
-      const out = Object.entries(s.facts).filter(([f, fact]) => (f === 'gewinn' ? s.dir !== 'diff' && fact[1] !== null : true) && !within({ list: r.list, vk: r.lvp }[f] ?? s.v[f], f === 'list' && limited ? [fact[0] - 2, null] : fact)).map(([f]) => f);
+      const out = Object.entries(s.facts).filter(([f, fact]) => (f === 'gewinn' ? s.dir !== 'diff' && !s.short : true) && !within({ list: r.list, vk: r.lvp }[f] ?? s.v[f], f === 'list' && limited ? [fact[0] - 2, null] : fact)).map(([f]) => f);
       if (Object.keys(right).some((x) => right[x] !== r[x])) out.push('rechenweg');
       if (real.gewinn < divRound(real.sk * s.facts.gewinn[0], 10000) - 2) out.push('mindestgewinn');
       if (['list', 'ziel', 'bar', 'ep', 'sk', 'bvp', 'zvp', 'lvp'].some((x) => r[x] < 0)) out.push('unter null');
@@ -493,6 +493,88 @@ describe('people agree only if nothing that was agreed is violated', () => {
       }
     }
     expect(wrong.slice(0, 5)).toEqual([]);
+  });
+
+  it.each(['b2', 'b10'].map((id) => [id, task(id)]))('%s: solved as difference calculation without ever entering a profit, still right in the other directions', (_, t) => {
+    const wrong = [];
+    for (let seed = 1; seed <= 300; seed += 1) {
+      const { state, solution } = lab.create(t, seed);
+      const rest = solution.filter((a) => a.field !== 'gewinn' && a.type !== 'abgeben');
+      const s = run(state, [...rest, turn('diff'), { type: 'set', field: 'vk', value: state.facts.vk[1] / 100 }, SEND]);
+      if (!solved(s, t)) wrong.push(`${seed} diff: ${outcome(s).text}`);
+      for (const dir of ['vor', 'rueck']) if (!solved(run(s, [turn(dir), SEND]), t)) wrong.push(`${seed} ${dir}: ${outcome(run(s, [turn(dir), SEND])).text}`);
+    }
+    expect(wrong.slice(0, 5)).toEqual([]);
+  });
+
+  it.each(tasks.filter((t) => t.mode !== 'frei' && t.id !== 'sys-b7').map((t) => [t.id, t]))('%s: every single value the papers name counts, in every direction', (_, t) => {
+    const missed = [];
+    const found = new Set();
+    for (const seed of SEEDS) {
+      const { state, solution } = lab.create(t, seed);
+      const right = run(state, solution);
+      expect(solved(right, t)).toBe(true);
+      const sheets = t.scene === 'kalk' && !right.fixed && !right.short ? DIRECTIONS.map((d) => run(right, [turn(d), SEND])) : [right];
+      for (const s of sheets) {
+        const fields = s.scene === 'nutz' ? s.crit.map((c, k) => [`w${k}`, c.want, [0, 100, 1], (value) => ({ type: 'gewicht', nr: k, value }), 1])
+          : (s.scene === 'kalk' ? Object.entries(s.facts) : [['preis', s.facts.price], ['menge', s.facts.menge], ...s.items.map((x, k) => [`k${k}`, x.fact])])
+            .map(([f, fact]) => [f, fact, limits(s, f), (value) => ({ type: 'set', field: f, value: value / (f === 'menge' ? 1 : 100) }), 100]);
+        for (const [f, fact, range, action, unit] of fields) {
+          if (!fact || !range) continue; // open, or a result in this direction
+          const [min, max] = range;
+          const clear = Math.max(unit, Math.round((fact[0] ?? fact[1]) / 10));
+          for (const x of [0, min, max, (fact[0] ?? 0) - clear, (fact[1] ?? Infinity) + clear]) {
+            if (x < min || x > max || within(x, fact)) continue;
+            found.add(`${s.dir ?? ''} ${f}`);
+            let now = lab.apply(s, action(x));
+            expect(now, `${seed} ${f} ${x}`).not.toBe(s);
+            now = lab.apply(now, s.scene === 'nutz' ? { type: 'zuschlag', nr: utility(now).winners[0] } : SEND);
+            const goal = lab.goals(now, t).find((g) => ['unterlagen', 'stimmt', 'wunsch'].includes(g.id));
+            // The customer's highest price is no value to copy, there the customer refuses.
+            if (solved(now, t) || outcome(now).kind === 'gut' || (goal?.ok && fact[0] !== null)) missed.push(`${seed} ${s.dir ?? ''} ${f}=${x}: ${outcome(now).text}`);
+          }
+        }
+      }
+    }
+    expect(missed.slice(0, 5)).toEqual([]);
+    expect(found.size).toBeGreaterThan(0);
+    if (['sys-b2', 'sys-b5', 'sys-b6', 'sys-b10'].includes(t.id)) expect([...found]).toEqual(expect.arrayContaining(['vor gewinn', 'rueck gewinn', 'vor list', 'rueck vk', 'diff krabatt', 'rueck hk'].filter((x) => t.id !== 'sys-b5' || x !== 'vor list')));
+  });
+
+  it('b10: backwards without a profit is refused with a message about the profit', () => {
+    const t = task('b10');
+    const { state, vars, solution } = lab.create(t, 5);
+    const s = run(state, [solution[0], turn('rueck'), { type: 'set', field: 'vk', value: 3030 }, SEND]);
+    expect(outcome(s)).toMatchObject({ wer: 'Chefin', kind: 'schlecht', text: expect.stringContaining('Gewinn: Bei dir steht ein anderer Wert') });
+    expect(lab.status(s, t, vars).find((x) => x.id === 'wert-gewinn').why).toContain('mindestens 8\u00a0%');
+    expect(lab.goals(s, t).filter((g) => !g.ok).map((g) => g.id)).toEqual(['unterlagen', 'auftrag']);
+  });
+
+  it.each(tasks.filter((t) => t.mode === 'reparieren').map((t) => [t.id, t]))('%s: never solved while one of the faults is untouched', (_, t) => {
+    const rnd = createSeededRandom(61);
+    const bad = [];
+    let near = 0;
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { state, solution } = lab.create(t, seed);
+      const repairs = solution.filter((a) => a.type !== 'abgeben' && a.type !== 'zuschlag');
+      const part = (s, a) => JSON.stringify({ set: () => (a.field === 'preis' ? s.price : s.v?.[a.field] ?? s.items?.[a.field[1]].v), weg: () => s.m[a.row], art: () => s.items[a.nr].kind, schwelle: () => [s.teiler, s.runden], gewicht: () => s.crit[a.nr].w, punkte: () => s.crit[a.nr].less, raus: () => s.offers[a.nr].out }[a.type]());
+      for (let i = 0; i < 60; i += 1) {
+        const left = repairs[i % repairs.length];
+        const before = part(state, left);
+        let s = run(state, repairs.filter((a) => a !== left));
+        for (let n = Math.floor(rnd() * 5); n > 0; n -= 1) {
+          const next = lab.apply(s, step(s, rnd));
+          if (part(next, left) === before) s = next;
+        }
+        for (const a of s.scene === 'nutz' ? s.offers.map((_o, nr) => ({ type: 'zuschlag', nr })) : [SEND]) {
+          near += 1;
+          const end = lab.apply(s, a);
+          if (lab.goals(end, t).some((g) => g.id === 'stimmt' && g.ok) || outcome(end).kind === 'gut') bad.push(`${seed}/${i} ${outcome(end).text}`);
+        }
+      }
+    }
+    expect(bad.slice(0, 5)).toEqual([]);
+    expect(near).toBeGreaterThan(2000);
   });
 
   it('a limit three cents below the agreed purchase price is not rounding, a higher limit is fine', () => {

@@ -343,6 +343,22 @@ test('changing the direction and back leaves a right sheet right', async ({ page
   expect(problems).toEqual([]);
 });
 
+test('backwards without a profit is not solved, with the profit it is', async ({ page }) => {
+  await openTask(page, 'sys-b10', 5);
+  const { state, solution } = lab.create(tasks.find((t) => t.id === 'sys-b10'), 5);
+  await play(page, solution[0], state);
+  await choose(page, 'sys-dir', 'rueck');
+  await openRow(page, 'lvp');
+  await type(page, 'vk', 3030);
+  await page.click('#sys-send');
+  await expect(page.locator('.systemhaus-reply')).toHaveClass(/is-schlecht/);
+  await expect(page.locator('.systemhaus-reply')).toContainText('Gewinn');
+  await openRow(page, 'gewinn');
+  await type(page, 'gewinn', 8);
+  await page.click('#sys-send');
+  await expect(page.locator('.systemhaus-reply')).toHaveClass(/is-gut/);
+});
+
 test('free plan: the message explains itself without papers', async ({ page }) => {
   await openTask(page, 'sys-f3', 5);
   await openRow(page, 'k3');
