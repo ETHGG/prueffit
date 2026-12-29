@@ -322,7 +322,7 @@ export function mount(el, api) {
     const last = c.state === api.state ? c.out.at(-1) : null; // the explanation speaks of now, the output is history
     const why = last?.note && showWhy() ? last.note : null;
     const chip = (label, onClick, attrs = {}) => h('button', { type: 'button', class: 'netzwerk-chip', onClick, ...attrs }, label);
-    const input = h('input', { id: 'netzwerk-line', type: 'text', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go', 'aria-label': 'Befehl eintippen', placeholder: 'Befehl, z. B. ping 9.9.9.9' });
+    const input = h('input', { id: 'netzwerk-line', type: 'text', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go', 'aria-label': 'Befehl eintippen', placeholder: 'ping 9.9.9.9' });
     const targets = consoleTargets(api.state, n.id).filter((t) => c.cmd !== 'nslookup' || t.name);
     return [
       h('pre', { class: 'netzwerk-out', id: 'netzwerk-out', tabindex: '0', 'aria-label': `Konsole von ${n.name}` },
@@ -536,7 +536,7 @@ export function mount(el, api) {
     box(-CELL_W / 2 + 3, -ICON_Y + 3, CELL_W - 6, CELL_H - 6, 'netzwerk-hit', 12),
     s('g', { class: `netzwerk-dev is-${n.kind}` }, ICONS[n.kind]()),
     // The longest addresses would be as wide as the cell and run into the one next to them.
-    ip ? s('text', { y: 54, class: 'netzwerk-addr', 'text-anchor': 'middle', ...(ip.length > 14 ? { textLength: 110, lengthAdjust: 'spacingAndGlyphs' } : {}), text: ip }) : null,
+    ip ? s('text', { y: 53, class: 'netzwerk-addr', 'text-anchor': 'middle', ...(ip.length > 14 ? { textLength: 110, lengthAdjust: 'spacingAndGlyphs' } : {}), text: ip }) : null,
     // After the address: its border would cover the tail of a „g“ in the name.
     s('text', { y: 38, class: 'netzwerk-name', 'text-anchor': 'middle', text: n.name }),
     badge ? s('g', { transform: 'translate(29 -20)', class: 'netzwerk-badge' }, s('circle', { r: 9 }), s('text', { y: 5, 'text-anchor': 'middle', text: '!' })) : null);

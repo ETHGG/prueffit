@@ -1,11 +1,11 @@
 {
   "lab": "speicher",
   "simplifications": [
-    "Eine Platte, die du im Betrieb ziehst, gilt als ausgefallen, und ein RAID mit zu vielen Ausfällen gilt als verloren. In echt kann ein Datenretter manchmal noch etwas holen.",
-    "Eine passende neue Platte startet den Rebuild sofort. Manche Controller warten auf eine Bestätigung.",
-    "Der Rebuild läuft mit festen 100 MB/s in vier Schritten. Im laufenden Betrieb dauert er länger.",
-    "Auf jeder Platte siehst du nur vier Blöcke als Beispiel. Echte Platten haben sehr viele.",
-    "Kapazitäten sind Herstellerangaben: 1 TB = 1.000 GB. Das Betriebssystem zeigt oft weniger an, weil es in TiB rechnet.",
+    { "topic": "hardware.raid", "text": "Eine Platte, die du im Betrieb ziehst, gilt als ausgefallen, und ein RAID mit zu vielen Ausfällen gilt als verloren. In echt kann ein Datenretter manchmal noch etwas holen." },
+    { "topic": "hardware.raid", "text": "Eine passende neue Platte startet den Rebuild sofort. Manche Controller warten auf eine Bestätigung." },
+    { "topic": "hardware.raid", "text": "Der Rebuild läuft mit festen 100 MB/s in vier Schritten. Im laufenden Betrieb dauert er länger." },
+    { "topic": "hardware.raid", "text": "Auf jeder Platte siehst du nur vier Blöcke als Beispiel. Echte Platten haben sehr viele." },
+    { "topic": "hardware.raid", "text": "Kapazitäten sind Herstellerangaben: 1 TB = 1.000 GB. Das Betriebssystem zeigt oft weniger an, weil es in TiB rechnet." },
     "Jeden Tag ändert sich gleich viel, und immer andere Daten. Kompression und Deduplizierung gibt es hier nicht.",
     "Jede Sicherung geht auf alle gewählten Ziele und wird eine Woche aufbewahrt. Nur wenn du die Zeit selbst laufen lässt, bleiben alle Sicherungen liegen. In echt lagert man oft nur einmal pro Woche ein Medium aus und hebt mehrere Wochen auf.",
     "Die Platzrechnung tut so, als wäre das Ziel jeden Sonntag leer. Wer immer sieben Tage zurück will, muss die alte Kette länger behalten und braucht mehr Platz.",

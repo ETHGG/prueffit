@@ -8,7 +8,7 @@ import { h, append, focusHeading, plural } from '../dom.js';
 import { fold } from '../fold.js';
 import { renderNoteContent } from '../notesView.js';
 import { recordPractice } from '../../storage.js';
-import { LAB_ROUTE, labById, labsForTopics, labForTopic } from '../../labs/registry.js';
+import { LAB_ROUTE, labById, labText, labsForTopics, labForTopic } from '../../labs/registry.js';
 import { LABS_KEY, MAX_SEED, dropUnsaved, isOpen, readLabs, writeLabs, withRun, withSolved } from '../../labs/store.js';
 import {
   fillText, newRun, randomSeed, replay, step, isSolved, visibleStatus, tasksForTopics, suggestTask,
@@ -141,7 +141,7 @@ function renderOverview(root, ctx, labs) {
       }).catch(() => { /* the lab page itself reports the problem */ });
       return h('section', { class: 'card lab-card', 'aria-labelledby': `lab-${entry.id}` },
         h('h2', { id: `lab-${entry.id}` }, h('span', { 'aria-hidden': 'true', text: `${entry.icon} ` }), entry.title),
-        h('p', { text: entry.text }),
+        h('p', { text: labText(entry, topicIdsOf(ctx)) }),
         extra,
         h('a', { class: 'button block', href: `#/${LAB_ROUTE}/${entry.id}` }, 'Labor öffnen'));
     }));
@@ -151,7 +151,7 @@ function renderOverview(root, ctx, labs) {
 function renderLab(root, ctx, entry, params) {
   let active = true;
   const body = h('div', {}, h('p', { class: 'loading', text: 'Labor wird geladen …' }));
-  append(root, backLink(`#/${LAB_ROUTE}`, 'Werkstatt'), h('h1', { text: entry.title }), h('p', { class: 'muted', text: entry.text }), body);
+  append(root, backLink(`#/${LAB_ROUTE}`, 'Werkstatt'), h('h1', { text: entry.title }), h('p', { class: 'muted', text: labText(entry, topicIdsOf(ctx)) }), body);
   document.title = `${entry.title} – PrüfFit`;
   loadContent(entry.id).then((content) => {
     if (!active) return;
@@ -188,15 +188,18 @@ function renderLab(root, ctx, entry, params) {
             `${stored.runs[next.id]?.log.length && !stored.runs[next.id].done ? 'Weitermachen' : 'Nächster Auftrag'}: ${next.title}`)
           : h('p', { class: 'spaced', text: 'Alle Aufträge gelöst. Jeder Auftrag kommt mit neuen Werten wieder.' })),
       list('bauen'), list('reparieren'), list('frei'),
-      simplifications(content));
+      simplifications(ctx, content));
   }).catch(() => { if (active) body.replaceChildren(loadError()); });
   return () => { active = false; };
 }
 
-function simplifications(content) {
-  return content.simplifications?.length
+function simplifications(ctx, content) {
+  const topics = topicIdsOf(ctx);
+  // Some points only concern tasks of one topic: { topic, text }.
+  const points = (content.simplifications ?? []).filter((x) => !x.topic || topics.has(x.topic)).map((x) => x.text ?? x);
+  return points.length
     ? fold('labs', `simple-${content.lab}`, { summary: [h('span', { class: 'fold-title', text: 'Was hier vereinfacht ist' })] },
-      h('ul', {}, content.simplifications.map((t) => h('li', { text: t }))))
+      h('ul', {}, points.map((t) => h('li', { text: t }))))
     : null;
 }
 
@@ -481,7 +484,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     h('div', { class: 'button-row lab-tools' }, undoButton, restartButton),
     h('section', { class: 'card', 'aria-labelledby': 'lab-status-title' },
       h('h2', { id: 'lab-status-title', text: task.mode === 'reparieren' ? 'Was die Leute melden' : 'Was gerade passiert' }), statusEl),
-    live, helpEl, debriefEl, simplifications(content));
+    live, helpEl, debriefEl, simplifications(ctx, content));
   open();
 
   // The same task was changed in another tab: show that state instead of overwriting it.

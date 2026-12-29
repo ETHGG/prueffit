@@ -2,7 +2,7 @@
 // start and solved by the stored solution, for many random variants. One lab only: npx vitest run tests/labs.test.js -t netzwerk
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { LABS } from '../js/labs/registry.js';
+import { LABS, labText } from '../js/labs/registry.js';
 import { replay, newRun, fillText, isSolved, visibleStatus, appendAction } from '../js/labs/engine.js';
 import { normalizeLabs } from '../js/labs/store.js';
 import { JOB_IDS, topicsForJob } from '../js/curriculum.js';
@@ -28,6 +28,13 @@ describe('Werkstatt registry', () => {
     }
   });
 
+  it('the description does not promise RAID to jobs without that topic', () => {
+    const lab = LABS.find((l) => l.id === 'speicher');
+    expect(labText(lab, new Set(lab.topics))).toMatch(/RAID.*Sicherungen/);
+    expect(labText(lab, new Set(['sicherheit.backup']))).toMatch(/^Sicherungen/);
+    for (const l of LABS) for (const t of Object.keys(l.textWithout ?? {})) expect(l.topics).toContain(t);
+  });
+
   it('lists exactly the files in data/labs, task ids are unique across labs', () => {
     expect(readdirSync(new URL('../data/labs/', import.meta.url)).sort()).toEqual(LABS.map((l) => `${l.id}.json`).sort());
     const ids = LABS.flatMap((l) => read(`data/labs/${l.id}.json`).tasks.map((t) => t.id));
@@ -50,6 +57,7 @@ for (const entry of LABS) {
     it('content is complete', () => {
       expect(content.lab).toBe(entry.id);
       expect(content.simplifications.length).toBeGreaterThan(0);
+      for (const x of content.simplifications) expect(isText(x.text ?? x, 20) && (!x.topic || entry.topics.includes(x.topic)), JSON.stringify(x)).toBe(true);
       for (const t of content.tasks) {
         const at = `${entry.id}/${t.id}`;
         expect(/^[a-z][a-z0-9-]{1,40}$/.test(t.id), at).toBe(true);

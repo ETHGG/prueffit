@@ -202,6 +202,8 @@ test('links from study notes and after a wrong answer; every job sees the Werkst
     await useJob(page, job);
     await page.goto('./#/werkstatt');
     await expect(page.locator('a.button[href="#/werkstatt/netzwerk"]')).toBeVisible();
+    // Only jobs with the topic RAID are promised RAID tasks.
+    await expect(page.locator('.lab-card', { hasText: 'Speicher- und Backup-Labor' }).locator('> p').first()).toHaveText(['itse', 'kits'].includes(job) ? /^RAID/ : /^Sicherungen/);
   }
   await page.goto('./#/werkstatt/netzwerk/stub-fidv');
   await expect(title(page)).toHaveText('Auftrag nicht gefunden');
