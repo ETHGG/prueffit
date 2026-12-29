@@ -196,3 +196,14 @@ test('full log: the plan does not claim that nothing was to change', async ({ pa
     await expect(page.locator('.toast', { hasText: 'schon' })).toHaveCount(0);
   }
 });
+
+test('a failed restore is reported only at the backup that was tried', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/speicher/sp-fix-datei?seed=5');
+  const sets = page.locator('#lab-bench [data-key^="set-"]');
+  await sets.last().click();
+  await page.locator('#lab-bench [data-key^="file-"]').first().click();
+  await expect(page.locator('.speicher-setpanel .speicher-note')).toContainText('ist die Datei nicht');
+  await sets.first().click();
+  await expect(page.locator('.speicher-setpanel')).toContainText('alten Fassung dabei');
+  await expect(page.locator('.speicher-setpanel .speicher-note')).toHaveCount(0);
+});

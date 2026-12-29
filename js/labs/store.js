@@ -129,7 +129,7 @@ export function clearLabs(store) {
 /** Copies the current state before it is replaced or deleted. False if there is no room for the copy. */
 export function backupLabs(store) {
   try {
-    const raw = unsaved ?? store?.getItem(LABS_KEY);
+    const raw = unsaved === null ? store?.getItem(LABS_KEY) : JSON.stringify(readLabs(store)); // with what another tab has stored
     if (raw) store?.setItem(LABS_BACKUP_KEY, raw);
     return true;
   } catch {

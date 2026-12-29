@@ -383,7 +383,10 @@ export function mount(el, api) {
           input.classList.toggle('is-invalid', value === undefined);
           if (value !== undefined) act({ type: 'entry', id: n.id, field: f, value, merge: `${n.id}-${f}` });
         },
-        onBlur: () => sync(true),
+        onBlur: () => {
+          if (input.classList.contains('is-invalid')) api.toast('Hier zählen nur ganze Tage.');
+          sync(true);
+        },
         onKeydown: (e) => {
           if (e.key !== 'Enter') return;
           e.preventDefault();

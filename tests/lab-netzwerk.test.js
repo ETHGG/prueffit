@@ -668,6 +668,17 @@ describe('expert review: special cases of the simulation', () => {
     }
   });
 
+  it('a PC without DNS server on the internet is no "all fine"', () => {
+    const { state, solution } = lab.create(tasks.find((x) => x.id === 'netz-b2'), 5);
+    const done = solution.reduce(lab.apply, state);
+    const cfg = solution.find((a) => a.type === 'ip');
+    const s = lab.apply(done, { ...cfg, dns: '' });
+    const found = problems(s).filter((x) => x.id === `dns-${cfg.node}`);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ kind: 'warn', text: expect.stringContaining('keine Namen') });
+    expect(problems(lab.apply(done, { ...cfg, dns: '', gw: '' })).some((x) => x.id === `dns-${cfg.node}`)).toBe(false); // only a LAN: nothing is missing
+  });
+
   it('the hop tracert shows at the provider answers a ping', () => {
     const { state, ids: [pc] } = office('pc');
     expect(lines(state, pc, 'ping 198.51.100.1')).toMatch(/Empfangen = 4/);

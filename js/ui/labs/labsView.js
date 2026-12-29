@@ -350,7 +350,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     // The same values count once, also after a restart or if they were solved on another device or in another tab.
     const before = readLabs(ctx.localStore);
     const counts = !demoed && !before.solved[task.id]?.seeds?.[run.seed];
-    run = { ...run, done: true, demo: demoed, ...(demoed ? {} : { counted: true }) };
+    run = { ...run, done: true, demo: demoed, counted: demoed ? undefined : true };
     const saved = save((labs) => (counts ? withSolved(labs, task.id, run.help, new Date(), run.seed) : labs));
     // Counts for the daily goal and the streak only; never stored under `answers`. Result and count are stored together
     // or not at all: with only one of them the task would count again or never. Without any storage both stay in memory.

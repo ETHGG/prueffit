@@ -789,6 +789,8 @@ function findProblems(w) {
     if (i.dns !== null) {
       const r = resolve(w, id, PUBLIC_NAME);
       if (r.error === 'timeout' || r.error === 'noservice') add(`dns-${id}`, 'warn', [id], `${name} kann keine Namen auflösen.`, explainName(w, id, PUBLIC_NAME, r));
+    } else if (n.kind === 'pc' && roundtrip(w, id, toNum(PUBLIC_DNS)).ok) {
+      add(`dns-${id}`, 'warn', [id], `${name} kommt ins Internet, kann aber keine Namen auflösen.`, 'Es ist kein DNS-Server eingetragen. Adressen wie 9.9.9.9 gehen, Namen wie www.beispiel.de nicht.');
     }
   }
 

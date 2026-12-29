@@ -479,7 +479,7 @@ const backupActions = {
   restore(st, { id, from }) {
     const b = st.phase === 'crisis' ? st.backups.find((x) => x.id === id) : null;
     if (!b || !has(b.on, from)) return st;
-    const say = (msg) => ({ ...st, msg });
+    const say = (msg) => ({ ...st, msg, msgAt: id });
     if (b.on[from] !== 'ok') return say(b.on[from]);
     if (st.server.data === 'down') return say('no-server');
     const crypt = { data: 'crypt', full: null, stand: null };
@@ -509,11 +509,11 @@ const backupActions = {
   restoreFile(st, { id, from }) {
     const b = st.phase === 'crisis' && st.file ? st.backups.find((x) => x.id === id) : null;
     if (!b || !has(b.on, from)) return st;
-    if (st.server.data === 'mixed') return { ...st, msg: 'too-late' };
-    if (b.on[from] !== 'ok') return { ...st, msg: b.on[from] };
+    if (st.server.data === 'mixed') return { ...st, msgAt: id, msg: 'too-late' };
+    if (b.on[from] !== 'ok') return { ...st, msgAt: id, msg: b.on[from] };
     const have = fileIn(st, b);
-    if (have === null) return { ...st, msg: 'not-in' };
-    return have === st.file.have ? { ...st, msg: 'same-file' } : { ...st, file: { ...st.file, have } };
+    if (have === null) return { ...st, msgAt: id, msg: 'not-in' };
+    return have === st.file.have ? { ...st, msgAt: id, msg: 'same-file' } : { ...st, file: { ...st.file, have } };
   },
 };
 
@@ -597,7 +597,7 @@ function backupStatus(st) {
         add('overflow', 'bad', `Ab ${DAY_NAMES[Math.floor(p.failsAt / 2)]} schlägt die Sicherung jede Woche fehl.`,
           `Eine Woche braucht ${num(p.store)} GB, auf jedes Ziel passen aber nur ${num(st.limit)} GB. Ist das Ziel voll, wird nichts mehr gesichert.`);
       }
-      if (p.gap !== null) add('gap', p.gap <= (st.want.gap ?? 24) ? 'ok' : 'warn', `Längste Zeit ohne Sicherung: ${lossText(p.gap)}.`, 'Fällt der Server kurz vor der nächsten Sicherung aus, ist diese Arbeit weg. Das ist der größte mögliche Datenverlust, und er darf nicht über dem RPO liegen.');
+      if (p.gap !== null && (st.targets.length || p.gap > (st.want.gap ?? 24))) add('gap', p.gap <= (st.want.gap ?? 24) ? 'ok' : 'warn', `Längste Zeit ohne Sicherung: ${lossText(p.gap)}.`, 'Fällt der Server kurz vor der nächsten Sicherung aus, ist diese Arbeit weg. Das ist der größte mögliche Datenverlust, und er darf nicht über dem RPO liegen.');
       if (p.failsAt === null) add('sets', st.want.sets && p.sets > st.want.sets ? 'warn' : 'ok', p.sets === 1 ? 'Zum Wiederherstellen genügt immer eine Sicherung.' : `Zum Wiederherstellen brauchst du im ungünstigsten Fall ${p.sets} Sicherungen.`, setsWhy(st));
       if (p.failsAt === null) add('store', st.want.store && p.store > st.want.store ? 'warn' : 'ok', `Eine Woche braucht ${num(p.store)} GB je Ziel.`, `Voll: ${num(st.full)} GB. Dazu kommen die Änderungen, etwa ${num(st.change)} GB am Tag.${st.cells.includes('diff') ? ' Differenzielle Sicherungen wachsen von Tag zu Tag.' : ''}`);
     }
@@ -648,7 +648,9 @@ function backupStatus(st) {
     ? `Alle Kopien waren erreichbar oder zerstört. Mit einer ${type === 'fire' ? 'Kopie außer Haus' : 'getrennten Kopie'} wäre das nicht passiert. Geh zurück zum Plan und versuch es noch einmal.`
     : 'Alle Sicherungen entstanden erst nach dem Befall, es fehlt ein älterer Stand. Geh zurück zum Plan und lass vor dem Ernstfall mehr Zeit vergehen.');
   if (tooMany(st)) add('too-many', 'warn', `Du hast ${st.server.used} Sicherungen eingespielt. Es wäre mit weniger gegangen.`, 'Jede überflüssige Sicherung verlängert den Ausfall. Schau dir an, was jede enthält. Mit der Vollsicherung kannst du neu anfangen.');
-  if (st.msg) add(`msg-${st.msg}`, 'warn', MESSAGES[st.msg][0], messageWhy(st));
+  // With the backup that was tried: several ones look alike.
+  const tried = st.backups.find((b) => b.id === st.msgAt);
+  if (st.msg) add(`msg-${st.msg}`, 'warn', `${tried ? `Sicherung ${timeText(tried.t)}: ` : ''}${MESSAGES[st.msg][0]}`, messageWhy(st));
   return out;
 }
 
@@ -985,7 +987,7 @@ export const lab = {
     const actions = state?.kind === 'raid' ? raidActions : backupActions;
     if (action === null || typeof action !== 'object' || !has(actions, action.type)) return state;
     // A message belongs to the last action only.
-    const base = state.msg ? { ...state, msg: null } : state;
+    const base = state.msg ? { ...state, msg: null, msgAt: undefined } : state;
     const next = actions[action.type](base, action);
     return next === base || JSON.stringify(next) === JSON.stringify(state) ? state : next;
   },

@@ -212,7 +212,7 @@ export function mount(el, api) {
   function copyCard(st) {
     if (!st.free && !st.copy) return null;
     const running = Boolean(st.array) && !st.array.lost;
-    const content = { ok: 'alle Daten, Stand letzte Nacht', deleted: 'Ordner „Angebote“ fehlt', encrypted: 'nur verschlüsselte Dateien' };
+    const content = { ok: 'alle Daten', deleted: 'Ordner „Angebote“ fehlt', encrypted: 'nur verschlüsselte Dateien' };
     const data = { none: 'noch keine', ok: 'alle Daten da', deleted: 'Ordner „Angebote“ ist leer', encrypted: 'alles verschlüsselt', lost: 'verloren', empty: 'leer' }[st.data];
     const blocked = !running ? st.copy ? 'Zurückspielen geht erst, wenn wieder ein RAID läuft.' : 'Sichern geht erst, wenn ein RAID läuft.'
       : st.copy === st.data ? 'Auf dem RAID und in der Sicherung steckt derselbe Stand.' : null;
@@ -329,7 +329,7 @@ export function mount(el, api) {
 
   function setPanel(st, b) {
     const from = Object.keys(b.on);
-    const msg = lab.status(st).find((x) => x.id.startsWith('msg-'));
+    const msg = st.msgAt === b.id && lab.status(st).find((x) => x.id.startsWith('msg-'));
     const what = b.type === 'voll' ? 'Enthält alle Dateien.' : b.type === 'diff' ? `Enthält alle Änderungen seit der Vollsicherung (${timeText(b.prev)}).` : `Enthält nur die Änderungen seit ${timeText(b.prev)}.`;
     const version = st.file ? fileIn(st, b) : null;
     const file = st.file ? version === null ? ' „Angebot.xlsx“ ist nicht dabei.' : version === OLD_VERSION ? ' „Angebot.xlsx“ ist in einer alten Fassung dabei.' : version < 0 ? ' „Angebot.xlsx“ ist dabei, Fassung von letzter Woche.' : ` „Angebot.xlsx“ ist dabei, Fassung von ${timeText(version)}.` : '';

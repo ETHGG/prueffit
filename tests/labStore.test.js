@@ -170,6 +170,20 @@ describe('labs store', () => {
     expect(mergeLabs('kaputt', null)).toEqual({ labs: emptyLabs(), added: 0 });
   });
 
+  it('backupLabs keeps what another tab has stored since this one could not', () => {
+    let full = false;
+    const data = {};
+    const store = { getItem: (k) => data[k] ?? null, removeItem: (k) => { delete data[k]; }, setItem: (k, v) => { if (full) throw new Error('full'); data[k] = v; } };
+    writeLabs(store, emptyLabs());
+    full = true;
+    expect(writeLabs(store, withSolved(emptyLabs(), 'sp-raid-start', 0, new Date(), 1))).toBe(false);
+    full = false;
+    data[LABS_KEY] = JSON.stringify(withSolved(emptyLabs(), 'pr-b2', 1, new Date(), 2));
+    expect(backupLabs(store)).toBe(true);
+    expect(Object.keys(parseLabs(data[LABS_BACKUP_KEY]).solved).sort()).toEqual(['pr-b2', 'sp-raid-start']);
+    clearLabs(store);
+  });
+
   it('backupLabs copies the stored text and reports a full storage', () => {
     const map = new Map([[LABS_KEY, 'x']]);
     const store = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v) };

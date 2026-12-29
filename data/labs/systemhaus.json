@@ -525,7 +525,7 @@
       "title": "Freier Angebotsvergleich",
       "scene": "nutz",
       "variant": "frei",
-      "brief": "Drei Angebote für **{kunde}**, es geht um: **{ware}**. Muss-Kriterium: {muss}.\n\nIdeen:\n- Setze den Preis auf 100 %. Wer gewinnt?\n- Mach ein Gewicht so groß, dass der Sieger kippt.\n- Dreh bei einem Kriterium die Punkte um.\n- Nimm ein Angebot aus der Wertung oder gib dem falschen den Zuschlag."
+      "brief": "Drei Angebote für **{kunde}**, es geht um: **{ware}**. Muss-Kriterium: {muss}.\n\nIdeen:\n- Setze den Preis auf 100 %. Wer gewinnt?\n- Kippt der Sieger, wenn du ein Gewicht sehr groß machst?\n- Dreh bei einem Kriterium die Punkte um.\n- Nimm ein Angebot aus der Wertung oder gib dem falschen den Zuschlag."
     },
     {
       "id": "sys-f4",
