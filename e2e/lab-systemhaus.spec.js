@@ -116,6 +116,13 @@ test('landscape: an opened row lies between header and bar', async ({ page }) =>
   await expectNoHorizontalOverflow(page);
 });
 
+test('130 % text on the smallest screen: papers fit without automatic hyphenation too', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openTask(page, 'sys-b2');
+  await page.addStyleTag({ content: 'html { font-size: 130% !important; } * { -webkit-hyphens: manual !important; hyphens: manual !important; }' });
+  await expectNoHorizontalOverflow(page);
+});
+
 test('130 % text on the smallest screen: names stay in their column', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await openTask(page, 'sys-r9');
