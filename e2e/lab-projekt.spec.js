@@ -138,6 +138,8 @@ test('free building with the keyboard only', async ({ page }) => {
   await expect(page.locator('[data-status="cycle"]')).toHaveCount(0);
   await page.locator('#projekt-panne').click();
   await expect(page.locator('[data-status^="late-"]')).toBeVisible();
+  await expect(page.locator('.projekt-note')).toContainText('länger als geplant');
+  expect((await page.locator('p[aria-live="polite"].visually-hidden').textContent()).match(/länger als geplant/g)).toHaveLength(1);
   await page.locator('#projekt-calc').click();
   await expect(page.locator('.projekt-summary')).toContainText('0 von 24');
   await expectNoHorizontalOverflow(page);

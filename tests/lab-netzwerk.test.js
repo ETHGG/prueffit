@@ -1711,7 +1711,7 @@ describe('nothing breaks without a word', () => {
         expect(note, `${cmd} ${wrong}`).toMatch(/keine gültige IPv4-Adresse/);
         expect(note).not.toMatch(/ist ein Name|DNS/);
       }
-      for (const v6 of ['::1', 'fe80::1', '2001:db8::1']) expect(runCommand(end, id, `${cmd} ${v6}`).note, v6).toMatch(/^\S+ sieht aus wie eine IPv6-Adresse/);
+      for (const v6 of ['::1', 'fe80::1', 'fe80::1%4', '2001:db8::1']) expect(runCommand(end, id, `${cmd} ${v6}`).note, v6).toMatch(/^\S+ sieht aus wie eine IPv6-Adresse/);
       for (const odd of ['http://www.beispiel.de', 'drücker', 'a..b', '-x']) expect(runCommand(end, id, `${cmd} ${odd}`).note, odd).toMatch(/weder eine IPv4-Adresse noch ein Name/);
       for (const mac of ['aa:bb:cc:dd:ee:ff', '02-1A-2B-3C-4D-5E']) expect(runCommand(end, id, `${cmd} ${mac}`).note, mac).toMatch(/^\S+ ist eine MAC-Adresse\./);
       for (const name of ['GIBTSNICHT', 'gibtsnicht.']) expect(runCommand(end, id, `${cmd} ${name}`).note, name).toMatch(/keinen Eintrag/);
@@ -1719,6 +1719,17 @@ describe('nothing breaks without a word', () => {
       expect(runCommand(end, id, `${cmd} gibtsnicht.de`).note).toMatch(/keinen Eintrag/);
       expect(runCommand(end, id, `${cmd} 9.9.9.9`).note ?? '').not.toMatch(/gültige/);
     }
+  });
+
+  it('nslookup without an answer names the DNS server first, a mistyped name only in addition', () => {
+    const { state, ids: [a] } = office('pc');
+    const at = (dns) => run(state, { type: 'ip', node: a, dhcp: false, ip: '192.168.1.10', prefix: 24, gw: '192.168.1.1', dns });
+    for (const asked of ['drucker_1', '192.168.1.300', 'drucker.firma.internal']) {
+      expect(runCommand(at('192.168.1.77'), a, `nslookup ${asked}`).note, asked).toMatch(/^Der eingetragene DNS-Server 192\.168\.1\.77 antwortet nicht\./);
+      expect(runCommand(at(''), a, `nslookup ${asked}`).note, asked).toMatch(/ist kein DNS-Server eingetragen/);
+    }
+    expect(runCommand(at('192.168.1.77'), a, 'nslookup drucker_1').note).toMatch(/Außerdem: drucker_1 ist hier weder/);
+    expect(runCommand(at('192.168.1.77'), a, 'nslookup drucker.firma.internal').note).not.toMatch(/Außerdem/);
   });
 
   it('tracert shows no hop whose answer ends at another device with the same address', () => {

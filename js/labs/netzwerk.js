@@ -552,9 +552,9 @@ function explain(w, r) {
 function noTarget(text) {
   if (/^([\da-f]{2}[:-]){5}[\da-f]{2}$/i.test(text)) return `${text} ist eine MAC-Adresse. Dieser Befehl braucht eine IP-Adresse oder einen Namen.`;
   if (toNum(text) !== null || looksLikeName(text.toLowerCase().replace(/\.$/, ''))) return '';
-  if (/^[\da-f.]*:[\da-f.]*:[\da-f:.]*$/i.test(text)) return `${text} sieht aus wie eine IPv6-Adresse. Dieses Labor rechnet nur mit IPv4.`;
+  if (/^[\da-f.]*:[\da-f.]*:[\da-f:.]*(%\w+)?$/i.test(text)) return `${text} sieht aus wie eine IPv6-Adresse. Dieses Labor rechnet nur mit IPv4.`;
   if (/^[\d.,:/-]+$/.test(text)) return `${text} ist keine gültige IPv4-Adresse. Sie braucht vier Zahlen von 0 bis 255 mit Punkten dazwischen und sonst nichts.`;
-  return `${text} ist hier weder eine IPv4-Adresse noch ein Name. Ein Name besteht aus Buchstaben ohne Umlaute, Ziffern, Bindestrichen und Punkten.`;
+  return `${text} ist hier weder eine IPv4-Adresse noch ein Name. Ein Name besteht aus Buchstaben ohne Umlaute, Ziffern, Bindestrichen und Punkten. Zwischen den Punkten steht immer etwas, kein Teil beginnt oder endet mit einem Bindestrich, und der letzte besteht nicht nur aus Ziffern.`;
 }
 
 /** `asked`: the learner named the server in the command, the device may use another one. */
@@ -750,7 +750,10 @@ function nslookup(w, id, asked, server) {
   const reverse = toNum(asked) !== null;
   const name = reverse && toNum(asked) === toNum(PUBLIC_DNS) ? 'dns9.quad9.net' : asked;
   const r = resolve(w, id, name, dns);
-  const note = r.error ? noTarget(asked) || explainName(w, id, asked, r, server !== undefined) : shakyText(w, r) || undefined;
+  const why = explainName(w, id, asked, r, server !== undefined);
+  const odd = noTarget(asked);
+  // Without an answer from the DNS server a correct name would not be found either: that comes first.
+  const note = !r.error ? shakyText(w, r) || undefined : !odd ? why : r.error === 'unknown' ? odd : `${why} Außerdem: ${odd}`;
   if (r.error === 'nodns') return { lines: ['*** Es ist kein DNS-Server eingetragen.'], note };
   const label = r.dns === toNum(PUBLIC_DNS) && r.error !== 'timeout' ? 'dns9.quad9.net' : 'UnKnown';
   const head = [`Server:  ${label}`, `Address:  ${toIp(r.dns)}`, ''];
