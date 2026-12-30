@@ -293,11 +293,17 @@ test('Laufen lassen: a slow press on „Rückgängig“ outside the bench is not
   for (let i = 0; i < 3; i += 1) await bench(page, 'tick').click();
   await bench(page, 'play').click();
   const steps = () => page.evaluate(() => JSON.parse(localStorage.getItem('prueffit.labs')).runs['sp-frei-backup'].log.length);
-  const before = await steps();
-  // A finger does not wait until the button stands still, as click() does.
-  const { x, y } = await page.locator('#lab-undo').evaluate((b) => { b.scrollIntoView({ block: 'center', behavior: 'instant' }); return b.getBoundingClientRect(); });
-  await page.mouse.move(x + 20, y + 20);
-  await page.mouse.down();
+  // A finger does not wait until the button stands still, as click() does. On a slow machine a new row may push the
+  // button away between measuring and pressing: then the press hit something else and is tried again.
+  await expect(async () => {
+    const { x, y } = await page.locator('#lab-undo').evaluate((b) => { b.scrollIntoView({ block: 'center', behavior: 'instant' }); return b.getBoundingClientRect(); });
+    await page.mouse.move(x + 20, y + 20);
+    await page.mouse.down();
+    const hit = await page.evaluate(([px, py]) => Boolean(document.elementFromPoint(px, py)?.closest('#lab-undo')), [x + 20, y + 20]);
+    if (!hit) { await page.mouse.move(2, 2); await page.mouse.up(); }
+    expect(hit).toBe(true);
+  }).toPass();
+  const before = await steps(); // nothing runs on while the finger is down
   await page.waitForTimeout(1300);
   await page.mouse.up();
   await expect(bench(page, 'play')).toContainText('Laufen lassen');
