@@ -392,7 +392,8 @@ function planStatus(state, plan, mode) {
       list.push({
         id: `extra-${a}-${b}`, kind: waits ? 'bad' : 'warn',
         text: waits ? `Das Team für ${name(b)} sitzt bis Tag ${faz} herum. Es sagt: „Wir könnten schon an Tag ${early} anfangen.“` : `${given ? 'Ein Team' : name(b)} ist an einen Vorgang gebunden, mit dem es nichts zu tun hat.`,
-        why: given ? 'Hier passt der Plan nicht zu dem, was das Team wirklich braucht.' : `Der Pfeil ${a} → ${b} hat keinen fachlichen Grund. ${b} braucht nichts von ${a}.${waits ? ' Der Pfeil erzwingt trotzdem, dass gewartet wird.' : ` Verspätet sich ${a} zu stark, müsste ${b} grundlos mit warten.`}`,
+        ...(given ? { veiled: 'Hier passt der Plan nicht zu dem, was das Team wirklich braucht.' } : {}),
+        why: `Der Pfeil ${a} → ${b} hat keinen fachlichen Grund. ${b} braucht nichts von ${a}.${waits ? ' Der Pfeil erzwingt trotzdem, dass gewartet wird.' : ` Verspätet sich ${a} zu stark, müsste ${b} grundlos mit warten.`}`,
       });
     }
   }
@@ -427,12 +428,13 @@ function rescueStatus(state, plan, mode) {
   for (const n of late) {
     const { gp } = before.rows[n.id];
     const used = Math.min(gp, n.late);
+    const part = used < gp ? `, davon verbraucht: ${days(used)}` : '';
     const sum = `${n.late} − ${used} = ${days(n.late - used)}.${used === n.late ? ' Der Puffer fängt die Verzögerung ganz auf.' : ''}`;
     list.push({
       id: `late-${n.id}`, kind: 'warn', text: `${n.lateText ?? 'Panne!'} ${quote(state, n.id)} dauert ${days(n.late)} länger als geplant.`,
       why: n.out ? 'Die Fremdfirma übernimmt den Vorgang. Die Verzögerung spielt dadurch keine Rolle mehr.'
-        : late.length > 1 ? `Im Plan ohne Pannen hat ${n.id} ${days(gp)} Gesamtpuffer. Gäbe es nur diese Panne: Verschiebung des Projektendes = ${sum}`
-          : `Vor der Verzögerung hatte ${n.id} ${days(gp)} Gesamtpuffer. Ohne Gegenmaßnahme: Verschiebung des Projektendes = ${sum}`,
+        : late.length > 1 ? `Im Plan ohne Pannen hat ${n.id} ${days(gp)} Gesamtpuffer${part}. Gäbe es nur diese Panne: Verschiebung des Projektendes = ${sum}`
+          : `Vor der Verzögerung hatte ${n.id} ${days(gp)} Gesamtpuffer${part}. Ohne Gegenmaßnahme: Verschiebung des Projektendes = ${sum}`,
     });
   }
   if (late.length > 1) {

@@ -898,3 +898,26 @@ test('a button pressed while the ping ends still does its work', async ({ page }
   await expect(page.locator('#netzwerk-note')).toContainText('Tippe auf zwei Geräte');
   await expect(page.locator('#netzwerk-result')).toHaveCount(0);
 });
+
+test('solved by a typed command: the field loses the focus, so the keyboard closes', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/netzwerk/netz-b1?seed=5');
+  await page.evaluate(async () => {
+    const { lab } = await import('./js/labs/netzwerk.js');
+    const { tasks } = await (await fetch('./data/labs/netzwerk.json')).json();
+    const { solution } = lab.create(tasks.find((t) => t.id === 'netz-b1'), 5);
+    localStorage.setItem('prueffit.labs', JSON.stringify({ v: 1, solved: {}, runs: { 'netz-b1': { lab: 'netzwerk', seed: 5, log: solution.slice(0, -1), help: 0, done: false, demo: false, at: new Date().toISOString() } } }));
+    window.lastStep = solution.at(-1);
+  });
+  const last = await page.evaluate(() => window.lastStep);
+  expect(last.type).toBe('ping');
+  await page.reload();
+  // The address of the other PC as its own card shows it.
+  await page.locator(`[data-key="node-${last.b}"]`).click();
+  const ip = await page.locator('#netzwerk-panel input').evaluateAll((all) => all.map((x) => x.value).find((x) => /^\d+\.\d+\.\d+\.\d+$/.test(x)));
+  await page.locator(`[data-key="node-${last.a}"]`).click();
+  await tab(page, 'Konsole');
+  await page.locator('#netzwerk-line').fill(`ping ${ip}`);
+  await page.locator('#netzwerk-line').press('Enter');
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  await expect(page.locator('#netzwerk-line')).not.toBeFocused();
+});

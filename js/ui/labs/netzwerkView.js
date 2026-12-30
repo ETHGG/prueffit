@@ -350,7 +350,7 @@ export function mount(el, api) {
     return [
       h('pre', { class: 'netzwerk-out', id: 'netzwerk-out', tabindex: '0', 'aria-label': `Konsole von ${n.name}` },
         c.out.length ? c.out.flatMap((o) => [h('span', { class: 'netzwerk-cmd', text: `C:\\>${o.cmd}\n` }), `${o.lines.join('\n')}\n\n`]) : `Konsole von ${n.name}\nWähle unten einen Befehl.\n`),
-      h('form', { class: 'netzwerk-prompt', onSubmit: (e) => { e.preventDefault(); run(input.value); el.querySelector('#netzwerk-line')?.focus({ preventScroll: true }); } },
+      h('form', { class: 'netzwerk-prompt', onSubmit: (e) => { e.preventDefault(); const { isDone } = api; run(input.value); if (api.isDone === isDone) el.querySelector('#netzwerk-line')?.focus({ preventScroll: true }); } },
         input, h('button', { type: 'submit', class: 'button' }, 'Los')),
       last?.where || why ? h('p', { class: 'small netzwerk-explain', id: 'netzwerk-explain' }, last.where ? h('strong', { text: last.where }) : null, why ? ` ${why}` : null) : null,
       h('div', { class: 'netzwerk-chips', role: 'group', 'aria-label': 'Befehl' },

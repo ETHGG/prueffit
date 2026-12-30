@@ -714,3 +714,17 @@ test('screen readers hear of a drawn arrow that causes no other news', async ({ 
   await connect(page, 'B', 'D');
   await expect(live).toContainText('Pfeil B → D gezeichnet.');
 });
+
+test('„Prüfen“ twice: every answer is announced once', async ({ page }) => {
+  await open(page, 'pr-b3', 5);
+  const live = page.locator('p[aria-live="polite"].visually-hidden');
+  const check = page.getByRole('button', { name: 'Prüfen', exact: true });
+  await check.click();
+  await check.click();
+  await expect(live).toHaveText('Trag zuerst etwas ein.');
+  await box(page, 'A').click();
+  await page.locator('#projekt-faz').fill('77');
+  await check.click();
+  await check.click();
+  await expect(live).toHaveText('1 Feld stimmt noch nicht (✗).');
+});

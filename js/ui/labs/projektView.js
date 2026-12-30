@@ -136,9 +136,9 @@ export function mount(el, api) {
   /** While repairing, neither the list nor the calculation may name the circle that has to be found. */
   const mayTell = () => api.mode !== 'reparieren' || api.isDone;
   const self = () => api.state.calc === 'self';
-  const tell = (text) => {
+  const tell = (text, changed = true) => {
     note = { text, state: api.state, fresh: true };
-    api.say(text, true);
+    api.say(text, changed);
   };
 
   // ---- selecting and connecting ----
@@ -368,13 +368,14 @@ export function mount(el, api) {
 
   function check() {
     const { state } = api;
-    if (!act({ type: 'check' }) && countEntries(state) && JSON.stringify(state.entries) !== JSON.stringify(state.checked)) return; // no room for another step
+    const changed = act({ type: 'check' });
+    if (!changed && countEntries(state) && JSON.stringify(state.entries) !== JSON.stringify(state.checked)) return; // no room for another step
     const marks = api.state.nodes.flatMap((n) => api.state.open.map((f) => mark(api.state, n.id, f)));
     const wrong = marks.filter((m) => m === 'wrong').length;
     const all = !wrong && marks.length > 0 && marks.every(Boolean);
     const text = !countEntries(api.state) ? 'Trag zuerst etwas ein.' : wrong ? `${wrong} ${wrong === 1 ? 'Feld stimmt' : 'Felder stimmen'} noch nicht (✗).`
       : schedule(api.state).cycle ? 'Solange der Plan einen Kreis hat, lässt sich nicht alles prüfen.' : !all ? 'Alles richtig, was du bisher eingetragen hast.' : api.isDone ? 'Alle Felder sind richtig. Auftrag gelöst!' : 'Alle Felder sind richtig.';
-    tell(text);
+    tell(text, changed);
     update();
     if (all && api.isDone) api.announce();
   }

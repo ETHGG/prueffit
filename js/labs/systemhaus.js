@@ -1289,4 +1289,7 @@ export function create(task, seed) {
   return task.fault ? beFault(rnd, task.fault) : BE_VARIANTS[task.variant](rnd, task);
 }
 
-export const lab = { create, apply, status, goals };
+/** After the solution: the fault that was searched, if somebody builds it in again. */
+const causes = (state) => deviations(state).filter((d) => state.given.includes(d.id)).map((d) => entry(d.id, 'warn', d.text, d.why));
+
+export const lab = { create, apply, status, goals, causes };

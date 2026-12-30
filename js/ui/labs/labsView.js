@@ -382,7 +382,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   /** The result with the way to the explanation; again if the learner asks the lab for a check afterwards. */
   function announce() {
     const field = document.activeElement;
-    if (field?.matches('input:not([type="range"], [type="radio"], [type="checkbox"])')) field.blur(); // the keyboard of the phone would cover the result
+    if (field?.matches('input:not([type="range"], [type="radio"], [type="checkbox"])')) benchEl.focus({ preventScroll: true }); // the keyboard of the phone would cover the result
     const show = () => {
       const title = debriefEl.querySelector('#lab-debrief-title');
       title?.scrollIntoView({ block: 'start' });

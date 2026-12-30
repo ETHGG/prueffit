@@ -1292,3 +1292,16 @@ it('rescue that has to move the critical path: the old path is no longer critica
     expect(vars.kritischNeu, `${t.id} ${seed}`).not.toContain(vars.pfad);
   }
 });
+
+it('a second fault that only comes to light later: veiled while searching, named once it is solved', () => {
+  const t = content.tasks.find((x) => x.id === 'pr-r1');
+  const m = lab.create(t, 5);
+  const [hidden] = m.state.given;
+  const [, a, b] = hidden.split('-');
+  // One needed arrow less opens the circle, the needless arrow stays.
+  const state = m.state.edges.map(([from, to]) => lab.apply(m.state, { type: 'unlink', from, to }))
+    .find((s) => lab.status(s, t, m.vars).some((x) => x.id === hidden));
+  const why = (revealed) => visibleStatus(lab, t, { ...m, start: m.state, state }, revealed).find((x) => x.id === hidden)?.why ?? '';
+  expect(why(false)).toContain('Hier passt der Plan nicht');
+  expect(why(true)).toContain(`Der Pfeil ${a} → ${b} hat keinen fachlichen Grund`);
+});

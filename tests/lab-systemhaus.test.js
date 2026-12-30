@@ -962,3 +962,14 @@ describe('texts match the numbers', () => {
     }
   });
 });
+
+it('the searched fault is only named after the solution', () => {
+  for (const t of tasks.filter((x) => x.mode === 'reparieren')) {
+    const m = lab.create(t, 3);
+    const ids = (revealed) => visibleStatus(lab, t, { ...m, start: m.state }, revealed).map((x) => x.id);
+    for (const id of m.state.given) {
+      expect(ids(false), t.id).not.toContain(id);
+      expect(ids(true), t.id).toContain(id);
+    }
+  }
+});

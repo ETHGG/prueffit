@@ -1143,3 +1143,12 @@ describe('review round 19', () => {
     expect(raidPreview({ ...st, bays: ['a', 'b'], spares: [] }).error).toBe('RAID 5 braucht mindestens 3 Platten. Eingebaut sind 2.');
   });
 });
+
+it('repair: the full reason for a useless copy comes after the solution', () => {
+  const t = content.tasks.find((x) => x.id === 'sp-fix-ransom');
+  const m = lab.create(t, 5);
+  const state = { ...m.state, msg: 'crypt', msgAt: m.state.backups[0].id };
+  const why = (revealed) => visibleStatus(lab, t, { ...m, start: m.state, state }, revealed).find((x) => x.id === 'msg-crypt').why;
+  expect(why(false)).toContain('ob es noch eine lesbare gibt');
+  expect(why(true)).toContain('dauerhaft verbunden');
+});

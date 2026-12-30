@@ -34,7 +34,7 @@ export const emptyLabs = () => ({ v: 1, solved: {}, runs: {} });
 
 /** Joins lists of solved values; the later time wins, only the newest stay. */
 const latestSeeds = (...lists) => {
-  const all = lists.flatMap((l) => Object.entries(isPlainObject(l) ? l : {})).filter(([k, t]) => /^[1-9]\d{0,9}$/.test(k) && Number.isFinite(t) && t <= MAX_TIME);
+  const all = lists.flatMap((l) => Object.entries(isPlainObject(l) ? l : {})).filter(([k, t]) => /^[1-9]\d{0,9}$/.test(k) && Number.isFinite(t) && t < MAX_TIME);
   const seeds = Object.entries(Object.fromEntries(all.sort(([, s], [, t]) => s - t))).sort(([, s], [, t]) => t - s).slice(0, MAX_SEEDS);
   return seeds.length ? { seeds: Object.fromEntries(seeds) } : {};
 };
@@ -178,7 +178,7 @@ export function withRun(labs, taskId, run) {
 export function withSolved(labs, taskId, help, now = new Date(), seed = undefined) {
   const old = labs.solved[taskId];
   // Later than all others, even if the clock was ahead once: the list keeps only the latest, and this one must stay.
-  const time = Math.max(now.getTime(), ...Object.values(old?.seeds ?? {}).map((t) => t + 1));
+  const time = Math.max(now.getTime(), ...Object.values(old?.seeds ?? {}).map((t) => Math.min(t + 1, MAX_TIME - 1)));
   return {
     ...labs,
     solved: { ...labs.solved, [taskId]: { count: (old?.count ?? 0) + 1, help: Math.min(old?.help ?? 3, help), last: now.toISOString(), ...latestSeeds(old?.seeds, seed ? { [seed]: time } : null) } },

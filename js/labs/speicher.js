@@ -256,7 +256,8 @@ function raidStatus(st) {
       add('degraded', 'warn', `Der Server piept und arbeitet langsamer. ${holdsData(st) && st.data === 'ok' ? 'Alle kommen noch an ihre Daten.' : 'Das Laufwerk läuft weiter.'}`,
         `${missing + building.length === 1 ? 'Eine Platte fehlt' : `${missing + building.length} Platten fehlen`} im RAID ${array.level}. ${levelReason(array.level)} ${
           array.level === 10 ? 'Fällt jetzt der Partner einer fehlenden Platte aus, sind alle Daten weg.'
-            : rest ? `Noch ${rest === 1 ? 'eine weitere Platte darf' : `${rest} weitere Platten dürfen`} ausfallen.` : `Fällt jetzt noch eine ${building.length ? 'der alten Platten' : 'Platte'} aus, sind alle Daten weg.`}`);
+            : rest ? `Noch ${rest === 1 ? 'eine weitere Platte darf' : `${rest} weitere Platten dürfen`} ausfallen.` : array.members.length - missing - building.length === 1 ? `Fällt jetzt auch die ${building.length ? 'alte' : 'letzte'} Platte aus, sind alle Daten weg.`
+              : `Fällt jetzt noch eine ${building.length ? 'der alten Platten' : 'Platte'} aus, sind alle Daten weg.`}`);
     }
     if (building.length) {
       const least = Math.min(...building.map((m) => m.rows));
@@ -559,10 +560,10 @@ const REPAIR_WHY = {
 };
 
 /** Why the last tap did not work; the advice fits what is still possible. */
-function messageWhy(st) {
+function messageWhy(st, searching = false) {
   if (st.file && FILE_WHY[st.msg]) return FILE_WHY[st.msg];
   if (st.msg === 'crypt' && st.server.data === 'ok' && st.server.stand === bestStand(st)) return 'Diese Kopie wurde mit verschlüsselt. Der Server steht schon auf dem besten Stand, neuer geht es mit den vorhandenen Sicherungen nicht.';
-  if (isRepair(st) && REPAIR_WHY[st.msg]) return REPAIR_WHY[st.msg];
+  if (searching && REPAIR_WHY[st.msg]) return REPAIR_WHY[st.msg];
   if (st.msg === 'same' && st.server.stand === bestStand(st)) return 'Alles aus dieser Sicherung ist bereits eingespielt. Neuer geht es mit den vorhandenen Sicherungen nicht.';
   if (st.msg === 'dormant' && bestStand(st) === null) return 'In dieser Sicherung steckte die Schadsoftware schon. Sie war vor der Verschlüsselung eine Zeit lang unbemerkt auf dem Server. Einen älteren Stand gibt es nicht.';
   return MESSAGES[st.msg][1];
@@ -662,6 +663,7 @@ function backupStatus(st) {
   // With the backup that was tried: several ones look alike.
   const tried = st.backups.find((b) => b.id === st.msgAt);
   if (st.msg) add(`msg-${st.msg}`, 'warn', `${tried ? `Sicherung ${timeText(tried.t)}: ` : ''}${MESSAGES[st.msg][0]}`, messageWhy(st));
+  if (st.msg && isRepair(st)) out.at(-1).veiled = messageWhy(st, true);
   return out;
 }
 

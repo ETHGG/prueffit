@@ -509,15 +509,15 @@ function explainWay(w, r) {
   const idle = ifacesOf(w, router).find((x) => x.ip !== null && !isUp(w, x) && sameNet(x.ip, r.dst, x.prefix));
   const noWay = idle ? `${nameOf(w, router)} hat zwar ${ifText(idle)} in diesem Netz, dort leuchtet aber keine Link-Lampe. Ohne Link gilt dieser Weg nicht.` : '';
   const edge = i && i.ip !== null && ['arp', 'rarp'].includes(r.reason) ? { [netOf(i.ip, i.prefix)]: 'Netzadresse', [broadcastOf(i.ip, i.prefix)]: 'Broadcastadresse' }[r.dst] : null;
-  if (edge && !elsewhere) return [`${dst} gehört keinem einzelnen Gerät.`, `Das ist die ${edge} des Netzes ${net}. Ping am besten die Adresse eines Geräts an.`];
+  if (edge && !elsewhere) return [`${dst} gehört keinem einzelnen Gerät.`, `Das ist die ${edge} des Netzes ${net}. Nimm die Adresse eines Geräts.`];
   const other = r.reason === 'rarp' && elsewhere ? ifacesOf(w, r.at).find((x) => x !== i && x.ip !== null && sameNet(x.ip, r.dst, x.prefix)) : null;
   if (other) return [`${me} sucht ${dst} auf der falschen Seite.`, `${ifText(i)} und ${ifText(other)} am Router liegen im selben Netz. ${me} fragt nur an ${ifText(i)} nach ${dst}. Jede Schnittstelle braucht ein eigenes Netz.`];
   switch (r.reason) {
-    case 'special': return [`${dst} gehört keinem einzelnen Gerät.`, 'Adressen, die mit 0 oder mit 224 und mehr beginnen, sind für besondere Zwecke reserviert. Ping am besten die Adresse eines Geräts an.'];
+    case 'special': return [`${dst} gehört keinem einzelnen Gerät.`, 'Adressen, die mit 0 oder mit 224 und mehr beginnen, sind für besondere Zwecke reserviert. Nimm die Adresse eines Geräts.'];
     case 'nolink': return [`${me} hat keine Verbindung. Die Link-Lampe ist aus.`, `Schicht 1 fehlt: ${at(w, r.at, 'B')} steckt kein Kabel oder das Kabel ist defekt.`];
     case 'noip': return [`${me} hat keine IP-Adresse und kann nichts senden.`, 'Ohne eigene Adresse kann ein Gerät weder senden noch eine Antwort bekommen.'];
     case 'nogw': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt nicht im eigenen Netz ${net}. Für fremde Netze braucht ${inside} ein Standardgateway, es ist aber keins eingetragen.`];
-    case 'gwout': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt für dieses Gerät in einem fremden Netz. Das eingetragene Gateway ${toIp(i.gw)} liegt aber auch nicht im eigenen Netz ${net}, also ist es nicht direkt ansprechbar.`];
+    case 'gwout': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt für ${me} in einem fremden Netz. Das eingetragene Gateway ${toIp(i.gw)} liegt aber auch nicht im eigenen Netz ${net}, also ist es nicht direkt ansprechbar.`];
     case 'arp': return [`${me} fragt im eigenen Netz nach ${dst}, aber niemand antwortet.`, `${me} rechnet mit seiner Maske: ${dst} liegt im eigenen Netz ${net}. Also fragt das Gerät per ARP-Broadcast direkt danach. ${apart || 'In dieser Broadcast-Domäne hat kein Gerät diese Adresse.'}`];
     case 'gwself': return [`${me} schickt das Paket gar nicht los.`, `${me} hat sich selbst als Gateway eingetragen. ${dst} liegt nicht im eigenen Netz ${net}. ${toIp(i.gw)} ist die eigene Adresse, also verlässt das Paket das Gerät nie. Als Gateway gehört hier die Adresse des Routers hin.`];
     case 'gwarp': return [`${me} kommt nicht aus dem eigenen Netz heraus. Auf die Anfrage antwortet niemand.`, `${dst} liegt nicht im eigenen Netz ${net}, darum soll das Paket zum Gateway ${toIp(i.gw)}. Unter dieser Adresse ist in seiner Broadcast-Domäne aber kein Gerät zu finden.`];
