@@ -15,7 +15,11 @@ Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](h
 - Der Stand der Werkstatt (`prueffit.labs`) gehört zur Sicherungsdatei, zum Zusammenführen und zur Übertragung per Link/QR-Code. Alte Sicherungen funktionieren weiter.
 
 ### Technik
-- Aufbau und Regeln für Labore: `docs/WERKSTATT.md`. Browsertests lassen sich mit `scripts/offline/playwright-port.config.js` in mehreren Arbeitskopien gleichzeitig ausführen.
+- Aufbau und Regeln für Labore: `docs/WERKSTATT.md`. Browsertests lassen sich mit `scripts/offline/playwright-port.config.js` in mehreren Arbeitskopien gleichzeitig ausführen. Die Browsertests der CI laufen in drei Teilen, das Zeitlimit der Unit-Tests beträgt 60 statt 20 Sekunden.
+
+### Behoben
+- Ließ sich beim Start eine einzelne Programmdatei nicht laden, blieb die App ohne Hinweis bei „PrüfFit wird geladen …“ stehen. Jetzt erscheint eine Meldung mit „Neu laden“.
+- Wer den Fortschritt zweimal zurücksetzt, behält in der Sicherungskopie (`prueffit.backup.reset`) auch den Stand vor dem ersten Mal.
 
 ## [2.23.6] – 2026-12-29
 

@@ -24,7 +24,8 @@
   </script>
   <link rel="stylesheet" href="./css/styles.css">
   <link rel="stylesheet" href="./css/labs.css">
-  <script type="module" src="./js/app.js"></script>
+  <!-- One module that fails to load stops the whole app: say so instead of „wird geladen“ forever. -->
+  <script type="module" src="./js/app.js" onerror="document.querySelector('.loading').hidden = true; document.getElementById('load-failed').hidden = false"></script>
 </head>
 <body>
   <a class="skip-link" href="#view">Zum Inhalt springen</a>
@@ -46,6 +47,10 @@
 
   <main id="view" class="view" tabindex="-1">
     <p class="loading">PrüfFit wird geladen …</p>
+    <div class="noscript" id="load-failed" role="alert" hidden>
+      <p>PrüfFit konnte nicht vollständig geladen werden. Dein Lernstand ist nicht betroffen.</p>
+      <button type="button" class="button" onclick="location.reload()">Neu laden</button>
+    </div>
   </main>
 
   <nav class="tabbar" aria-label="Hauptnavigation">

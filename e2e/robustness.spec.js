@@ -326,3 +326,14 @@ test('a running exam and quiz survive an update that takes a question out of the
   await openQuizWith(page, ['pm-0113', 'net-0001']);
   await expect(page.locator('.question-text')).toContainText('WIP-Limit');
 });
+
+test('a program file that cannot be loaded: message with „Neu laden“ instead of loading forever', async ({ page }) => {
+  await page.route('**/js/glossary.js', (route) => route.abort());
+  await page.goto('./#/start');
+  await expect(page.locator('#load-failed')).toContainText('konnte nicht vollständig geladen werden');
+  await expect(page.getByText('PrüfFit wird geladen')).toBeHidden();
+  await page.unroute('**/js/glossary.js');
+  await page.getByRole('button', { name: 'Neu laden' }).click();
+  await expect(page.locator('html[data-ready="1"]')).toBeAttached();
+  await expect(page.locator('#load-failed')).toHaveCount(0);
+});
