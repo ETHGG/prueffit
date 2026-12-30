@@ -612,3 +612,13 @@ test('„Prüfen“ at the top of the page: the answer comes into view', async (
   await expect(note).toHaveText('Trag zuerst etwas ein.');
   await expect.poll(async () => { const box = await note.boundingBox(); return box.y + box.height; }).toBeLessThanOrEqual(604);
 });
+
+test('„Neu starten“ taken back in the toast with the keyboard: the focus stays in the lab', async ({ page }) => {
+  await open(page, 'pr-r1');
+  await box(page, 'E').click();
+  await page.locator('[data-key="pred-D"]').click();
+  await page.locator('#lab-restart').press('Enter');
+  await page.locator('.toast button').press('Enter');
+  await expect(page.locator('#lab-bench')).toBeFocused();
+  await expect(page.locator('#lab-restart')).toBeEnabled();
+});

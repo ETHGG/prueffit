@@ -430,7 +430,11 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     setLog([]);
     benchEl.focus({ preventScroll: true });
     closeToast?.();
-    closeToast = ctx.toast('Zurück auf Anfang.', { action: { label: 'Rückgängig', onClick: () => { if (benchEl.isConnected && run.seed === old.seed && !run.log.length) setRun({ ...old, help: run.help }); } } });
+    closeToast = ctx.toast('Zurück auf Anfang.', { action: { label: 'Rückgängig', onClick: () => {
+      if (!benchEl.isConnected) return;
+      if (run.seed === old.seed && !run.log.length) setRun({ ...old, help: run.help });
+      benchEl.focus({ preventScroll: true }); // the button in the toast is gone
+    } } });
   }
 
   function demo() {
