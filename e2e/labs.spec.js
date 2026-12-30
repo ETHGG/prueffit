@@ -367,6 +367,17 @@ test('solved without room, started again and taken back in the toast: counts onc
   expect(Object.values((await stored(page, 'prueffit.v1')).daily)).toEqual([1]);
 });
 
+test('help opened between „Neu starten“ and „Rückgängig“ does not change the result that comes back', async ({ page }) => {
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('#lab-debrief-title')).toHaveText('Gelöst, ohne Hilfe!');
+  await page.locator('#lab-restart').click();
+  await page.locator('#lab-hint-next').click();
+  await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.locator('#lab-debrief-title')).toHaveText('Gelöst, ohne Hilfe!');
+});
+
 for (const full of ['prueffit.labs', 'prueffit.v1']) {
   test(`no room for ${full} at the solution: result and daily count are stored together or not at all`, async ({ page }) => {
     await page.addInitScript(() => {

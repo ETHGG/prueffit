@@ -39,6 +39,7 @@ describe('numbers', () => {
     expect(eur(-50)).toBe('−0,50\u00a0€');
     expect(pct(250)).toBe('2,5\u00a0%');
     expect(pct(10000)).toBe('100\u00a0%');
+    expect(pct(-0)).toBe('0\u00a0%'); // a tiny loss rounded to nothing
   });
 });
 

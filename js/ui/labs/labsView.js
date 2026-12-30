@@ -449,7 +449,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
       if (!benchEl.isConnected) return;
       if (run.seed === old.seed && !run.log.length) {
         const missed = old.done && !old.demo && !isEntered(); // solved while the storage was full: counts now
-        setRun({ ...old, help: run.help, ...(missed ? { done: false, counted: undefined } : {}) });
+        setRun({ ...old, help: old.done ? old.help : run.help, ...(missed ? { done: false, counted: undefined } : {}) });
         if (missed) finish(false);
       }
       benchEl.focus({ preventScroll: true }); // the button in the toast is gone

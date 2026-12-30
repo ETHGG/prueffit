@@ -26,7 +26,7 @@ const minus = (text) => text.replace('-', '−');
 /** 118153 → "1.181,53 €"; `+ 0` turns −0 into 0. */
 export const eur = (cents) => `${minus(de((cents + 0) / 100, 2))}\u00a0€`;
 /** 250 → "2,5 %" */
-export const pct = (p) => `${minus(upToTwo.format(p / 100))}\u00a0%`;
+export const pct = (p) => `${minus(upToTwo.format((p + 0) / 100))}\u00a0%`;
 const points = (n) => de(n / 100, 2);
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

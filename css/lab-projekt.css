@@ -105,6 +105,7 @@
 .projekt-field input.is-ok { border-color: var(--ok); }
 .projekt-field input.is-wrong, .projekt-field input.is-invalid { border-color: var(--bad); border-style: dashed; }
 .projekt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; min-width: 0; }
+@media (max-width: 359px) { .projekt-pair { gap: .15rem; } .projekt-pair input { font-size: 16px; } } /* −9.999 fits */
 .projekt-wrong p { margin: 0 0 .4rem; }
 .projekt-wrong b { color: var(--bad); }
 
