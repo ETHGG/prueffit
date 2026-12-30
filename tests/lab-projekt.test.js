@@ -1042,7 +1042,7 @@ describe('every claim of every message is true', () => {
   });
 
   it('pr-b6: the reference path is named as the one of the cheapest rescue', () => {
-    expect(task('pr-b6').debrief.why).toContain('Bei der günstigsten Rettung heißt es: {kritischNeu}');
+    expect(task('pr-b6').debrief.why).toContain('Bei einer der günstigsten Rettungen heißt es: {kritischNeu}');
   });
 });
 

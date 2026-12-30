@@ -1430,3 +1430,41 @@ it('after the first step and all along the solution there is a message that says
     }
   }
 }, 180000);
+
+describe('review round 17', () => {
+  const create = (id) => { const t = tasks.find((x) => x.id === id); const { state, vars } = lab.create(t, 5); return { t, state, vars }; };
+  const goal = ({ t, vars }, state, id) => lab.goals(state, t, vars).find((g) => g.id === id).ok;
+
+  it('an address on the wrong interface (without or with VLAN) does not count for the goal', () => {
+    const b6 = create('netz-b6');
+    const { va, vb, gw1, gw2 } = b6.vars;
+    const half = run(b6.state, trunk('sw', 0), vlan('sw', 1, Number(va)), { type: 'subif', node: 'router', port: 0, vlan: Number(va) }, iface(2, gw1), iface(0, gw2));
+    expect(goal(b6, half, 'gw')).toBe(false);
+    const right = run(b6.state, trunk('sw', 0), vlan('sw', 1, Number(va)), vlan('sw', 2, Number(vb)), { type: 'subif', node: 'router', port: 0, vlan: Number(va) }, iface(2, gw1), { type: 'subif', node: 'router', port: 0, vlan: Number(vb) }, iface(3, gw2));
+    expect(goal(b6, right, 'gw')).toBe(true);
+
+    const t5 = tasks.find((x) => x.id === 'netz-b5');
+    const b5 = { t: t5, ...lab.create(t5, 5) };
+    const done = run(b5.state, ...b5.solution);
+    expect(goal(b5, done, 'net1')).toBe(true);
+    const { ip: address, prefix } = done.nodes.find((n) => n.id === 'router').ifs[0];
+    const moved = run(done, { type: 'iface', node: 'router', i: 0, ip: '', prefix, pool: pool() }, { type: 'subif', node: 'router', port: 0, vlan: 10 });
+    const i = moved.nodes.find((n) => n.id === 'router').ifs.length - 1;
+    expect(goal(b5, run(moved, iface(i, address, prefix)), 'net1')).toBe(false);
+  });
+
+  it('an address a device really has is never called nobody\'s', () => {
+    const { state, sw, ids: [a, b] } = office('pc', 'pc');
+    const cut = run(state, ip(a, '192.168.1.10', 25), ip(b, '192.168.1.127'), { type: 'disconnect', cable: cableBetween(state, b, sw).id });
+    const { note } = runCommand(cut, a, 'ping 192.168.1.127');
+    expect(note).toContain('PC 2 hat diese Adresse');
+    expect(note).not.toMatch(/Broadcastadresse/);
+  });
+
+  it('TTL on the internet fits the hops of tracert', () => {
+    const { state, ids: [a] } = office('pc');
+    const st = run(state, ip(a, '192.168.1.10', 24, '192.168.1.1'));
+    expect(lines(st, a, 'ping 9.9.9.9')).toMatch(/TTL=62/); // the router at home and the one of the provider
+    expect(lines(st, a, 'ping 198.51.100.1')).toMatch(/TTL=63/);
+  });
+});

@@ -72,7 +72,12 @@ export function mount(el, api) {
   const onServer = (action) => {
     if (!act(action)) return;
     intoSight(el.querySelector('.speicher-chassis'));
-    intoSight(['.speicher-note', '.speicher-time', '.speicher-panel, .speicher-bayhint'].map((x) => el.querySelector(x)).find(Boolean));
+    intoSight(['.speicher-note:not(.speicher-copynote)', '.speicher-time', '.speicher-panel, .speicher-bayhint'].map((x) => el.querySelector(x)).find(Boolean));
+  };
+  /** A step in the card „Daten und Sicherung“: it says itself what came of it. */
+  const onCopy = (type) => {
+    act({ type });
+    for (const x of ['.speicher-copy', '.speicher-copynote']) intoSight(el.querySelector(x));
   };
   /** The answer to a restore: its reason in the panel, the row that is the state now, or the server. For a lost file only the server says what everybody lost. */
   const restore = (action) => {
@@ -92,7 +97,7 @@ export function mount(el, api) {
     return st.phase === 'run' && st.pos < 28;
   };
   const pause = () => { clearInterval(ui.timer); ui.timer = null; };
-  const press = watchPress();
+  const press = watchPress(el);
   const step = () => {
     ui.own = true;
     const moved = act({ type: 'tick' });
@@ -232,17 +237,19 @@ export function mount(el, api) {
     const data = { none: 'noch keine', ok: 'alle Daten da', deleted: 'Ordner „Angebote“ ist leer', encrypted: 'alles verschlüsselt', lost: 'verloren', empty: 'leer' }[st.data];
     const blocked = !running ? st.copy ? 'Zurückspielen geht erst, wenn wieder ein RAID läuft.' : 'Sichern geht erst, wenn ein RAID läuft.'
       : st.copy === st.data ? 'Auf dem RAID und in der Sicherung steckt derselbe Stand.' : null;
+    const full = lab.status(st).find((x) => x.id === 'platz');
     return h('section', { class: 'card speicher-card', 'aria-labelledby': 'speicher-copy' },
       h('h2', { class: 'small-heading', id: 'speicher-copy', text: 'Daten und Sicherung' }),
       h('div', { class: 'speicher-copy' }, PICTURES.usb(), h('p', {},
         h('span', {}, 'Auf dem RAID: ', h('strong', { text: data })), h('br'),
         h('span', {}, 'Sicherung im Schrank: ', h('strong', { text: st.copy ? content[st.copy] : 'keine' })))),
       h('div', { class: 'button-row' },
-        st.copy ? button('restore', 'Sicherung zurückspielen', () => act({ type: 'restore' }), 'button', { disabled: !running || st.copy === st.data }) : null,
-        st.free ? button('backup', 'Jetzt sichern', () => act({ type: 'backup' }), 'button secondary', { disabled: !running || !['ok', 'deleted', 'encrypted'].includes(st.data) || st.copy === st.data }) : null,
-        st.free && st.data === 'empty' ? button('fill', 'Neue Daten aufspielen', () => act({ type: 'fill' })) : null,
-        st.free ? button('delete', 'Ordner löschen', () => act({ type: 'delete' }), 'button secondary', { disabled: !running || st.data !== 'ok' }) : null,
-        st.free ? button('ransom', 'Ransomware loslassen', () => act({ type: 'ransom' }), 'button secondary', { disabled: !running || !['ok', 'deleted'].includes(st.data) }) : null),
+        st.copy ? button('restore', 'Sicherung zurückspielen', () => onCopy('restore'), 'button', { disabled: !running || st.copy === st.data }) : null,
+        st.free ? button('backup', 'Jetzt sichern', () => onCopy('backup'), 'button secondary', { disabled: !running || !['ok', 'deleted', 'encrypted'].includes(st.data) || st.copy === st.data }) : null,
+        st.free && st.data === 'empty' ? button('fill', 'Neue Daten aufspielen', () => onCopy('fill')) : null,
+        st.free ? button('delete', 'Ordner löschen', () => onCopy('delete'), 'button secondary', { disabled: !running || st.data !== 'ok' }) : null,
+        st.free ? button('ransom', 'Ransomware loslassen', () => onCopy('ransom'), 'button secondary', { disabled: !running || !['ok', 'deleted'].includes(st.data) }) : null),
+      full ? h('p', { class: 'speicher-note speicher-copynote', text: `! ${full.text}` }) : null,
       blocked ? h('p', { class: 'speicher-hint', text: blocked }) : null);
   }
 

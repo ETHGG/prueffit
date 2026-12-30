@@ -1120,3 +1120,13 @@ describe('nonsense actions return the same state and never throw', () => {
     expect(st.backups.length).toBe(14);
   });
 });
+
+it('ransomware solved: a tap on an encrypted copy no longer advises to look for another one', () => {
+  const { state, solution } = lab.create(task('sp-fix-ransom'), 17);
+  const done = run(state, ...solution);
+  expect(solved(done, 'sp-fix-ransom')).toBe(true);
+  const hit = done.backups.find((b) => b.type === 'voll' && b.on.nas === 'crypt');
+  const st = run(done, restore(hit.id, 'nas'));
+  expect(solved(st, 'sp-fix-ransom')).toBe(true);
+  expect(entry(st, 'msg-crypt').why).toMatch(/schon auf dem besten Stand/);
+});

@@ -121,7 +121,7 @@
       "hints": [
         "Starte ganz unten im Blatt. Vom Listenverkaufspreis gehen erst die Nachlässe weg, dann dein Gewinn und deine Kosten. Was bleibt für den Lieferanten?",
         "Setze den Listenverkaufspreis auf {markt}. Dann {krabatt} Kundenrabatt, {kskonto} Kundenskonto und {gewinn} Gewinn eintragen.",
-        "Mit {markt}, {krabatt} Rabatt, {kskonto} Skonto und {gewinn} Gewinn darf der Listeneinkaufspreis höchstens {grenze} sein. Unter {boden} verkauft aber niemand. Alles dazwischen funktioniert, du könntest also auch ein kleines bisschen mehr Gewinn einplanen oder mit dem Verkaufspreis etwas heruntergehen."
+        "Mit {markt}, {krabatt} Rabatt, {kskonto} Skonto und {gewinn} Gewinn darf der Listeneinkaufspreis höchstens {grenze} sein. Unter {boden} verkauft aber niemand. Alles dazwischen funktioniert, du könntest also auch ein kleines bisschen mehr Gewinn einplanen oder mit dem Verkaufspreis etwas heruntergehen. Rechnest du mit dem Limit zur Probe vorwärts, kann das Ergebnis durch das Runden ein bis zwei Cent abweichen."
       ],
       "debrief": {
         "problem": "Der Markt gibt vor, was das Gerät höchstens kosten darf. Gesucht ist dann nicht der Verkaufspreis, sondern das Limit für den Einkauf.",

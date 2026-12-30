@@ -487,7 +487,7 @@ function explainWay(w, r) {
   const idle = ifacesOf(w, router).find((x) => x.ip !== null && !isUp(w, x) && sameNet(x.ip, r.dst, x.prefix));
   const noWay = idle ? `${nameOf(w, router)} hat zwar ${ifText(idle)} in diesem Netz, dort leuchtet aber keine Link-Lampe. Ohne Link gilt dieser Weg nicht.` : '';
   const edge = i && i.ip !== null && ['arp', 'rarp'].includes(r.reason) ? { [netOf(i.ip, i.prefix)]: 'Netzadresse', [broadcastOf(i.ip, i.prefix)]: 'Broadcastadresse' }[r.dst] : null;
-  if (edge) return [`${dst} gehört keinem einzelnen Gerät.`, `Das ist die ${edge} des Netzes ${net}. Ping am besten die Adresse eines Geräts an.`];
+  if (edge && !elsewhere) return [`${dst} gehört keinem einzelnen Gerät.`, `Das ist die ${edge} des Netzes ${net}. Ping am besten die Adresse eines Geräts an.`];
   const other = r.reason === 'rarp' && elsewhere ? ifacesOf(w, r.at).find((x) => x !== i && x.ip !== null && sameNet(x.ip, r.dst, x.prefix)) : null;
   if (other) return [`${me} sucht ${dst} auf der falschen Seite.`, `${ifText(i)} und ${ifText(other)} am Router liegen im selben Netz. ${me} fragt nur an ${ifText(i)} nach ${dst}. Jede Schnittstelle braucht ein eigenes Netz.`];
   switch (r.reason) {
@@ -652,7 +652,7 @@ function ping(w, id, target, count = 4, endless = false) {
   const ip = toIp(to.ip);
   const far = r.there.ok && w.nodes.get(r.there.node).kind === 'internet';
   const kind = r.there.ok ? w.nodes.get(r.there.node).kind : '';
-  const ttl = far ? 57 : (kind === 'pc' || kind === 'server' ? 128 : 64) - r.there.routers.length;
+  const ttl = far ? 64 - r.there.routers.length - (to.ip === toNum(PROVIDER_IP) ? 0 : 1) : (kind === 'pc' || kind === 'server' ? 128 : 64) - r.there.routers.length;
   const answer = `Antwort von ${ip}: Bytes=32 Zeit${far ? '=12ms' : '<1ms'} TTL=${ttl}`;
   const lost = 'Zeitüberschreitung der Anforderung.';
   const line = {
@@ -898,13 +898,19 @@ const CHECKS = {
     return `${name ? `Der Name ${name} zeigt auf ${toIp(dst)}. ` : ''}${explain(w, r).why}`;
   },
   /**
-   * An interface of the device in this network; `port` and `ip` say which one and which address if the order does.
+   * An interface of the device in this network; `port` (the socket itself, no VLAN on it), `vlan` (as a tag, or because
+   * the socket is plugged into an access port of that VLAN) and `ip` say which one and which address if the order does.
    * `sought` says which subnet it is where the learner has to calculate network and mask.
    */
-  net(w, { node, net, prefix, port, ip, sought }) {
+  net(w, { node, net, prefix, port, vlan, ip, sought }) {
+    const inVlan = (i) => {
+      const peer = w.links.get(`${node}:${i.port}`);
+      const access = peer && w.nodes.get(peer.n).ports?.[peer.p];
+      return i.vlan === null ? Boolean(access) && !access.trunk && access.vlan === vlan : i.vlan === vlan;
+    };
     const fits = (i) => i.ip !== null && i.prefix === prefix && netOf(i.ip, prefix) === toNum(net)
-      && (port === undefined || i.port === port) && (ip === undefined || i.ip === toNum(ip));
-    const which = port !== undefined ? `, LAN ${port + 1},` : '';
+      && (port === undefined || i.port === port) && (port === undefined || i.vlan === null) && (vlan === undefined || inVlan(i)) && (ip === undefined || i.ip === toNum(ip));
+    const which = port !== undefined ? `, LAN ${port + 1},` : vlan !== undefined ? `, VLAN ${vlan},` : '';
     return ifacesOf(w, node).some(fits) || `${nameOf(w, node)}${which} ${sought ? `liegt noch nicht im ${sought} Teilnetz mit der passenden Maske` : ip ? `hat nicht die Adresse ${ip} mit der Maske /${prefix}` : `liegt nicht im Netz ${net}/${prefix}`}.`;
   },
   gw: (w, { node, ip }) => ifacesOf(w, node)[0].gw === toNum(ip) || `${nameOf(w, node)} hat nicht ${ip} als Gateway.`,
@@ -1461,7 +1467,7 @@ const BUILD = {
       goals: [
         { id: 'vlan', text: `PC ${r1} liegt in VLAN ${va} und Netz ${at(va, 0)}/24, PC ${r2} in VLAN ${vb} und Netz ${at(vb, 0)}/24.`, checks: [['pc1', va], ['pc2', vb]].flatMap(([node, vlan]) => [{ t: 'vlan', node, vlan }, { t: 'net', node, net: at(vlan, 0), prefix: 24 }]) },
         { id: 'uplink', text: 'Vom Netz zum Router führt nur ein Kabel (das zum Internet zählt nicht mit).', checks: [{ t: 'uplink' }] },
-        { id: 'gw', text: `Der Router hat in VLAN ${va} die Adresse ${at(va, gwLast)} und in VLAN ${vb} die Adresse ${at(vb, gwLast)}, und es bleibt kein Fehler zurück.`, checks: [...[va, vb].map((v) => ({ t: 'net', node: 'router', net: at(v, 0), prefix: 24, ip: at(v, gwLast) })), CLEAN] },
+        { id: 'gw', text: `Der Router hat in VLAN ${va} die Adresse ${at(va, gwLast)} und in VLAN ${vb} die Adresse ${at(vb, gwLast)}, und es bleibt kein Fehler zurück.`, checks: [...[va, vb].map((v) => ({ t: 'net', node: 'router', vlan: v, net: at(v, 0), prefix: 24, ip: at(v, gwLast) })), CLEAN] },
         { id: 'route', text: 'Die beiden PCs erreichen sich über den Router.', checks: [{ t: 'apart', a: ['pc1'], b: ['pc2'] }, { t: 'ping', from: 'pc1', to: 'pc2' }] },
         { id: 'www', text: `Beide PCs öffnen ${PUBLIC_NAME}.`, checks: ['pc1', 'pc2'].map((from) => ({ t: 'ping', from, to: 'net', name: PUBLIC_NAME })) },
       ],

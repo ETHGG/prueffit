@@ -559,6 +559,7 @@ const REPAIR_WHY = {
 /** Why the last tap did not work; the advice fits what is still possible. */
 function messageWhy(st) {
   if (st.file && FILE_WHY[st.msg]) return FILE_WHY[st.msg];
+  if (st.msg === 'crypt' && st.server.data === 'ok' && st.server.stand === bestStand(st)) return 'Diese Kopie wurde mit verschlüsselt. Der Server steht schon auf dem besten Stand, neuer geht es mit den vorhandenen Sicherungen nicht.';
   if (isRepair(st) && REPAIR_WHY[st.msg]) return REPAIR_WHY[st.msg];
   if (st.msg === 'same' && st.server.stand === bestStand(st)) return 'Alles aus dieser Sicherung ist bereits eingespielt. Neuer geht es mit den vorhandenen Sicherungen nicht.';
   if (st.msg === 'dormant' && bestStand(st) === null) return 'In dieser Sicherung steckte die Schadsoftware schon. Sie war vor der Verschlüsselung eine Zeit lang unbemerkt auf dem Server. Einen älteren Stand gibt es nicht.';

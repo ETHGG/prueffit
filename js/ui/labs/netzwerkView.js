@@ -602,7 +602,7 @@ export function mount(el, api) {
 
   const points = (ids) => ids.map((id) => center(node(id)));
 
-  const press = watchPress();
+  const press = watchPress(el);
 
   /** Moves `shape` along each list of points at the same time; resolves false when something newer was drawn. */
   function travel(layer, lines, shape, token) {

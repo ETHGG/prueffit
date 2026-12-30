@@ -51,15 +51,17 @@ export function redraw(el, ...children) {
  * Tells whether a finger, mouse button or key is down anywhere on the page. What changes by itself (clock, animation)
  * waits for that: a button that moves or is drawn anew while it is being pressed loses the click.
  */
-export function watchPress() {
-  const watching = new AbortController();
+export function watchPress(el) {
+  const page = el.ownerDocument.defaultView;
+  const watching = new page.AbortController(); // the one of this page: the unit tests run in jsdom
   let held = false;
   let freeAt = 0; // the click may follow a moment after the finger is lifted
   const letGo = () => { held = false; freeAt = performance.now() + 50; };
   const { signal } = watching;
-  for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => { held = true; }, { capture: true, signal });
-  for (const type of ['pointerup', 'pointercancel', 'keyup']) window.addEventListener(type, letGo, { capture: true, signal });
-  window.addEventListener('blur', letGo, { signal }); // without `capture`: only the window itself, not every field
+  // Not the way to a context menu (right button, Ctrl): there the page may never hear of letting go.
+  for (const type of ['pointerdown', 'keydown']) page.addEventListener(type, (e) => { held ||= !e.button && !e.ctrlKey; }, { capture: true, signal });
+  for (const type of ['pointerup', 'pointercancel', 'keyup']) page.addEventListener(type, letGo, { capture: true, signal });
+  page.addEventListener('blur', letGo, { signal }); // without `capture`: only the window itself, not every field
   return { get down() { return held || performance.now() < freeAt; }, stop: () => watching.abort() };
 }
 

@@ -298,3 +298,17 @@ test('Laufen lassen: a slow press on „Rückgängig“ outside the bench is not
   await expect(bench(page, 'play')).toContainText('Laufen lassen');
   expect(await steps()).toBe(before - 1);
 });
+
+test('a backup that does not fit: the reason comes into view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await gotoApp(page, './#/werkstatt/speicher/sp-fix-totalausfall?seed=5');
+  await bench(page, 'destroy').click();
+  const bad = page.locator('#lab-bench .speicher-bay.is-bad');
+  while (await bad.count()) { await bad.first().click(); await bench(page, 'pull').click(); }
+  await page.locator('label:has(#speicher-level-1)').click();
+  await bench(page, 'create').click();
+  await bench(page, 'restore').click();
+  const note = page.locator('#lab-bench .speicher-copynote');
+  await expect(note).toContainText('Die Sicherung passt nicht');
+  await expect.poll(async () => { const box = await note.boundingBox(); return box.y > 60 && box.y + box.height <= 604; }).toBe(true);
+});
