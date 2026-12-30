@@ -232,8 +232,8 @@ function wantMessages(st, repair) {
       found.get(id).who.push(want.who);
     }
   }
-  // At the server itself the same problem is not told twice.
-  const list = [...found.values()].filter((x) => !x.want.local || !found.has(x.id.replace(/-local$/, '')));
+  // At the server itself the same problem of the same people is not told twice.
+  const list = [...found.values()].filter((x) => !x.want.local || !x.who.every((w) => found.get(x.id.replace(/-local$/, ''))?.who.includes(w)));
   return list.map(({ id, side, rights, want, who }) => {
     const names = capital(join(who.map((x) => nameOf(st, x))));
     const [can, come, shall] = who.length > 1 ? ['können', 'kommen', 'sollen'] : ['kann', 'kommt', 'soll'];

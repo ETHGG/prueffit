@@ -301,6 +301,26 @@ describe('tasks', () => {
     each('re-r3', (st, v, at) => expect([false, true].map((x) => access(st, personId(st, v.kollege), folder(st, v.ordnerA), 'w', x).ok), at).toEqual([false, true]));
   });
 
+  it('r4, b4, b5: the last hint also works after the inherited entries were taken over', () => {
+    for (const id of ['re-r4', 're-b4', 're-b5']) {
+      each(id, (st, v, at) => {
+        const { solution } = lab.create(task(id), Number(at.split(' ').at(-1)));
+        const tried = run(st, ...solution.map((a) => (a.type === 'inherit' ? { ...a, copy: true } : a)));
+        expect(solved(id, tried), at).toBe(false);
+        const all = group(st, 'DL-Daten-Lesen');
+        expect(solved(id, run(tried, ...solution.filter((a) => a.type === 'inherit').map((a) => right(a.f, all, null)))), at).toBe(true);
+      });
+    }
+  });
+
+  it('a problem at the server itself is told if it hits somebody else than over the network', () => each('re-b4', (st, v, at) => {
+    const f = folder(st, v.ordnerA);
+    const strangers = st.members[st.groups.find((g) => g.name === `G-${v.teamB}`).id];
+    const texts = lab.status(run(st, right('share', strangers[0], 'lesen', 'deny')), task('re-b4')).map((x) => x.text);
+    const name = st.people.find((p) => p.id === strangers[0]).name;
+    expect(texts.some((x) => x.includes(name) && x.includes('direkt am Server') && x.includes(st.folders.find((y) => y.id === f).name)), at).toBe(true);
+  }));
+
   it('b3: the last hint also works after denying', () => each('re-b3', (st, v, at) => {
     const p = personId(st, v.p);
     const tried = run(st, right('f0', p, 'aendern', 'deny'), member(group(st, v.gA), p, false), member(group(st, v.gP), p));

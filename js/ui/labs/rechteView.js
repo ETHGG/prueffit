@@ -56,8 +56,8 @@ export function mount(el, api) {
 
   // ================================================================ folders
 
-  /** People whose rights in this folder differ from what the task wants, in the chosen kind of access. */
-  const wrong = (st, f) => st.people.filter((p) => { const want = wantedLevel(st, p.id, f); return want !== undefined && !sameRights(rightsOf(st, p.id, f, ui.local), want); }).length;
+  /** People whose rights in this folder differ from what the task wants, over the network or at the server itself. */
+  const wrong = (st, f) => st.people.filter((p) => { const want = wantedLevel(st, p.id, f); return want !== undefined && [false, true].some((local) => !sameRights(rightsOf(st, p.id, f, local), want)); }).length;
 
   const choosePlace = (at) => {
     Object.assign(ui, { at, f: at === 'share' ? rootOf(api.state).id : at, edit: null, adding: false, breaking: false, effect: null });

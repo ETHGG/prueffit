@@ -78,7 +78,7 @@
    "hints": [
     "Sieh dir die Rechteliste der beiden Unterordner an. Woher kommt der Eintrag, der dort schon steht?",
     "Unterordner erben die Rechte von „Daten“. Unterbrich bei beiden die Vererbung und trage dann nur das passende Team ein.",
-    "Tippe auf „{ordnerA}“, dann auf **Vererbung unterbrechen** und **Geerbte Einträge entfernen**. Füge „{dlA}“ mit Zulassen **Ändern** hinzu. Mach es bei „{ordnerB}“ mit „{dlB}“ genauso."
+    "Tippe auf „{ordnerA}“, dann auf **Vererbung unterbrechen** und **Geerbte Einträge entfernen**. Füge „{dlA}“ mit Zulassen **Ändern** hinzu. Mach es bei „{ordnerB}“ mit „{dlB}“ genauso. Hast du die Einträge vorher übernommen, stelle „{alle}“ dort auf **Nichts**."
    ],
    "debrief": {
     "problem": "Beide Unterordner erbten von „Daten“ das Leserecht für „{alle}“. Damit hätte jedes Team beim anderen mitlesen können.",
@@ -97,7 +97,7 @@
    "hints": [
     "Geh Ordner für Ordner vor: Was wird geerbt? Wer braucht was? Prüfe danach auch die Freigabe. Im Netzwerk gilt das strengere von beiden.",
     "„{ordnerA}“ und „{ordnerB}“ dürfen nichts erben, „Vorlagen“ schon. Die Freigabe erlaubt „Jeder“ bisher nur Lesen. Damit kann niemand über das Netzwerk speichern.",
-    "**Freigabe:** „Jeder“ auf Zulassen **Ändern**.\n\n**{ordnerA}:** Vererbung unterbrechen, geerbte Einträge entfernen. „{gA}“ in „{dlA}“, „G-Leitung“ in „{leseA}“. Einträge: „{dlA}“ **Ändern**, „{leseA}“ **Lesen**.\n\n**{ordnerB}:** ebenso mit „{gB}“, „{dlB}“ und „{leseB}“.\n\n**Vorlagen:** „G-Leitung“ in „{dlV}“, Eintrag „{dlV}“ mit **Ändern**. Das Lesen für alle ist geerbt."
+    "**Freigabe:** „Jeder“ auf Zulassen **Ändern**.\n\n**{ordnerA}:** Vererbung unterbrechen, geerbte Einträge entfernen. „{gA}“ in „{dlA}“, „G-Leitung“ in „{leseA}“. Einträge: „{dlA}“ **Ändern**, „{leseA}“ **Lesen**.\n\n**{ordnerB}:** ebenso mit „{gB}“, „{dlB}“ und „{leseB}“. Hast du bei einem der beiden die geerbten Einträge übernommen, stelle „DL-Daten-Lesen“ dort auf **Nichts**.\n\n**Vorlagen:** „G-Leitung“ in „{dlV}“, Eintrag „{dlV}“ mit **Ändern**. Das Lesen für alle ist geerbt."
    ],
    "debrief": {
     "problem": "Drei Teams brauchten in vier Ordnern verschiedene Rechte. Die Vererbung gab zu viel, die Freigabe zu wenig.",
@@ -119,7 +119,7 @@
     "{p} fehlt in der Gruppe „{g}“. Tippe unter **Gruppen** auf „{g}“ und nimm {p} auf. Alle Rechte des Teams kommen dann über diese Gruppe."
    ],
    "debrief": {
-    "problem": "{p} war in keiner globalen Gruppe. Für das Konto gab es damit nirgends einen passenden Eintrag.",
+    "problem": "{p} war in keiner globalen Gruppe. Für das Konto gab es damit in keiner NTFS-Liste einen passenden Eintrag.",
     "why": "Die Rechte hängen an Gruppen. Mit der Aufnahme in „{g}“ bekommt {p} alles, was das Team darf, auch in Ordnern, an die du gerade nicht denkst.",
     "exam": "Gefragt wird, was bei neuen Mitarbeitenden zu tun ist. Antwort nach AGDLP: nur in die globale Gruppe aufnehmen. In echt muss sich {p} danach ab- und wieder anmelden, denn die Gruppen werden bei der Anmeldung ermittelt."
    }
@@ -173,7 +173,7 @@
    "hints": [
     "Probiere mit {neugier} das Öffnen von „{ordner}“ und von „{gut}“. Was ist an den beiden Ordnern verschieden?",
     "Vergleiche die Rechtelisten von „{ordner}“ und „{gut}“. In einer davon steht ein Eintrag, der gar nicht am Ordner selbst gesetzt wurde.",
-    "„{ordner}“ erbt von „Daten“ das Leserecht für „{alle}“. Tippe auf „{ordner}“, dann auf **Vererbung unterbrechen** und **Geerbte Einträge entfernen**."
+    "„{ordner}“ erbt von „Daten“ das Leserecht für „{alle}“. Tippe auf „{ordner}“, dann auf **Vererbung unterbrechen** und **Geerbte Einträge entfernen**. Hast du die Einträge vorher übernommen, stelle „{alle}“ dort auf **Nichts**."
    ],
    "debrief": {
     "problem": "„{ordner}“ erbte die Rechte von „Daten“. Damit kam das Lesen für „{alle}“ mit, und das sind alle Teams.",
@@ -230,7 +230,7 @@
    "hints": [
     "Beim Ausprobieren kannst du zwischen Netzwerk und Server umschalten. Welche der beiden Listen zählt direkt am Server nicht?",
     "Die Freigabe ist sauber eingestellt, sie wirkt aber nur im Netzwerk. Sieh dir an, was NTFS bei „{ordner}“ erlaubt und wem.",
-    "In der NTFS-Liste steht „Jeder“ mit {stufe}. Füge „{dlA}“ mit Zulassen **Ändern** und „{dlB}“ mit Zulassen **Lesen** hinzu und entferne den Eintrag für „Jeder“."
+    "In der NTFS-Liste steht „Jeder“ mit {stufe}. Füge „{dlA}“ mit Zulassen **Ändern** und „{dlB}“ mit Zulassen **Lesen** hinzu und stelle bei „Jeder“ das Zulassen auf **Nichts**."
    ],
    "debrief": {
     "problem": "NTFS erlaubte „Jeder“ {stufe}. Nur die Freigabe hielt das Team {teamB} zurück, und die zählt direkt am Server nicht.",

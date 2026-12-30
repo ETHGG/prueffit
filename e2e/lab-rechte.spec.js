@@ -83,6 +83,12 @@ test('Kaputt machen, rückgängig, neu starten (auch als KDM)', async ({ page })
   expect(problems).toEqual([]);
 });
 
+test('Der Ordner gilt nur als richtig, wenn er es auch direkt am Server ist', async ({ page }) => {
+  await open(page, 're-r7');
+  await expect(page.locator('#rechte-way-netz')).toBeChecked();
+  await expect(bench(page, 'at-f0')).toContainText('falsch');
+});
+
 test('Von einer Gruppe zur nächsten: ihr Name bleibt sichtbar, auch wenn darüber eine zuklappt', async ({ page }) => {
   await open(page, 're-b5');
   const heads = page.locator('#lab-bench [data-key^="group-"]');

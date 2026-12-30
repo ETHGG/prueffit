@@ -4,6 +4,7 @@
     "Eine Firewall trennt alle drei Netze (einstufige DMZ). Üblich ist auch der zweistufige Aufbau mit äußerer und innerer Firewall.",
     "Adressumsetzung (NAT) und Portweiterleitung sind schon eingerichtet. Hier geht es nur um die Regeln.",
     "Regeln nennen Geräte und Zonen statt IP-Adressen. Die gezeigten Geräte stehen für das ganze Netz.",
+    "Die Namensauflösung (DNS) ist hier schon geregelt, außer der Auftrag nennt sie. In echt braucht das Surfen dafür eine eigene Freigabe.",
     "Jeder Dienst hat hier genau einen Port. In echt nutzt DNS zusätzlich TCP 53 und HTTP/3 UDP 443. Der Datenbank-Port hängt vom Produkt ab, TCP 5432 ist ein Beispiel. Mailprogramme liefern in echt meist über TCP 587 beim Mailserver ein, TCP 25 nutzen Mailserver untereinander.",
     "„Verweigern“ steht für beides: das Paket still verwerfen oder eine Ablehnung zurückschicken.",
     "Beim zustandslosen Paketfilter prüfen Antwort-Regeln nur Adressen und Quellport. Manche echten Filter können bei TCP zusätzlich das ACK-Bit auswerten. Gefälschte Quellports kommen hier nicht vor.",
@@ -45,7 +46,7 @@
       "debrief": {
         "problem": "Das LAN hatte noch keine Freigabe nach draußen, also griff Default Deny.",
         "why": "Beide Regeln gelten nur für Verbindungen, die im LAN beginnen. Die zustandsbehaftete Firewall (Stateful Packet Inspection) merkt sich diese Verbindungen und lässt nur die passenden Antworten herein.",
-        "exam": "Typisch ist: „Welche Regeln braucht das Netz, damit die Mitarbeitenden surfen können?“ Gefragt sind Quelle, Ziel, Protokoll mit Port und Aktion."
+        "exam": "Typisch ist: „Welche Regeln braucht das Netz, damit die Mitarbeitenden surfen können?“ Gefragt sind Quelle, Ziel, Protokoll mit Port und Aktion. Denk beim Surfen auch an die Namensauflösung: DNS über Port 53."
       }
     },
     {
@@ -62,7 +63,7 @@
         "Ein Weg:\n\n- Lege an: {sperre}\n- Schiebe sie nach oben, bis sie über der Freigabe steht: {freigabe}\n\nEin anderer Weg: Ersetze die Freigabe für das LAN durch einzelne Freigaben für die übrigen Geräte."
       ],
       "debrief": {
-        "problem": "Die Freigabe für das LAN gilt auch für {wen}. Steht eine Sperre erst darunter, kommt sie nie an die Reihe.",
+        "problem": "Die Freigabe für das LAN galt auch für {wen}. Steht eine Sperre erst darunter, kommt sie nie an die Reihe.",
         "why": "Es gilt First Match: Die erste passende Regel entscheidet. Deshalb gehört die spezielle Regel über die allgemeine.",
         "exam": "Häufig sollst du Regeln in die richtige Reihenfolge bringen oder begründen, warum eine Sperre ohne Wirkung bleibt."
       }
@@ -135,7 +136,7 @@
       "hints": [
         "Es gibt für jeden Weg eine Regel. Passt jede davon wirklich zu ihrem Zweck?",
         "Schick das Paket aus der Meldung los. Bei den Regeln steht, was nicht passt: Quelle, Ziel oder Dienst.",
-        "Diese Regel gilt für den falschen Dienst:\n\n- {regel}\n\nÄndere den Dienst auf {richtig}."
+        "Diese Regel gilt für den falschen Dienst:\n\n- {regel}\n\nÄndere den Dienst auf {richtig}. Hast du die Regel schon gelöscht, lege die richtige neu an."
       ],
       "debrief": {
         "problem": "In der Regel stand {falsch} statt {richtig}. Das gewünschte Paket passte auf keine Regel, dafür war ein unnötiger Dienst offen.",
@@ -157,7 +158,7 @@
         "Im Weg ist diese Sperre:\n\n- {sperre}\n\nSchiebe sie unter die Freigaben oder lösche sie. Der feste Schluss verweigert ohnehin alles, was nicht erlaubt ist."
       ],
       "debrief": {
-        "problem": "Eine allgemeine Sperre stand ganz oben: {sperre}. Die Pakete trafen sie zuerst. Die Freigabe weiter unten kam nicht mehr an die Reihe: {freigabe}.",
+        "problem": "Eine allgemeine Sperre stand ganz oben: {sperre}. Die Pakete trafen sie zuerst. Was weiter unten erlaubt ist, kam für diese Pakete nicht mehr an die Reihe, zum Beispiel: {freigabe}.",
         "why": "Die erste passende Regel entscheidet (First Match). Spezielle Freigaben gehören nach oben, allgemeine Sperren nach unten.",
         "exam": "Beliebt ist die Frage: „Ein Kollege fügt ganz oben eine Regel ein. Was ist die Folge?“ Geh die Liste dann Zeile für Zeile durch."
       }
@@ -172,7 +173,7 @@
       "brief": "Kunde: **{firma}**. {wer} soll nicht ins Internet. Eine Sperre ist eingetragen, trotzdem funktioniert der Zugriff noch.\n\nSorge dafür, dass die Sperre wirkt. Alle anderen Geräte im LAN sollen weiter ins Internet kommen, und die Website bleibt für alle erreichbar.",
       "hints": [
         "Die Sperre selbst ist richtig geschrieben. Wird sie überhaupt gelesen?",
-        "Sende ein HTTPS-Paket für {wen} ins Internet. Welche Regel entscheidet?",
+        "Wähle {wen} als Quelle und schick ein HTTPS-Paket ins Internet. Welche Regel entscheidet?",
         "Diese Sperre muss höher stehen:\n\n- {sperre}\n\nSchiebe sie über die Freigabe für das LAN:\n\n- {freigabe}"
       ],
       "debrief": {
@@ -211,7 +212,7 @@
       "hints": [
         "Aus welcher Zone darf man hier zu viel? Welcher einzelne Weg aus dieser Zone wird wirklich gebraucht?",
         "Nur löschen reicht nicht, dann verliert der Webserver seine Datenbank. Mach die Regel eng: ein Gerät, ein Ziel, ein Dienst.",
-        "Zu weit ist diese Regel:\n\n- {weit}\n\nÄndere sie so:\n\n- {eng}"
+        "Zu weit ist diese Regel:\n\n- {weit}\n\nÄndere sie so:\n\n- {eng}\n\nHast du sie schon gelöscht, lege die richtige neu an."
       ],
       "debrief": {
         "problem": "Diese Regel erlaubte viel zu viel: {weit}. Ein übernommener Server in der DMZ hätte damit das LAN angreifen können.",
@@ -225,7 +226,7 @@
       "level": 3,
       "topic": "sicherheit.netzsicherheit",
       "scene": "both",
-      "title": "Zwei Meldungen auf einmal",
+      "title": "Zwei Fehler auf einmal",
       "brief": "Kunde: **{firma}**. Heute kommt alles zusammen: Etwas Wichtiges geht nicht, und die Sicherheitsprüfung findet eine Lücke.\n\nVorgesehen sind nur: Website per HTTPS und Mailannahme per SMTP für Internet und LAN, Mailversand vom Mailserver ins Internet, HTTPS aus dem LAN ins Internet.",
       "hints": [
         "Nimm dir eine Meldung nach der anderen vor. Es sind zwei verschiedene Fehler.",
@@ -244,7 +245,7 @@
       "topic": "sicherheit.netzsicherheit",
       "scene": "freeDmz",
       "title": "Spielplatz mit DMZ",
-      "brief": "Hier darfst du alles. Ein paar Ideen:\n\n- Setze ganz oben „beliebig → beliebig, alle Dienste, erlauben“. Was kommt jetzt von außen durch?\n- Lösche alle Regeln.\n- Schalte auf „merkt sich nichts“ um. Warum klappt über die Firewall keine Verbindung mehr?\n- Schick ein Paket vom Webserver zum Mailserver. Warum fragt niemand die Firewall?"
+      "brief": "Hier darfst du alles. Ein paar Ideen:\n\n- Setze ganz oben „beliebig → beliebig, alle Dienste, erlauben“. Was kommt jetzt von außen durch?\n- Lösche alle Regeln.\n- Starte neu und schalte auf „merkt sich nichts“ um. Warum klappt über die Firewall keine Verbindung mehr?\n- Schick ein Paket vom Webserver zum Mailserver. Warum fragt niemand die Firewall?"
     },
     {
       "id": "fw-frei-filter",
