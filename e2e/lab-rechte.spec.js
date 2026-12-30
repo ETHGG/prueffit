@@ -1,0 +1,111 @@
+import { test, expect } from 'playwright/test';
+import { watchProblems, gotoApp, expectNoHorizontalOverflow, useJob } from './helpers.js';
+
+const bench = (page, key) => page.locator(`#lab-bench [data-key="${key}"]`);
+const byText = (page, prefix, text) => page.locator(`#lab-bench [data-key^="${prefix}"]`, { hasText: text }).first();
+const level = (page, kind, value) => page.locator(`#lab-bench label:has(#rechte-${kind}-${value})`).click();
+const open = async (page, task) => {
+  await gotoApp(page, `./#/werkstatt/rechte/${task}?seed=5`);
+  await expect(page.locator('#lab-bench > *').first()).toBeVisible();
+};
+/** The locator lies between header and tab bar. */
+const inSight = (page, target) => expect.poll(async () => {
+  const [bar, tabs, box] = [await page.locator('header').first().boundingBox(), await page.locator('.tabbar').boundingBox(), await target.boundingBox()];
+  return box.y >= bar.y + bar.height && box.y + box.height <= tabs.y;
+}).toBe(true);
+
+test('Bau-Auftrag: der Azubi darf lesen, aber nicht löschen; Neuladen mittendrin', async ({ page }) => {
+  const problems = watchProblems(page);
+  await open(page, 're-b1');
+  await bench(page, 'add').click();
+  await byText(page, 'pick-', /-Lesen$/).click();
+  await level(page, 'allow', 'aendern'); // too much
+  await expect(page.locator('#lab-status')).toContainText('soll das aber nicht');
+  await page.reload();
+  await expect(page.locator('#lab-bench [data-key^="entry-"]')).toHaveCount(2);
+  await byText(page, 'entry-', '-Lesen').click();
+  await level(page, 'allow', 'lesen');
+  await expect(page.locator('#lab-debrief-title')).toContainText('Gelöst');
+  await byText(page, 'person-', 'Ausbildung').click();
+  await bench(page, 'try-r').click();
+  await expect(page.locator('.rechte-result')).toHaveAttribute('data-ok', 'ja');
+  await bench(page, 'try-d').click();
+  await expect(page.locator('.rechte-result')).toContainText('Zugriff verweigert');
+  await inSight(page, page.locator('.rechte-result'));
+  await expectNoHorizontalOverflow(page);
+  expect(problems).toEqual([]);
+});
+
+test('Störung: ausgesperrt durch Verweigern, die Ursache wird erst nach der Lösung genannt', async ({ page }) => {
+  const problems = watchProblems(page);
+  await open(page, 're-r5');
+  const broken = page.locator('#lab-bench .rechte-tree button', { hasText: 'falsch' });
+  await expect(broken).toHaveCount(1);
+  await broken.click();
+  const person = page.locator('#lab-bench .rechte-person', { hasText: '✗ Soll' });
+  const name = await person.locator('strong').textContent();
+  await person.click();
+  await bench(page, 'try-r').click();
+  await expect(page.locator('.rechte-result')).toContainText('NTFS: Ein Eintrag verweigert es.');
+  await expect(page.locator('.rechte-result')).not.toContainText('Gesperrt');
+  await byText(page, 'group-', 'G-Azubis').click();
+  await page.locator('.rechte-members .rechte-chip', { hasText: name }).click();
+  await expect(page.locator('#lab-debrief-title')).toContainText('Gelöst');
+  await expect(page.locator('.rechte-result')).toHaveAttribute('data-ok', 'ja');
+  await expect(page.locator('.rechte-result')).toContainText('Zulassen „Ändern“');
+  await inSight(page, page.locator('.rechte-effect'));
+  await expectNoHorizontalOverflow(page);
+  expect(problems).toEqual([]);
+});
+
+test('Kaputt machen, rückgängig, neu starten (auch als KDM)', async ({ page }) => {
+  const problems = watchProblems(page);
+  await gotoApp(page, './#/start');
+  await useJob(page, 'kdm');
+  await open(page, 're-f1');
+  await bench(page, 'at-share').click();
+  await bench(page, 'entry-jeder').click();
+  await level(page, 'allow', 'nichts');
+  await expect(page.locator('#lab-status')).toContainText('niemand');
+  await expect(page.locator('.rechte-effect')).toContainText('jetzt kein Zugriff');
+  await expect(page.locator('#rechte-allow-nichts')).toBeFocused();
+  await page.locator('label:has(#rechte-way-server)').click();
+  await expect(page.locator('.rechte-marks .is-yes').first()).toBeVisible(); // the share does not count here
+  await page.locator('label:has(#rechte-way-netz)').click();
+  await expect(page.locator('.rechte-marks .is-yes')).toHaveCount(0);
+  await page.click('#lab-undo');
+  await expect(page.locator('.rechte-effect')).toHaveCount(0);
+  await expect(page.locator('#rechte-allow-voll')).toBeChecked();
+  await level(page, 'deny', 'lesen');
+  await page.click('#lab-restart');
+  await expect(page.locator('#rechte-deny-nichts')).toBeChecked();
+  await expect(page.locator('#lab-restart')).toBeDisabled();
+  expect(problems).toEqual([]);
+});
+
+test('Vererbung unterbrechen und wieder einschalten, nur mit der Tastatur', async ({ page }) => {
+  await open(page, 're-f2');
+  await bench(page, 'at-f1').press('Enter');
+  await bench(page, 'heal').press('Enter');
+  await expect(bench(page, 'break')).toBeFocused();
+  await expect(page.locator('.rechte-inherited')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await bench(page, 'cut-copy').press('Enter');
+  await expect(bench(page, 'heal')).toBeFocused();
+  await expect(page.locator('.rechte-inherited')).toHaveCount(0);
+  await expect(page.locator('#lab-bench [data-key^="entry-"]')).toHaveCount(3);
+});
+
+test('320 px und große Schrift: nichts ragt heraus, Tippflächen mindestens 44 px', async ({ page }) => {
+  for (const [width, font] of [[320, '100%'], [320, '130%'], [390, '130%']]) {
+    await page.setViewportSize({ width, height: 700 });
+    await open(page, 're-b5');
+    await page.evaluate((f) => { document.documentElement.style.fontSize = f; }, font);
+    for (const key of ['at-f1', 'person-p1', 'try-w', 'group-d7', 'add']) if (await bench(page, key).getAttribute('aria-expanded') !== 'true') await bench(page, key).click();
+    const bad = await page.locator('#lab-bench').evaluate((el) => [
+      ...[...el.querySelectorAll('*')].filter((x) => x.clientWidth > 0 && x.scrollWidth > x.clientWidth + 1 && !x.classList.contains('visually-hidden')).map((x) => `breit: ${x.className} ${x.textContent}`),
+      ...[...el.querySelectorAll('button, .segmented label')].filter((x) => x.getBoundingClientRect().height < 44).map((x) => `klein: ${x.textContent}`),
+      ...(document.documentElement.scrollWidth > window.innerWidth ? ['Seite zu breit'] : [])]);
+    expect(bad, `${width} ${font}`).toEqual([]);
+  }
+});

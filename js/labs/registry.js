@@ -28,6 +28,11 @@ export const LABS = Object.freeze([
     text: 'Netzpläne bauen, den kritischen Pfad finden und ein verspätetes Projekt retten.',
     topics: ['projekt.planung', 'projekt.risiko'],
   },
+  {
+    id: 'rechte', short: 'Rechte', title: 'Rechte-Labor', icon: '🔑',
+    text: 'Benutzer, Gruppen, Freigabe- und NTFS-Rechte einrichten, ausprobieren und herausfinden, warum jemand nicht in den Ordner kommt oder zu viel sieht.',
+    topics: ['netzwerke.verzeichnisdienst', 'sicherheit.schutzziele'],
+  },
 ]);
 
 export const LAB_ROUTE = 'werkstatt';
