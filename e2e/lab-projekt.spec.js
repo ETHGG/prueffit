@@ -715,6 +715,16 @@ test('calculating by hand: „Prüfen“ after the last right number tells that 
   await expect(page.locator('.visually-hidden[aria-live]').filter({ hasText: 'Letzter Schritt' })).toContainText('Letzter Schritt zurückgenommen.');
 });
 
+test('calculating by hand: „Prüfen“ after the shown solution does not call the task solved', async ({ page }) => {
+  await open(page, 'pr-b4', 3);
+  for (let i = 0; i < 3; i += 1) await page.locator('#lab-hint-next').click();
+  await page.locator('#lab-demo').click();
+  await expect(page.locator('#lab-debrief-title')).toHaveText('So sieht die Lösung aus');
+  if (!(await page.locator('#projekt-check').isVisible())) await box(page, 'A').click();
+  await page.locator('#projekt-check').click();
+  await expect(page.locator('.projekt-note')).toHaveText('Alle Felder sind richtig.');
+});
+
 test('bar chart and network plan mark the same activities as critical', async ({ page }) => {
   const flagged = (selector) => page.locator(selector).evaluateAll((list) => list.filter((x) => /, kritisch(,|$)/.test(x.getAttribute('aria-label'))).map((x) => x.dataset.key.split('-')[1]).sort());
   for (const task of ['pr-r6', 'pr-r7', 'pr-r8', 'pr-b2']) {

@@ -392,7 +392,7 @@ export function mount(el, api) {
     const wrong = marks.filter((m) => m === 'wrong').length;
     const all = !wrong && marks.length > 0 && marks.every(Boolean);
     const text = !countEntries(api.state) ? 'Trag zuerst etwas ein.' : wrong ? `${wrong} ${wrong === 1 ? 'Feld stimmt' : 'Felder stimmen'} noch nicht (✗).`
-      : schedule(api.state).cycle ? 'Solange der Plan einen Kreis hat, lässt sich nicht alles prüfen.' : !all ? 'Alles richtig, was du bisher eingetragen hast.' : api.isDone ? 'Alle Felder sind richtig. Auftrag gelöst!' : 'Alle Felder sind richtig.';
+      : schedule(api.state).cycle ? 'Solange der Plan einen Kreis hat, lässt sich nicht alles prüfen.' : !all ? 'Alles richtig, was du bisher eingetragen hast.' : api.isDone && !api.isDemo ? 'Alle Felder sind richtig. Auftrag gelöst!' : 'Alle Felder sind richtig.';
     tell(text, changed);
     update();
     if (all && api.isDone) api.announce();

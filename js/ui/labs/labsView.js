@@ -2,7 +2,7 @@
 // (#/werkstatt/<lab>/<task>, optional ?seed=<n> for a fixed variant). The frame around every lab lives here:
 // order, goals, undo, restart, help, explanation, saving. The lab itself is drawn by js/ui/labs/<lab>View.js:
 //   mount(el, api) → { update(), destroy?() }
-//   api: state (always the current one), act(action) → boolean, task, vars, mode, isDone, announce() (the result again), say(text), toast(text)
+//   api: state (always the current one), act(action) → boolean, task, vars, mode, isDone, isDemo (done by the shown solution), announce() (the result again), say(text), toast(text)
 
 import { h, append, focusHeading, plural } from '../dom.js';
 import { fold } from '../fold.js';
@@ -475,6 +475,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     view = mount(benchEl, {
       get state() { return model.state; },
       get isDone() { return run.done; },
+      get isDemo() { return run.demo; },
       announce,
       act, task, vars: model.vars, mode: task.mode,
       say: (t, more = false) => { live.textContent = more ? `${t} ${live.textContent}`.trim() : t; }, // more: with the news of the last action
