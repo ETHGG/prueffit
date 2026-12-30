@@ -5,9 +5,9 @@
   "Neue Gruppenmitgliedschaften wirken hier sofort. In echt erst nach dem Ab- und Anmelden, denn die Gruppen werden bei der Anmeldung ermittelt.",
   "Jeder Eintrag gilt für den Ordner, seine Unterordner und alle Dateien darin. In Windows lässt sich das einschränken.",
   "Alle öffnen einen Ordner direkt über seinen Pfad. Rechte am Hauptordner sind dafür nicht nötig, das ist auch in Windows die Voreinstellung.",
-  "Einträge für SYSTEM, Administratoren und den Besitzer einer Datei sind weggelassen. Ein Besitzer kann in Windows die Rechte an seiner Datei immer ändern.",
+  "Einträge für SYSTEM, Administratoren und den Besitzer einer Datei sind weggelassen. Wem eine Datei gehört, darf in Windows von Haus aus ihre Rechte ändern, über das Netzwerk aber nur, wenn die Freigabe Vollzugriff erlaubt.",
   "Wer einen Ordner nicht lesen darf, kann hier darin auch nichts speichern oder löschen.",
-  "Globale Gruppen kann man in Windows auch ineinander verschachteln. Hier nehmen sie nur Personen auf."
+  "In Windows kann man globale Gruppen ineinander verschachteln, domänenlokale ebenso. Hier nehmen globale Gruppen nur Personen auf, domänenlokale nur Personen und globale Gruppen."
  ],
  "tasks": [
   {
@@ -25,7 +25,7 @@
    ],
    "debrief": {
     "problem": "{azubi} hatte über keine Gruppe einen Eintrag in der Rechteliste von „{ordner}“. Ohne Eintrag gibt es keinen Zugriff.",
-    "why": "Die Gruppe „{dl}“ bekommt nur das Recht Lesen. Über die Freigabe wäre mehr erlaubt, aber es gilt immer das strengere von beiden. So bleibt es beim Lesen.",
+    "why": "Der übliche Weg: Die Gruppe „{dl}“ bekommt nur das Recht Lesen. Über die Freigabe wäre mehr erlaubt, aber im Netzwerk gilt das strengere von beiden. So bleibt es beim Lesen.",
     "exam": "Typisch: „Ein Auszubildender soll Dokumente lesen, aber nicht löschen können. Welche Berechtigung vergeben Sie?“ Nenne die Stufe Lesen und begründe sie: nur so viele Rechte wie nötig (Least Privilege)."
    }
   },
@@ -59,7 +59,7 @@
    "hints": [
     "Rechte aus allen Gruppen zählen zusammen, und Verweigern geht vor. Was steckt alles in der Stufe Ändern?",
     "Wer nur lesen soll, gehört nicht in eine Gruppe, die ändern darf. Für „{gP}“ ist das Lesen schon vorbereitet, die Gruppe hat nur noch kein Mitglied.",
-    "Tippe unter **Gruppen** auf „{gA}“ und nimm {p} heraus. Tippe dann auf „{gP}“ und nimm {p} dort auf. Diese Gruppe steckt schon in „{dl}“ und darf damit lesen."
+    "Tippe unter **Gruppen** auf „{gA}“ und nimm {p} heraus. Tippe dann auf „{gP}“ und nimm {p} dort auf. Diese Gruppe steckt schon in „{dl}“ und darf damit lesen. Hast du vorher etwas verweigert, stelle es wieder auf **Nichts**."
    ],
    "debrief": {
     "problem": "{p} hatte über „{gA}“ das Recht Ändern bekommen. Darin stecken Lesen, Schreiben und Löschen.",
@@ -82,7 +82,7 @@
    ],
    "debrief": {
     "problem": "Beide Unterordner erbten von „Daten“ das Leserecht für „{alle}“. Damit hätte jedes Team beim anderen mitlesen können.",
-    "why": "Ohne Vererbung zählen nur noch die Einträge am Ordner selbst. Dort steht jetzt nur das eigene Team. Das schützt die **Vertraulichkeit**, also eines der drei Schutzziele.",
+    "why": "Der übliche Weg ist, die Vererbung zu unterbrechen. Dann zählen nur noch die Einträge am Ordner selbst, und dort steht nur das eigene Team. Das schützt die **Vertraulichkeit**, also eines der drei Schutzziele.",
     "exam": "Mögliche Frage: „Wie verhindern Sie, dass Rechte des übergeordneten Ordners wirken?“ Antwort: Vererbung unterbrechen und eigene Berechtigungen setzen. Ordne die Maßnahme einem Schutzziel zu."
    }
   },
@@ -153,7 +153,7 @@
    "brief": "Bei **{firma}** wurde der Dateiserver ersetzt. Alle Ordner und Gruppen sind umgezogen. Seitdem kann niemand mehr etwas speichern, das Lesen geht.\n\nFinde die Ursache und behebe sie. Mehr Rechte als vorher soll niemand bekommen.",
    "hints": [
     "Es trifft alle Teams gleichzeitig. Was haben alle Ordner gemeinsam?",
-    "Probiere mit {kollege} das Speichern einmal über das Netzwerk und einmal direkt am Server. Der Unterschied zeigt dir, welche der beiden Listen bremst.",
+    "Tippe auf „{ordnerA}“ und probiere dort mit {kollege} das Speichern, einmal übers Netzwerk und einmal direkt am Server. Der Unterschied zeigt dir, welche der beiden Listen bremst.",
     "Die Freigabe erlaubt „Jeder“ nur Lesen. Tippe im Baum auf **Freigabe**, dann auf „Jeder“ und stelle Zulassen auf **Ändern**."
    ],
    "debrief": {
@@ -196,7 +196,7 @@
    ],
    "debrief": {
     "problem": "{p} war in „{gA}“ und noch in „{g}“. Über die zweite Gruppe traf das Verweigern für „{dl}“.",
-    "why": "Auf derselben Ebene geht Verweigern vor Zulassen, egal wie viele Gruppen etwas erlauben. Und weil in Ändern auch das Lesen steckt, ging nicht einmal der Ordner auf. Ohne die alte Gruppe trifft das Verweigern nicht mehr.",
+    "why": "Auf derselben Ebene geht Verweigern vor Zulassen, egal wie viele Gruppen etwas erlauben. Und weil in Ändern auch das Lesen steckt, ging nicht einmal der Ordner auf. Am saubersten ist es, {p} aus der alten Gruppe zu nehmen. Dann trifft das Verweigern nur noch, wen es treffen soll.",
     "exam": "Häufig: Person in zwei Gruppen, eine erlaubt, eine verweigert. Gesucht ist das effektive Recht. Gut ist auch der Zusatz, dass man Verweigern sparsam einsetzt, weil solche Fehler schwer zu finden sind."
    }
   },
@@ -271,7 +271,7 @@
    "topic": "sicherheit.schutzziele",
    "scene": "frei2",
    "title": "Dateiserver mit drei Teams",
-   "brief": "Drei Teams, eine Freigabe. Baue um, was du willst. Ein paar Ideen:\n\n- Schalte bei „{ordnerA}“ die Vererbung ein. Wer kann jetzt mitlesen?\n- Verweigere in „Daten“ jemandem das Lesen und erlaube es direkt an „{ordnerB}“. Schalte dort die Vererbung ein. Was gewinnt?\n- Entferne alle Einträge an einem Ordner.\n- Unterbrich die Vererbung und übernimm die Einträge. Was ändert sich später noch mit?"
+   "brief": "Drei Teams, eine Freigabe. Baue um, was du willst. Ein paar Ideen:\n\n- Schalte bei „{ordnerA}“ die Vererbung ein. Wer kann jetzt mitlesen?\n- Verweigere in „Daten“ jemandem das Lesen und erlaube es direkt an „{ordnerB}“. Schalte dort die Vererbung ein. Was gewinnt?\n- Entferne alle Einträge an einem Ordner.\n- Schalte die Vererbung ein, unterbrich sie wieder und übernimm die Einträge. Was ändert sich später noch mit?"
   }
  ]
 }

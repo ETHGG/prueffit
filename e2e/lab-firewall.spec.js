@@ -88,6 +88,39 @@ test('Das Testpaket wandert Regel für Regel, danach die Antwort; Ändern hält 
   expect(problems).toEqual([]);
 });
 
+test('Eine angefangene neue Regel übersteht andere Schritte und ist nach dem Anlegen weg', async ({ page }) => {
+  await open(page, 'fw-dmz', 1);
+  await addRule(page, { src: 'any', dst: 'dmz', svc: 'https' });
+  await bench(page, 'new').click();
+  await page.selectOption('#firewall-dst', 'web');
+  await rows(page).first().getByRole('button').first().click();
+  await bench(page, 'toggle').click();
+  await expect(page.locator('#firewall-dst')).toHaveValue('web');
+  await bench(page, 'save').click();
+  await expect(rows(page)).toHaveCount(3);
+  await expect(page.locator('#firewall-dst')).toHaveCount(0);
+  await expect(bench(page, 'new')).toBeVisible();
+});
+
+test('Paketfilter: der Weg nennt Anfragen und Antworten; eine Antwort-Regel bleibt eine, wenn man nichts ändert', async ({ page }) => {
+  await open(page, 'fw-paketfilter', 1);
+  await addRule(page, { src: 'lan', dst: 'net', svc: 'https' });
+  await addRule(page, { src: 'net', dst: 'lan', svc: 'https' }); // the usual mistake: meant for the answers
+  for (const host of ['net', 'web', 'pc', 'net']) await bench(page, `host-${host}`).click();
+  await bench(page, 'send').click();
+  await expect(verdict(page)).toContainText('Antwort kommt nicht zurück', { timeout: 15000 });
+  await expect(rows(page).filter({ hasText: 'Internet → LAN' }).locator('.firewall-trace')).toHaveText('– gilt nur für Anfragen (Zielport)');
+  await open(page, 'fw-frei-filter', 1);
+  await page.locator('label:has(#firewall-tracking-yes)').click();
+  const rule = rows(page).filter({ hasText: 'Quellport' }).first();
+  const before = await rule.locator('.firewall-rule').innerText();
+  await rule.getByRole('button').first().click();
+  await bench(page, 'edit').click();
+  await expect(page.locator('#firewall-side-rep')).toBeChecked();
+  await bench(page, 'save').click();
+  await expect(rows(page).filter({ hasText: 'Quellport' }).first().locator('.firewall-rule')).toHaveText(before.replace(/\s+/g, ' ').trim(), { useInnerText: true });
+});
+
 test('Löschen bis zur leeren Liste behält den Fokus, die Obergrenze sagt Bescheid', async ({ page }) => {
   await open(page, 'fw-frei-filter');
   for (let i = 0; i < 3; i += 1) {

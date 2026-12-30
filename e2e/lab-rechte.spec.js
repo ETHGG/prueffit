@@ -65,7 +65,7 @@ test('Kaputt machen, rückgängig, neu starten (auch als KDM)', async ({ page })
   await open(page, 're-f1');
   await bench(page, 'at-share').click();
   await bench(page, 'entry-jeder').click();
-  await level(page, 'allow', 'nichts');
+  await page.locator('#rechte-allow-nichts').press('Space'); // by keyboard: Safari never focuses a tapped radio button
   await expect(page.locator('#lab-status')).toContainText('niemand');
   await expect(page.locator('.rechte-effect')).toContainText('jetzt kein Zugriff');
   await expect(page.locator('#rechte-allow-nichts')).toBeFocused();

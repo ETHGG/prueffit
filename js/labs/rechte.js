@@ -72,14 +72,16 @@ function decide(levels, ids, right) {
 /** May `who` do this in folder `f`? Over the network share and NTFS must both agree, at the server itself only NTFS counts. */
 export function access(st, who, f, right, local = false) {
   const ids = identity(st, who);
-  const ntfs = decide([st.acl[f], inherits(st, f) ? st.acl[rootOf(st).id] : []], ids, right);
+  const levels = [st.acl[f], inherits(st, f) ? st.acl[rootOf(st).id] : []];
+  const ntfs = decide(levels, ids, right);
   const share = local ? null : decide([st.acl.share], ids, right);
   const read = right === 'r' ? null : access(st, who, f, 'r', local); // who cannot open the folder does not get at its files
   const own = { ok: ntfs.ok && (share?.ok ?? true) && (read?.ok ?? true), who, f, right, local, ntfs, share, read, child: false };
   if (right !== 'd' || own.ok) return own;
-  // „Vollzugriff“ alone contains „Unterordner und Dateien löschen“: the same entries as for changing permissions.
-  const full = access(st, who, f, 'p', local);
-  return full.ok ? { ...full, right, child: true } : own;
+  // „Vollzugriff“ alone contains „Unterordner und Dateien löschen“: in NTFS the same entries as for changing permissions,
+  // the share only has to allow deleting.
+  const full = decide(levels, ids, 'p');
+  return full.ok && (share?.ok ?? true) && read.ok ? { ...own, ok: true, ntfs: full, child: true } : own;
 }
 
 /** Effective single rights as text, e.g. 'rwd'. */
@@ -109,11 +111,10 @@ function sideText(st, a, side, label, brief) {
 /** Why access() came out like this. `brief`: only which list decides, not which entry (while a fault is searched). */
 export function reason(st, a, brief = false) {
   if (a.read && !a.read.ok) return `Schon das Öffnen des Ordners geht nicht. ${reason(st, a.read, brief)}`;
-  const as = a.child ? { ...a, right: 'p' } : a;
   return [
     a.child ? 'Vollzugriff enthält ein eigenes Recht zum Löschen aller Dateien im Ordner.' : null,
-    sideText(st, as, a.ntfs, 'NTFS', brief),
-    a.share ? sideText(st, as, a.share, 'Freigabe', brief) : 'Direkt am Server zählt die Freigabe nicht.',
+    sideText(st, a, a.ntfs, 'NTFS', brief),
+    a.share ? sideText(st, a, a.share, 'Freigabe', brief) : 'Direkt am Server zählt die Freigabe nicht.',
   ].filter(Boolean).join(' ');
 }
 
@@ -202,7 +203,7 @@ export function deviation(st, want) {
 const isMet = (st, want) => { const d = deviation(st, want); return !d.less && !d.more; };
 
 /** The level somebody should have in a folder: a level, null for no access, undefined if nothing is wanted. */
-export const wantedLevel = (st, who, f, local) => (st.wants.find((w) => w.who === who && w.f === f && w.local === local) ?? st.wants.find((w) => w.who === who && w.f === f))?.level;
+export const wantedLevel = (st, who, f) => st.wants.find((w) => w.who === who && w.f === f)?.level;
 
 /** First place that is not built the AGDLP way, or null. */
 function agdlpIssue(st) {
@@ -299,9 +300,9 @@ function builder(r) {
     team(t, n = 2) { const people = Array.from({ length: n }, () => b.person(t.team)); return { ...t, people, g: b.group('G', t.team, people) }; },
     /** Domain local group for one folder and level. */
     dl(folder, level, members = []) { return b.group('DL', `${folder}-${LEVEL_NAMES[level]}`, members); },
-    /** Goal: these people have exactly this level (null: no access) in the folder. */
-    want(id, who, f, level, { text, local = false } = {}) {
-      for (const x of who) st.wants.push({ g: id, who: x, f, level, local });
+    /** Goal: these people have exactly this level (null: no access) in the folder, over the network and at the server itself. */
+    want(id, who, f, level, { text } = {}) {
+      for (const x of who) for (const local of [false, true]) st.wants.push({ g: id, who: x, f, level, local });
       if (st.targets.some((t) => t.id === id)) return;
       const [can, come] = who.length > 1 ? ['können', 'kommen'] : ['kann', 'kommt'];
       const place = `„${folderOf(st, f).name}“`;
@@ -367,7 +368,7 @@ const SCENES = {
     b.want('a', x.people, 'f0', 'aendern');
     b.want('b', y.people, 'f0', 'lesen');
     b.want('neu', [`${NEW}${x.g}`, `${NEW}${y.g}`], 'f0', 'lesen', { text: `Wer neu in „${b.name(x.g)}“ oder „${b.name(y.g)}“ kommt, hat sofort dieselben Rechte wie das Team.` });
-    b.st.wants.find((w) => w.who === `${NEW}${x.g}`).level = 'aendern';
+    for (const w of b.st.wants) if (w.who === `${NEW}${x.g}`) w.level = 'aendern';
     b.st.agdlp = true;
     return {
       vars: { ordner: x.folder, teamA: x.team, teamB: y.team, gA: b.name(x.g), gB: b.name(y.g), dlA: b.name(change), dlB: b.name(read) },
@@ -474,7 +475,7 @@ const SCENES = {
     b.want('team', x.people, x.f, 'aendern');
     b.keep();
     b.st.inherit[x.f] = true;
-    return { vars: { ordner: x.folder, team: x.team, alle: b.name(all), gut: others[0].folder, neugier: b.name(others[0].people[0]) }, solution: [off(x.f)] };
+    return { vars: { ordner: x.folder, team: x.team, alle: b.name(all), gut: others[1].folder, neugier: b.name(others[0].people[0]) }, solution: [off(x.f)] };
   },
 
   verweigert(b, r) {
@@ -526,9 +527,7 @@ const SCENES = {
     const level = pick(r, ['aendern', 'voll']);
     b.allow('f0', EVERYONE, level);
     b.want('a', x.people, 'f0', 'aendern', { text: `${join(x.people.map(b.name))} können in „${x.folder}“ lesen, schreiben und löschen, aber keine Rechte ändern, im Netzwerk und direkt am Server.` });
-    b.want('a', x.people, 'f0', 'aendern', { local: true });
     b.want('b', y.people, 'f0', 'lesen', { text: `${join(y.people.map(b.name))} können in „${x.folder}“ nur lesen, im Netzwerk und direkt am Server.` });
-    b.want('b', y.people, 'f0', 'lesen', { local: true });
     return {
       vars: { ordner: x.folder, teamA: x.team, teamB: y.team, dlA: b.name(change), dlB: b.name(read), stufe: LEVEL_NAMES[level], p: b.name(y.people[0]) },
       solution: [right('f0', EVERYONE, null), right('f0', change, 'aendern'), right('f0', read, 'lesen')],

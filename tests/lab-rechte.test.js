@@ -136,9 +136,11 @@ function reference(st, who, f, local) {
     }
     return granted;
   };
-  const m = mask(f !== 'f0' && st.inherit[f] ? [st.acl[f], st.acl.f0] : [st.acl[f]]) & (local ? 31 : mask([st.acl.share]));
+  const ntfs = mask(f !== 'f0' && st.inherit[f] ? [st.acl[f], st.acl.f0] : [st.acl[f]]);
+  const share = local ? 31 : mask([st.acl.share]);
+  const m = ntfs & share;
   if (!(m & 1)) return '';
-  return `r${m & 2 ? 'w' : ''}${m & 20 ? 'd' : ''}${m & 8 ? 'p' : ''}`;
+  return `r${m & 2 ? 'w' : ''}${ntfs & 20 && share & 4 ? 'd' : ''}${m & 8 ? 'p' : ''}`;
 }
 
 function randomAction(st, r) {
@@ -282,6 +284,37 @@ describe('tasks', () => {
     const { state: st } = start('re-f1');
     expect(lab.status(run(st, right('share', 'jeder', null)), task('re-f1'))[0]).toMatchObject({ kind: 'warn', id: 'niemand-f0' });
     expect(lab.status(run(st, right('f0', 'p1', 'lesen')), task('re-f1'))[0].text).toMatch(/steht direkt in der NTFS-Liste/);
+  });
+
+  it('the server itself counts in every task: r3 and b5 with Vollzugriff in NTFS, b1 limited only by the share', () => {
+    const local = (id, st) => lab.status(st, task(id)).filter((x) => x.kind === 'bad').every((x) => x.text.includes('direkt am Server')) && !solved(id, st);
+    each('re-r3', (st, v, at) => expect(local('re-r3', run(st, right(folder(st, v.ordnerA), group(st, v.dl), 'voll'), right('share', 'jeder', 'aendern'))), at).toBe(true));
+    each('re-b5', (st, v, at) => expect(local('re-b5', run(st, ...lab.create(task('re-b5'), Number(at.split(' ').at(-1))).solution, right(folder(st, 'Vorlagen'), group(st, v.dlV), 'voll'))), at).toBe(true));
+    each('re-b1', (st, v, at) => {
+      const [dl, change] = [group(st, v.dl), st.acl.f0[0].who];
+      expect(local('re-b1', run(st, right('f0', dl, 'aendern'), right('share', 'jeder', null), right('share', dl, 'lesen'), right('share', change, 'aendern'))), at).toBe(true);
+    });
+  });
+
+  it('hints: r4 compares with a folder that is closed for this person, r3 names a folder where the ways differ', () => {
+    each('re-r4', (st, v, at) => expect(rightsOf(st, personId(st, v.neugier), folder(st, v.gut)), at).toBe(''));
+    each('re-r3', (st, v, at) => expect([false, true].map((x) => access(st, personId(st, v.kollege), folder(st, v.ordnerA), 'w', x).ok), at).toEqual([false, true]));
+  });
+
+  it('b3: the last hint also works after denying', () => each('re-b3', (st, v, at) => {
+    const p = personId(st, v.p);
+    const tried = run(st, right('f0', p, 'aendern', 'deny'), member(group(st, v.gA), p, false), member(group(st, v.gP), p));
+    expect(solved('re-b3', tried), at).toBe(false);
+    expect(solved('re-b3', run(tried, right('f0', p, null, 'deny'))), at).toBe(true);
+  }));
+
+  it('deleting through Vollzugriff in the folder needs only Ändern in the share', () => {
+    const { state } = start('re-f2');
+    const p = state.people[0].id;
+    const st = { ...state, inherit: { ...state.inherit, f1: true }, acl: { ...state.acl, share: [{ who: 'jeder', allow: 'aendern', deny: null }], f0: [{ who: 'jeder', allow: 'voll', deny: null }, { who: p, allow: null, deny: 'aendern' }], f1: [{ who: p, allow: 'lesen', deny: null }] } };
+    expect(rightsOf(st, p, 'f1')).toBe(reference(st, p, 'f1', false));
+    expect(rightsOf(st, p, 'f1')).toBe('rd');
+    expect(reason(st, access(st, p, 'f1', 'd'))).toContain('Freigabe: Zulassen „Ändern“');
   });
 
   it('level names in the texts match the levels', () => {

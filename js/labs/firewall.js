@@ -130,13 +130,13 @@ export function idleReason(state, rule) {
 
 // ---- actions ----
 
-function readRule(state, a) {
+function readRule(state, a, old) {
   const objects = objectsOf(state);
   if (!objects.includes(a.src) || !objects.includes(a.dst)) return null;
   if (a.svc !== 'any' && !RULE_SERVICES.includes(a.svc)) return null;
   if (a.act !== 'allow' && a.act !== 'deny') return null;
   if (a.side !== 'req' && a.side !== 'rep') return null;
-  if (a.side === 'rep' && (state.stateful || a.svc === 'any')) return null;
+  if (a.side === 'rep' && (a.svc === 'any' || (state.stateful && old?.side !== 'rep'))) return null;
   return { src: a.src, dst: a.dst, svc: a.svc, side: a.side, act: a.act };
 }
 
@@ -152,7 +152,7 @@ function apply(state, action) {
       return { ...state, next: state.next + 1, rules: [...state.rules, { id: state.next, on: true, ...fields }] };
     }
     case 'set': {
-      const fields = rule && readRule(state, action);
+      const fields = rule && readRule(state, action, rule);
       if (!fields || Object.keys(fields).every((k) => fields[k] === rule[k])) return state;
       return replace({ ...rule, ...fields });
     }
@@ -207,7 +207,7 @@ function orderStatus(state) {
   for (const [id, ws] of groups) {
     list.push({
       id, kind: 'bad',
-      text: `Sicherheitsprüfung: Zu offen. Durch kommt: ${packetText(state, ws[0].packet)}.${andMore(ws.length - 1, 'unnötige Freigabe', 'unnötige Freigaben')}`,
+      text: `Sicherheitsprüfung: Zu offen. Durch kommt: ${packetText(state, ws[0].packet)}.${andMore(ws.length - 1, 'unnötige Verbindung', 'unnötige Verbindungen')}`,
       why: `${decision(state, ws[0])} Im Auftrag steht diese Verbindung nicht.`,
       ...(isPlanted(ws[0]) ? { veiled: 'Eine Regel lässt das durch, obwohl es im Auftrag nicht vorkommt. Geh die Liste von oben nach unten durch.' } : {}),
     });
@@ -226,13 +226,13 @@ function freeStatus(state) {
   };
   add('f-lan', 'bad', between('wan', 'lan'), 'Das LAN ist aus dem Internet erreichbar', 'So kann jeder von außen interne Geräte angreifen. Von außen gehört nur der nötige Dienst in der DMZ geöffnet.');
   add('f-admin', 'bad', between('wan', 'dmz').filter((c) => ['ssh', 'rdp', 'smb', 'db'].includes(c.svc)), 'Ein interner Dienst ist aus dem Internet offen', 'Fernwartung, Dateifreigaben und Datenbanken gehören nicht offen ins Internet.');
-  add('f-dmz', 'warn', between('dmz', 'lan').filter((c) => c.svc !== 'db'), 'Aus der DMZ geht es ins LAN', 'Wird ein Server in der DMZ übernommen, steht dem Angreifer dieser Weg offen. Erlaubt sein sollte höchstens das Nötigste.');
+  add('f-dmz', 'warn', between('dmz', 'lan').filter((c) => !(c.svc === 'db' && c.src === 'web' && c.dst === 'db')), 'Aus der DMZ geht es ins LAN', 'Wird ein Server in der DMZ übernommen, steht dem Angreifer dieser Weg offen. Erlaubt sein sollte höchstens das Nötigste.');
   const cut = open.filter((c) => !c.way.ok);
   if (cut.length) list.push({ id: 'f-reply', kind: 'warn', text: `Die Anfrage kommt an, die Antwort bleibt hängen: ${packetText(state, cut[0])}.${andMore(cut.length - 1, 'Verbindung', 'Verbindungen')}`, why: explain(state, cut[0].way) });
   const works = (src, dst) => connect(state, { src, dst, svc: 'https' }).ok;
   if (works('net', 'web')) list.push({ id: 'f-web', kind: 'ok', text: 'Kunden im Internet erreichen die Website.' });
   if (works('pc', 'net')) list.push({ id: 'f-net', kind: 'ok', text: 'Der Büro-PC kommt ins Internet (HTTPS).' });
-  if (!open.length) list.push({ id: 'f-none', kind: 'warn', text: 'Gerade kommt gar nichts durch.', why: 'Was keine Regel erlaubt, wird verweigert (Default Deny).' });
+  if (!open.length) list.push({ id: 'f-none', kind: 'warn', text: 'Gerade kommt keine Anfrage durch.', why: 'Was keine Regel erlaubt, wird verweigert (Default Deny).' });
   return list;
 }
 

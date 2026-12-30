@@ -55,7 +55,7 @@ export function mount(el, api) {
   // ================================================================ folders
 
   /** People whose rights in this folder differ from what the task wants, in the chosen kind of access. */
-  const wrong = (st, f) => st.people.filter((p) => { const want = wantedLevel(st, p.id, f, ui.local); return want !== undefined && !sameRights(rightsOf(st, p.id, f, ui.local), want); }).length;
+  const wrong = (st, f) => st.people.filter((p) => { const want = wantedLevel(st, p.id, f); return want !== undefined && !sameRights(rightsOf(st, p.id, f, ui.local), want); }).length;
 
   const choosePlace = (at) => {
     Object.assign(ui, { at, f: at === 'share' ? rootOf(api.state).id : at, edit: null, adding: false, breaking: false, effect: null });
@@ -172,7 +172,7 @@ export function mount(el, api) {
       h('ul', { class: 'rechte-entries' }, st.people.map((p) => {
         const open = ui.person === p.id;
         const have = rightsOf(st, p.id, f, local);
-        const want = wantedLevel(st, p.id, f, local);
+        const want = wantedLevel(st, p.id, f);
         const fits = want === undefined || sameRights(have, want);
         return h('li', {}, h('button', {
           type: 'button', class: 'rechte-node rechte-person', 'data-key': `person-${p.id}`, 'aria-expanded': open ? 'true' : 'false',

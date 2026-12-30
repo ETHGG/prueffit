@@ -4,7 +4,7 @@
     "Eine Firewall trennt alle drei Netze (einstufige DMZ). Üblich ist auch der zweistufige Aufbau mit äußerer und innerer Firewall.",
     "Adressumsetzung (NAT) und Portweiterleitung sind schon eingerichtet. Hier geht es nur um die Regeln.",
     "Regeln nennen Geräte und Zonen statt IP-Adressen. Die gezeigten Geräte stehen für das ganze Netz.",
-    "Jeder Dienst hat hier genau einen Port. In echt nutzt DNS zusätzlich TCP 53 und HTTP/3 UDP 443. Der Datenbank-Port hängt vom Produkt ab, TCP 5432 ist ein Beispiel.",
+    "Jeder Dienst hat hier genau einen Port. In echt nutzt DNS zusätzlich TCP 53 und HTTP/3 UDP 443. Der Datenbank-Port hängt vom Produkt ab, TCP 5432 ist ein Beispiel. Mailprogramme liefern in echt meist über TCP 587 beim Mailserver ein, TCP 25 nutzen Mailserver untereinander.",
     "„Verweigern“ steht für beides: das Paket still verwerfen oder eine Ablehnung zurückschicken.",
     "Beim zustandslosen Paketfilter prüfen Antwort-Regeln nur Adressen und Quellport. Manche echten Filter können bei TCP zusätzlich das ACK-Bit auswerten. Gefälschte Quellports kommen hier nicht vor.",
     "Beide Firewall-Arten prüfen nur Adressen, Ports und Protokoll. Den Inhalt der Pakete prüft hier niemand."
@@ -229,7 +229,7 @@
       "brief": "Kunde: **{firma}**. Heute kommt alles zusammen: Etwas Wichtiges geht nicht, und die Sicherheitsprüfung findet eine Lücke.\n\nVorgesehen sind nur: Website per HTTPS und Mailannahme per SMTP für Internet und LAN, Mailversand vom Mailserver ins Internet, HTTPS aus dem LAN ins Internet.",
       "hints": [
         "Nimm dir eine Meldung nach der anderen vor. Es sind zwei verschiedene Fehler.",
-        "Schick für jede Meldung das passende Testpaket los. Eines bleibt zu früh hängen, das andere kommt an einer Regel durch, die niemand bestellt hat.",
+        "Schick für jede Meldung das passende Testpaket los. Was fehlt, bleibt zu früh hängen. Was zu offen ist, kommt an einer Regel durch, die niemand bestellt hat.",
         "Das sind die beiden Fehler:\n\n- Zu viel erlaubt: {loch}. Lösche die Regel.\n- Zu weit oben: {sperre}. Schiebe die Regel unter die Freigaben oder lösche sie."
       ],
       "debrief": {
@@ -244,7 +244,7 @@
       "topic": "sicherheit.netzsicherheit",
       "scene": "freeDmz",
       "title": "Spielplatz mit DMZ",
-      "brief": "Hier darfst du alles. Ein paar Ideen:\n\n- Setze ganz oben „beliebig → beliebig, alle Dienste, erlauben“. Was kommt jetzt von außen durch?\n- Lösche alle Regeln.\n- Schalte auf „merkt sich nichts“ um. Warum geht plötzlich fast nichts mehr?\n- Schick ein Paket vom Webserver zum Mailserver. Warum fragt niemand die Firewall?"
+      "brief": "Hier darfst du alles. Ein paar Ideen:\n\n- Setze ganz oben „beliebig → beliebig, alle Dienste, erlauben“. Was kommt jetzt von außen durch?\n- Lösche alle Regeln.\n- Schalte auf „merkt sich nichts“ um. Warum klappt über die Firewall keine Verbindung mehr?\n- Schick ein Paket vom Webserver zum Mailserver. Warum fragt niemand die Firewall?"
     },
     {
       "id": "fw-frei-filter",

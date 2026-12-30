@@ -111,6 +111,11 @@ describe('actions', () => {
     expect(lab.apply(start('fw-website'), { type: 'tracking', on: false }).stateful).toBe(true); // only in free scenes
     const filter = start('fw-frei-filter');
     expect(lab.apply(filter, { ...add('any', 'web', 'any'), side: 'rep' })).toBe(filter);
+    // An answer rule from before stays an answer rule when the firewall starts to remember connections.
+    const kept = run(filter, add('web', 'any', 'https', 'allow', 'rep'), { type: 'tracking', on: true });
+    const rep = kept.rules.at(-1);
+    expect(kept.stateful && lab.apply(kept, { ...rep, type: 'set' })).toBe(kept);
+    expect(lab.apply(kept, { ...rep, type: 'set', act: 'deny' }).rules.at(-1)).toMatchObject({ side: 'rep', act: 'deny' });
   });
 
   it('keeps the limit, ids stay unique after deleting', () => {

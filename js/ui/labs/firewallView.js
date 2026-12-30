@@ -8,7 +8,8 @@ import {
 } from '../../labs/firewall.js';
 
 const STEP_MS = 550;
-const MISS = { off: 'ausgeschaltet', src: 'Quelle passt nicht', dst: 'Ziel passt nicht', svc: 'Dienst passt nicht', side: 'Richtung passt nicht' };
+const MISS = { off: 'ausgeschaltet', src: 'Quelle passt nicht', dst: 'Ziel passt nicht', svc: 'Dienst passt nicht' };
+const missText = (miss, rule) => (miss === 'side' ? `gilt nur für ${rule.side === 'rep' ? 'Antworten (Quellport)' : 'Anfragen (Zielport)'}` : MISS[miss]);
 
 const PICTURES = {
   pc: () => [s('rect', { x: 3, y: 4, width: 18, height: 12, rx: 1.5 }), s('path', { d: 'M8 20h8M12 16v4' })],
@@ -177,12 +178,16 @@ export function mount(el, api) {
     draw();
     focusOn(id === null ? 'new' : `rule-${id}`);
   }
+  /** Answers only need rules without connection tracking; an answer rule from before stays one until it is changed here. */
+  const hasSide = (d) => d.svc !== 'any' && (!api.state.stateful || api.state.rules.find((r) => r.id === d.id)?.side === 'rep');
   function save() {
     const { id, ...fields } = ui.draft;
-    if (fields.svc === 'any' || api.state.stateful) fields.side = 'req';
+    if (!hasSide(ui.draft)) fields.side = 'req';
     const done = api.act(id === null ? { type: 'add', ...fields } : { type: 'set', id, ...fields });
     if (done === null) return; // the frame said why, the draft stays
     if (!done) { closeEditor(); return; } // nothing was changed
+    ui.draft = null;
+    draw();
     const saved = id ?? api.state.rules.at(-1).id;
     api.say(id === null ? `Regel ${api.state.rules.length} angelegt.` : 'Regel geändert.', true);
     focusOn(`rule-${saved}`);
@@ -198,7 +203,7 @@ export function mount(el, api) {
         selectField({ id: 'firewall-src', label: 'Quelle', value: d.src, options: places, onChange: set('src') }),
         selectField({ id: 'firewall-dst', label: 'Ziel', value: d.dst, options: places, onChange: set('dst') })),
       selectField({ id: 'firewall-svc', label: 'Dienst', value: d.svc, options: ['any', ...RULE_SERVICES].map((x) => ({ value: x, label: serviceText(x) })), onChange: set('svc') }),
-      !api.state.stateful && d.svc !== 'any' ? choiceField({
+      hasSide(d) ? choiceField({
         name: 'firewall-side', label: 'Welche Pakete?', value: d.side,
         options: [{ value: 'req', label: 'Anfragen (Zielport)' }, { value: 'rep', label: 'Antworten (Quellport)' }], onChange: set('side'),
       }) : null,
@@ -210,7 +215,7 @@ export function mount(el, api) {
     const open = ui.open === rule.id;
     const last = api.state.rules.length - 1;
     const idle = api.mode !== 'reparieren' || api.isDone ? idleReason(api.state, rule) : null; // while a fault is searched this would name it
-    const said = trace && i < trace.steps.length ? (trace.steps[i] ? `– ${MISS[trace.steps[i]]}` : `✉ Passt. Paket wird ${trace.allow ? 'erlaubt' : 'verweigert'}.`) : null;
+    const said = trace && i < trace.steps.length ? (trace.steps[i] ? `– ${missText(trace.steps[i], rule)}` : `✉ Passt. Paket wird ${trace.allow ? 'erlaubt' : 'verweigert'}.`) : null;
     return h('li', { class: `firewall-row${rule.on ? '' : ' is-off'}${open ? ' is-open' : ''}` },
       h('button', {
         type: 'button', class: 'firewall-rule', 'data-key': `rule-${rule.id}`, 'aria-expanded': open ? 'true' : 'false',
@@ -260,7 +265,7 @@ export function mount(el, api) {
   return {
     update() {
       if (!api.state.rules.some((r) => r.id === ui.open)) ui.open = null;
-      ui.draft = null;
+      if (ui.draft?.id !== null) ui.draft = null; // a new rule in the making survives other steps
       settle();
       draw();
     },
