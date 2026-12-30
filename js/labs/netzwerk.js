@@ -500,7 +500,16 @@ const ifText = (i) => (i.vlan === null ? `LAN ${i.port + 1}` : `${i.port ? 'LAN 
 /** Where a wrong gateway has to be changed: a device on DHCP has no field for it. */
 const fromDhcp = (i) => (i.via === 'dhcp' ? ' Die Werte kommen vom DHCP-Server, dort musst du sie ändern.' : '');
 
+/** Why a device has an address from 169.254: neither its gateway nor its mask is what has to be repaired. */
+const emergency = (w, i) => `${nameOf(w, i.node)} hat nur die Notadresse ${toIp(i.ip)}, weil ${i.offer === 'full' ? 'im Bereich des DHCP-Servers keine Adresse mehr frei ist' : 'kein DHCP-Server antwortet'}.`;
+
 function explainWay(w, r) {
+  const [where, why] = wayText(w, r);
+  const target = [...w.ifaces.values()].find((x) => x.ip === r.dst && x.via === 'apipa');
+  return [where, target && !['nolink', 'noip'].includes(r.reason) ? `${why} ${emergency(w, target)}` : why];
+}
+
+function wayText(w, r) {
   const [me, inside] = [nameOf(w, r.at), nameOf(w, r.at, 'n')];
   const dst = toIp(r.dst);
   const i = r.iface;
@@ -521,7 +530,7 @@ function explainWay(w, r) {
     case 'special': return [`${dst} gehört keinem einzelnen Gerät.`, 'Adressen, die mit 0 oder mit 224 und mehr beginnen, sind für besondere Zwecke reserviert. Nimm die Adresse eines Geräts.'];
     case 'nolink': return [`${me} hat keine Verbindung. Die Link-Lampe ist aus.`, `Schicht 1 fehlt: ${at(w, r.at, 'B')} steckt kein Kabel oder das Kabel ist defekt.`];
     case 'noip': return [`${me} hat keine IP-Adresse und kann nichts senden.`, 'Ohne eigene Adresse kann ein Gerät weder senden noch eine Antwort bekommen.'];
-    case 'nogw': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt nicht im eigenen Netz ${net}. Für fremde Netze braucht ${inside} ein Standardgateway, es ist aber keins eingetragen.${fromDhcp(i)}`];
+    case 'nogw': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt nicht im eigenen Netz ${net}. ${i.via === 'apipa' ? `${emergency(w, i)} Damit fehlt auch das Standardgateway für fremde Netze.` : `Für fremde Netze braucht ${inside} ein Standardgateway, es ist aber keins eingetragen.${fromDhcp(i)}`}`];
     case 'gwout': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt nicht im eigenen Netz ${net}. Das eingetragene Gateway ${toIp(i.gw)} liegt aber auch nicht darin, also ist es nicht direkt ansprechbar.${fromDhcp(i)}`];
     case 'arp': return [`${me} fragt im eigenen Netz nach ${dst}, aber niemand antwortet.`, `${me} rechnet mit seiner Maske: ${dst} liegt im eigenen Netz ${net}. Also fragt das Gerät per ARP-Broadcast direkt danach. ${apart || 'In dieser Broadcast-Domäne hat kein Gerät diese Adresse.'}`];
     case 'gwself': return [`${me} schickt das Paket gar nicht los.`, `${me} hat ${i.via === 'dhcp' ? 'die eigene Adresse als Gateway bekommen' : 'sich selbst als Gateway eingetragen'}. ${dst} liegt nicht im eigenen Netz ${net}. ${toIp(i.gw)} ist die eigene Adresse, also verlässt das Paket das Gerät nie. Als Gateway gehört hier die Adresse des Routers hin.${fromDhcp(i)}`];
@@ -607,7 +616,10 @@ export function pingNodes(state, a, b) {
   const ip = addressFor(w, a, b);
   if (ip === null) return none(`${nameOf(w, b)} hat keine IP-Adresse, die du anpingen könntest.`, 'Ein Ping braucht eine Zieladresse. Gib dem Gerät zuerst eine IP-Adresse.');
   const r = roundtrip(w, a, ip);
-  const wrong = r.ok && r.there.node !== b;
+  const other = r.ok && r.there.node !== b;
+  // Every internet symbol stands for the same internet: another one may answer, but only for one that is connected.
+  if (other && y.kind === 'internet' && !w.links.has(`${b}:0`)) return none(`${nameOf(w, b)} hängt an keinem Router.`, 'Schicht 1 fehlt: Verbinde das Symbol mit dem Internet-Anschluss eines Routers.');
+  const wrong = other && y.kind !== 'internet';
   const text = wrong ? { where: `Die Antwort kam nicht von ${nameOf(w, b, 'd')}.`.replace('von dem', 'vom'), why: `Geantwortet hat ${nameOf(w, r.there.node, 'n')}. Beide haben die Adresse ${toIp(ip)}. Jede Adresse darf es im Netz nur einmal geben.` } : explain(w, r);
   return { ok: r.ok && !wrong, kind: wrong ? 'flaky' : r.kind, wrong, ip: toIp(ip), ...text, there: r.there.path, back: r.back?.path ?? [], flood: r.there.flood ?? r.back?.flood ?? [] };
 }

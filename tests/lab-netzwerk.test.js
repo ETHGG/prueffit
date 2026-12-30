@@ -1606,6 +1606,31 @@ describe('review round 20', () => {
     expect(note).not.toContain('zuverlässig');
   });
 
+  it('DHCP off: a ping from or to the emergency address names the missing DHCP server, not the gateway field', () => {
+    const { state } = free();
+    const { pool } = state.nodes.find((n) => n.id === 'server');
+    const off = run(state, { type: 'pool', node: 'server', pool: { ...pool, on: false } });
+    for (const [a, b] of [['pc1', 'server'], ['pc1', 'net'], ['server', 'pc1'], ['g1', 'pc1']]) {
+      expect(pingNodes(off, a, b).why, `${a} ${b}`).toMatch(/hat nur die Notadresse 169\.254\.\S+, weil kein DHCP-Server antwortet\./);
+      expect(pingNodes(off, a, b).why, `${a} ${b}`).not.toContain('eingetragen');
+    }
+    expect(runCommand(off, 'pc1', 'tracert 9.9.9.9').note).toContain('kein DHCP-Server');
+    const full = run(state, { type: 'pool', node: 'server', pool: { ...pool, to: pool.from } });
+    const without = ['pc1', 'pc2'].find((id) => addressOf(full, id).via === 'apipa');
+    expect(pingNodes(full, without, 'server').why).toContain('weil im Bereich des DHCP-Servers keine Adresse mehr frei ist');
+  });
+
+  it('a second internet symbol is the same internet: no double address, only a missing cable', () => {
+    const { state } = free();
+    let more = state;
+    for (let i = 0; more === state; i += 1) more = lab.apply(state, { type: 'add', kind: 'internet', x: i % 3, y: Math.floor(i / 3) });
+    const { id } = more.nodes.at(-1);
+    const ping = pingNodes(more, 'pc1', id);
+    expect(ping.ok).toBe(false);
+    expect(ping.where).toContain('hängt an keinem Router');
+    expect(pingNodes(more, 'pc1', 'net').ok).toBe(true);
+  });
+
   it('repaired, then the cable to the internet pulled: every report says that the router has no internet', () => {
     for (const task of tasks.filter((x) => x.mode === 'reparieren')) {
       const { state, solution, vars } = lab.create(task, 1);
