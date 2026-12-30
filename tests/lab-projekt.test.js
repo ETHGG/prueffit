@@ -1283,3 +1283,12 @@ describe('the explanation is true for every way to solve an order', () => {
     expect(task('pr-b7').debrief.why).toContain('nicht mehr kostet als die {strafe} Strafe. Bleibt danach noch Verspätung übrig');
   });
 });
+
+it('rescue that has to move the critical path: the old path is no longer critical afterwards', () => {
+  const list = content.tasks.filter((t) => t.plan?.rescue?.switches);
+  expect(list.length).toBeGreaterThan(0);
+  for (const t of list) for (let seed = 1; seed <= 100; seed += 1) {
+    const { vars } = lab.create(t, seed);
+    expect(vars.kritischNeu, `${t.id} ${seed}`).not.toContain(vars.pfad);
+  }
+});

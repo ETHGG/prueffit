@@ -533,3 +533,18 @@ test('free building marked as solved in the storage still opens', async ({ page 
   }
   expect(problems.list()).toEqual([]);
 });
+
+test('a lab opened again while its style is still loading waits for it and tells of a failure', async ({ page }) => {
+  let hold;
+  const held = new Promise((r) => { hold = r; });
+  await page.route('**/css/lab-projekt.css', async (r) => { await held; await r.abort(); });
+  await gotoApp(page, './#/werkstatt/projekt/pr-b1');
+  await expect(page.locator('link[href="./css/lab-projekt.css"]')).toBeAttached();
+  await page.evaluate(() => { location.hash = '#/werkstatt'; });
+  await expect(title(page)).toHaveText('Werkstatt');
+  await page.evaluate(() => { location.hash = '#/werkstatt/projekt/pr-b1'; });
+  await page.waitForTimeout(400);
+  await expect(page.locator('#lab-bench')).toHaveCount(0);
+  hold();
+  await expect(page.locator('#lab-error')).toBeVisible();
+});

@@ -559,6 +559,9 @@ describe('expert review: messages match what really happened', () => {
     const drill = (targets, days) => run(lab.create(task('sp-backup-alarm'), 2).state, fill('inkr'), cell(0, 'voll'), targets.map(target), { type: 'start' }, ticks(days), { type: 'event', event: 'ransom' });
     expect(why(drill(['nas', 'band'], 1), 'hopeless')).toContain('älterer Stand');
     expect(why(drill(['nas'], 1), 'hopeless')).toContain('älterer Stand');
+    // More time alone does not help if every copy hangs on the network.
+    expect(why(drill(['nas'], 1), 'hopeless')).toContain('nicht dauerhaft verbunden');
+    expect(why(drill(['nas', 'band'], 1), 'hopeless')).not.toContain('dauerhaft verbunden');
     expect(why(drill(['nas'], 4), 'hopeless')).toContain('getrennten Kopie');
     expect(ids(drill(['nas', 'band'], 4))).not.toContain('hopeless');
   });

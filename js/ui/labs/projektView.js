@@ -330,11 +330,11 @@ export function mount(el, api) {
           const { faz, fez, sez } = rows[n.id];
           const crit = critical(n.id);
           return h('button', { type: 'button', class: `projekt-row${selected === n.id ? ' is-selected' : ''}`, 'data-key': `bar-${n.id}`, 'aria-pressed': String(selected === n.id), 'aria-label': boxLabel(state, n, rows[n.id], crit), onClick: () => press(n.id) },
-            h('span', { class: 'projekt-row-name' }, h('b', {}, `${crit ? '⚑ ' : ''}${n.id}`), ` ${n.name}`, faz === null ? ' (kann nicht beginnen)' : isMilestone(n) ? ` (Tag ${show(faz)})` : ` (${show(faz)} bis ${show(fez)})`),
+            h('span', { class: 'projekt-row-name' }, h('b', {}, `${crit ? '⚑ ' : ''}${n.id}`), ` ${n.name}`, faz === null ? ' (kann nicht beginnen)' : isMilestone(n) ? ` (Tag ${show(faz)})` : duration(n) === 0 ? ' (noch ohne Dauer)' : ` (${show(faz)} bis ${show(fez)})`),
             h('span', { class: 'projekt-track' },
               faz === null ? null : [
                 sez > fez ? h('span', { class: 'projekt-float', style: span(fez, sez) }) : null,
-                fez === faz ? h('span', { class: `projekt-diamond${crit ? ' is-critical' : ''}`, style: `left:${at(faz)}` }) : h('span', { class: `projekt-work${crit ? ' is-critical' : ''}`, style: span(faz, fez) }),
+                isMilestone(n) ? h('span', { class: `projekt-diamond${crit ? ' is-critical' : ''}`, style: `left:${at(faz)}` }) : h('span', { class: `projekt-work${crit ? ' is-critical' : ''}`, style: span(faz, fez) }),
               ]));
         })),
       h('p', { class: 'small projekt-key' }, 'Gestrichelt: Gesamtpuffer. Schraffiert und ⚑: kritisch.', state.deadline === null ? '' : ` Senkrechte Linie: Termin Tag ${state.deadline}.`));

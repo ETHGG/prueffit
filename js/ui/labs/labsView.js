@@ -38,13 +38,16 @@ async function loadContent(id) {
   return contents.get(id);
 }
 
+const styles = new Map(); // promises: a lab opened a second time waits for a file still on its way
 function loadCss(id) {
   const href = `./css/lab-${id}.css`;
-  if (document.querySelector(`link[href="${href}"]`)) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const link = h('link', { rel: 'stylesheet', href, onLoad: resolve, onError: () => { link.remove(); reject(new Error(href)); } });
-    document.head.append(link);
-  });
+  if (!styles.has(id)) {
+    styles.set(id, new Promise((resolve, reject) => {
+      const link = h('link', { rel: 'stylesheet', href, onLoad: resolve, onError: () => { link.remove(); styles.delete(id); reject(new Error(href)); } });
+      document.head.append(link);
+    }));
+  }
+  return styles.get(id);
 }
 
 async function loadLab(id) {

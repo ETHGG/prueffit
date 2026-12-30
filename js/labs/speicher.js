@@ -657,7 +657,7 @@ function backupStatus(st) {
   }
   if (type !== 'file' && bestStand(st) === null) add('hopeless', 'bad', 'Keine einzige Sicherung ist noch brauchbar.', st.backups.some((b) => isClean(st, b))
     ? `Alle Kopien waren erreichbar oder zerstört. Mit einer ${type === 'fire' ? 'Kopie außer Haus' : 'getrennten Kopie'} wäre das nicht passiert. Geh zurück zum Plan und versuch es noch einmal.`
-    : 'Alle Sicherungen entstanden erst nach dem Befall, es fehlt ein älterer Stand. Geh zurück zum Plan und lass vor dem Ernstfall mehr Zeit vergehen.');
+    : `Alle Sicherungen entstanden erst nach dem Befall, es fehlt ein älterer Stand. Geh zurück zum Plan${st.targets.some((x) => TARGETS[x].safe) ? '' : ', nimm ein Ziel dazu, das nicht dauerhaft verbunden ist,'} und lass vor dem Ernstfall mehr Zeit vergehen.`);
   if (tooMany(st)) add('too-many', 'warn', `Du hast ${st.server.used} Sicherungen eingespielt. Es wäre mit weniger gegangen.`, 'Jede überflüssige Sicherung verlängert den Ausfall. Schau dir an, was jede enthält. Mit der Vollsicherung kannst du neu anfangen.');
   // With the backup that was tried: several ones look alike.
   const tried = st.backups.find((b) => b.id === st.msgAt);

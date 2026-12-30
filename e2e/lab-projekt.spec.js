@@ -698,6 +698,7 @@ test('bar chart and network plan mark the same activities as critical', async ({
     await page.locator('#projekt-tool-gantt').check();
     await expect(page.locator('.projekt-row').first()).toBeVisible();
     expect(await flagged('.projekt-row'), task).toEqual(plan);
+    await expect(page.locator('.projekt-row', { has: page.locator('.projekt-diamond') }), task).toHaveCount(await page.locator('.projekt-row[aria-label*="Meilenstein"]').count());
     expect(await page.locator('.projekt-row :is(.projekt-work, .projekt-diamond).is-critical').count(), task).toBe(plan.length);
   }
 });

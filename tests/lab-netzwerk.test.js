@@ -1602,4 +1602,20 @@ describe('review round 20', () => {
     expect(note).toMatch(/erreicht keinen DNS-Server im Internet\. Außerdem: .*gibt es doppelt/);
     expect(note).not.toContain('nur manchmal');
   });
+
+  it('own address as gateway: nothing leaves the device, even if the router has the same address', () => {
+    let state = run(bench(), add('pc', 0, 1));
+    const pc = state.nodes.at(-1).id;
+    state = run(state, plug('router', pc), ip(pc, addressOf(state, 'router').ip, 24, addressOf(state, 'router').ip));
+    expect(pingNodes(state, pc, 'net')).toMatchObject({ ok: false, kind: 'unreach' });
+    expect(pingNodes(state, pc, 'net').why).toContain('sich selbst als Gateway');
+  });
+
+  it('tracert with a double address shows one lost answer per hop', () => {
+    const { state, cfg, twin } = free();
+    const { lines: out } = runCommand(run(state, twin(cfg('server').gw)), 'server', 'tracert 9.9.9.9');
+    const hops = out.filter((l) => /^ +\d+ /.test(l));
+    expect(hops.length).toBeGreaterThan(1);
+    for (const l of hops) expect(l).toMatch(/ms +\* +.*ms/);
+  });
 });
