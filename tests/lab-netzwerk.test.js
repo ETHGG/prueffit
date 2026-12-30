@@ -1712,13 +1712,24 @@ describe('nothing breaks without a word', () => {
         expect(note).not.toMatch(/ist ein Name|DNS/);
       }
       for (const v6 of ['::1', 'fe80::1', 'fe80::1%4', '2001:db8::1']) expect(runCommand(end, id, `${cmd} ${v6}`).note, v6).toMatch(/^\S+ sieht aus wie eine IPv6-Adresse/);
-      for (const odd of ['http://www.beispiel.de', 'drücker', 'a..b', '-x']) expect(runCommand(end, id, `${cmd} ${odd}`).note, odd).toMatch(/weder eine IPv4-Adresse noch ein Name/);
+      for (const odd of ['http://www.beispiel.de', 'drücker', 'a..b', 'x-']) expect(runCommand(end, id, `${cmd} ${odd}`).note, odd).toMatch(/weder eine IPv4-Adresse noch ein Name/);
       for (const mac of ['aa:bb:cc:dd:ee:ff', '02-1A-2B-3C-4D-5E']) expect(runCommand(end, id, `${cmd} ${mac}`).note, mac).toMatch(/^\S+ ist eine MAC-Adresse\./);
-      for (const name of ['GIBTSNICHT', 'gibtsnicht.']) expect(runCommand(end, id, `${cmd} ${name}`).note, name).toMatch(/keinen Eintrag/);
+      for (const name of ['GIBTSNICHT', 'gibtsnicht.']) expect(runCommand(end, id, `${cmd} ${name}`).note, name).toMatch(/keinen Eintrag für gibtsnicht\.$/i);
       expect(runCommand(end, id, `${cmd} 1und1.de`).note).toMatch(/keinen Eintrag/);
       expect(runCommand(end, id, `${cmd} gibtsnicht.de`).note).toMatch(/keinen Eintrag/);
       expect(runCommand(end, id, `${cmd} 9.9.9.9`).note ?? '').not.toMatch(/gültige/);
     }
+  });
+
+  it('an option the console does not know is named as such, not taken for a name or a server', () => {
+    const { state, ids: [a] } = office('pc');
+    for (const line of ['nslookup -type=mx beispiel.de', 'nslookup -q=mx beispiel.de 9.9.9.9', 'nslookup /type=a beispiel.de', 'ping -l 100 9.9.9.9', 'ping -6 9.9.9.9', 'tracert -h 5 9.9.9.9']) {
+      const out = runCommand(state, a, line);
+      expect(out.lines, line).toHaveLength(1);
+      expect(out.lines[0], line).toMatch(/^Die Option -\S+ gibt es hier nicht\. Hier geh/);
+    }
+    expect(lines(state, a, 'ipconfig -all')).toBe(lines(state, a, 'ipconfig /all'));
+    for (const line of ['ping -T 9.9.9.9', 'ping /n 2 9.9.9.9', 'tracert -d 9.9.9.9', 'ping 9.9.9.9 -n 1']) expect(runCommand(state, a, line).lines[0], line).not.toMatch(/Option|Syntax/);
   });
 
   it('nslookup without an answer names the DNS server first, a mistyped name only in addition', () => {

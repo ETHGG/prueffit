@@ -573,7 +573,7 @@ function explainName(w, id, name, r, asked = false) {
       if (r.trip.dupIp === r.dns) return `Unter ${server} antwortet kein DNS-Dienst. Außerdem: ${explain(w, r.trip).why}`;
       return w.nodes.get(r.node).kind === 'internet' ? `Unter ${server} läuft kein DNS-Dienst.` : `${server} gehört ${zu(w, r.node)}. Dort läuft kein DNS-Dienst.`;
     case 'servfail': return `${nameOf(w, r.node)} kennt ${name} nicht selbst und erreicht keinen DNS-Server im Internet.${r.shaky ? ` Außerdem: ${r.shaky.dupIp === r.dns ? shakyText(w, r) : explain(w, r.shaky).why}` : ''}`;
-    default: return `Der DNS-Server ${server} hat keinen Eintrag für ${name}.`;
+    default: return `Der DNS-Server ${server} hat keinen Eintrag für ${name.replace(/\.$/, '')}.`;
   }
 }
 
@@ -773,7 +773,8 @@ export function runCommand(state, id, line) {
   if (n?.kind !== 'pc' && n?.kind !== 'server') return { lines: [] };
   const [raw = '', ...rest] = String(line ?? '').trim().slice(0, 120).split(/\s+/);
   const cmd = raw.toLowerCase().replace(/\.exe$/, '');
-  const args = rest.filter((a) => a !== '-d' && a !== '-4');
+  // Windows takes options as -t, -T and /t, also -all for /all
+  const args = rest.map((a) => (cmd !== 'ipconfig' && /^[-/]/.test(a) ? a.toLowerCase().replace('/', '-') : a)).filter((a) => a !== '-d' && a !== '-4');
   let count;
   const endless = cmd === 'ping' && args.includes('-t');
   if (cmd === 'ping') {
@@ -786,12 +787,16 @@ export function runCommand(state, id, line) {
     }
     if (endless) count = 8;
   }
+  const option = args.find((a) => a.startsWith('-'));
+  if (option && ['ping', 'tracert', 'nslookup'].includes(cmd)) {
+    return { lines: [`Die Option ${option} gibt es hier nicht. ${cmd === 'ping' ? `Hier gehen ping Ziel, ping -n Anzahl Ziel und ping -t Ziel.` : cmd === 'tracert' ? 'Hier geht nur tracert Ziel.' : 'Hier geht nur nslookup Name [DNS-Server].'}`] };
+  }
   switch (cmd) {
     case '': return { lines: [] };
     case 'cls': return { lines: [], clear: true };
     case 'help': return { lines: ['Diese Befehle gibt es hier:', 'ipconfig, ipconfig /all, ipconfig /release, ipconfig /renew', 'ping <Ziel>, dazu -n <Anzahl> oder -t', 'tracert <Ziel>', 'nslookup <Name> [DNS-Server]', 'arp -a', 'cls'] };
     case 'ipconfig': {
-      const arg = (args[0] ?? '').toLowerCase();
+      const arg = (args[0] ?? '').toLowerCase().replace(/^-/, '/');
       if (arg === '/flushdns') return { lines: ['Windows-IP-Konfiguration', '', 'Der DNS-Auflösungscache wurde geleert.'] };
       if (arg === '/release' && addressOf(state, id).via === 'dhcp') return { lines: ipconfig(w, id, arg), where: 'Das Gerät gibt seine Adresse an den DHCP-Server zurück.', note: 'In echt hat es danach keine Adresse, bis du ipconfig /renew eingibst. Hier holt es sich sofort wieder eine.' };
       return ['', '/all', '/release', '/renew'].includes(arg) ? { lines: ipconfig(w, id, arg) } : { lines: ['Fehler: Unbekannte oder unvollständige Befehlszeile. Hier gehen ipconfig, ipconfig /all, ipconfig /release, ipconfig /renew und ipconfig /flushdns.'] };
