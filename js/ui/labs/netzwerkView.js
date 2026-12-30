@@ -495,7 +495,7 @@ export function mount(el, api) {
     }
     if (!act({ type: 'add', kind: addKind, x, y })) return;
     const n = api.state.nodes.at(-1);
-    note = `${n.name} steht. ${n.kind === 'internet' ? 'Verbinde ihn mit einem Router.' : 'Als Nächstes braucht das Gerät ein Kabel.'}`;
+    note = `${n.name} steht. ${n.kind === 'internet' ? 'Verbinde es mit einem Router.' : 'Als Nächstes braucht das Gerät ein Kabel.'}`;
     draw();
     el.querySelector(`[data-key="node-${CSS.escape(n.id)}"]`)?.focus({ preventScroll: true });
     api.say(note, true);
