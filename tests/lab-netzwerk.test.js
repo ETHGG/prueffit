@@ -1204,7 +1204,7 @@ describe('no message contradicts the network', () => {
     }
   });
 
-  it('building: „Keine Störung“ says that the order is open, and a double address is not an own one', () => {
+  it('building: the status says that the order is open, and a double address is not an own one', () => {
     const b4 = tasks.find((x) => x.scene === 'gaeste');
     const m = lab.create(b4, 5);
     const half = lab.apply(m.state, m.solution[0]);
@@ -1653,6 +1653,40 @@ describe('nothing breaks without a word', () => {
     const said = lab.status(broken, b2, m.vars);
     expect(said.map((x) => x.id)).toEqual(['todo', 'internet']);
     expect(said[0].why).toContain('PC Empfang');
+  });
+
+  it('a building task never claims „Keine Störung“ while a goal is open', () => {
+    const pull = (state, kind) => {
+      const at = state.nodes.find((n) => n.kind === kind).id;
+      return run(state, { type: 'disconnect', cable: state.cables.find((c) => JSON.stringify(c).includes(`"${at}"`)).id });
+    };
+    for (const seed of [1, 4, 17]) {
+      const m = lab.create(b2, seed);
+      const end = run(m.state, ...m.solution);
+      const server = end.nodes.find((n) => n.cfg && n.name.includes('Server'));
+      for (const broken of [pull(end, 'internet'), run(end, { type: 'ip', node: server.id, ...server.cfg, gw: '' })]) {
+        expect(solvedIn(broken, b2, m.vars)).toBe(false);
+        const said = lab.status(broken, b2, m.vars);
+        expect(said.map((x) => x.text).join(' ')).not.toContain('Keine Störung');
+        expect(said[0]).toMatchObject({ text: 'Der Auftrag ist noch nicht fertig.', why: expect.any(String) });
+      }
+    }
+  });
+
+  it('tracert with a double address of the sender: every hop answers now and then, not only the far ones', () => {
+    const r4 = tasks.find((x) => x.id === 'netz-r4');
+    let seen = 0;
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { state } = lab.create(r4, seed);
+      for (const n of state.nodes.filter((x) => x.cfg)) {
+        const out = lines(state, n.id, 'tracert 9.9.9.9');
+        if (!out.includes('12 ms    *    12 ms')) continue;
+        seen += 1;
+        expect(out, `${seed} ${n.name}`).not.toContain('Zeitüberschreitung');
+        expect(out).toMatch(/ 1 .*<1 ms +\* +<1 ms/);
+      }
+    }
+    expect(seen).toBeGreaterThan(10);
   });
 
   it('tracert shows no hop whose answer ends at another device with the same address', () => {
