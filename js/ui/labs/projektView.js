@@ -144,6 +144,7 @@ export function mount(el, api) {
   // ---- selecting and connecting ----
 
   function select(id) {
+    if (note?.arrow) note = null; // belongs to the activity that was open
     selected = id;
     update();
     cancelAnimationFrame(focusFrame); // its jump would stop the scrolling to the selected activity
@@ -231,7 +232,7 @@ export function mount(el, api) {
 
   const setLink = (type, a, b) => {
     const ok = act({ type, from: a, to: b });
-    if (ok) tell(`Pfeil ${a} → ${b} ${type === 'link' ? 'gezeichnet' : 'gelöst'}.`);
+    if (ok) { tell(`Pfeil ${a} → ${b} ${type === 'link' ? 'gezeichnet' : 'gelöst'}.`); note.arrow = true; update(); } // the note is only drawn now
     return ok;
   };
 

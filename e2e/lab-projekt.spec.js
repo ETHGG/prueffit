@@ -751,4 +751,10 @@ test('„Selbst rechnen“ while connecting: the next tap opens the fields; a re
   const from = (await chip.textContent()).trim()[0];
   await chip.click();
   await expect(page.locator('[aria-live]', { hasText: `Pfeil ${from} → B gelöst.` })).toHaveCount(1);
+  const note = page.locator('.projekt-note');
+  await expect(note).toHaveText(`Pfeil ${from} → B gelöst.`);
+  await page.locator('#projekt-pred').selectOption(from);
+  await expect(note).toHaveText(`Pfeil ${from} → B gezeichnet.`);
+  await box(page, 'C').click();
+  await expect(note).toHaveCount(0); // and not at another activity
 });
