@@ -144,6 +144,7 @@ test('Paketfilter: der Weg nennt Anfragen und Antworten; eine Antwort-Regel blei
 });
 
 test('Löschen bis zur leeren Liste behält den Fokus, die Obergrenze sagt Bescheid', async ({ page }) => {
+  test.slow(); // twelve rules by hand take almost a minute in WebKit in the CI
   await open(page, 'fw-frei-filter');
   for (let i = 0; i < 3; i += 1) {
     await rows(page).first().getByRole('button').first().click();
