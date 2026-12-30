@@ -79,7 +79,7 @@
       "hints": [
         "Geh die Liste Punkt für Punkt durch. Wer baut die Verbindung auf? Aus der DMZ ins LAN soll so wenig wie möglich gehen.",
         "Nimm als Quelle und Ziel einzelne Geräte statt ganzer Zonen. Nur Website und Mailannahme haben die Quelle „beliebig“. Der Webserver braucht im LAN nur ein Gerät und einen Port.",
-        "Diese Regel war von Anfang an da:\n\n- {fertig}\n\nDazu kommen:\n\n{regeln}\n\nDie Reihenfolge ist hier egal, weil alle Regeln etwas erlauben."
+        "Diese Regel war von Anfang an da:\n\n- {fertig}\n\nDazu kommen:\n\n{regeln}\n\nDie Reihenfolge dieser Regeln ist egal, weil alle etwas erlauben. Eine eigene Sperre gehört darunter."
       ],
       "debrief": {
         "problem": "Server, die aus dem Internet erreichbar sind, werden am ehesten angegriffen. Darum stehen sie getrennt vom LAN in der DMZ.",
@@ -117,7 +117,7 @@
       "hints": [
         "Lies die Regeln einzeln: Welche erlaubt etwas, das im Auftrag nicht vorkommt?",
         "Die Meldung nennt Quelle, Ziel und Dienst. Schick genau dieses Paket los und schau, an welcher Regel es durchkommt.",
-        "Zu viel ist diese Regel:\n\n- {loch}\n\nLösche sie oder schalte sie aus. Danach greift für diese Pakete der feste Schluss: alles verweigern."
+        "Zu viel ist diese Regel:\n\n- {loch}\n\nLösche sie oder schalte sie aus. Danach greift für diese Pakete der feste Schluss: alles verweigern. Hast du eine andere Freigabe ausgeschaltet oder gelöscht, stelle sie wieder her."
       ],
       "debrief": {
         "problem": "Diese Regel öffnete einen Zugang ins LAN: {loch}. Solche Regeln bleiben oft nach einem Test oder einer Fernwartung stehen.",
@@ -193,7 +193,7 @@
       "hints": [
         "Dieser Paketfilter merkt sich nichts. Was braucht eine Verbindung außer der Anfrage noch?",
         "Vergleiche die beiden Wege. Zu jeder Anfrage gehört eine eingeschaltete Regel für die Antwort: Quelle und Ziel vertauscht, der Port des Dienstes als Quellport.",
-        "So muss die Regel für die Antworten aussehen:\n\n- {antwort}\n\nDas war am Anfang falsch: {was}"
+        "So muss die Regel für die Antworten aussehen:\n\n- {antwort}\n\nDas war am Anfang falsch: {was} Gibt es dafür schon eine Regel, ändere sie, statt eine zweite anzulegen."
       ],
       "debrief": {
         "problem": "{was} Die Anfrage kam an, aber das Antwortpaket blieb am festen Schluss hängen: alles verweigern.",
