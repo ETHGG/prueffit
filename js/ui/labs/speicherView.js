@@ -195,7 +195,7 @@ export function mount(el, api) {
       h('p', {}, h('strong', { text: `Schacht ${bay + 1}, ${num(disk.size)} TB. ` }), smart, pair, spare ? ' Eingerichtet als Hot-Spare.' : ''),
       h('div', { class: 'button-row' },
         button('pull', st.array ? 'Herausziehen' : 'Herausnehmen', () => { ui.back = `bay-${bay}`; ui.bay = null; onServer({ type: 'pull', bay }); }),
-        !member && disk.health !== 'defekt' ? button('spare', spare ? 'Kein Hot-Spare mehr' : 'Als Hot-Spare', () => onSpare(bay, !spare)) : null,
+        !member && disk.health !== 'defekt' ? button('spare', spare ? 'Kein Hot-Spare mehr' : 'Als Hot-Spare', () => { ui.back = `bay-${bay}`; onSpare(bay, !spare); }) : null,
         st.array && disk.health !== 'defekt' ? button('fail', 'Defekt auslösen', () => { ui.back = `bay-${bay}`; onServer({ type: 'fail', bay }); }) : null));
   }
 

@@ -403,8 +403,13 @@ test('after a defect the focus is on that bay, not where an earlier step was', a
   await page.locator('label:has(#speicher-level-5)').click();
   await bench(page, 'create').focus();
   await page.keyboard.press('Enter');
+  await insert(page, 'p4', 3);
   await bay(2).click();
   await page.getByRole('button', { name: 'Defekt auslösen' }).focus();
   await page.keyboard.press('Enter');
   await expect(bay(2)).toBeFocused();
+  await bay(3).click();
+  await page.getByRole('button', { name: 'Als Hot-Spare' }).focus(); // the rebuild takes it at once
+  await page.keyboard.press('Enter');
+  await expect(bay(3)).toBeFocused();
 });

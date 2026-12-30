@@ -246,7 +246,11 @@ export function mount(el, api) {
     const n = list[Math.floor(Math.random() * list.length)];
     const event = Math.floor(Math.random() * EVENTS.length);
     const extra = 1 + Math.floor(Math.random() * 4);
-    if (act({ type: 'late', id: n.id, value: Math.min(MAX_LATE, n.late + extra), event })) note = { text: `${EVENTS[event]} ${n.id} dauert ${days(nodeById(api.state, n.id).late)} länger als geplant.`, state: api.state, fresh: true }; // the status message says the same aloud
+    if (act({ type: 'late', id: n.id, value: Math.min(MAX_LATE, n.late + extra), event })) {
+      const text = `${EVENTS[event]} ${n.id} dauert ${days(nodeById(api.state, n.id).late)} länger als geplant.`;
+      if (schedule(api.state).end === null) tell(text); // with a circle the status only speaks of that
+      else note = { text, state: api.state, fresh: true }; // a status message says the same aloud
+    }
     update();
   }
 
