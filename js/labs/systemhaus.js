@@ -561,11 +561,12 @@ function kalkStatus(state, repair, build) {
       ? entry('negativ', 'bad', 'Bei diesem Preis dürfte die Ware nichts mehr kosten.', 'Deine Kosten, dein Gewinn und die Nachlässe sind zusammen höher als der Verkaufspreis.')
       : entry('negativ', 'bad', 'Auf dem Blatt steht ein Preis unter 0\u00a0€.', 'An einer Stelle wird mehr abgezogen, als überhaupt da ist.')];
   }
+  // The reason has to fit the direction: what is calculated follows from the rest, what is typed in does not.
   const nobody = floor !== null && r.list < floor;
   if (nobody) {
-    out.push(entry('limit', 'bad', `Der Einkauf findet niemanden: Für ${eur(r.list)} liefert kein Distributor.`, `Unter ${eur(state.facts.list[0])} Listenpreis verkauft keiner. Je mehr du für Kosten, Gewinn und Nachlässe einplanst, desto weniger bleibt für den Einkauf.`));
+    out.push(entry('limit', 'bad', `Der Einkauf findet niemanden: Für ${eur(r.list)} liefert kein Distributor.`, `Unter ${eur(state.facts.list[0])} Listenpreis verkauft keiner. ${state.dir === 'rueck' ? 'Je mehr du für Kosten, Gewinn und Nachlässe einplanst, desto weniger bleibt für den Einkauf.' : 'Den Listeneinkaufspreis trägst du hier selbst ein.'}`));
   }
-  if (budget !== null && r.lvp > budget) out.push(entry('teuer', 'bad', `${state.kunde}: „Das ist ${eur(r.lvp - budget)} teurer, als ich zahlen will.“`, `Die Grenze liegt bei ${eur(budget)}. Jeder Zuschlag im Schema landet am Ende im Preis.`));
+  if (budget !== null && r.lvp > budget) out.push(entry('teuer', 'bad', `${state.kunde}: „Das ist ${eur(r.lvp - budget)} teurer, als ich zahlen will.“`, `Die Grenze liegt bei ${eur(budget)}. ${state.dir === 'vor' ? 'Jeder Zuschlag im Schema landet am Ende im Preis.' : 'Den Listenverkaufspreis trägst du hier selbst ein, die Zuschläge ändern ihn nicht.'}`));
   const after = real.income === r.lvp ? 'Am Ende' : 'Nach Rabatt und Skonto';
   // "Gewinn" and "Selbstkosten" are the amounts of the sheet. If it is wrong, the real ones get other words.
   const { exact } = real;

@@ -498,6 +498,27 @@ describe('people agree only if nothing that was agreed is violated', () => {
   });
   const turn = (dir) => ({ type: 'richtung', dir });
 
+  it('the reason behind a price that is too high or too low fits the direction: typed in or calculated', () => {
+    const seen = new Set();
+    for (const t of switchable) {
+      for (const seed of SEEDS) {
+        const { state, vars, solution } = lab.create(t, seed);
+        for (const dir of ['vor', 'rueck', 'diff']) {
+          for (const extra of [[], ...[['vk', 1], ['gewinn', 1], ['list', 0], ['list', 1]].map(([field, end]) => [field, limits(run(state, [turn(dir)]), field)?.[end]])
+            .filter(([, value]) => value !== undefined).map(([field, value]) => [{ type: 'set', field, value: value / 100 }])]) {
+            const s = run(state, [...solution, turn(dir), ...extra]);
+            for (const m of lab.status(s, t, vars)) {
+              if (m.id === 'teuer') expect(/landet am Ende im Preis/.test(m.why), `${t.id} ${seed} ${dir}`).toBe(dir === 'vor');
+              if (m.id === 'limit') expect(/bleibt für den Einkauf/.test(m.why), `${t.id} ${seed} ${dir}`).toBe(dir === 'rueck');
+              if (m.id === 'teuer' || m.id === 'limit') seen.add(`${m.id} ${dir}`);
+            }
+          }
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(['limit diff', 'limit rueck', 'limit vor', 'teuer diff', 'teuer rueck', 'teuer vor']);
+  });
+
   it.each(switchable.map((t) => [t.id, t]))('%s: changing the direction keeps every given value, and back again everything is as before', (_, t) => {
     const rnd = createSeededRandom(31);
     for (let seed = 1; seed <= 40; seed += 1) {
