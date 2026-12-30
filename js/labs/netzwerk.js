@@ -551,7 +551,7 @@ function explainName(w, id, name, r, asked = false) {
   switch (r.error) {
     case 'nodns': {
       const [i] = ifacesOf(w, id);
-      if (i?.dhcp) return `${nameOf(w, id)} bekommt Adresse und DNS-Server per DHCP. ${!isUp(w, i) ? `Dort ist aber die Link-Lampe aus, also kommt nichts an.` : i.via === 'dhcp' ? 'Der DHCP-Server hat aber keinen DNS-Server mitgeteilt.' : 'Es hat aber kein DHCP-Server geantwortet.'}`;
+      if (i?.dhcp) return `${nameOf(w, id)} bekommt Adresse und DNS-Server per DHCP. ${!isUp(w, i) ? `Dort ist aber die Link-Lampe aus, also kommt nichts an.` : i.via === 'dhcp' ? 'Der DHCP-Server hat aber keinen DNS-Server mitgeteilt.' : i.offer === 'full' ? 'Im Bereich des DHCP-Servers ist aber keine Adresse mehr frei.' : 'Es hat aber kein DHCP-Server geantwortet.'}`;
       return `${at(w, id, 'B')} ist kein DNS-Server eingetragen. ${toNum(name) === null ? `Niemand übersetzt ${name} in eine IP-Adresse` : `Niemand sucht den Namen zu ${name}`}.`;
     }
     case 'timeout': return `${which} antwortet nicht. ${explain(w, r.trip).why}`;

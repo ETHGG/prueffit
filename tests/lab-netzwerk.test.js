@@ -333,6 +333,7 @@ describe('DHCP', () => {
     expect(addressOf(small, a).ip).toBe('192.168.1.100');
     expect(addressOf(small, b).via).toBe('apipa');
     expect(problems(small).find((p) => p.id === `apipa-${b}`).why).toMatch(/keine Adresse mehr frei/);
+    expect(runCommand(small, b, 'nslookup www.beispiel.de').note).toMatch(/keine Adresse mehr frei/);
     const off = run(state, iface(0, '192.168.1.1'));
     const n = toNum(addressOf(off, a).ip);
     expect(n >= toNum('169.254.1.0') && n <= toNum('169.254.254.255')).toBe(true);

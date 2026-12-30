@@ -298,3 +298,15 @@ it('replaceLabs: other tabs hear of a removal, but only after the new state has 
   expect(calls).toEqual(['set', 'remove', 'set']);
   expect(parseLabs(data[LABS_KEY])).toEqual(next);
 });
+
+it('clearing tells other tabs even if nothing was stored: something is removed', () => {
+  const calls = [];
+  const data = {};
+  clearLabs({
+    getItem: (k) => data[k] ?? null,
+    setItem: (k, v) => { calls.push('set'); data[k] = v; },
+    removeItem: (k) => { calls.push('remove'); delete data[k]; },
+  });
+  expect(calls).toEqual(['set', 'remove']);
+  expect(data).toEqual({});
+});
