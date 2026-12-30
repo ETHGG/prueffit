@@ -432,7 +432,7 @@
         "Sieh dir {vorgang} an. Dort kommen mehrere Pfeile an ({vorher}). Welcher Vorgänger ist zuletzt fertig?",
         "{loesung} {rechnung} Alle anderen Felder rechnen sich danach von selbst neu aus."
       ],
-      "debrief": {"problem": "Beim FAZ von {vorgang} stand {falsch}. Das ist der kleinste FEZ der Vorgänger. Zu diesem Zeitpunkt war erst einer von ihnen fertig.", "why": "Ein Vorgang kann erst beginnen, wenn **alle** Vorgänger fertig sind. Deshalb zählt der größte FEZ: {rechnung} Mit dem falschen FAZ war auch der FEZ von {vorgang} falsch, und alles dahinter rechnet damit weiter.", "exam": "Verrechnest du dich einmal, werden Folgewerte falsch. Meist gibt es dafür trotzdem Punkte, wenn der Rechenweg stimmt. Schreib ihn deshalb immer hin."},
+      "debrief": {"problem": "Beim FAZ von {vorgang} stand {falsch}. Das ist der kleinste FEZ der Vorgänger. Zu diesem Zeitpunkt war erst einer von ihnen fertig.", "why": "Ein Vorgang kann erst beginnen, wenn **alle** Vorgänger fertig sind. Deshalb zählt der größte FEZ: {rechnung} Mit dem falschen FAZ war auch der FEZ von {vorgang} falsch, und damit alles, was darauf aufbaut: spätere Vorgänge und das Projektende.", "exam": "Verrechnest du dich einmal, werden Folgewerte falsch. Meist gibt es dafür trotzdem Punkte, wenn der Rechenweg stimmt. Schreib ihn deshalb immer hin."},
       "plan": {
         "faults": ["boxFaz"],
         "nodes": [
