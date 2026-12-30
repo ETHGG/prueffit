@@ -130,6 +130,7 @@ test('Paketfilter: der Weg nennt Anfragen und Antworten; eine Antwort-Regel blei
   for (const host of ['net', 'web', 'pc', 'net']) await bench(page, `host-${host}`).click();
   await bench(page, 'send').click();
   await expect(verdict(page)).toContainText('Antwort kommt nicht zurück', { timeout: 15000 });
+  await expect(page.locator('main [aria-live]', { hasText: 'Antwort kommt nicht zurück.' })).toHaveCount(1); // said the same way
   await expect(rows(page).filter({ hasText: 'Internet → LAN' }).locator('.firewall-trace')).toHaveText('– gilt nur für Anfragen (Zielport)');
   await open(page, 'fw-frei-filter', 1);
   await page.locator('label:has(#firewall-tracking-yes)').click();

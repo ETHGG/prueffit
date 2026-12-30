@@ -8,7 +8,7 @@
     "Jeder Dienst hat hier genau einen Port. In echt nutzt DNS zusätzlich TCP 53 und HTTP/3 UDP 443. Der Datenbank-Port hängt vom Produkt ab, TCP 5432 ist ein Beispiel. Mailprogramme liefern in echt meist über TCP 587 beim Mailserver ein, TCP 25 nutzen Mailserver untereinander.",
     "„Verweigern“ steht für beides: das Paket still verwerfen oder eine Ablehnung zurückschicken.",
     "Beim zustandslosen Paketfilter prüfen Antwort-Regeln nur Adressen und Quellport. Manche echten Filter können bei TCP zusätzlich das ACK-Bit auswerten. Gefälschte Quellports kommen hier nicht vor.",
-    "Beide Firewall-Arten prüfen nur Adressen, Ports und Protokoll. Den Inhalt der Pakete prüft hier niemand."
+    "Beide Firewall-Arten prüfen nur Adressen, Ports und Protokoll, die zustandsbehaftete dazu den Verbindungszustand. Den Inhalt der Pakete prüft hier niemand."
   ],
   "tasks": [
     {
@@ -20,7 +20,7 @@
       "title": "Die Website geht online",
       "brief": "Kunde: **{firma}**. Der neue Webserver steht in der DMZ. Kunden im Internet und die Leute im LAN sollen die Website per HTTPS öffnen können.\n\nSo geht es:\n\n1. Tippe auf **Testpaket senden**. Noch bleibt das Paket hängen.\n2. Lege mit **Neue Regel** eine Freigabe an: Quelle, Ziel, Dienst, erlauben.\n3. Sende das Paket noch einmal.",
       "hints": [
-        "Eine Firewall lässt nur durch, was eine Regel ausdrücklich erlaubt. Wer soll wohin, und mit welchem Dienst?",
+        "Diese Firewall lässt eine neue Verbindung nur durch, wenn eine Regel sie ausdrücklich erlaubt. Wer soll wohin, und mit welchem Dienst?",
         "Das Ziel ist der Webserver, der Dienst ist HTTPS (TCP 443). Die Besucher kommen aus dem Internet und aus dem LAN. Für beide zusammen passt die Quelle „beliebig“.",
         "Lege diese Regel an:\n\n- beliebig → Webserver, HTTPS (TCP 443), erlauben\n\nZwei Regeln mit den Quellen Internet und LAN gehen auch. Die Antworten des Webservers brauchen keine eigene Regel, weil diese Firewall sich Verbindungen merkt."
       ],
@@ -121,7 +121,7 @@
       ],
       "debrief": {
         "problem": "Diese Regel öffnete einen Zugang ins LAN: {loch}. Solche Regeln bleiben oft nach einem Test oder einer Fernwartung stehen.",
-        "why": "Ohne die Freigabe gilt Default Deny. Fernzugriff von außen gehört über ein VPN, nicht über einen offenen Port.",
+        "why": "Ohne die Freigabe gilt Default Deny. Fernzugriff von außen gehört über ein VPN, nicht über einen direkt freigegebenen Port wie RDP oder SSH.",
         "exam": "Du sollst zum Beispiel ein Regelwerk beurteilen und die gefährliche Freigabe nennen. Oder du begründest, warum RDP nie direkt ins Internet freigegeben wird."
       }
     },
@@ -155,7 +155,7 @@
       "hints": [
         "Eine Freigabe in der Liste hilft nur, wenn das Paket bis zu ihr kommt.",
         "Schick das Paket aus der Meldung los und schau, wo es stehen bleibt. Was steht weiter oben als die Freigabe?",
-        "Im Weg ist diese Sperre:\n\n- {sperre}\n\nSchiebe sie unter die Freigaben oder lösche sie. Der feste Schluss verweigert ohnehin alles, was nicht erlaubt ist."
+        "Im Weg ist diese Sperre:\n\n- {sperre}\n\nSchiebe sie unter die Freigaben oder lösche sie. Der feste Schluss verweigert ohnehin alles, was nicht erlaubt ist. Hast du eine Freigabe ausgeschaltet oder gelöscht, stelle sie wieder her."
       ],
       "debrief": {
         "problem": "Eine allgemeine Sperre stand ganz oben: {sperre}. Die Pakete trafen sie zuerst. Was weiter unten erlaubt ist, kam für diese Pakete nicht mehr an die Reihe, zum Beispiel: {freigabe}.",
@@ -231,7 +231,7 @@
       "hints": [
         "Nimm dir eine Meldung nach der anderen vor. Es sind zwei verschiedene Fehler.",
         "Schick für jede Meldung das passende Testpaket los. Was fehlt, bleibt zu früh hängen. Was zu offen ist, kommt an einer Regel durch, die niemand bestellt hat.",
-        "Das sind die beiden Fehler:\n\n- Zu viel erlaubt: {loch}. Lösche die Regel.\n- Zu weit oben: {sperre}. Schiebe die Regel unter die Freigaben oder lösche sie."
+        "Das sind die beiden Fehler:\n\n- Zu viel erlaubt: {loch}. Lösche die Regel.\n- Zu weit oben: {sperre}. Schiebe die Regel unter die Freigaben oder lösche sie.\n\nHast du eine Freigabe ausgeschaltet oder gelöscht, stelle sie wieder her."
       ],
       "debrief": {
         "problem": "Eine Freigabe öffnete einen unnötigen Dienst für das Internet: {loch}. Dazu stand eine allgemeine Sperre über einer Freigabe: {freigabe}.",

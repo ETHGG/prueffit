@@ -58,12 +58,13 @@ export function mount(el, api) {
     intoSight(el.querySelector('.firewall-rules'));
     intoSight(el.querySelector('.firewall-result'));
   }
+  const verdict = (c) => (c.ok ? 'Verbindung klappt' : c.req?.allow ? 'Antwort kommt nicht zurück' : 'Paket kommt nicht an');
   function finish() {
     settle();
     draw();
     intoSight(el.querySelector('.firewall-result'));
     const c = way();
-    api.say(`${packetText(api.state, ui.test)}: ${c.ok ? 'kommt an' : 'kommt nicht an'}. ${explain(api.state, c)}`);
+    api.say(`${packetText(api.state, ui.test)}: ${verdict(c)}. ${explain(api.state, c)}`);
   }
   function tick() {
     if (press.down) return;
@@ -136,7 +137,7 @@ export function mount(el, api) {
     return h('div', { class: `firewall-result ${running ? '' : c.ok ? 'is-ok' : 'is-bad'}` },
       h('p', { class: 'firewall-packet', text: packetText(api.state, ui.test) }),
       running ? h('p', { text: ui.phase ? 'Jetzt ist die Antwort unterwegs …' : 'Das Paket ist unterwegs …' })
-        : [h('p', { class: 'firewall-verdict', text: c.ok ? '✓ Verbindung klappt' : c.req?.allow ? '✗ Antwort kommt nicht zurück' : '✗ Paket kommt nicht an' }),
+        : [h('p', { class: 'firewall-verdict', text: `${c.ok ? '✓' : '✗'} ${verdict(c)}` }),
           h('p', { text: explain(api.state, c) }),
           ui.draft ? h('p', { class: 'small', text: `Deine Eingaben unter „${ui.draft.id === null ? 'Neue Regel' : 'Regel ändern'}“ zählen noch nicht. Tippe dort auf „${ui.draft.id === null ? 'Regel anlegen' : 'Übernehmen'}“.` }) : null,
           both ? h('p', { class: 'small', text: `In der Liste siehst du den Weg der Antwort: ${objectName(api.state, ui.test.dst)} → ${objectName(api.state, ui.test.src)}.` }) : null]);
