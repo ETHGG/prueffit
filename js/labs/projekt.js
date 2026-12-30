@@ -348,7 +348,7 @@ function planStatus(state, plan, mode) {
     const ring = pathText([...p.cycle, p.cycle[0]]);
     list.push({
       id: 'cycle', kind: 'bad', text: 'Das Projekt kommt nicht in Gang. Mehrere Teams sagen: „Wir warten noch auf die anderen.“',
-      why: `Der Plan hat einen Kreis: ${ring}. Jeder Vorgang wartet am Ende auf sich selbst. So lässt sich kein FAZ berechnen, und das Projekt kann nie enden.`,
+      why: `Der Plan hat einen Kreis: ${ring}. Jeder Vorgang wartet am Ende auf sich selbst. Ab dort lässt sich kein FAZ berechnen, und das Projekt kann nie enden.`,
     });
   }
   if (p.loose.length > 2) {
@@ -458,6 +458,12 @@ function rescueStatus(state, plan, mode) {
   const cost = totalCost(state);
   if (state.budget !== null && cost > state.budget) {
     list.push({ id: 'budget', kind: 'bad', text: `Die Chefin stoppt dich: ${euro(cost)} Mehrkosten, freigegeben sind nur ${euro(state.budget)}.`, why: 'Jede Maßnahme kostet Geld. Suche die günstigsten Tage auf dem kritischen Pfad und nimm zurück, was nichts bringt.' });
+  }
+  if (state.limit !== null) {
+    const total = cost + Math.max(0, plan.end - state.deadline) * state.penalty;
+    if (total > state.limit) {
+      list.push({ id: 'limit', kind: 'warn', text: `Mehrkosten und Vertragsstrafe zusammen: ${euro(total)}. Höchstens ${euro(state.limit)} sind erlaubt.`, why: 'Ein Tag früher lohnt sich nur, wenn er weniger kostet, als er an Vertragsstrafe spart. Vergleiche beides für jeden Tag.' });
+    }
   }
   // Judged at the plan as it is, by taking back this measure alone: only what is longer than the buffer helped.
   // Two measures may share one buffer: dearest first, the next one is reported only if both can be taken back together.

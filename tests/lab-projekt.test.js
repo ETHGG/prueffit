@@ -921,6 +921,11 @@ describe('every claim of every message is true', () => {
         return paths(now);
       },
       budget() { const [spent, allowed] = numbers('([\\d.]+)\u00a0€ Mehrkosten, freigegeben sind nur ([\\d.]+)'); is([spent, allowed], [s.nodes.reduce((sum, n) => sum + (n.out ? n.ext.cost : n.cut * (n.crash?.cost ?? 0)), 0), s.budget]); is(spent > allowed, true); },
+      limit() {
+        const spent = s.nodes.reduce((sum, n) => sum + (n.out ? n.ext.cost : n.cut * (n.crash?.cost ?? 0)), 0) + Math.max(0, now.end - s.deadline) * s.penalty;
+        is(numbers('zusammen: ([\\d.]+)\u00a0€\\. Höchstens ([\\d.]+)'), [spent, s.limit]);
+        is(spent > s.limit, true);
+      },
       useless() {
         const n = node(a);
         // Always the plan as it is, with only this measure changed.
@@ -982,7 +987,7 @@ describe('every claim of every message is true', () => {
         }
       }
     }
-    expect(Object.keys(count).sort()).toEqual(['budget', 'cycle', 'deadline', 'double', 'dur', 'extra', 'late', 'loose', 'missing', 'path', 'useless']);
+    expect(Object.keys(count).sort()).toEqual(['budget', 'cycle', 'deadline', 'double', 'dur', 'extra', 'late', 'limit', 'loose', 'missing', 'path', 'useless']);
   }, 60000);
 
   it('pr-b5 to pr-b7, pr-f2: every combination of measures, also with a removed arrow', () => {
@@ -998,6 +1003,7 @@ describe('every claim of every message is true', () => {
             const s = run(start, ...actions);
             const list = lab.status(s, t, r.vars);
             for (const m of list) verify(s, t.mode, m, `${id} ${seed} ${JSON.stringify(actions)}`);
+            if (id === 'pr-b7' && !lab.goals(s, t, r.vars).find((g) => g.id === 'limit').ok) expect(list.map((m) => m.id), `${id} ${seed}`).toContain('limit');
             const useless = list.filter((m) => m.id.startsWith('useless'));
             // Something that can be taken back without a later end is always reported.
             const { end } = calc(s);
