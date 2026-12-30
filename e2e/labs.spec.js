@@ -673,6 +673,15 @@ test.describe('double tap', () => {
       expect(await logOf(page, 're-r1')).toEqual([]);
       if (await groups.nth(i).getAttribute('aria-expanded') === 'true') await groups.nth(i).click();
     }
+    // What was open above closes: the tapped line stays, the second tap closes it again.
+    for (const [task, prefix] of [['rechte/re-b5', 'group-'], ['firewall/fw-doppelt', 'rule-']]) {
+      await gotoApp(page, `./#/werkstatt/${task}?seed=5`);
+      const lines = page.locator(`#lab-bench [data-key^="${prefix}"]`);
+      await lines.nth(0).click();
+      await tapAt(lines.nth(1), 250);
+      await expect(lines.nth(1)).toHaveAttribute('aria-expanded', 'false');
+      expect(await logOf(page, task.split('/')[1])).toEqual([]);
+    }
     // „Neu starten“ stays where it is although the lab above it changes its height.
     await gotoApp(page, './#/werkstatt/rechte/re-f1?seed=5');
     await groups.last().click();

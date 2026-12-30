@@ -227,7 +227,7 @@ export function mount(el, api) {
     return h('li', { class: `firewall-row${rule.on ? '' : ' is-off'}${open ? ' is-open' : ''}` },
       h('button', {
         type: 'button', class: 'firewall-rule', 'data-key': `rule-${rule.id}`, 'aria-expanded': open ? 'true' : 'false',
-        onClick: () => { ui.open = open ? null : rule.id; draw(); intoSight(el.querySelector('.firewall-row.is-open')); },
+        onClick: () => { ui.open = open ? null : rule.id; inPlace(() => find(`rule-${rule.id}`), draw); intoSight(el.querySelector('.firewall-row.is-open')); },
       },
       h('span', { class: 'firewall-no' }, h('span', { class: 'visually-hidden', text: 'Regel ' }), String(i + 1)),
       h('span', { class: 'firewall-what' },
