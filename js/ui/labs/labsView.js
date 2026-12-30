@@ -2,7 +2,7 @@
 // (#/werkstatt/<lab>/<task>, optional ?seed=<n> for a fixed variant). The frame around every lab lives here:
 // order, goals, undo, restart, help, explanation, saving. The lab itself is drawn by js/ui/labs/<lab>View.js:
 //   mount(el, api) → { update(), destroy?() }
-//   api: state (always the current one), act(action) → boolean, task, vars, mode, isDone, say(text), toast(text)
+//   api: state (always the current one), act(action) → boolean, task, vars, mode, isDone, announce() (the result again), say(text), toast(text)
 
 import { h, append, focusHeading, plural } from '../dom.js';
 import { fold } from '../fold.js';
@@ -366,17 +366,22 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     refresh(); // causes may be shown now
     drawHelp();
     drawDebrief();
+    if (demoed) { // first the solution itself, the text on request
+      benchEl.scrollIntoView({ block: 'start' });
+      benchEl.focus({ preventScroll: true });
+    }
+    announce();
+  }
+
+  /** The result with the way to the explanation; again if the learner asks the lab for a check afterwards. */
+  function announce() {
     const show = () => {
       const title = debriefEl.querySelector('#lab-debrief-title');
       title?.scrollIntoView({ block: 'start' });
       title?.focus({ preventScroll: true });
     };
-    if (demoed) { // first the solution itself, the text on request
-      benchEl.scrollIntoView({ block: 'start' });
-      benchEl.focus({ preventScroll: true });
-    }
     closeToast?.();
-    closeToast = ctx.toast(demoed ? 'So sieht die Lösung aus.' : 'Auftrag gelöst!', { duration: 6000, action: { label: 'Auflösung', onClick: show } });
+    closeToast = ctx.toast(run.demo ? 'So sieht die Lösung aus.' : 'Auftrag gelöst!', { duration: 6000, action: { label: 'Auflösung', onClick: show } });
   }
 
   /** true: something changed, false: no effect, null: the log is full (already said here). */
@@ -419,7 +424,9 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
 
   function undo() {
     if (run.log.length) {
+      live.textContent = '';
       setLog(run.log.slice(0, -1));
+      live.textContent = `Letzter Schritt zurückgenommen. ${live.textContent}`.trim();
       if (!run.done && !free && run.log.length && isSolved(lab.goals(model.state, task, model.vars))) finish(false); // one of several solved steps
     }
     if (undoButton.disabled) benchEl.focus({ preventScroll: true }); // a disabled button loses the focus
@@ -455,6 +462,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     view = mount(benchEl, {
       get state() { return model.state; },
       get isDone() { return run.done; },
+      announce,
       act, task, vars: model.vars, mode: task.mode,
       say: (t) => { live.textContent = t; },
       toast: (t) => { closeToast?.(); closeToast = ctx.toast(t); }, // never two answers at once

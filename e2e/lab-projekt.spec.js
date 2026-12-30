@@ -648,3 +648,22 @@ test('numbers of three digits fit their cells', async ({ page }) => {
     expect(await page.locator('.projekt-stage .projekt-cell').evaluateAll((list) => list.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent)), `${width}`).toEqual([]);
   }
 });
+
+test('calculating by hand: „Prüfen“ after the last right number tells that the task is solved', async ({ page }) => {
+  await open(page, 'pr-b4', 3);
+  const steps = await solution(page, 'pr-b4', 3);
+  const last = steps.at(-1);
+  for (const { id, field, value } of steps) {
+    if (!(await page.locator('.projekt-dock').textContent()).includes(`${id} ·`)) await box(page, id).click();
+    await page.locator(`#projekt-${field}`).fill(String(value));
+  }
+  await expect(page.locator(`#projekt-${last.field}`)).toHaveValue(String(last.value));
+  await page.locator('#projekt-check').click();
+  await expect(page.locator('.projekt-note')).toHaveText('Alle Felder sind richtig. Auftrag gelöst!');
+  await page.locator('.toast').getByRole('button', { name: 'Auflösung' }).click();
+  await expect(page.locator('#lab-debrief-title')).toBeInViewport();
+  await expect(page.locator('#lab-debrief-title')).toBeFocused();
+  // Taking a step back is said, too: the old sentence no longer fits.
+  await page.locator('#lab-undo').click();
+  await expect(page.locator('.visually-hidden[aria-live]').filter({ hasText: 'Letzter Schritt' })).toContainText('Letzter Schritt zurückgenommen.');
+});
