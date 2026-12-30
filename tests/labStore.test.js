@@ -207,6 +207,24 @@ describe('labs store', () => {
     expect(backupLabs({ ...store, setItem: () => { throw new Error('full'); } })).toBe(false);
     expect(backupLabs(null)).toBe(true);
   });
+
+  it('backupLabs: a state without any progress does not replace an earlier copy', () => {
+    const map = new Map([[LABS_BACKUP_KEY, 'copy of the reset']]);
+    const store = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v) };
+    const opened = withRun(emptyLabs(), 'pr-b1', { lab: 'projekt', seed: 1, log: [], help: 0, done: false, demo: false, at: '2027-01-01T10:00:00Z' });
+    map.set(LABS_KEY, JSON.stringify(opened));
+    expect(backupLabs(store)).toBe(true);
+    expect(map.get(LABS_BACKUP_KEY)).toBe('copy of the reset');
+    map.set(LABS_KEY, JSON.stringify(withSolved(opened, 'pr-b1', 0)));
+    backupLabs(store);
+    expect(parseLabs(map.get(LABS_BACKUP_KEY)).solved['pr-b1'].count).toBe(1);
+  });
+
+  it('impossible times in a tampered file do not push out a newly solved variant', () => {
+    const seeds = Object.fromEntries(Array.from({ length: MAX_SEEDS }, (_, i) => [i + 1, 1e17]));
+    const labs = normalizeLabs({ solved: { 'pr-b1': { count: 50, help: 0, last: null, seeds } } });
+    expect(Object.keys(withSolved(labs, 'pr-b1', 0, new Date(), 2000000005).solved['pr-b1'].seeds)).toContain('2000000005');
+  });
 });
 
 describe('labs engine', () => {

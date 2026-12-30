@@ -346,6 +346,27 @@ test('solved, replaced in another tab, one step on and back: solved again with i
   await expect(page.locator('#lab-debrief-title')).toBeVisible();
 });
 
+test('solved without room, started again and taken back in the toast: counts once there is room', async ({ page }) => {
+  await page.addInitScript(() => {
+    const { setItem } = Storage.prototype;
+    Storage.prototype.setItem = function limited(k, v) {
+      if (k === window.fullKey) throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, k, v);
+    };
+  });
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.evaluate(() => { window.fullKey = 'prueffit.v1'; });
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('.toast', { hasText: 'zählt dieser Auftrag nicht' })).toBeVisible();
+  await page.evaluate(() => { window.fullKey = null; });
+  await page.locator('#lab-restart').click();
+  await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  expect((await stored(page)).solved['stub-b1'].count).toBe(1);
+  expect(Object.values((await stored(page, 'prueffit.v1')).daily)).toEqual([1]);
+});
+
 for (const full of ['prueffit.labs', 'prueffit.v1']) {
   test(`no room for ${full} at the solution: result and daily count are stored together or not at all`, async ({ page }) => {
     await page.addInitScript(() => {

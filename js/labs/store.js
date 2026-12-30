@@ -22,6 +22,7 @@ export const MAX_SEED = 2 ** 31 - 1;
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isId = (v) => typeof v === 'string' && /^[a-z][a-z0-9-]{1,40}$/.test(v);
 const isHelp = (v) => Number.isInteger(v) && v >= 0 && v <= 3;
+const MAX_TIME = 2 ** 52; // beyond any date; above 2 ** 53 one more would be the same number
 const isTime = (v) => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v));
 const isAction = (a) => isPlainObject(a) && typeof a.type === 'string' && JSON.stringify(a).length <= MAX_ACTION_CHARS;
 
@@ -33,7 +34,7 @@ export const emptyLabs = () => ({ v: 1, solved: {}, runs: {} });
 
 /** Joins lists of solved values; the later time wins, only the newest stay. */
 const latestSeeds = (...lists) => {
-  const all = lists.flatMap((l) => Object.entries(isPlainObject(l) ? l : {})).filter(([k, t]) => /^[1-9]\d{0,9}$/.test(k) && Number.isFinite(t));
+  const all = lists.flatMap((l) => Object.entries(isPlainObject(l) ? l : {})).filter(([k, t]) => /^[1-9]\d{0,9}$/.test(k) && Number.isFinite(t) && t <= MAX_TIME);
   const seeds = Object.entries(Object.fromEntries(all.sort(([, s], [, t]) => s - t))).sort(([, s], [, t]) => t - s).slice(0, MAX_SEEDS);
   return seeds.length ? { seeds: Object.fromEntries(seeds) } : {};
 };
@@ -138,10 +139,22 @@ export function replaceLabs(store, labs) {
   return writeLabs(store, labs);
 }
 
+/** False for broken text, too: that may still be worth a copy. */
+function hasNoProgress(text) {
+  try {
+    const { solved, runs } = JSON.parse(text);
+    return !Object.keys(solved).length && !Object.values(runs).some((r) => r.log.length);
+  } catch {
+    return false;
+  }
+}
+
 /** Copies the current state before it is replaced or deleted. False if there is no room for the copy. */
 export function backupLabs(store) {
   try {
     const raw = unsaved === null ? store?.getItem(LABS_KEY) : JSON.stringify(readLabs(store)); // with what another tab has stored
+    // Nothing solved, no step done: an earlier copy is worth more, e.g. the one of a reset just before.
+    if (hasNoProgress(raw) && store?.getItem(LABS_BACKUP_KEY)) return true;
     if (raw) store?.setItem(LABS_BACKUP_KEY, raw);
     return true;
   } catch {
