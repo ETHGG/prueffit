@@ -285,3 +285,16 @@ test('disks from the shelf: hint, message and rebuild button above come into vie
   await bench(page, 'bay-0').click();
   await inSight(bench(page, 'tick'));
 });
+
+test('Laufen lassen: a slow press on „Rückgängig“ outside the bench is not lost', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/speicher/sp-frei-backup?seed=5');
+  await page.locator('#lab-bench [data-key^="all-"]').first().click(); // every step then adds a row above the button
+  await bench(page, 'start').click();
+  for (let i = 0; i < 3; i += 1) await bench(page, 'tick').click();
+  await bench(page, 'play').click();
+  const steps = () => page.evaluate(() => JSON.parse(localStorage.getItem('prueffit.labs')).runs['sp-frei-backup'].log.length);
+  const before = await steps();
+  await page.locator('#lab-undo').click({ delay: 1300 });
+  await expect(bench(page, 'play')).toContainText('Laufen lassen');
+  expect(await steps()).toBe(before - 1);
+});

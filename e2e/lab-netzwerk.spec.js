@@ -885,3 +885,14 @@ test('from the ping result to the console: the panel of the device is in sight',
     return box.y >= bar.y + bar.height && box.y < 404;
   }).toBe(true);
 });
+
+test('a button pressed while the ping ends still does its work', async ({ page }) => {
+  await openTask(page, 'netz-f2');
+  await page.locator('label:has(#netzwerk-mode-ping)').click();
+  await node(page, 'server').click();
+  await node(page, 'printer').click();
+  await page.locator('label:has(#netzwerk-mode-cable)').click({ delay: 4500 }); // longer than the way there and back
+  await expect(page.locator('#netzwerk-mode-cable')).toBeChecked();
+  await expect(page.locator('#netzwerk-note')).toContainText('Tippe auf zwei Geräte');
+  await expect(page.locator('#netzwerk-result')).toHaveCount(0);
+});

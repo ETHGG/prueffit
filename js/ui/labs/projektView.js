@@ -261,13 +261,15 @@ export function mount(el, api) {
       const cell = (f) => {
         const m = mark(state, n.id, f);
         const empty = self() && row[f] === null;
-        return h('span', { class: `projekt-cell${m ? ` is-${m}` : ''}${empty ? ' is-empty' : ''}` }, empty ? (state.open.includes(f) ? '?' : '') : `${m === 'wrong' && String(row[f]).length < 2 ? '✗' : ''}${show(row[f])}`);
+        const long = String(row[f] ?? '').length; // a typing error of four digits still fits its box
+        return h('span', { class: `projekt-cell${m ? ` is-${m}` : ''}${empty ? ' is-empty' : ''}`, style: long > 3 ? `font-size:${(f === 'gp' || f === 'fp' ? 2 : 3) / long}em` : null }, empty ? (state.open.includes(f) ? '?' : '') : `${m === 'wrong' && String(row[f]).length < 2 ? '✗' : ''}${show(row[f])}`);
       };
+      const line = FIELDS.some((f) => String(row[f] ?? '').length > 3) ? 'projekt-line is-long' : 'projekt-line';
       const buffers = [cell('gp'), h('span', { class: 'projekt-bar' }, row.gp === null && !state.open.includes('gp') && self() ? '' : '|'), cell('fp')];
       box.replaceChildren(
-        h('span', { class: 'projekt-line' }, cell('faz'), h('span', { class: 'projekt-cell projekt-dur' }, String(duration(n))), cell('fez')),
+        h('span', { class: line }, cell('faz'), h('span', { class: 'projekt-cell projekt-dur' }, String(duration(n))), cell('fez')),
         h('span', { class: 'projekt-name' }, h('span', {}, h('b', {}, `${crit ? '⚑ ' : ''}${isMilestone(n) ? '◆ ' : ''}${n.id}`), ` ${n.name}`)),
-        h('span', { class: 'projekt-line' }, cell('saz'), h('span', { class: 'projekt-buffers' }, buffers), cell('sez')));
+        h('span', { class: line }, cell('saz'), h('span', { class: 'projekt-buffers' }, buffers), cell('sez')));
       append(box,
         n.late && !n.out ? h('span', { class: 'projekt-pill is-late' }, `⚠ +${n.late}`) : null,
         n.cut ? h('span', { class: 'projekt-pill is-cut' }, `−${n.cut}`) : null,
@@ -309,7 +311,7 @@ export function mount(el, api) {
     const known = state.calc === 'auto';
     const plan = { rows, end };
     const last = Math.max(1, state.deadline ?? 0, ...state.nodes.map((n) => Math.max(rows[n.id].faz ?? 0, rows[n.id].fez ?? 0, rows[n.id].sez ?? 0)));
-    const step = [1, 2, 5, 10, 20, 50, 100].find((x) => last / x <= 8) ?? 200;
+    const step = [1, 10, 100, 1000, 10000].flatMap((x) => [x, 2 * x, 5 * x]).find((x) => last / x <= 8);
     const at = (v) => `${(Math.max(0, v) / last) * 100}%`;
     // Typed values may be negative or the wrong way round: nothing leaves the axis.
     const span = (a, b) => `left:${at(a)};width:${at(Math.max(0, b) - Math.max(0, a))}`;

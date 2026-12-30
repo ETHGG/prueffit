@@ -2,7 +2,7 @@
 // selected device, console, ping test with a moving packet. All results come from js/labs/netzwerk.js.
 
 import { h } from '../dom.js';
-import { s, svgButton, redraw, intoSight, choiceField, selectField } from './kit.js';
+import { s, svgButton, redraw, intoSight, watchPress, choiceField, selectField } from './kit.js';
 import {
   KINDS, COLS, WAN, PUBLIC_NAME, nodeById, cablesOf, cableBetween, cableProblem, portName, maskText, parseMask, checkHost, checkPool, hostError,
   isName, toNum, addressOf, pingNodes, consoleTargets, runCommand, problems, ownProblems, healed, MAX_IFS, MAX_RECORDS,
@@ -602,6 +602,8 @@ export function mount(el, api) {
 
   const points = (ids) => ids.map((id) => center(node(id)));
 
+  const press = watchPress();
+
   /** Moves `shape` along each list of points at the same time; resolves false when something newer was drawn. */
   function travel(layer, lines, shape, token) {
     const runs = lines.filter((l) => l.length > 1).map((l) => ({ l, g: shape() }));
@@ -619,7 +621,7 @@ export function mount(el, api) {
           const f = at - i;
           g.setAttribute('transform', `translate(${l[i][0] + (l[i + 1][0] - l[i][0]) * f} ${l[i][1] + (l[i + 1][1] - l[i][1]) * f})`);
         }
-        if (t < 1) { requestAnimationFrame(frame); return; }
+        if (t < 1 || press.down) { requestAnimationFrame(frame); return; } // the next step moves the page
         runs.forEach((r) => r.g.remove());
         resolve(true);
       };
@@ -691,5 +693,5 @@ export function mount(el, api) {
   }
 
   draw();
-  return { update, destroy() { animation += 1; } };
+  return { update, destroy() { animation += 1; press.stop(); } };
 }

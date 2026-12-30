@@ -31,6 +31,7 @@
 .projekt-box.is-selected { box-shadow: 0 0 0 4px var(--primary); }
 .projekt-box.is-from { box-shadow: 0 0 0 4px var(--focus); }
 .projekt-line { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: stretch; min-width: 0; font-variant-numeric: tabular-nums; }
+.projekt-line.is-long { grid-template-columns: 1fr auto 1fr; }
 .projekt-line > * { display: grid; place-items: center; min-width: 0; white-space: nowrap; }
 .projekt-line > * + * { border-left: 1px solid var(--border); }
 .projekt-dur { font-weight: 700; }

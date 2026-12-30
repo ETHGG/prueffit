@@ -3,7 +3,7 @@
 // repeats that action until something else happens.
 
 import { h } from '../dom.js';
-import { s, redraw, intoSight, choiceField } from './kit.js';
+import { s, redraw, intoSight, watchPress, choiceField } from './kit.js';
 import { de } from '../../generator.js';
 import {
   lab, LEVELS, ROWS, blocksOf, diskOf, shelfOf, raidFigures, remainingSafe, rebuildHours,
@@ -92,16 +92,7 @@ export function mount(el, api) {
     return st.phase === 'run' && st.pos < 28;
   };
   const pause = () => { clearInterval(ui.timer); ui.timer = null; };
-  // Every tick draws the buttons anew. While one is being pressed the clock waits, otherwise the click would be lost.
-  let pressed = null;
-  const letGo = () => { pressed?.abort(); pressed = null; };
-  const press = () => {
-    letGo();
-    pressed = new AbortController();
-    for (const type of ['pointerup', 'pointercancel', 'keyup', 'blur']) window.addEventListener(type, letGo, { signal: pressed.signal });
-  };
-  el.addEventListener('pointerdown', press);
-  el.addEventListener('keydown', press);
+  const press = watchPress();
   const step = () => {
     ui.own = true;
     const moved = act({ type: 'tick' });
@@ -112,7 +103,7 @@ export function mount(el, api) {
     button('tick', label, () => { pause(); step(); }, 'button', { disabled: !canTick() }),
     button('play', ui.timer ? '❚❚ Anhalten' : `▶ ${play}`, () => {
       if (ui.timer) pause();
-      else { ui.timer = setInterval(() => { if (!pressed) step(); }, PLAY_MS); step(); }
+      else { ui.timer = setInterval(() => { if (!press.down) step(); }, PLAY_MS); step(); }
       draw();
     }, 'button secondary', { disabled: !canTick() }));
 
@@ -428,9 +419,7 @@ export function mount(el, api) {
     },
     destroy() {
       pause();
-      letGo();
-      el.removeEventListener('pointerdown', press);
-      el.removeEventListener('keydown', press);
+      press.stop();
     },
   };
 }

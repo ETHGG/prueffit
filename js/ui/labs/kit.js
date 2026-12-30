@@ -48,6 +48,22 @@ export function redraw(el, ...children) {
 }
 
 /**
+ * Tells whether a finger, mouse button or key is down anywhere on the page. What changes by itself (clock, animation)
+ * waits for that: a button that moves or is drawn anew while it is being pressed loses the click.
+ */
+export function watchPress() {
+  const watching = new AbortController();
+  let held = false;
+  let freeAt = 0; // the click may follow a moment after the finger is lifted
+  const letGo = () => { held = false; freeAt = performance.now() + 50; };
+  const { signal } = watching;
+  for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => { held = true; }, { capture: true, signal });
+  for (const type of ['pointerup', 'pointercancel', 'keyup']) window.addEventListener(type, letGo, { capture: true, signal });
+  window.addEventListener('blur', letGo, { signal }); // without `capture`: only the window itself, not every field
+  return { get down() { return held || performance.now() < freeAt; }, stop: () => watching.abort() };
+}
+
+/**
  * Scrolls the page just far enough that `node` is clear of header and tab bar. At once: Safari stops smooth scrolling
  * halfway if a field got the focus just before. It also ignores the bars for `block: 'nearest'`.
  */

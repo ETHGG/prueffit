@@ -622,3 +622,16 @@ test('„Neu starten“ taken back in the toast with the keyboard: the focus sta
   await expect(page.locator('#lab-bench')).toBeFocused();
   await expect(page.locator('#lab-restart')).toBeEnabled();
 });
+
+test('numbers of four digits: boxes and axis of the Gantt chart stay readable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, 'pr-r6', 5);
+  await box(page, 'A').click();
+  await page.locator('#projekt-faz').fill('9999');
+  await expect(box(page, 'A')).toContainText('10002');
+  expect(await page.locator('.projekt-stage .projekt-cell').evaluateAll((list) => list.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent))).toEqual([]);
+  await page.locator('#projekt-tool-gantt').check();
+  const lefts = await page.locator('.projekt-axis span').evaluateAll((list) => list.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.right]; }));
+  expect(lefts.length).toBeGreaterThan(3);
+  expect(lefts.every(([left], i) => !i || left >= lefts[i - 1][1])).toBe(true);
+});
