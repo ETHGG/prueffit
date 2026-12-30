@@ -1651,6 +1651,20 @@ describe('review round 20', () => {
     expect(lab.status(s, task, {}).find((m) => m.id === 'offline').why).toMatch(/^Der Name www\.beispiel\.de zeigt auf 192\.168\.2\.1\. Dort antwortet .* und nicht das Internet\.$/);
   });
 
+  it('a device of the own network with the address 9.9.9.9 is not the internet: not for a ping, a message or a DNS server', () => {
+    const { state } = free();
+    const task = tasks.find((x) => x.id === 'netz-f2');
+    const at9 = (dns) => run(state, { type: 'ip', node: 'server', dhcp: false, ip: '9.9.9.9', prefix: 24, gw: '', dns: '' },
+      { type: 'ip', node: 'pc1', dhcp: false, ip: '9.9.9.8', prefix: 24, gw: '', dns });
+    expect(pingNodes(at9(''), 'pc1', 'net')).toMatchObject({ ok: false, wrong: true });
+    expect(lab.status(at9(''), task, {}).filter((m) => /PC Beratung kommt ins Internet/.test(m.text))).toEqual([]);
+    const own = runCommand(at9('9.9.9.9'), 'pc1', 'nslookup www.beispiel.de');
+    expect(own.lines.join('\n')).toContain('Server failed');
+    expect(own.lines.join('\n')).not.toContain('quad9');
+    expect(own.note).toMatch(/erreicht keinen DNS-Server im Internet\. Unter 9\.9\.9\.9 antwortet der Server und nicht das Internet\.$/);
+    expect(runCommand(state, 'g1', 'nslookup www.beispiel.de').lines.join('\n')).toContain('dns9.quad9.net');
+  });
+
   it('repaired, then the cable to the internet pulled: every report says that the router has no internet', () => {
     for (const task of tasks.filter((x) => x.mode === 'reparieren')) {
       const { state, solution, vars } = lab.create(task, 1);

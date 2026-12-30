@@ -465,6 +465,12 @@ function measure(w, id, dst) {
   return { ...res, back, ok, kind: ok ? 'ok' : 'timeout' };
 }
 
+/** Round trip to the internet itself: a device of the own network that was given this address does not count. */
+function online(w, id) {
+  const r = roundtrip(w, id, toNum(PUBLIC_DNS));
+  return (r.ok || r.kind === 'flaky') && w.nodes.get(r.there.node).kind !== 'internet' ? { ...r, ok: false, kind: 'local' } : r;
+}
+
 /** The DNS server that answers at `dns`: with a double address the real one, whichever comes first in the ARP table. */
 function dnsNode(w, trip) {
   const twins = trip.dupIp === trip.dst ? [...w.nodes.values()].filter((n) => n.kind === 'server' && n.dns.on && ifacesOf(w, n.id).some((i) => i.ip === trip.dst)) : [];
@@ -488,7 +494,7 @@ function resolve(w, id, name, server = undefined) {
   if (mine) return { dns, ip: toNum(mine), open: false, shaky };
   if (n.endsWith(`.${ZONE}`)) return { error: 'unknown', dns };
   // Not its own zone: the server asks the DNS server on the internet.
-  const up = roundtrip(w, node.id, toNum(PUBLIC_DNS));
+  const up = online(w, node.id);
   if (!up.ok && up.kind !== 'flaky') return { error: 'servfail', dns, node: node.id, shaky, trip: up };
   return open ? { dns, ip: toNum(known(PUBLIC)), open, shaky: shaky ?? (up.ok ? null : up) } : { error: 'unknown', dns };
 }
@@ -547,6 +553,7 @@ function wayText(w, r) {
 /** { where, why } of a ping: `where` says what happened, `why` names the cause. */
 function explain(w, r) {
   if (r.kind === 'flaky') return { where: 'Mal kommt eine Antwort, mal nicht.', why: `Die Adresse ${toIp(r.dupIp)} gibt es doppelt. In den ARP-Tabellen steht abwechselnd die MAC-Adresse des einen und des anderen Geräts.` };
+  if (r.kind === 'local') return { where: 'Die Antwort kam nicht aus dem Internet.', why: `Unter ${toIp(r.dst)} antwortet ${nameOf(w, r.there.node, 'n')} und nicht das Internet.` };
   if (r.ok) return { where: 'Hin und zurück alles in Ordnung.', why: null };
   if (!r.there.ok) {
     const [where, why] = explainWay(w, r.there);
@@ -774,7 +781,7 @@ function nslookup(w, id, asked, server) {
   // Without an answer from the DNS server a correct name would not be found either: that comes first.
   const note = !r.error ? shakyText(w, r) || undefined : !odd ? why : r.error === 'unknown' ? odd : `${why} Außerdem: ${odd}`;
   if (r.error === 'nodns') return { lines: ['*** Es ist kein DNS-Server eingetragen.'], note };
-  const label = r.dns === toNum(PUBLIC_DNS) && r.error !== 'timeout' ? 'dns9.quad9.net' : 'UnKnown';
+  const label = r.dns === toNum(PUBLIC_DNS) && r.error !== 'timeout' && w.nodes.get(roundtrip(w, id, r.dns).there.node).kind === 'internet' ? 'dns9.quad9.net' : 'UnKnown';
   const head = [`Server:  ${label}`, `Address:  ${toIp(r.dns)}`, ''];
   const slow = ['DNS request timed out.', '    timeout was 2 seconds.'];
   if (r.error === 'timeout' || r.error === 'noservice') return { lines: [...slow, ...head, ...slow, `*** Zeitüberschreitung bei Anforderung an ${label}.`], where: `Von ${toIp(r.dns)} kommt keine DNS-Antwort.`, note };
@@ -871,7 +878,7 @@ function findProblems(w) {
     if (i.dns !== null) {
       const r = resolve(w, id, PUBLIC_NAME);
       if (r.error === 'timeout' || r.error === 'noservice') add(`dns-${id}`, 'warn', [id], `${name} kann keine Namen auflösen.`, explainName(w, id, PUBLIC_NAME, r));
-    } else if (n.kind === 'pc' && roundtrip(w, id, toNum(PUBLIC_DNS)).ok) {
+    } else if (n.kind === 'pc' && online(w, id).ok) {
       add(`dns-${id}`, 'warn', [id], `${name} kommt ins Internet, kann aber keine Namen auflösen.`, 'Es ist kein DNS-Server eingetragen. Adressen wie 9.9.9.9 gehen, Namen wie www.beispiel.de nicht.');
     }
   }
