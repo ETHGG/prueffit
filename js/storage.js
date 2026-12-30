@@ -328,7 +328,7 @@ export function recordCardReview(state, cardId, known, today) {
  * Clears all learning progress (settings are kept).
  * The previous data is stored under `prueffit.backup.reset` first; without room for that backup
  * nothing is changed and null is returned. `join(old, earlier)` adds the backup of an earlier reset,
- * which would be lost otherwise (transfer.js: mergeProgress).
+ * which would be replaced otherwise (transfer.js: mergeProgress; for the same question the newer entry wins).
  */
 export function resetProgress(backend, key = STORAGE_KEY, join = null) {
   const { state: old } = loadState(backend, { key });

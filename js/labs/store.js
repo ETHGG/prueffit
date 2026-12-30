@@ -144,7 +144,7 @@ export function backupLabs(store) {
   try {
     const raw = unsaved === null ? store?.getItem(LABS_KEY) : JSON.stringify(readLabs(store)); // with what another tab has stored
     if (!raw || !store) return true; // without storage there is no copy, as for the whole progress
-    // An earlier copy, e.g. of a reset just before, is joined: neither of the two may push out the other.
+    // An earlier copy, e.g. of a reset just before, is joined. For the same task the newer run wins, as in every merge.
     const copy = parseLabs(store.getItem(LABS_BACKUP_KEY));
     store.setItem(LABS_BACKUP_KEY, hasLabsData(copy) ? JSON.stringify(mergeLabs(parseLabs(raw), copy).labs) : raw);
     return true;
