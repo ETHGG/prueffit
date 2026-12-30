@@ -366,3 +366,9 @@ test('screen readers hear every half day of the week, never an old one', async (
     await expect(live).toContainText(now[0]);
   }
 });
+
+test('screen readers hear that the server is off the network', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/speicher/sp-fix-ransom?seed=12');
+  await page.getByRole('button', { name: 'Vom Netz trennen' }).click();
+  await expect(page.locator('p[aria-live="polite"].visually-hidden')).toContainText('Vom Netz getrennt.');
+});

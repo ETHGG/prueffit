@@ -163,7 +163,8 @@ export function mount(el, api) {
     if (changed || saved.id !== id) saved = { id, text: changed ? `✓ ${done}` : 'Das war schon so eingestellt.', warn: changed ? [...soft, ...fresh].map((x) => x.text) : [] };
     draw();
     intoSight([...el.querySelectorAll('.netzwerk-saved')].at(-1));
-    api.say([saved.text, ...saved.warn].join(' '));
+    if (changed) api.say([saved.text, ...soft.map((x) => x.text)].join(' '), true); // the new problems come with the news
+    else api.say([saved.text, ...saved.warn].join(' '));
   }
 
   const list = (rows) => h('dl', { class: 'netzwerk-list' }, rows.filter(Boolean).map(([k, v]) => h('div', {}, h('dt', { text: k }), h('dd', { text: v || 'nicht gesetzt' }))));
@@ -333,14 +334,14 @@ export function mount(el, api) {
       if (!cmd) return;
       const r = runCommand(api.state, n.id, cmd);
       c.out = r.clear ? [] : [...c.out.slice(-11), { cmd, ...r }];
-      if (r.answered) act({ type: 'ping', a: n.id, b: r.answered });
+      const news = Boolean(r.answered && act({ type: 'ping', a: n.id, b: r.answered }));
       c.state = api.state;
       draw();
       const pane = el.querySelector('#netzwerk-out');
       const last = pane?.querySelector('.netzwerk-cmd:last-of-type');
       if (last) pane.scrollTop = last.offsetTop - pane.offsetTop - 4;
       if (pane) intoView(pane);
-      api.say(r.lines.join(' '));
+      api.say(r.lines.join(' '), news);
     };
     const last = c.state === api.state ? c.out.at(-1) : null; // the explanation speaks of now, the output is history
     const why = last?.note && showWhy() ? last.note : null;
@@ -383,7 +384,7 @@ export function mount(el, api) {
       pane,
       h('div', { class: 'netzwerk-foot' },
         h('button', { type: 'button', class: 'link-button', id: 'netzwerk-move', onClick: () => { moving = !moving; note = ''; draw(); if (moving) intoView(el.querySelector('.netzwerk-board')); api.say(hint()); } }, moving ? 'Doch nicht verschieben' : 'Verschieben'),
-        n.fixed ? null : h('button', { type: 'button', class: 'link-button', id: 'netzwerk-remove', onClick: () => { if (!act({ type: 'remove', node: n.id })) return; note = `${n.name} entfernt.`; draw(); intoView(el.querySelector('.netzwerk-board')); api.say(note); } }, 'Entfernen')));
+        n.fixed ? null : h('button', { type: 'button', class: 'link-button', id: 'netzwerk-remove', onClick: () => { if (!act({ type: 'remove', node: n.id })) return; note = `${n.name} entfernt.`; draw(); intoView(el.querySelector('.netzwerk-board')); api.say(note, true); } }, 'Entfernen')));
   }
 
   function resultPanel() {
@@ -480,7 +481,7 @@ export function mount(el, api) {
     if (!act(old ? { type: 'disconnect', cable: old.id } : { type: 'connect', a, b })) { draw(); return; }
     note = old ? `Kabel zwischen ${names} gezogen.` : `${names} sind verbunden.`;
     draw();
-    api.say(note);
+    api.say(note, true);
   }
 
   function tapCell(x, y) {
@@ -496,7 +497,7 @@ export function mount(el, api) {
     note = `${n.name} steht. ${n.kind === 'internet' ? 'Verbinde ihn mit einem Router.' : 'Als Nächstes braucht das Gerät ein Kabel.'}`;
     draw();
     el.querySelector(`[data-key="node-${CSS.escape(n.id)}"]`)?.focus({ preventScroll: true });
-    api.say(note);
+    api.say(note, true);
   }
 
   /** Addresses of a device the learner may see; empty for a switch and the internet. */
@@ -656,11 +657,11 @@ export function mount(el, api) {
     if (!await travel(layer, [points(res.back)], letter('is-back'), token)) return;
     if (res.back.length && !res.ok && !await travel(layer, asking, question, token)) return;
     note = '';
-    act({ type: 'ping', a, b }); // may solve the order and draws; the result comes on top of that
+    const news = act({ type: 'ping', a, b }); // may solve the order and draws; the result comes on top of that
     result = { a, b, res };
     draw();
     reveal(el.querySelector('#netzwerk-result'));
-    api.say(`${verdict(res)}. ${res.where} ${showWhy() ? res.why ?? '' : ''}`);
+    api.say(`${verdict(res)}. ${res.where} ${showWhy() ? res.why ?? '' : ''}`, Boolean(news));
   }
 
   // ---------------------------------------------------------------- drawing

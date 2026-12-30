@@ -188,7 +188,7 @@ export function mount(el, api) {
       h('p', {}, h('strong', { text: `Schacht ${bay + 1}, ${num(disk.size)} TB. ` }), smart, pair, spare ? ' Eingerichtet als Hot-Spare.' : ''),
       h('div', { class: 'button-row' },
         button('pull', st.array ? 'Herausziehen' : 'Herausnehmen', () => { ui.back = `bay-${bay}`; ui.bay = null; onServer({ type: 'pull', bay }); }),
-        !member && disk.health !== 'defekt' ? button('spare', spare ? 'Kein Hot-Spare mehr' : 'Als Hot-Spare', () => onServer({ type: 'spare', bay, on: !spare })) : null,
+        !member && disk.health !== 'defekt' ? button('spare', spare ? 'Kein Hot-Spare mehr' : 'Als Hot-Spare', () => { onServer({ type: 'spare', bay, on: !spare }); api.say(spare ? 'Die Platte ist kein Hot-Spare mehr.' : 'Die Platte steht als Hot-Spare bereit.', true); }) : null,
         st.array && disk.health !== 'defekt' ? button('fail', 'Defekt auslösen', () => onServer({ type: 'fail', bay })) : null));
   }
 
@@ -346,7 +346,7 @@ export function mount(el, api) {
     const { type, t } = st.incident;
     const { data, stand } = st.server;
     const done = (x) => st.steps.includes(x);
-    const stepButton = (id, text, doneText) => button(`step-${id}`, done(id) ? `✓ ${doneText}` : text, () => act({ type: 'step', step: id }), done(id) ? 'button secondary' : 'button', { disabled: done(id) });
+    const stepButton = (id, text, doneText) => button(`step-${id}`, done(id) ? `✓ ${doneText}` : text, () => { if (act({ type: 'step', step: id })) api.say(`${doneText}.`, true); }, done(id) ? 'button secondary' : 'button', { disabled: done(id) });
     const [look, title, text] = {
       down: ['bad', 'Server ausgefallen', 'Keine Daten'], crypt: ['lock', 'Server verschlüsselt', 'Nichts lässt sich öffnen'], empty: ['empty', 'Server läuft, ist leer', bestStand(st) === null ? 'Keine Sicherung ist brauchbar' : 'Bereit zum Zurückspielen'],
       mixed: ['bad', 'Dateien durcheinander', st.file ? 'Geh mit „Rückgängig“ zurück' : 'Fang mit der Vollsicherung neu an'],

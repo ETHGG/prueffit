@@ -921,3 +921,11 @@ test('solved by a typed command: the field loses the focus, so the keyboard clos
   await expect(page.locator('#lab-debrief-title')).toBeVisible();
   await expect(page.locator('#netzwerk-line')).not.toBeFocused();
 });
+
+test('screen readers hear the confirmation and the news of the same step', async ({ page }) => {
+  await openTask(page, 'netz-f1', 3);
+  const live = page.locator('p[aria-live="polite"].visually-hidden');
+  await page.locator('label:has(#netzwerk-mode-add)').click();
+  await page.locator('.netzwerk-cell').first().click();
+  await expect(live).toContainText(/steht\. Als Nächstes braucht das Gerät ein Kabel\. .*keine Netzwerkverbindung/);
+});
