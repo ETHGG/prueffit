@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main, claude/practical-ramanujan-ypsai6]
+    branches: [main]
   pull_request:
 
 # A newer push makes older runs obsolete; hung runs end after a fixed time.

@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
-## [2.24.0] – 2026-12-29
+## [2.24.0] – 2026-12-30
 
 ### Neu: Werkstatt (bauen, kaputt machen, reparieren)
 - Neuer Bereich unter `#/werkstatt`, erreichbar über eine Karte auf der Startseite, aus passenden Lernzetteln und nach falsch beantworteten Quizfragen. Vier Labore mit zusammen 78 Aufträgen (32 bauen, 46 reparieren) und 10 freien Szenen, jeder Beruf sieht nur seine Themen:
