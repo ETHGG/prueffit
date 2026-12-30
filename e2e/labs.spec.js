@@ -580,3 +580,52 @@ test('a lab opened again while its style is still loading waits for it and tells
   hold();
   await expect(page.locator('#lab-error')).toBeVisible();
 });
+
+test.describe('double tap', () => {
+  test.use({ hasTouch: true });
+  /** Taps twice at the same place, whatever lies there by then. */
+  const tapTwice = async (page, target, pause = 120) => {
+    await target.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await target.boundingBox();
+    const at = [x + width / 2, y + height / 2];
+    await page.touchscreen.tap(...at);
+    await page.waitForTimeout(pause);
+    await page.touchscreen.tap(...at);
+  };
+  const logOf = async (page, id) => (await stored(page, 'prueffit.labs'))?.runs[id]?.log ?? [];
+
+  test('the second tap does not press what has moved under the finger', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoApp(page, './#/werkstatt/systemhaus/sys-r1?seed=5');
+    const rows = page.locator('[id^="sys-row-"]');
+    await expect(rows.first()).toBeVisible();
+    for (let i = 0; i < await rows.count(); i += 1) {
+      await tapTwice(page, rows.nth(i));
+      await page.waitForTimeout(450);
+    }
+    expect(await logOf(page, 'sys-r1')).toEqual([]); // no slider was moved
+
+    await gotoApp(page, './#/werkstatt/projekt/pr-r1?seed=5');
+    const chips = page.locator('.projekt-pred');
+    await expect(page.locator('.projekt-box').first()).toBeVisible();
+    for (const box of await page.locator('.projekt-box').all()) {
+      await box.evaluate((x) => x.click());
+      if (await chips.count() > 1) break;
+    }
+    await page.waitForTimeout(450);
+    const before = await chips.count();
+    await tapTwice(page, chips.first());
+    expect(await chips.count()).toBe(before - 1);
+    expect(await logOf(page, 'pr-r1')).toHaveLength(1);
+  });
+
+  test('quick taps on the same button all count', async ({ page }) => {
+    await gotoApp(page, './#/werkstatt/systemhaus/sys-b1?seed=5');
+    await page.locator('#sys-row-gewinn').tap();
+    await page.waitForTimeout(450);
+    const field = page.locator('#sys-gewinn');
+    const start = Number(await field.inputValue());
+    await tapTwice(page, page.locator('.lab-field', { has: field }).getByRole('button').last(), 80);
+    await expect(field).toHaveValue(String(start + 2));
+  });
+});

@@ -125,3 +125,37 @@ export function ignoreSecondTap(e) {
   document.addEventListener('click', stop, true);
   setTimeout(off, 400);
 }
+
+let lastTap = null; // { key, x, y, time }; outlives a change of the view
+
+/** What a tap presses: the key of the control, or null beside all controls. */
+function controlAt(target) {
+  const el = target?.closest?.('button, a, input, select, textarea, label, summary, [role="button"], [data-key]');
+  return el ? el.id || el.dataset.key || el.getAttribute('aria-label') || el.textContent : null;
+}
+
+/**
+ * For views that are drawn anew after almost every tap (Werkstatt): the second tap of a double tap presses nothing if
+ * the page has moved something else under the finger. On the same control it counts, so „+“ can be tapped quickly.
+ * Returns a function that ends it.
+ */
+export function guardSecondTap() {
+  let blocked = false;
+  let tap = null;
+  const near = (e) => lastTap && e.timeStamp - lastTap.time < 400 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= 25;
+  const watch = (e) => {
+    if (e.type === 'pointerdown' && e.isPrimary && e.pointerType !== 'mouse') {
+      const key = controlAt(e.target);
+      blocked = near(e) && key !== null && key !== lastTap.key && controlAt(document.elementFromPoint(lastTap.x, lastTap.y)) !== lastTap.key;
+      tap = blocked ? null : { key, x: e.clientX, y: e.clientY };
+    }
+    if (e.type === 'pointerup' && tap) { lastTap = { ...tap, time: e.timeStamp }; tap = null; }
+    if (!blocked) return;
+    if (e.type === 'pointerup') setTimeout(() => { blocked = false; }, 50); // after the click that may follow
+    e.stopImmediatePropagation();
+    if (e.cancelable) e.preventDefault(); // a slider follows the touch itself, not the click
+  };
+  const types = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'pointerup', 'click'];
+  for (const type of types) window.addEventListener(type, watch, { capture: true, passive: false });
+  return () => { for (const type of types) window.removeEventListener(type, watch, { capture: true }); };
+}
