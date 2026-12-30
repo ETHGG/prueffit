@@ -144,7 +144,8 @@ export function guardSecondTap() {
   let tap = null;
   const near = (e) => lastTap && e.timeStamp - lastTap.time < 400 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= 25;
   const watch = (e) => {
-    if (e.type === 'pointerdown' && e.isPrimary && e.pointerType !== 'mouse') {
+    if (e.type === 'keydown' || (e.type === 'pointerdown' && e.pointerType === 'mouse')) { lastTap = null; blocked = false; return; } // something else in between
+    if (e.type === 'pointerdown' && e.isPrimary) {
       const key = controlAt(e.target);
       blocked = near(e) && key !== null && key !== lastTap.key && controlAt(document.elementFromPoint(lastTap.x, lastTap.y)) !== lastTap.key;
       tap = blocked ? null : { key, x: e.clientX, y: e.clientY };
@@ -155,7 +156,7 @@ export function guardSecondTap() {
     e.stopImmediatePropagation();
     if (e.cancelable) e.preventDefault(); // a slider follows the touch itself, not the click
   };
-  const types = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'pointerup', 'click'];
+  const types = ['keydown', 'pointerdown', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'pointerup', 'click'];
   for (const type of types) window.addEventListener(type, watch, { capture: true, passive: false });
   return () => { for (const type of types) window.removeEventListener(type, watch, { capture: true }); };
 }
