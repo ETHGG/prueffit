@@ -486,6 +486,31 @@ test('storage gets full at the last step: the solved run is never kept as an uns
   await expect(page.locator('#lab-debrief-title')).toHaveText(/^Gelöst/);
 });
 
+test('full storage, solved by an undo: only the solving step is missing afterwards, not all of them', async ({ page }) => {
+  await gotoApp(page, TASK);
+  await page.locator('#stub-plus').click();
+  await page.evaluate(() => {
+    const labs = JSON.parse(localStorage.getItem('prueffit.labs'));
+    labs.runs['stub-b1'].log = [{ type: 'plus' }, { type: 'plus' }, { type: 'plus' }];
+    localStorage.setItem('prueffit.labs', JSON.stringify(labs));
+  });
+  await page.reload();
+  await expect(page.locator('#stub-n')).toHaveText('3');
+  await page.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function setItem(k, v) { if (v.length > (this.getItem(k) ?? '').length) throw new DOMException('full', 'QuotaExceededError'); set.call(this, k, v); };
+  });
+  await page.locator('#lab-undo').click();
+  await expect(page.locator('#lab-debrief-title')).toBeVisible();
+  await expect(page.locator('.toast', { hasText: 'zählt dieser Auftrag nicht' })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#stub-n')).toHaveText('1');
+  await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
+  await page.locator('#stub-plus').click();
+  await expect(page.locator('#lab-debrief-title')).toHaveText(/^Gelöst/);
+  expect((await stored(page)).solved['stub-b1'].count).toBe(1);
+});
+
 test('a link with other values never replaces a task in progress', async ({ page }) => {
   await gotoApp(page, TASK);
   await page.locator('#stub-plus').click();

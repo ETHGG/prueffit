@@ -507,8 +507,8 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     const other = stored && wantedSeed !== null && stored.seed !== wantedSeed; // a link with other values
     useRun(stored?.lab === entry.id && (!other || isOpen(stored)) ? stored : fresh(wantedSeed ?? randomSeed()));
     if (other && run === stored) ctx.toast('Diesen Auftrag hast du schon angefangen, deshalb geht es mit deinen Werten weiter.');
-    // An update changed the task so that the old steps solve it already: begin again.
-    if (!run.done && !free && isSolved(lab.goals(model.state, task, model.vars))) useRun({ ...run, log: [] });
+    // Open, but the stored steps solve it already (changed by an update, or the storage was too full for the result): back to before that.
+    while (!run.done && !free && run.log.length && isSolved(lab.goals(model.state, task, model.vars))) useRun({ ...run, log: run.log.slice(0, -1) });
     if (run !== stored) save(); // a reload before the first step keeps the same values
   }
 
