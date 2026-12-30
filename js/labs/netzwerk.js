@@ -780,9 +780,8 @@ export function runCommand(state, id, line) {
   let count;
   const endless = cmd === 'ping' && args.includes('-t');
   if (cmd === 'ping') {
-    if (endless) args.splice(args.indexOf('-t'), 1);
-    const k = args.indexOf('-n');
-    if (k >= 0) {
+    while (args.includes('-t')) args.splice(args.indexOf('-t'), 1);
+    for (let k; (k = args.indexOf('-n')) >= 0;) { // given twice: the last one counts
       const [, value = ''] = args.splice(k, 2);
       if (!/^[1-9]\d?$/.test(value) || Number(value) > MAX_PINGS) return { lines: [`Ungültiger Wert für Option -n. Hier gehen 1 bis ${MAX_PINGS}.`] };
       count = Number(value);

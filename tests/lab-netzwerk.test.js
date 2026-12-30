@@ -1729,7 +1729,7 @@ describe('nothing breaks without a word', () => {
       expect(out.lines[0], line).toMatch(/^Die Option -\S+ gibt es hier nicht\. Hier geh/);
     }
     for (const line of ['ipconfig -all', 'ipconfig/all', 'IPCONFIG.EXE/ALL']) expect(lines(state, a, line), line).toBe(lines(state, a, 'ipconfig /all'));
-    for (const line of ['ping -T 9.9.9.9', 'ping /n 2 9.9.9.9', 'tracert -d 9.9.9.9', 'ping 9.9.9.9 -n 1']) expect(runCommand(state, a, line).lines[0], line).not.toMatch(/Option|Syntax/);
+    for (const line of ['ping -T 9.9.9.9', 'ping /n 2 9.9.9.9', 'tracert -d 9.9.9.9', 'ping 9.9.9.9 -n 1', 'ping -t -t 9.9.9.9', 'ping -n 1 -n 2 9.9.9.9']) expect(runCommand(state, a, line).lines[0], line).not.toMatch(/Option|Syntax/);
   });
 
   it('nslookup without an answer names the DNS server first, a mistyped name only in addition', () => {
