@@ -4,7 +4,7 @@
 //   mount(el, api) → { update(), destroy?() }
 //   api: state (always the current one), act(action) → boolean, task, vars, mode, isDone, announce() (the result again), say(text), toast(text)
 
-import { h, append, focusHeading, plural, guardSecondTap } from '../dom.js';
+import { h, append, focusHeading, plural } from '../dom.js';
 import { fold } from '../fold.js';
 import { renderNoteContent } from '../notesView.js';
 import { recordPractice } from '../../storage.js';
@@ -103,12 +103,6 @@ function parseHash() {
 const backLink = (href, text) => h('p', { class: 'back-link' }, h('a', { class: 'heading-link', href }, `‹ ${text}`));
 
 export function render(root, ctx) {
-  const endGuard = guardSecondTap();
-  const leave = renderPage(root, ctx);
-  return () => { endGuard(); leave?.(); };
-}
-
-function renderPage(root, ctx) {
   const { labId, taskId, params } = parseHash();
   const labs = labsForTopics(topicIdsOf(ctx));
   const entry = labs.find((l) => l.id === labId);

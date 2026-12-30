@@ -1,6 +1,6 @@
 // Building blocks shared by the lab views (since 2.24): SVG elements, number fields, choices, redraw.
 
-import { h } from '../dom.js';
+import { h, isTapBlocked } from '../dom.js';
 import { parseNumberInput } from '../../grading.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -107,6 +107,7 @@ export function numberField({ id, label, value, unit = '', min = 0, max = 1e9, s
   const range = slider ? h('input', {
     type: 'range', id: `${id}-range`, min, max, step, 'aria-label': `${label} (Schieberegler)`, class: 'lab-range',
     onInput: () => { if (!touch?.held) emit(Number(range.value), range); },
+    onTouchstart: (e) => { if (isTapBlocked()) e.preventDefault(); },
     onPointerdown: (e) => {
       if (e.pointerType === 'mouse') { if (touch?.held) release(); touch = null; } // a pen scrolls like a finger
       else if (!touch || e.isPrimary) touch = { id: e.pointerId, x: e.clientX, start: current, at: range.value, held: true };

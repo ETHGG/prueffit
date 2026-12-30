@@ -126,6 +126,9 @@ export function mount(el, api) {
   function intoView(row) {
     const top = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
     const box = row.getBoundingClientRect();
+    // Papers and a refusal together leave too little room on a low screen: the field that was just opened goes first.
+    const first = row.querySelector('.systemhaus-panel :is(input, select, button)')?.getBoundingClientRect();
+    if (!drawer.hidden && first && first.bottom - box.top > bar.getBoundingClientRect().top - top) fetchPapers(false);
     const below = box.bottom - bar.getBoundingClientRect().top;
     if (box.top < top || below > 0) window.scrollBy(0, Math.min(box.top - top, Math.max(below, 0)));
   }

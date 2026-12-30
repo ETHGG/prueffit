@@ -389,6 +389,7 @@ export function mount(el, api) {
         return h('div', { class: 'projekt-field' }, h('span', { class: 'projekt-field-label' }, SHORT[f]), value);
       }
       const id = `projekt-${f}`;
+      const refuse = () => api.toast('Trag eine ganze Zahl mit höchstens vier Stellen ein.');
       const input = h('input', {
         id, type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'next', 'aria-label': `${n.id}: ${FIELD_LABELS[f]}`,
         onInput: () => {
@@ -398,12 +399,13 @@ export function mount(el, api) {
           if (value !== undefined) act({ type: 'entry', id: n.id, field: f, value, merge: `${n.id}-${f}` });
         },
         onBlur: () => {
-          if (input.classList.contains('is-invalid')) api.toast('Trag eine ganze Zahl mit höchstens vier Stellen ein.');
+          if (input.classList.contains('is-invalid')) refuse();
           sync(true);
         },
         onKeydown: (e) => {
           if (e.key !== 'Enter') return;
           e.preventDefault();
+          if (input.classList.contains('is-invalid')) { refuse(); return; } // stay, or the entry would be lost
           const all = [...detail.querySelectorAll('.projekt-entry input')];
           const next = all[all.indexOf(input) + 1];
           if (next) next.focus();

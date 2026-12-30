@@ -650,8 +650,8 @@ const crowded = (page) => page.locator('.projekt-stage .projekt-line').evaluateA
   return edges.some((x, k) => k % 2 && x - edges[k - 1] < 2) ? [line.textContent] : [];
 }));
 
-test('numbers of three digits stand apart and in their box', async ({ page }) => {
-  for (const width of [320, 375, 390, 402, 412, 430, 440]) {
+for (const width of [320, 375, 390, 402, 412, 430, 440]) {
+  test(`numbers of three digits stand apart and in their box at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await open(page, 'pr-f1', 5);
     for (const id of ['A', 'B', 'C']) { await box(page, id).click(); await page.locator('#projekt-dur').fill('60'); }
@@ -669,8 +669,8 @@ test('numbers of three digits stand apart and in their box', async ({ page }) =>
     for (const f of ['faz', 'fez', 'saz', 'sez', 'gp', 'fp']) if (await page.locator(`#projekt-${f}`).count()) await page.locator(`#projekt-${f}`).fill('100');
     await page.locator('#projekt-check').click();
     expect(await crowded(page), `${width}, own calculation`).toEqual([]);
-  }
-});
+  });
+}
 
 test('calculating by hand: „Prüfen“ after the last right number tells that the task is solved', async ({ page }) => {
   await open(page, 'pr-b4', 3);
@@ -727,4 +727,15 @@ test('„Prüfen“ twice: every answer is announced once', async ({ page }) => 
   await check.click();
   await check.click();
   await expect(live).toHaveText('1 Feld stimmt noch nicht (✗).');
+});
+
+test('calculating by hand: Enter does not leave a field with a wrong entry', async ({ page }) => {
+  await open(page, 'pr-b3', 44);
+  await box(page, 'A').click();
+  const field = page.locator('#projekt-fez');
+  await field.fill('4,5');
+  await field.press('Enter');
+  await expect(page.locator('#toasts')).toContainText('ganze Zahl');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('4,5');
 });

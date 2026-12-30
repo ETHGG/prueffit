@@ -7,6 +7,7 @@ import { todayInBerlin } from './leitner.js';
 import { loadCatalog } from './questions.js';
 import { catalogForJob } from './jobCatalog.js';
 import { CUSTOM_KEY, normalizeCustom, mergeProgress } from './transfer.js';
+import { LAB_ROUTE } from './labs/registry.js';
 import { LABS_KEY, backupLabs, clearLabs, dropUnsaved } from './labs/store.js';
 import { applyJobLock, TRANSFER_ROUTE } from './transferLink.js';
 import * as home from './ui/home.js';
@@ -22,7 +23,7 @@ import * as searchView from './ui/searchView.js';
 import * as transferView from './ui/transferView.js';
 import * as labsView from './ui/labs/labsView.js';
 import * as jobSetup from './ui/jobSetup.js';
-import { h } from './ui/dom.js';
+import { h, guardSecondTap } from './ui/dom.js';
 
 const ROUTES = {
   start: { view: home, title: 'Start' },
@@ -341,6 +342,7 @@ function focusView() {
 // would treat a stored quiz/exam as invalid and discard it.
 let ready = false;
 
+guardSecondTap(() => window.location.hash.startsWith(`#/${LAB_ROUTE}`));
 window.addEventListener('hashchange', () => {
   if (!ready) return;
   render();

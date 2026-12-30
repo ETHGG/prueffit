@@ -555,3 +555,19 @@ test('handing in: the live region names the reached goal, the focus reads the an
   await page.getByRole('button', { name: 'Angebot abgeben' }).click();
   await expect(page.locator('p[aria-live="polite"].visually-hidden')).toContainText('Ziel erreicht: Angebot abgegeben');
 });
+
+test('papers and a refusal make room for the field that is opened, only where it would be covered', async ({ page }) => {
+  for (const [height, label] of [[664, 'Unterlagen'], [844, 'Einklappen']]) {
+    await page.setViewportSize({ width: 390, height });
+    await gotoApp(page, `./?h=${height}#/werkstatt/systemhaus/sys-b3?seed=103`);
+    if (await page.locator('#sys-send').isEnabled()) await page.locator('#sys-send').click();
+    await expect(page.locator('.systemhaus-reply')).toContainText('✗');
+    await page.locator('#sys-papers-button').click();
+    await expect(page.locator('#sys-papers-button')).toHaveText('Einklappen');
+    await page.getByRole('button', { name: /Speicherplatz/ }).evaluate((x) => { x.scrollIntoView({ block: 'start' }); x.click(); });
+    await expect(page.locator('#sys-papers-button')).toHaveText(label);
+    const field = await page.locator('.systemhaus-row.is-open .systemhaus-panel :is(input, select, button)').first().boundingBox();
+    const bar = await page.locator('.systemhaus-bar').boundingBox();
+    expect(field.y + field.height).toBeLessThanOrEqual(bar.y + 1);
+  }
+});

@@ -619,6 +619,36 @@ test.describe('double tap', () => {
     expect(await logOf(page, 'pr-r1')).toHaveLength(1);
   });
 
+  test('on the way in and out: the second tap opens no task and changes no choice', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    // The tap lands on whatever is there when the next page has been drawn: put a link right under the finger.
+    const tapLinkTwice = async (link, next) => {
+      await link.scrollIntoViewIfNeeded();
+      const { x, y, width, height } = await link.boundingBox();
+      const at = [x + width / 2, y + height / 2];
+      await page.evaluate(([left, top]) => {
+        window.addEventListener('hashchange', () => {
+          const a = document.createElement('a');
+          a.textContent = 'Nachgerückt';
+          a.href = '#/statistik';
+          a.style.cssText = `position:fixed;z-index:99;left:${left - 60}px;top:${top - 25}px;width:120px;height:50px`;
+          document.body.append(a);
+          setTimeout(() => a.remove(), 700);
+        }, { once: true });
+      }, at);
+      await page.touchscreen.tap(...at);
+      await expect(page.getByText('Nachgerückt')).toBeVisible();
+      await page.touchscreen.tap(...at);
+      await page.waitForTimeout(100);
+      await page.touchscreen.tap(...at); // nor a third one
+      await expect(page.getByText('Nachgerückt')).toBeHidden();
+      expect(await page.evaluate(() => window.location.hash)).toBe(next);
+    };
+    await skipWelcome(page);
+    await tapLinkTwice(page.locator('.labs-home').getByRole('link', { name: 'Werkstatt öffnen' }), '#/werkstatt');
+    await tapLinkTwice(page.locator('.tabbar a[href="#/quiz"]'), '#/quiz');
+  });
+
   test('a key in between ends the double tap', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoApp(page, './#/werkstatt/projekt/pr-r1?seed=5');

@@ -126,39 +126,41 @@ export function ignoreSecondTap(e) {
   setTimeout(off, 400);
 }
 
-let lastTap = null; // { key, x, y, time }; outlives a change of the view
-
 /** What a tap presses: the key of the control, or null beside all controls. */
 function controlAt(target) {
   const el = target?.closest?.('button, a, input, select, textarea, label, summary, [role="button"], [data-key]');
   return el ? el.id || el.dataset.key || el.getAttribute('aria-label') || el.textContent : null;
 }
 
+let blocked = false;
+/** For what follows the touch itself and not the click (slider): is this the second tap that must not count? */
+export const isTapBlocked = () => blocked;
+
 /**
  * For views that are drawn anew after almost every tap (Werkstatt): the second tap of a double tap presses nothing if
  * the page has moved something else under the finger. On the same control it counts, so „+“ can be tapped quickly.
- * Returns a function that ends it.
+ * Started once for the whole app; `applies()` tells whether such a view is open. It also counts on the way in and out.
  */
-export function guardSecondTap() {
-  let blocked = false;
+export function guardSecondTap(applies) {
+  let last = null; // the last tap: { key, x, y, here, time }
   let tap = null;
-  const near = (e) => lastTap && e.timeStamp - lastTap.time < 400 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= 25;
+  const near = (e) => last && (last.here || applies()) && e.timeStamp - last.time < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) <= 25;
   const watch = (e) => {
-    if (e.type === 'keydown' || (e.type === 'pointerdown' && e.pointerType === 'mouse')) { lastTap = null; blocked = false; return; } // something else in between
+    if (e.type === 'keydown' || (e.type === 'pointerdown' && e.pointerType === 'mouse')) { last = null; blocked = false; return; } // something else in between
     if (e.type === 'pointerdown' && e.isPrimary) {
       const key = controlAt(e.target);
-      blocked = near(e) && key !== null && key !== lastTap.key && controlAt(document.elementFromPoint(lastTap.x, lastTap.y)) !== lastTap.key;
-      tap = blocked ? null : { key, x: e.clientX, y: e.clientY };
+      blocked = Boolean(near(e)) && key !== null && key !== last.key && controlAt(document.elementFromPoint(last.x, last.y)) !== last.key;
+      tap = blocked ? null : { key, x: e.clientX, y: e.clientY, here: applies() };
     }
-    if (e.type === 'pointerup' && tap) { lastTap = { ...tap, time: e.timeStamp }; tap = null; }
+    if (e.type === 'pointerup' && tap) { last = { ...tap, time: e.timeStamp }; tap = null; }
     if (e.type === 'pointercancel') { blocked = false; tap = null; } // the page scrolls instead, no click follows
     if (!blocked) return;
-    if (e.type === 'pointerup') setTimeout(() => { blocked = false; }, 50); // after the click that may follow
+    if (e.type === 'pointerup') {
+      last.time = e.timeStamp; // a third tap is no better
+      setTimeout(() => { blocked = false; }, 50); // after the click that may follow
+    }
     e.stopImmediatePropagation();
-    // A slider follows the touch itself, not the click. Elsewhere the touch may still scroll the page.
-    if (e.cancelable && (e.type !== 'touchstart' || e.target.type === 'range')) e.preventDefault();
+    if (e.cancelable) e.preventDefault();
   };
-  const types = ['keydown', 'pointerdown', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'pointerup', 'pointercancel', 'click'];
-  for (const type of types) window.addEventListener(type, watch, { capture: true, passive: false });
-  return () => { for (const type of types) window.removeEventListener(type, watch, { capture: true }); };
+  for (const type of ['keydown', 'pointerdown', 'touchend', 'mousedown', 'mouseup', 'pointerup', 'pointercancel', 'click']) window.addEventListener(type, watch, { capture: true, passive: false });
 }
