@@ -543,6 +543,8 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     closeToast?.();
     view?.destroy?.();
     // A finished task starts with new values next time; a reload keeps the explanation.
-    if ((run.done && !keepResult) || (!run.log.length && !run.help)) updateLabs(ctx, (labs) => withRun(labs, task.id, null));
+    // Solved without room for it: the stored run is still the open one before the last step, and it stays.
+    const over = !keepResult && run.done && (run.demo || readLabs(ctx.localStore).runs[task.id]?.done);
+    if (over || (!run.log.length && !run.help)) updateLabs(ctx, (labs) => withRun(labs, task.id, null));
   };
 }

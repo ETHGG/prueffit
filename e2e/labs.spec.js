@@ -395,6 +395,14 @@ for (const full of ['prueffit.labs', 'prueffit.v1']) {
     await expect(page.locator('#lab-debrief-title')).toBeVisible();
     await expect(page.locator('.toast', { hasText: 'zählt dieser Auftrag nicht' })).toBeVisible();
     expect(await counted()).toEqual([0, 0]);
+    // Leaving (to make room, say) keeps the steps that were stored before.
+    await page.evaluate(() => { window.location.hash = '#/start'; });
+    await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
+    await page.evaluate((hash) => { window.location.hash = hash; }, TASK.slice(TASK.indexOf('#')));
+    await expect(page.locator('#stub-n')).toHaveText('1');
+    await page.locator('#stub-plus').click();
+    await expect(page.locator('#lab-debrief-title')).toBeVisible();
+    expect(await counted()).toEqual([0, 0]);
     await page.evaluate(() => { window.fullKey = null; });
     if (full === 'prueffit.v1') { // back on the solution it counts now, also after playing on and a reload
       await page.locator('#stub-break').click();
