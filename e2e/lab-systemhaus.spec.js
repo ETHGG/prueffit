@@ -556,6 +556,14 @@ test('handing in: the live region names the reached goal, the focus reads the an
   await expect(page.locator('p[aria-live="polite"].visually-hidden')).toContainText('Ziel erreicht: Angebot abgegeben');
 });
 
+test('a refusal is read out once: by the focus, not by the live region as well', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/systemhaus/sys-b5?seed=5');
+  await page.locator('#sys-send').click();
+  await expect(page.locator('.systemhaus-reply')).toContainText('✗');
+  await expect(page.locator('.systemhaus-reply')).toBeFocused();
+  await expect(page.locator('p[aria-live="polite"].visually-hidden')).toHaveText('');
+});
+
 test('papers and a refusal make room for the field that is opened, only where it would be covered', async ({ page }) => {
   for (const [height, label] of [[664, 'Unterlagen'], [844, 'Einklappen']]) {
     await page.setViewportSize({ width: 390, height });

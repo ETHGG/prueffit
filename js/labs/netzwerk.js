@@ -489,7 +489,7 @@ function resolve(w, id, name, server = undefined) {
   if (n.endsWith(`.${ZONE}`)) return { error: 'unknown', dns };
   // Not its own zone: the server asks the DNS server on the internet.
   const up = roundtrip(w, node.id, toNum(PUBLIC_DNS));
-  if (!up.ok && up.kind !== 'flaky') return { error: 'servfail', dns, node: node.id, shaky };
+  if (!up.ok && up.kind !== 'flaky') return { error: 'servfail', dns, node: node.id, shaky, trip: up };
   return open ? { dns, ip: toNum(known(PUBLIC)), open, shaky: shaky ?? (up.ok ? null : up) } : { error: 'unknown', dns };
 }
 
@@ -573,7 +573,11 @@ function explainName(w, id, typed, r, asked = false) {
     case 'noservice':
       if (r.trip.dupIp === r.dns) return `Unter ${server} antwortet kein DNS-Dienst. Außerdem: ${explain(w, r.trip).why}`;
       return w.nodes.get(r.node).kind === 'internet' ? `Unter ${server} läuft kein DNS-Dienst.` : `${server} gehört ${zu(w, r.node)}. Dort läuft kein DNS-Dienst.`;
-    case 'servfail': return `${nameOf(w, r.node)} kennt ${name} nicht selbst und erreicht keinen DNS-Server im Internet.${r.shaky ? ` Außerdem: ${r.shaky.dupIp === r.dns ? shakyText(w, r) : explain(w, r.shaky).why}` : ''}`;
+    case 'servfail': {
+      const why = explain(w, r.trip).why;
+      const also = !r.shaky ? '' : r.shaky.dupIp === r.dns ? shakyText(w, r) : explain(w, r.shaky).why;
+      return `${nameOf(w, r.node)} kennt ${name} nicht selbst und erreicht keinen DNS-Server im Internet. ${why}${also && also !== why ? ` Außerdem: ${also}` : ''}`;
+    }
     default: return `Der DNS-Server ${server} hat keinen Eintrag für ${name}.`;
   }
 }

@@ -140,7 +140,8 @@ export function mount(el, api) {
   }
   function answer() {
     // The pressed button is disabled now, without this the focus would fall back to the top of the page. The focus also
-    // reads the answer out; the frame announces the goals.
+    // reads the answer out; the frame announces the goals. A refusal is a problem for it: say that only once.
+    if (outcome(api.state).kind !== 'gut') api.say('');
     reply.focus({ preventScroll: true });
   }
 

@@ -1606,11 +1606,23 @@ describe('review round 20', () => {
     expect(note).not.toContain('zuverlässig');
   });
 
+  it('repaired, then the cable to the internet pulled: every report says that the router has no internet', () => {
+    for (const task of tasks.filter((x) => x.mode === 'reparieren')) {
+      const { state, solution, vars } = lab.create(task, 1);
+      const done = run(state, ...solution);
+      const wan = done.cables.find((c) => [c.a.n, c.b.n].includes('net'));
+      if (!wan) continue;
+      const reports = lab.status(run(done, { type: 'disconnect', cable: wan.id }), task, vars).filter((x) => x.kind !== 'ok');
+      expect(reports.length, task.id).toBeGreaterThan(0);
+      for (const { why } of reports) expect(why, task.id).toMatch(/Der Router .*keine Verbindung zum Internet/);
+    }
+  });
+
   it('no internet and a double address: the missing internet comes first', () => {
     const { state, cfg, twin } = free();
     const wan = state.cables.find((c) => [c.a.n, c.b.n].includes('net')).id;
     const { note } = runCommand(run(state, twin(cfg('printer').ip), { type: 'disconnect', cable: wan }), 'pc1', 'nslookup www.beispiel.de');
-    expect(note).toMatch(/erreicht keinen DNS-Server im Internet\. Außerdem: .*gibt es doppelt/);
+    expect(note).toMatch(/erreicht keinen DNS-Server im Internet\. Der Router .*keine Verbindung zum Internet\. Außerdem: .*gibt es doppelt/);
     expect(note).not.toContain('nur manchmal');
   });
 
