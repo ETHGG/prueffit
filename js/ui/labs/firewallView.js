@@ -8,6 +8,7 @@ import {
 } from '../../labs/firewall.js';
 
 const STEP_MS = 550;
+const FULL = `Mehr als ${MAX_RULES} Regeln passen hier nicht hinein. Lösche zuerst eine.`;
 const MISS = { off: 'ausgeschaltet', src: 'Quelle passt nicht', dst: 'Ziel passt nicht', svc: 'Dienst passt nicht' };
 const missText = (miss, rule) => (miss === 'side' ? `gilt nur für ${rule.side === 'rep' ? 'Antworten (Quellport)' : 'Anfragen (Zielport)'}` : MISS[miss]);
 
@@ -188,6 +189,7 @@ export function mount(el, api) {
     if (!hasSide(ui.draft)) fields.side = 'req';
     const done = api.act(id === null ? { type: 'add', ...fields } : { type: 'set', id, ...fields });
     if (done === null) return; // the frame said why, the draft stays
+    if (!done && id === null) { api.toast(FULL); return; } // the list got full again by an undo, the draft stays
     if (!done) { closeEditor(); return; } // nothing was changed
     ui.draft = null;
     draw();
@@ -199,7 +201,7 @@ export function mount(el, api) {
   function editor() {
     const d = ui.draft;
     const places = objectsOf(api.state).map((x) => ({ value: x, label: x === 'lan' || x === 'dmz' ? `ganzes ${ZONES[x]}`.replace('ganzes DMZ', 'ganze DMZ') : objectName(api.state, x) }));
-    const set = (key) => (v) => { d[key] = v; if (key === 'svc') draw(); };
+    const set = (key) => (v) => { d[key] = v; draw(); }; // drawn anew: a running packet may have replaced the open list
     return h('div', { class: 'firewall-editor' },
       h('h3', { tabindex: '-1', text: d.id === null ? 'Neue Regel' : `Regel ${api.state.rules.findIndex((r) => r.id === d.id) + 1} ändern` }),
       h('div', { class: 'firewall-pair' },
@@ -256,7 +258,7 @@ export function mount(el, api) {
           trace && trace.hit < 0 ? h('p', { class: 'firewall-trace', text: '✉ Hier landet, was auf keine Regel passt. Paket wird verweigert.' }) : null)),
       ui.draft ? editor()
         : list.length < MAX_RULES ? button('new', '+ Neue Regel', () => edit(null), 'button block secondary')
-          : h('p', { class: 'firewall-idle', text: `Mehr als ${MAX_RULES} Regeln passen hier nicht hinein. Lösche zuerst eine.` }));
+          : h('p', { class: 'firewall-idle', text: FULL }));
   }
 
   function draw() {

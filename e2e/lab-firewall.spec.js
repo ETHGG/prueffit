@@ -154,6 +154,15 @@ test('Löschen bis zur leeren Liste behält den Fokus, die Obergrenze sagt Besch
   await expect(bench(page, 'new')).toHaveCount(0);
   await expect(page.locator('#lab-bench')).toContainText('Mehr als 12 Regeln');
   await expect(page.locator('#lab-bench .firewall-row .firewall-idle')).toHaveCount(11);
+  // Full again by an undo while a new rule is being made: said, and nothing entered is lost.
+  await rows(page).last().getByRole('button').first().click();
+  await bench(page, 'delete').click();
+  await bench(page, 'new').click();
+  await page.selectOption('#firewall-dst', 'web');
+  await page.click('#lab-undo');
+  await bench(page, 'save').click();
+  await expect(page.locator('.toast')).toContainText('Mehr als 12 Regeln');
+  await expect(page.locator('#firewall-dst')).toHaveValue('web');
 });
 
 test('Große Schrift: nichts läuft über, Tippflächen sind groß genug', async ({ page }) => {

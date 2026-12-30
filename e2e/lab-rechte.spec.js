@@ -89,6 +89,19 @@ test('Der Ordner gilt nur als richtig, wenn er es auch direkt am Server ist', as
   await expect(bench(page, 'at-f0')).toContainText('falsch');
 });
 
+test('Ein geleerter Eintrag bleibt beim Ändern an seinem Platz', async ({ page }) => {
+  await open(page, 're-r3');
+  await bench(page, 'at-f1').click();
+  const entries = page.locator('#lab-bench .rechte-list [data-key^="entry-"]');
+  const names = await entries.locator('strong').allTextContents();
+  await entries.first().click();
+  for (const value of ['nichts', 'lesen']) {
+    await level(page, 'allow', value);
+    await expect(page.locator(`#rechte-allow-${value}`)).toBeChecked();
+    expect(await entries.locator('strong').allTextContents()).toEqual(names);
+  }
+});
+
 test('Von einer Gruppe zur nächsten: ihr Name bleibt sichtbar, auch wenn darüber eine zuklappt', async ({ page }) => {
   await open(page, 're-b5');
   const heads = page.locator('#lab-bench [data-key^="group-"]');

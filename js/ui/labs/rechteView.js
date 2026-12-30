@@ -26,7 +26,7 @@ const PICTURES = {
 const pictureOf = (st, who) => PICTURES[who === 'jeder' ? 'G' : groupOf(st, who)?.kind ?? 'person']();
 
 export function mount(el, api) {
-  const ui = { at: rootOf(api.state).id, f: rootOf(api.state).id, edit: null, adding: false, breaking: false, person: null, right: null, local: false, group: null, effect: null };
+  const ui = { at: rootOf(api.state).id, f: rootOf(api.state).id, edit: null, place: 0, adding: false, breaking: false, person: null, right: null, local: false, group: null, effect: null };
   let own = false; // the redraw belongs to a step of this view
   const brief = () => api.mode === 'reparieren' && !api.isDone;
   const find = (key) => el.querySelector(`[data-key="${key}"]`);
@@ -105,7 +105,9 @@ export function mount(el, api) {
     const share = at === 'share';
     const name = folderOf(st, ui.f).name;
     const list = st.acl[at];
-    const rows = ui.edit && !list.some((e) => e.who === ui.edit) ? [...list, { who: ui.edit }] : list;
+    // The open entry keeps its place while it is changed, also without any right: nothing moves under the finger.
+    const others = list.filter((e) => e.who !== ui.edit);
+    const rows = ui.edit ? [...others.slice(0, ui.place), list.find((e) => e.who === ui.edit) ?? { who: ui.edit }, ...others.slice(ui.place)] : list;
     const inherited = !share && inherits(st, at) ? st.acl[rootOf(st).id] : [];
     const free = principals(st).filter((who) => !list.some((e) => e.who === who));
     const line = (e, entry) => [pictureOf(st, e.who), h('span', { class: 'rechte-node-text' }, h('strong', { text: nameOf(st, e.who) }), levels(entry))];
@@ -122,7 +124,7 @@ export function mount(el, api) {
           const entry = list.includes(e) ? e : null;
           return h('li', {}, h('button', {
             type: 'button', class: 'rechte-node', 'data-key': `entry-${e.who}`, 'aria-expanded': open ? 'true' : 'false',
-            onClick: () => { ui.edit = open ? null : e.who; ui.adding = false; ui.effect = null; draw(); if (!open) unfolded(`entry-${e.who}`); else focus(entry ? `entry-${e.who}` : 'add'); },
+            onClick: () => { ui.edit = open ? null : e.who; ui.place = list.indexOf(e); ui.adding = false; ui.effect = null; draw(); if (!open) unfolded(`entry-${e.who}`); else focus(entry ? `entry-${e.who}` : 'add'); },
           }, line(e, entry), h('span', { class: 'rechte-arrow', 'aria-hidden': 'true', text: open ? '▴' : '▾' })), open ? editor(entry) : null);
         }),
         inherited.map((e) => h('li', { class: 'rechte-inherited' }, h('div', { class: 'rechte-node' }, line(e, e), h('span', { class: 'rechte-badge', text: '↧ geerbt' }))))),
@@ -134,7 +136,7 @@ export function mount(el, api) {
           ? button('break', ui.breaking ? 'Doch nicht unterbrechen' : '✂ Vererbung unterbrechen', () => { ui.breaking = !ui.breaking; ui.adding = false; ui.effect = null; draw(); intoSight(el.querySelector('.rechte-picker')); }, 'button secondary', { 'aria-expanded': ui.breaking ? 'true' : 'false' })
           : button('heal', '↧ Vererbung wieder einschalten', () => setInherit(true))),
       ui.adding ? h('div', { class: 'rechte-picker' }, h('p', { class: 'rechte-sub', text: 'Für wen ist der neue Eintrag?' }), h('div', { class: 'rechte-chips' }, free.map((who) => button(`pick-${who}`, [pictureOf(st, who), nameOf(st, who)], () => {
-        Object.assign(ui, { adding: false, edit: who });
+        Object.assign(ui, { adding: false, edit: who, place: list.length });
         draw();
         focus(`entry-${who}`);
         api.say(`Neuer Eintrag für ${nameOf(st, who)}. Wähle darunter das Recht.`);
