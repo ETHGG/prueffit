@@ -255,6 +255,10 @@ describe('free scenes', () => {
     expect(ids(run(st, add('net', 'web', 'ssh')))).toContain('f-admin');
     expect(ids(run(st, add('web', 'lan', 'smb')))).toContain('f-dmz');
     expect(ids(empty('fw-frei-dmz'))).toEqual(['f-none']);
+    // Nothing gets through because of a rule: the fixed end must not be named as the only reason.
+    const free = lab.create(task('fw-frei-dmz'), 1).state;
+    const shut = { ...free, rules: [{ id: 'top', src: 'any', dst: 'any', svc: 'any', act: 'deny', side: 'req', on: true }, ...free.rules] };
+    expect(lab.status(shut, task('fw-frei-dmz')).find((x) => x.id === 'f-none').why).toContain('erste passende Regel');
     expect(ids(run(st, { type: 'tracking', on: false }))).toEqual(['f-reply']);
   });
 });

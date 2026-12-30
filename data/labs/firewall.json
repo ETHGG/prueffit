@@ -63,7 +63,7 @@
         "Ein Weg:\n\n- Lege an: {sperre}\n- Schiebe sie nach oben, bis sie über der Freigabe steht: {freigabe}\n\nEin anderer Weg: Ersetze die Freigabe für das LAN durch einzelne Freigaben für die übrigen Geräte."
       ],
       "debrief": {
-        "problem": "Die Freigabe für das LAN galt auch für {wen}. Steht eine Sperre erst darunter, kommt sie nie an die Reihe.",
+        "problem": "Die Freigabe für das LAN galt auch für {wen}. Steht eine Sperre erst darunter, kommt sie für HTTPS-Pakete nie an die Reihe.",
         "why": "Es gilt First Match: Die erste passende Regel entscheidet. Deshalb gehört die spezielle Regel über die allgemeine.",
         "exam": "Häufig sollst du Regeln in die richtige Reihenfolge bringen oder begründen, warum eine Sperre ohne Wirkung bleibt."
       }
@@ -136,7 +136,7 @@
       "hints": [
         "Es gibt für jeden Weg eine Regel. Passt jede davon wirklich zu ihrem Zweck?",
         "Schick das Paket aus der Meldung los. Bei den Regeln steht, was nicht passt: Quelle, Ziel oder Dienst.",
-        "Diese Regel gilt für den falschen Dienst:\n\n- {regel}\n\nÄndere den Dienst auf {richtig}. Hast du die Regel schon gelöscht, lege die richtige neu an."
+        "Diese Regel gilt für den falschen Dienst:\n\n- {regel}\n\nÄndere den Dienst auf {richtig}. Ist die Regel ausgeschaltet, schalte sie wieder ein. Hast du die Regel schon gelöscht, lege die richtige neu an."
       ],
       "debrief": {
         "problem": "In der Regel stand {falsch} statt {richtig}. Das gewünschte Paket passte auf keine Regel, dafür war ein unnötiger Dienst offen.",
@@ -174,7 +174,7 @@
       "hints": [
         "Die Sperre selbst ist richtig geschrieben. Wird sie überhaupt gelesen?",
         "Wähle {wen} als Quelle und schick ein HTTPS-Paket ins Internet. Welche Regel entscheidet?",
-        "Diese Sperre muss höher stehen:\n\n- {sperre}\n\nSchiebe sie über die Freigabe für das LAN:\n\n- {freigabe}"
+        "Diese Sperre muss höher stehen:\n\n- {sperre}\n\nSchiebe sie über die Freigabe für das LAN:\n\n- {freigabe}\n\nFehlt die Sperre oder ist sie ausgeschaltet, lege sie neu an oder schalte sie ein."
       ],
       "debrief": {
         "problem": "Die Freigabe für das ganze LAN stand über der Sperre. Sie passte zuerst, und die Firewall hörte dort auf zu lesen.",
@@ -212,7 +212,7 @@
       "hints": [
         "Aus welcher Zone darf man hier zu viel? Welcher einzelne Weg aus dieser Zone wird wirklich gebraucht?",
         "Nur löschen reicht nicht, dann verliert der Webserver seine Datenbank. Mach die Regel eng: ein Gerät, ein Ziel, ein Dienst.",
-        "Zu weit ist diese Regel:\n\n- {weit}\n\nÄndere sie so:\n\n- {eng}\n\nHast du sie schon gelöscht, lege die richtige neu an."
+        "Zu weit ist diese Regel:\n\n- {weit}\n\nÄndere sie so:\n\n- {eng}\n\nIst sie ausgeschaltet, schalte sie wieder ein. Hast du sie schon gelöscht, lege die richtige neu an."
       ],
       "debrief": {
         "problem": "Diese Regel erlaubte viel zu viel: {weit}. Ein übernommener Server in der DMZ hätte damit das LAN angreifen können.",

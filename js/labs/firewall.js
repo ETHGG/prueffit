@@ -232,7 +232,7 @@ function freeStatus(state) {
   const works = (src, dst) => connect(state, { src, dst, svc: 'https' }).ok;
   if (works('net', 'web')) list.push({ id: 'f-web', kind: 'ok', text: 'Kunden im Internet erreichen die Website.' });
   if (works('pc', 'net')) list.push({ id: 'f-net', kind: 'ok', text: 'Der Büro-PC kommt ins Internet (HTTPS).' });
-  if (!open.length) list.push({ id: 'f-none', kind: 'warn', text: 'Gerade kommt keine Anfrage durch.', why: 'Was keine Regel erlaubt, wird verweigert (Default Deny).' });
+  if (!open.length) list.push({ id: 'f-none', kind: 'warn', text: 'Gerade kommt keine Anfrage durch.', why: 'Durch kommt eine Anfrage nur, wenn die erste passende Regel sie erlaubt. Passt keine, wird sie verweigert (Default Deny).' });
   return list;
 }
 
