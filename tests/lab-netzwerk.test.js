@@ -1564,3 +1564,41 @@ describe('review round 19', () => {
     expect(kinds.every((r) => r.wrong && !r.ok)).toBe(true);
   });
 });
+
+describe('review round 20', () => {
+  it('two routers with one address: at times, whichever cable was plugged first', () => {
+    const f1 = tasks.find((x) => x.id === 'netz-f1');
+    for (const first of ['router', 'second']) {
+      let { state } = lab.create(f1, 1);
+      state = run(state, { type: 'add', kind: 'switch', x: 1, y: 1 }, { type: 'add', kind: 'router', x: 0, y: 1 }, { type: 'add', kind: 'pc', x: 1, y: 2 });
+      const [sw, second, pc] = state.nodes.slice(-3).map((n) => n.id);
+      const order = first === 'router' ? ['router', second] : [second, 'router'];
+      state = run(state, { type: 'iface', node: second, i: 0, ip: '192.168.1.1', prefix: 24, pool: { on: false, from: '', to: '', gw: '', dns: '' } },
+        ...order.map((a) => ({ type: 'connect', a, b: sw })), { type: 'connect', a: pc, b: sw });
+      expect(pingNodes(state, pc, 'net').kind, first).toBe('flaky');
+      expect(runCommand(state, pc, 'nslookup www.beispiel.de').lines.join(' '), first).toContain('203.0.113.10');
+    }
+  });
+
+  const free = () => {
+    const { state } = lab.create(tasks.find((x) => x.id === 'netz-f2'), 1);
+    const cfg = (id) => state.nodes.find((n) => n.id === id).cfg;
+    const twin = (ip) => ({ type: 'ip', node: 'pc1', dhcp: false, ip, prefix: 24, gw: cfg('server').gw, dns: cfg('server').dns });
+    return { state, cfg, twin };
+  };
+
+  it('double address of a server without DNS: no service at all, not „nicht zuverlässig“', () => {
+    const { state, cfg, twin } = free();
+    const { note } = runCommand(run(state, twin(cfg('server').ip), { type: 'dns', node: 'server', on: false }), 'pc2', 'nslookup drucker.firma.internal');
+    expect(note).toMatch(/antwortet kein DNS-Dienst\. Außerdem: .*gibt es doppelt/);
+    expect(note).not.toContain('zuverlässig');
+  });
+
+  it('no internet and a double address: the missing internet comes first', () => {
+    const { state, cfg, twin } = free();
+    const wan = state.cables.find((c) => [c.a.n, c.b.n].includes('net')).id;
+    const { note } = runCommand(run(state, twin(cfg('printer').ip), { type: 'disconnect', cable: wan }), 'pc1', 'nslookup www.beispiel.de');
+    expect(note).toMatch(/erreicht keinen DNS-Server im Internet\. Außerdem: .*gibt es doppelt/);
+    expect(note).not.toContain('nur manchmal');
+  });
+});

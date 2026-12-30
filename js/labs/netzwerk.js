@@ -364,7 +364,7 @@ function arp(w, iface, ip) {
   const near = segment(w, iface);
   const hits = near.filter((s) => s.iface.ip === ip);
   // A router first: with a double gateway address the way through the router is the one that works at times.
-  const hit = hits.find((s) => w.nodes.get(s.iface.node).kind === 'router') ?? hits[0] ?? null;
+  const hit = hits.find((s) => w.first?.includes(s.iface.node)) ?? hits.find((s) => w.nodes.get(s.iface.node).kind === 'router') ?? hits[0] ?? null;
   return { hit, dup: hits.length > 1 ? ip : null, flood: near.map((s) => s.path) };
 }
 
@@ -412,8 +412,23 @@ function route(w, id, dst, { path, routers, dup }) {
  */
 function roundtrip(w, id, dst) {
   const trip = `${id} ${dst}`;
-  if (!w.trips.has(trip)) w.trips.set(trip, measure(w, id, dst));
+  if (!w.trips.has(trip)) {
+    let res = measure(w, id, dst);
+    // With a double address it works at times if it works with one of the owners, whichever is asked first.
+    const twins = res.ok || res.kind === 'flaky' ? [] : [...w.ifaces.values()].filter((i) => i.ip !== null && [res.there.dup, res.back?.dup].includes(i.ip));
+    for (const { node } of twins) {
+      const other = withFirst(w, [id, node], () => measure(w, id, dst));
+      if (other.kind === 'flaky') { res = other; break; }
+    }
+    w.trips.set(trip, res);
+  }
   return w.trips.get(trip);
+}
+
+/** Runs `fn` while ARP finds these devices first if they share an address with others. */
+function withFirst(w, first, fn) {
+  w.first = first;
+  try { return fn(); } finally { w.first = null; }
 }
 
 function measure(w, id, dst) {
@@ -442,18 +457,16 @@ function measure(w, id, dst) {
     back = router === id ? { ok: true, node: id, path: [id], routers: [], dup: null } : send(w, router, srcIp);
     back = { ...back, path: [there.node, ...back.path] };
   } else back = send(w, there.node, srcIp);
-  // A double address answers at times only if at least one of its owners can answer at all.
-  const twin = there.dup !== null && !back.ok && [...w.nodes.keys()].some((n) => n !== there.node && ifacesOf(w, n).some((i) => i.ip === dst) && send(w, n, srcIp).node === id);
-  const dup = back.ok || twin ? there.dup ?? back.dup : null;
-  if (dup !== null) return { ...res, back, kind: 'flaky', dupIp: dup };
-  const ok = back.ok && back.node === id; // else another device on another side has the sender's address
+  const ok = back.ok && back.node === id; // else another device has the sender's address
+  const dup = there.dup ?? back.dup;
+  if (ok && dup !== null) return { ...res, back, kind: 'flaky', dupIp: dup };
   return { ...res, back, ok, kind: ok ? 'ok' : 'timeout' };
 }
 
 /** The DNS server that answers at `dns`: with a double address the real one, whichever comes first in the ARP table. */
 function dnsNode(w, trip) {
   const twins = trip.dupIp === trip.dst ? [...w.nodes.values()].filter((n) => n.kind === 'server' && n.dns.on && ifacesOf(w, n.id).some((i) => i.ip === trip.dst)) : [];
-  return twins.find((n) => send(w, n.id, trip.srcIp).node === trip.from) ?? w.nodes.get(trip.there.node);
+  return twins.find((n) => withFirst(w, [trip.from], () => send(w, n.id, trip.srcIp)).node === trip.from) ?? w.nodes.get(trip.there.node);
 }
 
 /** DNS lookup by a device: { ip } (with `shaky`: a trip that works at times only) or { error: 'nodns' | 'timeout' | 'noservice' | 'servfail' | 'unknown' }. */
@@ -533,7 +546,7 @@ function explain(w, r) {
 /** `asked`: the learner named the server in the command, the device may use another one. */
 function explainName(w, id, name, r, asked = false) {
   const server = r.dns === null ? '' : toIp(r.dns);
-  if (r.shaky) return shakyText(w, r);
+  if (r.shaky && !r.error) return shakyText(w, r);
   const which = `Der ${asked ? 'gefragte' : 'eingetragene'} DNS-Server ${server}`;
   switch (r.error) {
     case 'nodns': {
@@ -543,9 +556,9 @@ function explainName(w, id, name, r, asked = false) {
     }
     case 'timeout': return `${which} antwortet nicht. ${explain(w, r.trip).why}`;
     case 'noservice':
-      if (r.trip.dupIp === r.dns) return `${which} antwortet nicht zuverlässig. ${explain(w, r.trip).why}`;
+      if (r.trip.dupIp === r.dns) return `Unter ${server} antwortet kein DNS-Dienst. Außerdem: ${explain(w, r.trip).why}`;
       return w.nodes.get(r.node).kind === 'internet' ? `Unter ${server} läuft kein DNS-Dienst.` : `${server} gehört ${zu(w, r.node)}. Dort läuft kein DNS-Dienst.`;
-    case 'servfail': return `${nameOf(w, r.node)} kennt ${name} nicht selbst und erreicht keinen DNS-Server im Internet.`;
+    case 'servfail': return `${nameOf(w, r.node)} kennt ${name} nicht selbst und erreicht keinen DNS-Server im Internet.${r.shaky ? ` Außerdem: ${r.shaky.dupIp === r.dns ? shakyText(w, r) : explain(w, r.shaky).why}` : ''}`;
     default: return `Der DNS-Server ${server} hat keinen Eintrag für ${name}.`;
   }
 }
