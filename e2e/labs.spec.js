@@ -134,6 +134,7 @@ test('help in three steps, best level is stored, the demonstration does not coun
   for (let i = 0; i < 3; i += 1) await page.locator('#lab-hint-next').click();
   await expect(page.locator('.lab-hint')).toHaveCount(3);
   await expect(page.locator('#lab-hint-next')).toHaveCount(0);
+  await expect(page.locator('.lab-hint ~ p')).toContainText('„Neu starten“');
   await page.reload();
   await expect(page.locator('.lab-hint')).toHaveCount(3); // help is not free after a reload
   await page.locator('#lab-demo').click();

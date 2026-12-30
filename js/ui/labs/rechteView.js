@@ -56,8 +56,8 @@ export function mount(el, api) {
 
   // ================================================================ folders
 
-  /** People whose rights in this folder differ from what the task wants, over the network or at the server itself. */
-  const wrong = (st, f) => st.people.filter((p) => { const want = wantedLevel(st, p.id, f); return want !== undefined && [false, true].some((local) => !sameRights(rightsOf(st, p.id, f, local), want)); }).length;
+  /** People (also „a new person“) whose rights in this folder differ from what the task wants, over the network or at the server itself. */
+  const wrong = (st, f) => new Set(st.wants.filter((w) => w.f === f && !sameRights(rightsOf(st, w.who, f, w.local), w.level)).map((w) => w.who)).size;
 
   const choosePlace = (at) => {
     Object.assign(ui, { at, f: at === 'share' ? rootOf(api.state).id : at, edit: null, adding: false, breaking: false, effect: null });
@@ -128,7 +128,7 @@ export function mount(el, api) {
           }, line(e, entry), h('span', { class: 'rechte-arrow', 'aria-hidden': 'true', text: open ? '▴' : '▾' })), open ? editor(entry) : null);
         }),
         inherited.map((e) => h('li', { class: 'rechte-inherited' }, h('div', { class: 'rechte-node' }, line(e, e), h('span', { class: 'rechte-badge', text: '↧ geerbt' }))))),
-      rows.length || inherited.length ? null : h('p', { class: 'rechte-empty', text: 'Die Liste ist leer. Ohne Eintrag kommt niemand hinein.' }),
+      rows.length || inherited.length ? null : h('p', { class: 'rechte-empty', text: `Die Liste ist leer. Ohne Eintrag kommt ${share ? 'über das Netzwerk ' : ''}niemand hinein.` }),
       effect('list'),
       h('div', { class: 'button-row' },
         free.length ? button('add', ui.adding ? 'Abbrechen' : '+ Eintrag hinzufügen', () => { ui.adding = !ui.adding; ui.edit = null; ui.breaking = false; ui.effect = null; draw(); openedIntoSight(el.querySelector('.rechte-picker')); }, 'button', { 'aria-expanded': ui.adding ? 'true' : 'false' }) : null,

@@ -305,6 +305,8 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
       h('h2', { id: 'lab-help-title', text: 'Hilfe' }),
       shown ? null : h('p', { class: 'muted small', text: 'Drei Stufen: erst ein Denkanstoß, dann ein Hinweis, dann die Lösung.' }),
       task.hints.slice(0, shown).map((hint, i) => h('div', { class: 'lab-hint', 'data-hint': i + 1, tabindex: '-1' }, h('h3', { text: HINT_TITLES[i] }), text(hint))),
+      // The last hint starts from the beginning of the task: it cannot know what was changed on the way.
+      shown === 3 && !run.done ? h('p', { class: 'muted small', text: 'Klappt es damit noch nicht, steht vielleicht noch etwas aus einem früheren Versuch im Weg. Tippe dann auf „Neu starten“ und geh diesen Weg noch einmal.' }) : null,
       h('div', { class: 'button-row' },
         shown < 3 ? h('button', {
           type: 'button', class: 'button secondary', id: 'lab-hint-next',

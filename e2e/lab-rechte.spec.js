@@ -164,3 +164,14 @@ test('Umschalter und Auswahl bleiben im Bild, auch wenn darüber etwas zuklappt'
   await bench(page, 'add').click();
   await expectInSight(page, page.locator('.rechte-picker > p'));
 });
+
+test('Der Ordnerbaum sagt nicht „passt“, solange neue Personen im Team nicht hineinkommen', async ({ page }) => {
+  await open(page, 're-b2');
+  for (const [name, rights] of [['Lea Winter', 'aendern'], ['Finn Krause', 'aendern'], ['Ada Kern', 'lesen'], ['Cem Aydin', 'lesen']]) {
+    await bench(page, 'add').click();
+    await byText(page, 'pick-', name).click();
+    await level(page, 'allow', rights);
+  }
+  await expect(page.locator('#lab-status li')).toHaveCount(3); // two teams, and „not AGDLP“
+  await expect(bench(page, 'at-f0')).toContainText('2 falsch');
+});
