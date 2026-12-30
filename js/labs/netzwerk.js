@@ -776,7 +776,7 @@ export function runCommand(state, id, line) {
     case 'ipconfig': {
       const arg = (args[0] ?? '').toLowerCase();
       if (arg === '/flushdns') return { lines: ['Windows-IP-Konfiguration', '', 'Der DNS-Auflösungscache wurde geleert.'] };
-      if (arg === '/release' && addressOf(state, id).via === 'dhcp') return { lines: ipconfig(w, id, arg), where: 'Das Gerät gibt seine Adresse an den DHCP-Server zurück.', note: 'In echt hat er danach keine Adresse, bis du ipconfig /renew eingibst. Hier holt er sich sofort wieder eine.' };
+      if (arg === '/release' && addressOf(state, id).via === 'dhcp') return { lines: ipconfig(w, id, arg), where: 'Das Gerät gibt seine Adresse an den DHCP-Server zurück.', note: 'In echt hat es danach keine Adresse, bis du ipconfig /renew eingibst. Hier holt es sich sofort wieder eine.' };
       return ['', '/all', '/release', '/renew'].includes(arg) ? { lines: ipconfig(w, id, arg) } : { lines: ['Fehler: Unbekannte oder unvollständige Befehlszeile. Hier gehen ipconfig, ipconfig /all, ipconfig /release, ipconfig /renew und ipconfig /flushdns.'] };
     }
     case 'ping': case 'tracert':
@@ -867,7 +867,7 @@ function findProblems(w) {
   }
   for (const i of [...w.ifaces.values()].filter(poolWorks)) {
     const inside = [i, ...segment(w, i).map((s) => s.iface)].filter((x) => x.via === 'static' && x.ip >= toNum(i.pool.from) && x.ip <= toNum(i.pool.to));
-    if (inside.length) add(`fixed-${key(i.node, i.port, i.vlan)}`, 'warn', [i.node], `${nameOf(w, i.node)} verteilt per DHCP auch fest vergebene Adressen.`, `Fest vergeben sind darin: ${inside.map((x) => toIp(x.ip)).join(', ')}. Hier überspringt der Dienst sie. In echt droht ein Adresskonflikt, darum gehören feste Adressen nicht in den Bereich.`);
+    if (inside.length) add(`fixed-${key(i.node, i.port, i.vlan)}`, 'warn', [i.node], `${nameOf(w, i.node)} verteilt per DHCP auch fest vergebene Adressen.`, `Fest vergeben sind darin: ${[...new Set(inside.map((x) => toIp(x.ip)))].join(', ')}. Hier überspringt der Dienst sie. In echt droht ein Adresskonflikt, darum gehören feste Adressen nicht in den Bereich.`);
   }
   for (const n of state.nodes.filter((x) => x.kind === 'router')) {
     const own = ifacesOf(w, n.id).filter((i) => i.ip !== null);
