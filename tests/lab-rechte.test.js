@@ -89,6 +89,9 @@ describe('evaluation, worked out by hand', () => {
     expect(attempt(st, 'p2', 'f0', 'd', false).text).toContain('kommt gar nicht erst');
     expect(changes(st, run(st, member('g1', 'p2')))).toEqual(['Ben in „Daten“: jetzt Lesen.', 'Ben in „Sub“: jetzt Lesen.']);
     expect(changes(st, run(st, right('share', 'jeder', null)))).toEqual(['Ada in „Daten“ über das Netzwerk: jetzt kein Zugriff.', 'Ada in „Sub“ über das Netzwerk: jetzt kein Zugriff.']);
+    // The ways differed before and end at the same: told once.
+    const differ = base({ acl: acl([e('d1', 'aendern')], [], [e('jeder', 'lesen')]) });
+    expect(changes(differ, run(differ, right('f0', 'd1', null)))).toEqual(['Ada in „Daten“: jetzt kein Zugriff.', 'Ada in „Sub“: jetzt kein Zugriff.']);
     expect(changes(st, run(st, member('g2', 'p2')))).toEqual(['An den Rechten der Personen ändert sich dadurch nichts.']);
     expect(pathsOf(st, 'p1')).toEqual([{ g: 'g1', outer: ['d1'] }]);
   });

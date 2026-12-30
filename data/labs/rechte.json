@@ -6,7 +6,7 @@
   "Jeder Eintrag gilt für den Ordner, seine Unterordner und alle Dateien darin. In Windows lässt sich das einschränken.",
   "Alle öffnen einen Ordner direkt über seinen Pfad. Rechte am Hauptordner sind dafür nicht nötig, das ist auch in Windows die Voreinstellung.",
   "Einträge für SYSTEM, Administratoren und den Besitzer einer Datei sind weggelassen. Wem eine Datei gehört, darf in Windows von Haus aus ihre Rechte ändern, über das Netzwerk aber nur, wenn die Freigabe Vollzugriff erlaubt.",
-  "Wer einen Ordner nicht lesen darf, kann hier darin auch nichts speichern oder löschen.",
+  "Wer einen Ordner nicht lesen darf, kann hier darin auch nichts speichern, löschen oder Rechte ändern. In Windows sind das getrennte Rechte.",
   "In Windows kann man globale Gruppen ineinander verschachteln, domänenlokale ebenso. Hier nehmen globale Gruppen nur Personen auf, domänenlokale nur Personen und globale Gruppen."
  ],
  "tasks": [
@@ -21,7 +21,7 @@
    "hints": [
     "Ohne passenden Eintrag gibt es keinen Zugriff. Welche Stufe erlaubt genau das Ansehen und nicht mehr?",
     "Füge in der NTFS-Liste von „{ordner}“ einen Eintrag für „{dl}“ hinzu. {azubi} ist über „G-Azubis“ schon Mitglied.",
-    "Tippe auf **Eintrag hinzufügen**, dann auf „{dl}“ und wähle bei **Zulassen** die Stufe **Lesen**. **Ändern** wäre zu viel, denn darin steckt auch das Löschen."
+    "Tippe auf **Eintrag hinzufügen**, dann auf „{dl}“ und wähle bei **Zulassen** die Stufe **Lesen**. **Ändern** wäre zu viel, denn darin steckt auch das Löschen. Hast du vorher etwas verweigert, stelle es wieder auf **Nichts**."
    ],
    "debrief": {
     "problem": "{azubi} hatte über keine Gruppe einen Eintrag in der Rechteliste von „{ordner}“. Ohne Eintrag gibt es keinen Zugriff.",
@@ -78,7 +78,7 @@
    "hints": [
     "Sieh dir die Rechteliste der beiden Unterordner an. Woher kommt der Eintrag, der dort schon steht?",
     "Unterordner erben die Rechte von „Daten“. Unterbrich bei beiden die Vererbung und trage dann nur das passende Team ein.",
-    "Tippe auf „{ordnerA}“, dann auf **Vererbung unterbrechen** und **Geerbte Einträge entfernen**. Füge „{dlA}“ mit Zulassen **Ändern** hinzu. Mach es bei „{ordnerB}“ mit „{dlB}“ genauso. Hast du die Einträge vorher übernommen, stelle „{alle}“ dort auf **Nichts**."
+    "Tippe auf „{ordnerA}“, dann auf **Vererbung unterbrechen** und **Geerbte Einträge entfernen**. Füge „{dlA}“ mit Zulassen **Ändern** hinzu. Mach es bei „{ordnerB}“ mit „{dlB}“ genauso. Hast du die Einträge vorher übernommen, stelle „{alle}“ dort auf **Nichts**. Hast du vorher etwas verweigert, stelle es wieder auf **Nichts**."
    ],
    "debrief": {
     "problem": "Beide Unterordner erbten von „Daten“ das Leserecht für „{alle}“. Damit hätte jedes Team beim anderen mitlesen können.",
@@ -173,7 +173,7 @@
    "hints": [
     "Probiere mit {neugier} das Öffnen von „{ordner}“ und von „{gut}“. Was ist an den beiden Ordnern verschieden?",
     "Vergleiche die Rechtelisten von „{ordner}“ und „{gut}“. In einer davon steht ein Eintrag, der gar nicht am Ordner selbst gesetzt wurde.",
-    "„{ordner}“ erbt von „Daten“ das Leserecht für „{alle}“. Tippe auf „{ordner}“, dann auf **Vererbung unterbrechen** und **Geerbte Einträge entfernen**. Hast du die Einträge vorher übernommen, stelle „{alle}“ dort auf **Nichts**. Hast du vorher etwas verweigert, stelle es wieder auf **Nichts**."
+    "„{ordner}“ erbt von „Daten“ das Leserecht für „{alle}“. Tippe auf „{ordner}“, dann auf **Vererbung unterbrechen** und **Geerbte Einträge entfernen**. Hast du die Einträge vorher übernommen, stelle „{alle}“ dort auf **Nichts**. In „Daten“ selbst behält „{alle}“ das Lesen. Hast du vorher etwas verweigert, stelle es wieder auf **Nichts**."
    ],
    "debrief": {
     "problem": "„{ordner}“ erbte die Rechte von „Daten“. Damit kam das Lesen für „{alle}“ mit, und das sind alle Teams.",
@@ -249,7 +249,7 @@
    "hints": [
     "Wenn die Rechtelisten stimmen, liegt es am Weg dorthin. Verfolge ihn von der Person über ihre Gruppe bis zur Rechteliste.",
     "Das Team {teamB} steckt in „{g}“. Sieh nach, in welchen DL-Gruppen „{g}“ Mitglied ist.",
-    "Tippe unter **Gruppen** auf „{dlA}“ und nimm „{g}“ heraus. {schritt} Der Eintrag für „{dlA}“ bleibt, den braucht das Team {teamA}. Hast du vorher etwas verweigert, stelle es wieder auf **Nichts**."
+    "Tippe unter **Gruppen** auf „{dlA}“ und nimm „{g}“ heraus. {schritt} Der Eintrag für „{dlA}“ bleibt mit Zulassen **Ändern**, den braucht das Team {teamA}. Hast du vorher etwas verweigert, stelle es wieder auf **Nichts**."
    ],
    "debrief": {
     "problem": "„{g}“ {lage}. Damit durfte das ganze Team {teamB} dort speichern und löschen.",
