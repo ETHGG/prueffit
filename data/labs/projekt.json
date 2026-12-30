@@ -492,7 +492,7 @@
       "id": "pr-r8",
       "mode": "reparieren",
       "level": 3,
-      "topic": "projekt.risiko",
+      "topic": "projekt.planung",
       "title": "Der Puffer, der keiner war",
       "brief": "Beim Reisebüro Fernweh hat sich ein Team mehr Zeit genommen, weil im Kasten genug Puffer stand. Prompt konnte der nächste Vorgang nicht pünktlich beginnen.\n\n**Ein Feld** in der Tabelle wurde von Hand falsch überschrieben. Pfeile und Dauern sind richtig. Finde das Feld und trage den richtigen Wert ein.",
       "hints": [
