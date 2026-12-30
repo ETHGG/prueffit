@@ -312,3 +312,15 @@ test('a backup that does not fit: the reason comes into view', async ({ page }) 
   await expect(note).toContainText('Die Sicherung passt nicht');
   await expect.poll(async () => { const box = await note.boundingBox(); return box.y > 60 && box.y + box.height <= 604; }).toBe(true);
 });
+
+test('every step after an incident: its message comes into view, also above the button', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await gotoApp(page, './#/werkstatt/speicher/sp-fix-ransom?seed=5');
+  const step = bench(page, 'step-clean');
+  await step.evaluate((x) => window.scrollBy(0, x.getBoundingClientRect().top - 60));
+  await step.click();
+  const note = page.locator('#lab-bench .speicher-note').first();
+  await expect(note).toContainText('Schadsoftware wieder da');
+  const bar = await page.locator('header').first().boundingBox();
+  await expect.poll(async () => (await note.boundingBox()).y).toBeGreaterThanOrEqual(bar.y + bar.height);
+});

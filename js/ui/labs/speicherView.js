@@ -54,8 +54,18 @@ export function mount(el, api) {
   const ui = { bay: null, disk: null, brush: 'voll', set: null, timer: null, own: false, back: null };
 
   const button = (key, text, onClick, cls = 'button secondary', attrs = {}) => h('button', { type: 'button', class: cls, 'data-key': key, onClick, ...attrs }, text);
-  /** A refused step draws nothing: then the bench goes back to the state itself. */
-  const act = (action) => { const done = api.act(action); if (!done) draw(); return done; };
+  /**
+   * A refused step draws nothing: then the bench goes back to the state itself. A message that answers the tap comes
+   * into view, wherever it stands; the running clock does not move the page.
+   */
+  const act = (action) => {
+    const notes = () => [...el.querySelectorAll('.speicher-note')];
+    const old = new Set(notes().map((x) => x.textContent));
+    const done = api.act(action);
+    if (!done) draw();
+    if (!ui.own) notes().filter((x) => api.state.msg || !old.has(x.textContent)).forEach(intoSight);
+    return done;
+  };
   /** Another bench appears (plan, week, incident): show its beginning. */
   const switchTo = (action, back) => {
     ui.set = null;
@@ -71,7 +81,7 @@ export function mount(el, api) {
   /** A step on the disks: the server shows what came of it, first of all its message. */
   const onServer = (action) => {
     if (!act(action)) return;
-    intoSight(el.querySelector('.speicher-chassis'));
+    for (const x of ['.speicher-tiles', '.speicher-chassis']) intoSight(el.querySelector(x));
     intoSight(['.speicher-note:not(.speicher-copynote)', '.speicher-time', '.speicher-panel, .speicher-bayhint'].map((x) => el.querySelector(x)).find(Boolean));
   };
   /** A step in the card „Daten und Sicherung“: it says itself what came of it. */
