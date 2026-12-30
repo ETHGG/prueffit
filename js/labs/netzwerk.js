@@ -693,7 +693,7 @@ function lookup(w, id, target) {
 /** `count` answers; `endless` is ping -t, which stops here by itself. */
 function ping(w, id, target, count = 4, endless = false) {
   const to = lookup(w, id, target);
-  if (to.error) return { lines: [`Ping-Anforderung konnte Host "${target}" nicht finden. Überprüfen Sie den Namen, und versuchen Sie es erneut.`], note: noTarget(target) || `${target} ist ein Name. ${explainName(w, id, target, to.error)}` };
+  if (to.error) return { lines: [`Ping-Anforderung konnte Host "${target}" nicht finden. Überprüfen Sie den Namen, und versuchen Sie es erneut.`], note: noTarget(target) || `${target.replace(/\.$/, '')} ist ein Name. ${explainName(w, id, target, to.error)}` };
   const r = roundtrip(w, id, to.ip);
   const ip = toIp(to.ip);
   const far = r.there.ok && w.nodes.get(r.there.node).kind === 'internet';
@@ -723,7 +723,7 @@ function ping(w, id, target, count = 4, endless = false) {
 
 function tracert(w, id, target) {
   const to = lookup(w, id, target);
-  if (to.error) return { lines: [`Der Zielname ${target} konnte nicht aufgelöst werden.`], note: noTarget(target) || `${target} ist ein Name. ${explainName(w, id, target, to.error)}` };
+  if (to.error) return { lines: [`Der Zielname ${target} konnte nicht aufgelöst werden.`], note: noTarget(target) || `${target.replace(/\.$/, '')} ist ein Name. ${explainName(w, id, target, to.error)}` };
   const r = roundtrip(w, id, to.ip);
   const { where, why } = explain(w, r);
   const lines = [`Routenverfolgung zu ${to.label}`, 'über maximal 30 Hops:', ''];

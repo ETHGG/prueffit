@@ -801,3 +801,13 @@ test('the box says what its pills show: delay, saved days, contractor', async ({
   await expect(box(page, 'C')).toHaveAttribute('aria-label', /an die Fremdfirma vergeben/);
   await expect(box(page, 'C')).not.toHaveAttribute('aria-label', /Verzögerung/); // the contractor starts afresh
 });
+
+test('a mishap never hits an activity the contractor has taken over', async ({ page }) => {
+  await open(page, 'pr-f2', 5);
+  await box(page, 'B').click();
+  await page.locator('#projekt-ext').click();
+  await page.evaluate(() => { Math.random = () => 0.2; }); // the second activity in the list
+  await page.locator('#projekt-panne').click();
+  await expect(page.locator('[data-status="late-C"]')).toBeVisible();
+  await expect(page.locator('[data-status="late-B"]')).toHaveCount(0);
+});

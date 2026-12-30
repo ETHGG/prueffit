@@ -1730,6 +1730,8 @@ describe('nothing breaks without a word', () => {
     }
     for (const line of ['ipconfig -all', 'ipconfig/all', 'IPCONFIG.EXE/ALL']) expect(lines(state, a, line), line).toBe(lines(state, a, 'ipconfig /all'));
     for (const line of ['ping -T 9.9.9.9', 'ping /n 2 9.9.9.9', 'tracert -d 9.9.9.9', 'ping 9.9.9.9 -n 1', 'ping -t -t 9.9.9.9', 'ping -n 1 -n 2 9.9.9.9']) expect(runCommand(state, a, line).lines[0], line).not.toMatch(/Option|Syntax/);
+    expect(lines(state, a, 'ping -n 1 -n 2 9.9.9.9')).toContain('Gesendet = 2');
+    for (const cmd of ['ping', 'tracert']) expect(runCommand(state, a, `${cmd} beispiel.de.`).note).not.toContain('de. ist');
   });
 
   it('nslookup without an answer names the DNS server first, a mistyped name only in addition', () => {
