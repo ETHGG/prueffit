@@ -327,6 +327,17 @@ describe('DHCP', () => {
     expect(addressOf(run(state, ip(b, '192.168.1.100')), a).ip).toBe('192.168.1.101'); // taken address is skipped
   });
 
+  it('a gateway handed out by DHCP that is the own address: not the PC is to blame', () => {
+    const { state, ids: [a, b] } = office('pc', 'pc');
+    const bad = run(state, iface(0, '192.168.1.1', 24, { ...pool('192.168.1.100', '192.168.1.150'), gw: '192.168.1.100' }));
+    expect(addressOf(bad, a)).toMatchObject({ ip: '192.168.1.100', gw: '192.168.1.100', via: 'dhcp' });
+    for (const why of [pingNodes(bad, a, 'net').why, problems(bad).find((p) => p.id === `gw-${a}`).why]) {
+      expect(why).toMatch(/kommen vom DHCP-Server, dort musst du sie ändern/);
+      expect(why).not.toMatch(/sich selbst/);
+    }
+    expect(pingNodes(bad, a, b).ok).toBe(true); // in the own network nobody needs the gateway
+  });
+
   it('exhausted range, service off and other VLAN: 169.254.x.x', () => {
     const { state, sw, ids: [a, b] } = office('pc', 'pc');
     const small = run(state, iface(0, '192.168.1.1', 24, pool('192.168.1.100', '192.168.1.100')));

@@ -524,7 +524,7 @@ function explainWay(w, r) {
     case 'nogw': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt nicht im eigenen Netz ${net}. Für fremde Netze braucht ${inside} ein Standardgateway, es ist aber keins eingetragen.${fromDhcp(i)}`];
     case 'gwout': return [`${me} schickt das Paket gar nicht los.`, `${dst} liegt nicht im eigenen Netz ${net}. Das eingetragene Gateway ${toIp(i.gw)} liegt aber auch nicht darin, also ist es nicht direkt ansprechbar.${fromDhcp(i)}`];
     case 'arp': return [`${me} fragt im eigenen Netz nach ${dst}, aber niemand antwortet.`, `${me} rechnet mit seiner Maske: ${dst} liegt im eigenen Netz ${net}. Also fragt das Gerät per ARP-Broadcast direkt danach. ${apart || 'In dieser Broadcast-Domäne hat kein Gerät diese Adresse.'}`];
-    case 'gwself': return [`${me} schickt das Paket gar nicht los.`, `${me} hat sich selbst als Gateway eingetragen. ${dst} liegt nicht im eigenen Netz ${net}. ${toIp(i.gw)} ist die eigene Adresse, also verlässt das Paket das Gerät nie. Als Gateway gehört hier die Adresse des Routers hin.`];
+    case 'gwself': return [`${me} schickt das Paket gar nicht los.`, `${me} hat ${i.via === 'dhcp' ? 'die eigene Adresse als Gateway bekommen' : 'sich selbst als Gateway eingetragen'}. ${dst} liegt nicht im eigenen Netz ${net}. ${toIp(i.gw)} ist die eigene Adresse, also verlässt das Paket das Gerät nie. Als Gateway gehört hier die Adresse des Routers hin.${fromDhcp(i)}`];
     case 'gwarp': return [`${me} kommt nicht aus dem eigenen Netz heraus. Auf die Anfrage antwortet niemand.`, `${dst} liegt nicht im eigenen Netz ${net}, darum soll das Paket zum Gateway ${toIp(i.gw)}. Unter dieser Adresse ist in seiner Broadcast-Domäne aber kein Gerät zu finden.`];
     case 'notrouter': return [`Das Paket landet ${at(w, r.at)} und bleibt dort liegen.`, `${me} hat genau die Adresse, die beim Absender als Gateway eingetragen ist. Es ist aber kein Router und leitet nichts weiter.`];
     case 'rarp': return [`${me} fragt im Zielnetz nach ${dst}, aber niemand antwortet.`, `${me} hat eine Schnittstelle im Netz ${net}. In dieser Broadcast-Domäne meldet sich aber kein Gerät mit ${dst}.${apart && ` ${apart}`}`];
@@ -833,7 +833,7 @@ function findProblems(w) {
     }
     if (i.ip === null) { add(`noip-${id}`, 'warn', [id], `${name} hat noch keine IP-Adresse.`, 'Bei fester Konfiguration musst du die Adresse selbst eintragen.'); continue; }
     if (i.gw !== null) {
-      if (i.gw === i.ip || !sameNet(i.gw, i.ip, i.prefix)) add(`gw-${id}`, 'bad', [id], `${name} erreicht keine anderen Netze.`, i.gw === i.ip ? `Als Gateway ist die eigene Adresse ${toIp(i.gw)} eingetragen.` : `Das Gateway ${toIp(i.gw)} liegt nicht im eigenen Netz ${netText(i.ip, i.prefix)}. ${i.via === 'dhcp' ? fromDhcp(i).trim() : 'Prüfe Adresse, Maske und Gateway.'}`);
+      if (i.gw === i.ip || !sameNet(i.gw, i.ip, i.prefix)) add(`gw-${id}`, 'bad', [id], `${name} erreicht keine anderen Netze.`, i.gw === i.ip ? `Als Gateway ist die eigene Adresse ${toIp(i.gw)} eingetragen.${fromDhcp(i)}` : `Das Gateway ${toIp(i.gw)} liegt nicht im eigenen Netz ${netText(i.ip, i.prefix)}. ${i.via === 'dhcp' ? fromDhcp(i).trim() : 'Prüfe Adresse, Maske und Gateway.'}`);
       else {
         const { hit } = arp(w, i, i.gw);
         if (!hit) add(`gw-${id}`, 'bad', [id], `${name} erreicht keine anderen Netze.`, `Unter der Gateway-Adresse ${toIp(i.gw)} antwortet in seiner Broadcast-Domäne niemand.`);
