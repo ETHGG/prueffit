@@ -230,6 +230,7 @@ test('Netzwerk-Labor: the focus never falls out of the lab when the pressed butt
   await press(page.locator('#netzwerk-sub-apply'));
   await focus('#netzwerk-panel');
   await press(page.getByRole('button', { name: 'Schnittstelle löschen' }));
+  await expect(page.locator('.toast')).toContainText('am Router gelöscht.');
   await focus('#netzwerk-panel');
   await node(page, 'printer').click();
   await press(page.locator('#netzwerk-remove'));

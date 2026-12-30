@@ -298,7 +298,7 @@ export function mount(el, api) {
           return bad ? [{ field: 'ip', hard: true, text: bad }] : on ? checkPool(d.values, ip, prefix) : [];
         }, (prefix) => ({ type: 'iface', node: n.id, i, ip, prefix, pool: on ? { on, from, to, gw, dns } : { ...f.pool, on: false } }), `Router ${ifName(f)}: übernommen.`);
       }),
-      f.vlan === null ? null : h('button', { type: 'button', class: 'button secondary block spaced', onClick: () => { tab[n.id] = 'if0'; act({ type: 'subdel', node: n.id, i }); } }, 'Schnittstelle löschen'),
+      f.vlan === null ? null : h('button', { type: 'button', class: 'button secondary block spaced', onClick: () => { tab[n.id] = 'if0'; if (act({ type: 'subdel', node: n.id, i }) && !api.isDone) api.toast(`${ifName(f)} am Router gelöscht.`); } }, 'Schnittstelle löschen'),
     ];
   }
 
