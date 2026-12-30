@@ -113,6 +113,8 @@ button.speicher-cell.is-bad { border-color: var(--bad); border-style: dashed; }
 .speicher-kind.is-inkr { background: var(--surface-2); color: var(--text); border: 2px dashed var(--muted); }
 .speicher-sizebar .is-inkr { background: var(--muted); }
 .speicher-cellsize { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: .8rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.speicher-week .speicher-cell { flex-wrap: wrap; }
+.speicher-week .speicher-cellsize { flex-basis: 3.2rem; } /* large text: below the letter instead of broken into characters */
 .speicher-sizebar { display: block; height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
 .speicher-sizebar > span { display: block; height: 100%; }
 .speicher-targets { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; }

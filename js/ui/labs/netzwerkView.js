@@ -244,7 +244,7 @@ export function mount(el, api) {
       n.dns.records.length ? h('ul', { class: 'netzwerk-ports is-dns' }, n.dns.records.map((r) => h('li', {},
         h('span', { class: 'netzwerk-host', text: r.name }), h('span', { class: 'netzwerk-ip', text: r.ip }),
         h('span', { class: 'netzwerk-acts' }, h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} ändern`, onClick: () => { Object.assign(d.values, { name: r.name, ip: r.ip }); d.errors = []; saved.id = null; draw(); el.querySelector(`#netzwerk-${id}-ip`)?.focus(); } }, 'Ändern'),
-        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} löschen`, onClick: () => { d.errors = []; act({ type: 'record', node: n.id, name: r.name, ip: '' }); } }, 'Löschen'))))) : h('p', { class: 'small muted', text: 'Noch keine Einträge.' }),
+        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} löschen`, onClick: () => { d.errors = []; if (act({ type: 'record', node: n.id, name: r.name, ip: '' })) api.say(`Eintrag für ${r.name} gelöscht.`, true); } }, 'Löschen'))))) : h('p', { class: 'small muted', text: 'Noch keine Einträge.' }),
       h('div', { class: 'lab-field' }, h('label', { for: nameId }, 'Name'),
         h('input', { id: nameId, type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 60, value: d.values.name, ...enter(id), 'aria-invalid': nameError ? 'true' : 'false', 'aria-describedby': nameError ? `${nameId}-text` : null, onInput: (e) => { d.values.name = e.target.value; typed(id); } }),
         nameError ? h('p', { id: `${nameId}-text`, class: 'small netzwerk-field-note is-error', text: `✗ ${nameError.text}` }) : null),

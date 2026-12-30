@@ -79,7 +79,7 @@ export function intoSight(node) {
   window.scrollBy({ top: above < 0 ? Math.max(above, below) : Math.min(above, below) });
 }
 
-const show = (v) => v.toLocaleString('de-DE', { maximumFractionDigits: 2, useGrouping: false });
+const show = (v) => (v + 0).toLocaleString('de-DE', { maximumFractionDigits: 2, useGrouping: false });
 
 /**
  * Number field with − and + (and a slider with `slider: true`). `onChange(value)` is called with a valid

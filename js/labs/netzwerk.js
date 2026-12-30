@@ -492,7 +492,7 @@ function resolve(w, id, name, server = undefined) {
   if (node.kind !== 'server' || !node.dns.on) return { error: 'noservice', dns, node: node.id, trip };
   const mine = known(node.dns.records);
   if (mine) return { dns, ip: toNum(mine), open: false, shaky };
-  if (n.endsWith(`.${ZONE}`)) return { error: 'unknown', dns };
+  if (n === ZONE || n.endsWith(`.${ZONE}`)) return { error: 'unknown', dns };
   // Not its own zone: the server asks the DNS server on the internet.
   const up = online(w, node.id);
   if (!up.ok && up.kind !== 'flaky') return { error: 'servfail', dns, node: node.id, shaky, trip: up };

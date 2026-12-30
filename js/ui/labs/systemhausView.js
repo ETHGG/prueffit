@@ -271,7 +271,7 @@ export function mount(el, api) {
         h('div', { class: 'systemhaus-stack', 'aria-hidden': 'true' }, parts.map(([, x], i) => (x ? h('span', { class: `systemhaus-part part-${i}`, style: `flex-grow:${x}` }) : null))),
         h('p', { class: 'small muted', text: 'Anteile am Listenverkaufspreis, gerundet:' }),
         h('ul', { class: 'systemhaus-legend' }, parts.map(([name, x], i) => h('li', {}, h('span', { class: `systemhaus-key part-${i}`, 'aria-hidden': 'true' }), `${name} ${de((x / r.lvp) * 100)}\u00a0%`))),
-      ] : [h('p', { class: 'small', text: 'Der Preis deckt gerade nicht einmal die Kosten.' })]));
+      ] : [h('p', { class: 'small', text: r.gewinn < 0 ? 'Der Preis deckt gerade nicht einmal die Kosten.' : 'Noch kein Preis, also auch keine Anteile.' })]));
     }
 
     return {

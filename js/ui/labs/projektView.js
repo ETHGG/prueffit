@@ -288,8 +288,9 @@ export function mount(el, api) {
       const cell = (f) => {
         const m = mark(state, n.id, f);
         const empty = self() && row[f] === null;
+        const crossed = m === 'wrong' && String(row[f]).length < 2;
         const long = String(row[f] ?? '').length; // a typing error of four digits still fits its box
-        return h('span', { class: `projekt-cell${m ? ` is-${m}` : ''}${empty ? ' is-empty' : ''}`, style: tight && long === 3 && !['faz', 'fez'].includes(f) ? 'font-size:.68em' : long > 3 ? `font-size:${(f === 'gp' || f === 'fp' ? 2 : 3) / long}em` : null }, empty ? (state.open.includes(f) ? '?' : '') : `${m === 'wrong' && String(row[f]).length < 2 ? '✗' : ''}${show(row[f])}`);
+        return h('span', { class: `projekt-cell${m ? ` is-${m}` : ''}${empty ? ' is-empty' : ''}`, style: tight && long === 3 && !['faz', 'fez'].includes(f) ? 'font-size:.68em' : long > 3 ? `font-size:${(f === 'gp' || f === 'fp' ? 2 : 3) / long}em` : crossed && ['gp', 'fp'].includes(f) ? 'font-size:.85em' : null }, empty ? (state.open.includes(f) ? '?' : '') : `${crossed ? '✗' : ''}${show(row[f])}`);
       };
       const line = FIELDS.some((f) => String(row[f] ?? '').length > 2) ? 'projekt-line is-long' : 'projekt-line';
       const buffers = [cell('gp'), h('span', { class: 'projekt-bar' }, row.gp === null && !state.open.includes('gp') && self() ? '' : '|'), cell('fp')];

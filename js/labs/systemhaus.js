@@ -523,7 +523,7 @@ function beAnswer(state) {
   if (first) return no(`So kann ich den Plan nicht freigeben. ${first.text}`);
   if (result < state.target) return no(result < 0 ? `Am Monatsende fehlen ${eur(-result)}.` : `Nur ${eur(result)} im Monat? Das ist mir zu wenig.`, result);
   const loss = (state.extras ?? []).some((x) => x.on && x.price < realPlan(state).variable);
-  return yes(`Der Plan geht auf: ${eur(result)} im Monat${db < 0 ? ', aber jeder Vertrag kostet uns Geld' : loss ? ', aber ein Zusatzauftrag kostet uns Geld' : ''}.`, result);
+  return yes(`Der Plan geht auf: ${eur(result)} im Monat${db < 0 ? ', aber jeder Vertrag kostet uns Geld' : db === 0 ? ', aber an den Verträgen verdienen wir nichts' : loss ? ', aber ein Zusatzauftrag kostet uns Geld' : ''}.`, result);
 }
 
 /** What the customer misses at offer `i`: the criterion with the largest loss against the really best offer. */
