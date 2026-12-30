@@ -328,7 +328,8 @@ export function mount(el, api) {
   function boxLabel(state, n, row, crit) {
     const prev = predecessors(state.edges, n.id);
     const values = FIELDS.filter((f) => row[f] !== null).map((f) => `${FIELD_LABELS[f]} ${row[f]}`);
-    return [`${n.id} ${n.name}`, isMilestone(n) ? 'Meilenstein' : `Dauer ${days(duration(n))}`, n.late ? `davon ${days(n.late)} Verzögerung` : null,
+    return [`${n.id} ${n.name}`, isMilestone(n) ? 'Meilenstein' : `Dauer ${days(duration(n))}`,
+      n.out ? 'an die Fremdfirma vergeben' : null, n.late && !n.out ? `davon ${days(n.late)} Verzögerung` : null, n.cut ? `${days(n.cut)} eingespart` : null, // as the pills
       ...values, crit ? 'kritisch' : null, prev.length ? `wartet auf ${prev.join(' und ')}` : 'ohne Vorgänger'].filter(Boolean).join(', ');
   }
 

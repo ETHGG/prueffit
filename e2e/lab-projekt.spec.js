@@ -792,3 +792,12 @@ test('„Selbst rechnen“ while connecting: the next tap opens the fields; a re
   await box(page, 'C').click();
   await expect(note).toHaveCount(0); // and not at another activity
 });
+
+test('the box says what its pills show: delay, saved days, contractor', async ({ page }) => {
+  await open(page, 'pr-b6', 1);
+  await expect(box(page, 'C')).toHaveAttribute('aria-label', /davon 3 Tage Verzögerung/);
+  await box(page, 'C').click();
+  await page.locator('#projekt-ext').click();
+  await expect(box(page, 'C')).toHaveAttribute('aria-label', /an die Fremdfirma vergeben/);
+  await expect(box(page, 'C')).not.toHaveAttribute('aria-label', /Verzögerung/); // the contractor starts afresh
+});
