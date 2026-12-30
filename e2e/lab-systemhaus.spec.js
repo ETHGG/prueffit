@@ -564,6 +564,14 @@ test('a refusal is read out once: by the focus, not by the live region as well',
   await expect(page.locator('p[aria-live="polite"].visually-hidden')).toHaveText('');
 });
 
+test('free scene: a yes is read out once, the live region only adds the account', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/systemhaus/sys-f1?seed=5');
+  await page.locator('#sys-send').click();
+  await expect(page.locator('.systemhaus-reply')).toContainText('Abgemacht');
+  await expect(page.locator('.systemhaus-reply')).toBeFocused();
+  await expect(page.locator('p[aria-live="polite"].visually-hidden')).toHaveText(/^Kontostand: [\d.]+,\d\d\s€$/);
+});
+
 test('papers and a refusal make room for the field that is opened, only where it would be covered', async ({ page }) => {
   for (const [height, label] of [[664, 'Unterlagen'], [844, 'Einklappen']]) {
     await page.setViewportSize({ width: 390, height });
