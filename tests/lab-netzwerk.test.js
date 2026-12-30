@@ -1631,6 +1631,26 @@ describe('review round 20', () => {
     expect(pingNodes(more, 'pc1', 'net').ok).toBe(true);
   });
 
+  it('two internet symbols: whoever reaches one of them is online, and the reason for being offline is the real one', () => {
+    const task = tasks.find((x) => x.id === 'netz-f1');
+    let s = lab.create(task, 1).state;
+    const add = (kind, x, y) => { s = run(s, { type: 'add', kind, x, y }); return s.nodes.at(-1).id; };
+    const [router, cloud, sw, pc, server] = [add('router', 0, 1), add('internet', 0, 0), add('switch', 1, 1), add('pc', 0, 2), add('server', 1, 2)];
+    for (const [a, b] of [[router, cloud], [router, sw], [pc, sw], [server, sw]]) s = run(s, { type: 'connect', a, b });
+    s = run(s, { type: 'iface', node: router, i: 0, ip: '192.168.2.1', prefix: 24, pool: { on: false, from: '', to: '', gw: '', dns: '' } });
+    s = run(s, { type: 'ip', node: pc, dhcp: false, ip: '192.168.2.10', prefix: 24, gw: '192.168.2.1', dns: '192.168.2.5' });
+    s = run(s, { type: 'ip', node: server, dhcp: false, ip: '192.168.2.5', prefix: 24, gw: '', dns: '' });
+    s = run(s, { type: 'dns', node: server, on: true });
+    const offline = lab.status(s, task, {}).find((m) => m.id === 'offline');
+    expect(offline.why).toContain('erreicht keinen DNS-Server im Internet');
+    expect(offline.why).not.toContain('und nicht das Internet');
+    s = run(s, { type: 'ip', node: server, dhcp: false, ip: '192.168.2.5', prefix: 24, gw: '192.168.2.1', dns: '' });
+    expect(lab.status(s, task, {}).find((m) => m.id === 'internet').text).toContain('PC');
+    // An entry of the own DNS server that leads to another device is named as the reason.
+    s = run(s, { type: 'record', node: server, name: 'www.beispiel.de', ip: '192.168.2.1' });
+    expect(lab.status(s, task, {}).find((m) => m.id === 'offline').why).toMatch(/^Der Name www\.beispiel\.de zeigt auf 192\.168\.2\.1\. Dort antwortet .* und nicht das Internet\.$/);
+  });
+
   it('repaired, then the cable to the internet pulled: every report says that the router has no internet', () => {
     for (const task of tasks.filter((x) => x.mode === 'reparieren')) {
       const { state, solution, vars } = lab.create(task, 1);

@@ -594,6 +594,9 @@ function explainName(w, id, typed, r, asked = false) {
 /** Why a name is found at times only, or ''. */
 const shakyText = (w, r) => (r?.shaky ? `${r.shaky.dupIp === r.dns ? `Der DNS-Server ${toIp(r.dns)} antwortet nicht zuverlässig` : 'Namen werden nur manchmal aufgelöst'}. ${explain(w, r.shaky).why}` : '');
 
+/** Did the packet arrive at the device it was meant for? Every internet symbol stands for the same internet. */
+const arrived = (w, node, to) => node === to || (w.nodes.get(node).kind === 'internet' && w.nodes.get(to)?.kind === 'internet');
+
 /** Address under which device `a` would look for device `b` (router: the side that faces `a`). */
 function addressFor(w, a, b) {
   if (w.nodes.get(b)?.kind === 'internet') return toNum(PUBLIC_DNS);
@@ -616,10 +619,9 @@ export function pingNodes(state, a, b) {
   const ip = addressFor(w, a, b);
   if (ip === null) return none(`${nameOf(w, b)} hat keine IP-Adresse, die du anpingen könntest.`, 'Ein Ping braucht eine Zieladresse. Gib dem Gerät zuerst eine IP-Adresse.');
   const r = roundtrip(w, a, ip);
-  const other = r.ok && r.there.node !== b;
-  // Every internet symbol stands for the same internet: another one may answer, but only for one that is connected.
-  if (other && y.kind === 'internet' && !w.links.has(`${b}:0`)) return none(`${nameOf(w, b)} hängt an keinem Router.`, 'Schicht 1 fehlt: Verbinde das Symbol mit dem Internet-Anschluss eines Routers.');
-  const wrong = other && y.kind !== 'internet';
+  // Another internet symbol may answer, but only for one that is connected.
+  if (r.ok && y.kind === 'internet' && !w.links.has(`${b}:0`)) return none(`${nameOf(w, b)} hängt an keinem Router.`, 'Schicht 1 fehlt: Verbinde das Symbol mit dem Internet-Anschluss eines Routers.');
+  const wrong = r.ok && !arrived(w, r.there.node, b);
   const text = wrong ? { where: `Die Antwort kam nicht von ${nameOf(w, b, 'd')}.`.replace('von dem', 'vom'), why: `Geantwortet hat ${nameOf(w, r.there.node, 'n')}. Beide haben die Adresse ${toIp(ip)}. Jede Adresse darf es im Netz nur einmal geben.` } : explain(w, r);
   return { ok: r.ok && !wrong, kind: wrong ? 'flaky' : r.kind, wrong, ip: toIp(ip), ...text, there: r.there.path, back: r.back?.path ?? [], flood: r.there.flood ?? r.back?.flood ?? [] };
 }
@@ -948,7 +950,7 @@ function reach(w, { from, to, name }) {
   const dst = found ? found.ip ?? null : addressFor(w, from, to);
   if (dst === null) return 'dead';
   const r = roundtrip(w, from, dst);
-  if (r.ok) return r.there.node !== to ? 'dead' : found?.shaky ? 'flaky' : 'ok';
+  if (r.ok) return !arrived(w, r.there.node, to) ? 'dead' : found?.shaky ? 'flaky' : 'ok';
   return r.kind === 'flaky' ? 'flaky' : 'dead';
 }
 
@@ -964,8 +966,8 @@ const CHECKS = {
     } else dst = addressFor(w, from, to);
     if (dst === null) return `${nameOf(w, to)} hat keine IP-Adresse.`;
     const r = roundtrip(w, from, dst);
-    if (r.ok && r.there.node === to) return true;
-    if (r.ok) return `Unter ${toIp(dst)} antwortet ${nameOf(w, r.there.node, 'n')} und nicht ${nameOf(w, to, 'n')}.`;
+    if (r.ok && arrived(w, r.there.node, to)) return true;
+    if (r.ok) return `${name ? `Der Name ${name} zeigt auf ${toIp(dst)}. Dort` : `Unter ${toIp(dst)}`} antwortet ${nameOf(w, r.there.node, 'n')} und nicht ${nameOf(w, to, 'n')}.`;
     return `${name ? `Der Name ${name} zeigt auf ${toIp(dst)}. ` : ''}${explain(w, r).why}`;
   },
   /**
@@ -1086,18 +1088,18 @@ function status(state, task, vars) {
   if (open) out.push({ id: 'goal-open', kind: 'bad', text: 'Die Administration meldet: „Es passen noch nicht alle Einstellungen zusammen.“', why: failed(w, open), veiled: failed(world(healed(state)), open) ?? STILL });
   if (task.mode !== 'reparieren' || !out.length) {
     const todo = (vars.goals ?? []).find((g) => failed(w, g) !== null);
-    const net = state.nodes.filter((n) => isHost(n) && state.nodes.some((i) => i.kind === 'internet' && CHECKS.ping(w, { from: n.id, to: i.id, name: PUBLIC_NAME }) === true));
+    const cloud = state.nodes.find((n) => n.kind === 'internet');
+    const net = state.nodes.filter((n) => isHost(n) && cloud && CHECKS.ping(w, { from: n.id, to: cloud.id, name: PUBLIC_NAME }) === true);
     // Free building has no goal that would say it: who has an address and no other message, but no way out.
-    const clouds = task.mode === 'frei' ? state.nodes.filter((n) => n.kind === 'internet') : [];
-    const cut = clouds.length ? state.nodes.filter((n) => n.kind === 'pc' && ifacesOf(w, n.id)[0].ip !== null && !problems(state).some((p) => p.nodes.includes(n.id))
-      && clouds.every((c) => reach(w, { from: n.id, to: c.id, name: PUBLIC_NAME }) === 'dead')) : [];
+    const cut = task.mode === 'frei' && cloud ? state.nodes.filter((n) => n.kind === 'pc' && ifacesOf(w, n.id)[0].ip !== null && !problems(state).some((p) => p.nodes.includes(n.id))
+      && reach(w, { from: n.id, to: cloud.id, name: PUBLIC_NAME }) === 'dead') : [];
     if (cut.length) {
-      const byIp = CHECKS.ping(w, { from: cut[0].id, to: clouds[0].id });
-      out.push({ id: 'offline', kind: 'warn', text: `Nicht ins Internet ${cut.length > 1 ? 'kommen' : 'kommt'}: ${cut.map((n) => n.name).join(', ')}.`, why: byIp === true ? CHECKS.ping(w, { from: cut[0].id, to: clouds[0].id, name: PUBLIC_NAME }) : byIp });
+      const byIp = CHECKS.ping(w, { from: cut[0].id, to: cloud.id });
+      out.push({ id: 'offline', kind: 'warn', text: `Nicht ins Internet ${cut.length > 1 ? 'kommen' : 'kommt'}: ${cut.map((n) => n.name).join(', ')}.`, why: byIp === true ? CHECKS.ping(w, { from: cut[0].id, to: cloud.id, name: PUBLIC_NAME }) : byIp });
     }
     if (!out.length && todo) out.push({ id: 'todo', kind: 'warn', text: 'Der Auftrag ist noch nicht fertig.', why: failed(w, todo) });
     if (net.length) out.push({ id: 'internet', kind: 'ok', text: `Ins Internet kommen: ${net.map((n) => n.name).join(', ')}.`, why: null });
-    else if (!out.length) out.push({ id: 'fine', kind: 'ok', text: `Keine Störung zu sehen.${task.mode === 'frei' && !clouds.length && state.nodes.some((n) => n.kind === 'pc') ? ' Ins Internet kommt hier niemand, dafür fehlt der Anschluss „Internet“ mit einem Router.' : ''}`, why: null });
+    else if (!out.length) out.push({ id: 'fine', kind: 'ok', text: `Keine Störung zu sehen.${task.mode === 'frei' && !cloud && state.nodes.some((n) => n.kind === 'pc') ? ' Ins Internet kommt hier niemand, dafür fehlt der Anschluss „Internet“ mit einem Router.' : ''}`, why: null });
   }
   return out;
 }
