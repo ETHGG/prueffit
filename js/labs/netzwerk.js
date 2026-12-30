@@ -550,6 +550,7 @@ function explain(w, r) {
 
 /** What was typed is neither an address nor a name: say so instead of blaming the DNS server. Else ''. */
 function noTarget(text) {
+  if (/^([\da-f]{2}[:-]){5}[\da-f]{2}$/i.test(text)) return `${text} ist eine MAC-Adresse. Dieser Befehl braucht eine IP-Adresse oder einen Namen.`;
   if (toNum(text) !== null || looksLikeName(text.toLowerCase().replace(/\.$/, ''))) return '';
   if (/^[\da-f.]*:[\da-f.]*:[\da-f:.]*$/i.test(text)) return `${text} sieht aus wie eine IPv6-Adresse. Dieses Labor rechnet nur mit IPv4.`;
   if (/^[\d.,:/-]+$/.test(text)) return `${text} ist keine gültige IPv4-Adresse. Sie braucht vier Zahlen von 0 bis 255 mit Punkten dazwischen und sonst nichts.`;

@@ -1713,7 +1713,8 @@ describe('nothing breaks without a word', () => {
       }
       for (const v6 of ['::1', 'fe80::1', '2001:db8::1']) expect(runCommand(end, id, `${cmd} ${v6}`).note, v6).toMatch(/^\S+ sieht aus wie eine IPv6-Adresse/);
       for (const odd of ['http://www.beispiel.de', 'drücker', 'a..b', '-x']) expect(runCommand(end, id, `${cmd} ${odd}`).note, odd).toMatch(/weder eine IPv4-Adresse noch ein Name/);
-      expect(runCommand(end, id, `${cmd} DRUCKER.firma.internal.`).note ?? '').not.toMatch(/weder|gültige/);
+      for (const mac of ['aa:bb:cc:dd:ee:ff', '02-1A-2B-3C-4D-5E']) expect(runCommand(end, id, `${cmd} ${mac}`).note, mac).toMatch(/^\S+ ist eine MAC-Adresse\./);
+      for (const name of ['GIBTSNICHT', 'gibtsnicht.']) expect(runCommand(end, id, `${cmd} ${name}`).note, name).toMatch(/keinen Eintrag/);
       expect(runCommand(end, id, `${cmd} 1und1.de`).note).toMatch(/keinen Eintrag/);
       expect(runCommand(end, id, `${cmd} gibtsnicht.de`).note).toMatch(/keinen Eintrag/);
       expect(runCommand(end, id, `${cmd} 9.9.9.9`).note ?? '').not.toMatch(/gültige/);
