@@ -1130,3 +1130,13 @@ it('ransomware solved: a tap on an encrypted copy no longer advises to look for 
   expect(solved(st, 'sp-fix-ransom')).toBe(true);
   expect(entry(st, 'msg-crypt').why).toMatch(/schon auf dem besten Stand/);
 });
+
+describe('review round 19', () => {
+  it('a new RAID with a hot spare: the message counts all disks in the bays and names the spare', () => {
+    const disks = ['a', 'b', 'c'].map((id) => ({ id, size: 4, health: 'ok' }));
+    const st = { ...freeRaid(), level: 5, disks, bays: ['a', 'b', 'c'], spares: ['c'] };
+    expect(raidPreview(st).error).toBe('RAID 5 braucht mindestens 3 Platten. Eingebaut sind 3, davon eine als Hot-Spare.');
+    expect(raidPreview({ ...st, spares: [] }).error).toBeNull();
+    expect(raidPreview({ ...st, bays: ['a', 'b'], spares: [] }).error).toBe('RAID 5 braucht mindestens 3 Platten. Eingebaut sind 2.');
+  });
+});

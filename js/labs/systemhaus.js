@@ -249,10 +249,11 @@ const METHOD_WHY = {
 };
 
 function kalkDeviations(state) {
+  const source = state.docs.length ? 'in den Unterlagen' : 'im Auftrag'; // the first order has no papers
   const out = wrongValues(state).map((f) => ({
     id: `wert-${f}`, name: NAMES[f],
-    text: `${NAMES[f]}: Bei dir steht ein anderer Wert als in den Unterlagen.`,
-    why: `In den Unterlagen steht ${factText(f, state.facts[f])}. ${f === 'gewinn' ? 'Deine Chefin will ihn eingeplant haben, sonst stimmt der Preis nicht, den du ausrechnest.' : 'Was dort vereinbart ist, wird auch so abgerechnet.'}`,
+    text: `${NAMES[f]}: Bei dir steht ein anderer Wert als ${source}.`,
+    why: `${source[0].toUpperCase()}${source.slice(1)} steht ${factText(f, state.facts[f])}. ${f === 'gewinn' ? 'Deine Chefin will ihn eingeplant haben, sonst stimmt der Preis nicht, den du ausrechnest.' : 'Was dort vereinbart ist, wird auch so abgerechnet.'}`,
   }));
   const right = rightMethods(state.dir);
   const now = calculate(state);
@@ -574,7 +575,7 @@ function kalkStatus(state, repair, build) {
   if (build && nobody) return out; // no purchase, no profit
   if (build && !exact) {
     // The real amounts are what the learner is about to find out, so only the direction is told.
-    const [kind, text] = real.profit < 0 ? ['bad', 'zahlst du bei diesem Auftrag drauf'] : real.ok ? ['ok', 'bleibt genug Gewinn übrig'] : ['warn', `bleibt zu wenig übrig. Deine Chefin will mindestens ${leastProfit(state)}`];
+    const [kind, text] = real.profit < 0 ? ['bad', 'zahlst du bei diesem Auftrag drauf'] : real.ok ? open ? ['warn', 'bleibt genug Gewinn übrig. Es stimmen aber noch nicht alle deine Angaben'] : ['ok', 'bleibt genug Gewinn übrig'] : ['warn', `bleibt zu wenig übrig. Deine Chefin will mindestens ${leastProfit(state)}`];
     return [...out, entry('gewinn', kind, `Mit dem, was wirklich vereinbart ist, ${text}.`, open ? 'Abgerechnet wird, was vereinbart ist, nicht was im Blatt steht. Gezählt wird das Ergebnis, sobald alle Angaben stimmen.'
       : 'Der Einkauf bekommt die Ware unter deinem Limit. Deshalb bleibt mehr übrig, als auf dem Blatt geplant ist.')];
   }

@@ -184,7 +184,7 @@ export function mount(el, api) {
         },
       }),
       auto ? [
-        h('p', { class: 'small', text: !now.up ? 'Ohne Verbindung kommt keine Adresse.' : now.via === 'dhcp' ? 'Vom DHCP-Server bekommen:' : 'Kein DHCP-Server hat eine Adresse vergeben. Windows hat sich selbst eine gegeben:' }),
+        h('p', { class: 'small', text: !now.up ? 'Ohne Verbindung kommt keine Adresse.' : now.via === 'dhcp' ? 'Vom DHCP-Server bekommen:' : 'Kein DHCP-Server hat eine Adresse vergeben. Das Gerät hat sich selbst eine gegeben:' }),
         now.ip ? list([['IP-Adresse', now.ip], ['Maske', `${maskText(now.prefix)} (/${now.prefix})`], ['Gateway', now.gw], ['DNS-Server', now.dns]]) : null,
       ] : [
         c.dhcp ? h('p', { class: 'small netzwerk-open', text: 'Noch steht das Gerät auf DHCP. Trage die Werte ein und tippe auf Übernehmen.' }) : null,
@@ -390,7 +390,7 @@ export function mount(el, api) {
     const { a, b, res } = result;
     const [x, y] = [node(a), node(b)];
     return h('section', { class: 'card netzwerk-panel', id: 'netzwerk-result', 'aria-label': 'Ergebnis' },
-      h('h2', { class: res.ok ? 'netzwerk-good' : 'netzwerk-fail' }, `${res.ok ? '✓ Antwort' : res.kind === 'flaky' ? '✗ Nur manchmal Antwort' : '✗ Keine Antwort'}`),
+      h('h2', { class: res.ok ? 'netzwerk-good' : 'netzwerk-fail' }, `${res.ok ? '✓ Antwort' : res.wrong ? '✗ Antwort vom falschen Gerät' : res.kind === 'flaky' ? '✗ Nur manchmal Antwort' : '✗ Keine Antwort'}`),
       h('p', { class: 'small muted', text: `Ping von ${x.name} an ${y.name}${res.ip ? ` (${res.ip})` : ''}` }),
       h('p', {}, h('strong', { text: res.where })),
       res.why && showWhy() ? h('p', { text: res.why }) : null,

@@ -1507,3 +1507,60 @@ describe('review round 18', () => {
     expect(note).not.toContain('Kabel, VLAN');
   });
 });
+
+describe('review round 19', () => {
+  const free = (seed = 5) => {
+    const t = tasks.find((x) => x.id === 'netz-f2');
+    const { state, vars } = lab.create(t, seed);
+    return { t, state, texts: (s) => lab.status(s, t, vars).map((x) => `${x.text} ${x.why ?? ''}`).join(' ') };
+  };
+  const named = (s, name) => s.nodes.find((n) => n.name === name).id;
+
+  it('free building: without the way to the internet the PCs are named, not „Keine Störung“', () => {
+    const { t, state, texts } = free();
+    const wan = state.cables.find((c) => [c.a.n, c.b.n].includes(state.nodes.find((n) => n.kind === 'internet').id));
+    const s = run(state, ...['Gast 1', 'Gast 2'].map((x) => ({ type: 'remove', node: named(state, x) })));
+    expect(texts(s)).toMatch(/Ins Internet kommen: .*PC Beratung/);
+    expect(texts(s)).not.toContain('Nicht ins Internet');
+    const cut = run(s, { type: 'disconnect', cable: wan.id });
+    expect(texts(cut)).toMatch(/Nicht ins Internet kommen: .*PC Beratung.*keine Verbindung zum Internet/);
+    expect(texts(cut)).not.toContain('Keine Störung');
+    const without = run(cut, ...cut.nodes.filter((n) => n.kind === 'internet').map((n) => ({ type: 'remove', node: n.id })));
+    if (!without.nodes.some((n) => n.kind === 'internet')) expect(texts(without)).toContain('Ins Internet kommt hier niemand');
+    expect(t.mode).toBe('frei');
+  });
+
+  it('a name asked by a device on DHCP: the missing cable or answer is the reason, not a missing entry', () => {
+    const { state } = free();
+    const pc = named(state, 'PC Beratung');
+    const [cable] = cablesOf(state, pc);
+    for (const cmd of ['ping', 'tracert', 'nslookup']) {
+      const res = runCommand(run(state, { type: 'disconnect', cable: cable.id }), pc, `${cmd} www.beispiel.de`);
+      expect(res.note, cmd).toMatch(/per DHCP.*Link-Lampe aus/);
+      expect(res.note, cmd).not.toContain('eingetragen');
+    }
+    const server = state.nodes.find((n) => n.kind === 'server');
+    const off = run(state, { type: 'pool', node: server.id, pool: { ...server.pool, on: false } });
+    expect(runCommand(off, pc, 'nslookup www.beispiel.de').note).toMatch(/kein DHCP-Server geantwortet/);
+  });
+
+  it('a mistyped address that looks public: the device that has it is named', () => {
+    const t = tasks.find((x) => x.id === 'netz-r7');
+    const { state } = lab.create(t, 5);
+    const pc = nodeById(state, 'pc2');
+    const s = run(state, ip('pc2', pc.cfg.ip.replace(/^\d+/, '193'), pc.cfg.prefix, pc.cfg.gw, pc.cfg.dns));
+    const res = pingNodes(s, 'pc1', 'pc2');
+    expect(res.why).toContain('hat zwar diese Adresse');
+    expect(res.why).toContain('Prüfe Adresse und Maske');
+    expect(res.why).not.toContain('gibt es kein Gerät');
+  });
+
+  it('an answer of another device is no answer „at times“', () => {
+    const t = tasks.find((x) => x.id === 'netz-r4');
+    const { state } = lab.create(t, 5);
+    const server = state.nodes.find((n) => n.kind === 'server').id;
+    const kinds = state.nodes.filter((n) => n.kind === 'pc').map((n) => pingNodes(run(state, { type: 'disconnect', cable: cablesOf(state, n.id)[0].id }), server, n.id)).filter((r) => /kam nicht von/.test(r.where));
+    expect(kinds.length).toBeGreaterThan(0);
+    expect(kinds.every((r) => r.wrong && !r.ok)).toBe(true);
+  });
+});

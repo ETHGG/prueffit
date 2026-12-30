@@ -64,6 +64,8 @@ const MIN_WHY = {
 export function raidPreview(st) {
   const disks = st.bays.filter((id) => id && !st.spares.includes(id)).map((id) => diskOf(st, id));
   const n = disks.length;
+  const built = st.bays.filter(Boolean).length;
+  const reserved = built > n ? `, davon ${built - n === 1 ? 'eine' : built - n} als Hot-Spare` : '';
   const k = n ? Math.min(...disks.map((d) => d.size)) : 0;
   const raw = disks.reduce((sum, d) => sum + d.size, 0);
   const rule = RAID_RULES[st.level];
@@ -73,10 +75,10 @@ export function raidPreview(st) {
     error = 'Wähle ein RAID-Level.';
     why = 'Das Level legt fest, wie viel Platz übrig bleibt und wie viele Platten ausfallen dürfen.';
   } else if (n < rule.min) {
-    error = `RAID ${st.level} braucht mindestens ${rule.min} Platten. Eingebaut ${n === 1 ? 'ist' : 'sind'} ${n}.`;
+    error = `RAID ${st.level} braucht mindestens ${rule.min} Platten. Eingebaut ${built === 1 ? 'ist' : 'sind'} ${built}${reserved}.`;
     why = MIN_WHY[st.level];
   } else if (st.level === 10 && n % 2) {
-    error = `RAID 10 braucht eine gerade Anzahl Platten. Eingebaut sind ${n}.`;
+    error = `RAID 10 braucht eine gerade Anzahl Platten. Eingebaut sind ${built}${reserved}.`;
     why = 'Jede Platte braucht einen Spiegelpartner.';
   } else if (disks.some((d) => d.health === 'defekt')) {
     error = 'Eine eingebaute Platte ist defekt. Zieh sie zuerst heraus.';
@@ -117,7 +119,7 @@ const LOST_WHY = {
   1: 'Bei RAID 1 trägt jede Platte dieselben Daten. Jetzt ist aber keine vollständige Kopie mehr übrig.',
   5: 'RAID 5 hat nur eine Parität und kann damit genau eine fehlende Platte ausrechnen. Jetzt fehlt mehr als eine. Eine Platte, deren Rebuild noch läuft, zählt auch als fehlend.',
   6: 'RAID 6 hat zwei Paritäten und kann damit zwei fehlende Platten ausrechnen. Jetzt fehlen mehr als zwei. Eine Platte, deren Rebuild noch läuft, zählt auch als fehlend.',
-  10: 'Bei RAID 10 hat jede Platte genau einen Spiegelpartner. Jetzt fehlen beide Platten desselben Spiegels, und damit alle Blöcke dieses Spiegels. Zwei Ausfälle in verschiedenen Spiegeln hätte das RAID überstanden.',
+  10: 'Bei RAID 10 hat jede Platte genau einen Spiegelpartner. Jetzt fehlen beide Platten desselben Spiegels, und damit alle Blöcke dieses Spiegels. Zwei Ausfälle in verschiedenen Spiegeln hätte das RAID überstanden. Eine Platte, deren Rebuild noch läuft, zählt auch als fehlend.',
 };
 
 /** Benches where a new array is only planned hold no data that could get lost. */

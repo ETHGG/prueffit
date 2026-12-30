@@ -259,7 +259,7 @@ export function mount(el, api) {
       box.setAttribute('aria-label', boxLabel(state, n, row, crit));
       Object.assign(box.style, { width: `${plain.boxW}px`, height: `${plain.boxH}px` });
       const len = (f) => String(row[f] ?? '').length;
-      const tight = len('saz') + len('gp') + len('fp') + len('sez') > 9; // the whole lower line gets smaller
+      const tight = len('saz') + len('gp') + len('fp') + len('sez') > 8; // the whole lower line gets smaller
       const cell = (f) => {
         const m = mark(state, n.id, f);
         const empty = self() && row[f] === null;

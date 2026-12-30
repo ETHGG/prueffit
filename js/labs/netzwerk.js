@@ -492,7 +492,7 @@ function explainWay(w, r) {
   const side = elsewhere && i && segment(w, i).some((x) => x.iface.node === elsewhere.node);
   const apart = side ? `${dst} gehört ${zu(w, elsewhere.node)}, aber zu einer anderen Schnittstelle (${ifText(elsewhere)}). An dieser Seite antwortet er auf die Frage nach ihr nicht.` : elsewhere ? `${nameOf(w, elsewhere.node)} hat diese Adresse, liegt aber nicht in derselben Broadcast-Domäne (Kabel, VLAN oder ein Router dazwischen).` : '';
   // The router that chose the way: an interface without a link does not count for it.
-  const router = r.reason === 'private' ? r.path.at(-2) : r.at;
+  const router = w.nodes.get(r.at).kind === 'internet' ? r.path.at(-2) : r.at;
   const idle = ifacesOf(w, router).find((x) => x.ip !== null && !isUp(w, x) && sameNet(x.ip, r.dst, x.prefix));
   const noWay = idle ? `${nameOf(w, router)} hat zwar ${ifText(idle)} in diesem Netz, dort leuchtet aber keine Link-Lampe. Ohne Link gilt dieser Weg nicht.` : '';
   const edge = i && i.ip !== null && ['arp', 'rarp'].includes(r.reason) ? { [netOf(i.ip, i.prefix)]: 'Netzadresse', [broadcastOf(i.ip, i.prefix)]: 'Broadcastadresse' }[r.dst] : null;
@@ -512,7 +512,8 @@ function explainWay(w, r) {
     case 'rarp': return [`${me} fragt im Zielnetz nach ${dst}, aber niemand antwortet.`, `${me} hat eine Schnittstelle im Netz ${net}. In dieser Broadcast-Domäne meldet sich aber kein Gerät mit ${dst}.${apart && ` ${apart}`}`];
     case 'noroute': return [`${me} kennt keinen Weg zu ${dst}.`, noWay ? `${noWay} Eine Verbindung zum Internet gibt es auch nicht.` : `${me} hat keine Schnittstelle in diesem Netz und auch keine Verbindung zum Internet.`];
     case 'private': return ['Das Paket geht zum Provider und wird dort verworfen.', `${dst} ist keine öffentliche Adresse. ${noWay ? `${noWay} Das Paket geht deshalb` : 'Der Router hat keine Schnittstelle in diesem Netz und schickt das Paket'} über die Standardroute ins Internet, dort werden solche Adressen nicht weitergeleitet.`];
-    default: return [`Im Internet antwortet niemand unter ${dst}.`, `Der Weg bis zum Provider stimmt, aber unter ${dst} gibt es kein Gerät. In diesem Labor antworten im Internet nur der Provider-Router, ${PUBLIC_DNS} und ${PUBLIC_NAME}.`];
+    default: if (elsewhere) return [`Im Internet antwortet niemand unter ${dst}.`, `${nameOf(w, elsewhere.node)} hat zwar diese Adresse. Für den Absender liegt sie aber in einem fremden Netz. ${noWay ? `${noWay} Deshalb geht das Paket` : 'Der Router hat keine Schnittstelle in diesem Netz und schickt das Paket'} ins Internet. Prüfe Adresse und Maske ${elsewhere.node === r.path[0] ? 'des Absenders' : `von ${nameOf(w, elsewhere.node, 'd')}`.replace('von dem', 'vom')}.`];
+      return [`Im Internet antwortet niemand unter ${dst}.`, `Der Weg bis zum Provider stimmt, aber unter ${dst} gibt es kein Gerät. In diesem Labor antworten im Internet nur der Provider-Router, ${PUBLIC_DNS} und ${PUBLIC_NAME}.`];
   }
 }
 
@@ -535,7 +536,11 @@ function explainName(w, id, name, r, asked = false) {
   if (r.shaky) return shakyText(w, r);
   const which = `Der ${asked ? 'gefragte' : 'eingetragene'} DNS-Server ${server}`;
   switch (r.error) {
-    case 'nodns': return `${at(w, id, 'B')} ist kein DNS-Server eingetragen. ${toNum(name) === null ? `Niemand übersetzt ${name} in eine IP-Adresse` : `Niemand sucht den Namen zu ${name}`}.`;
+    case 'nodns': {
+      const [i] = ifacesOf(w, id);
+      if (i?.dhcp) return `${nameOf(w, id)} bekommt Adresse und DNS-Server per DHCP. ${!isUp(w, i) ? `Dort ist aber die Link-Lampe aus, also kommt nichts an.` : i.via === 'dhcp' ? 'Der DHCP-Server hat aber keinen DNS-Server mitgeteilt.' : 'Es hat aber kein DHCP-Server geantwortet.'}`;
+      return `${at(w, id, 'B')} ist kein DNS-Server eingetragen. ${toNum(name) === null ? `Niemand übersetzt ${name} in eine IP-Adresse` : `Niemand sucht den Namen zu ${name}`}.`;
+    }
     case 'timeout': return `${which} antwortet nicht. ${explain(w, r.trip).why}`;
     case 'noservice':
       if (r.trip.dupIp === r.dns) return `${which} antwortet nicht zuverlässig. ${explain(w, r.trip).why}`;
@@ -558,7 +563,7 @@ function addressFor(w, a, b) {
 
 /**
  * Test "ping from A to B" by tapping two devices.
- * @returns {{ ok, kind, ip, where, why, there: string[], back: string[], flood: string[][] }} ways as lists of device ids
+ * @returns {{ ok, kind, wrong (another device answered), ip, where, why, there: string[], back: string[], flood: string[][] }} ways as lists of device ids
  */
 export function pingNodes(state, a, b) {
   const w = world(state);
@@ -572,7 +577,7 @@ export function pingNodes(state, a, b) {
   const r = roundtrip(w, a, ip);
   const wrong = r.ok && r.there.node !== b;
   const text = wrong ? { where: `Die Antwort kam nicht von ${nameOf(w, b, 'd')}.`.replace('von dem', 'vom'), why: `Geantwortet hat ${nameOf(w, r.there.node, 'n')}. Beide haben die Adresse ${toIp(ip)}. Jede Adresse darf es im Netz nur einmal geben.` } : explain(w, r);
-  return { ok: r.ok && !wrong, kind: wrong ? 'flaky' : r.kind, ip: toIp(ip), ...text, there: r.there.path, back: r.back?.path ?? [], flood: r.there.flood ?? r.back?.flood ?? [] };
+  return { ok: r.ok && !wrong, kind: wrong ? 'flaky' : r.kind, wrong, ip: toIp(ip), ...text, there: r.there.path, back: r.back?.path ?? [], flood: r.there.flood ?? r.back?.flood ?? [] };
 }
 
 /** Effective addresses of a device for the display. */
@@ -758,7 +763,7 @@ export function runCommand(state, id, line) {
     case 'ipconfig': {
       const arg = (args[0] ?? '').toLowerCase();
       if (arg === '/flushdns') return { lines: ['Windows-IP-Konfiguration', '', 'Der DNS-Auflösungscache wurde geleert.'] };
-      if (arg === '/release' && addressOf(state, id).via === 'dhcp') return { lines: ipconfig(w, id, arg), where: 'Der PC gibt seine Adresse an den DHCP-Server zurück.', note: 'In echt hat er danach keine Adresse, bis du ipconfig /renew eingibst. Hier holt er sich sofort wieder eine.' };
+      if (arg === '/release' && addressOf(state, id).via === 'dhcp') return { lines: ipconfig(w, id, arg), where: 'Das Gerät gibt seine Adresse an den DHCP-Server zurück.', note: 'In echt hat er danach keine Adresse, bis du ipconfig /renew eingibst. Hier holt er sich sofort wieder eine.' };
       return ['', '/all', '/release', '/renew'].includes(arg) ? { lines: ipconfig(w, id, arg) } : { lines: ['Fehler: Unbekannte oder unvollständige Befehlszeile. Hier gehen ipconfig, ipconfig /all, ipconfig /release, ipconfig /renew und ipconfig /flushdns.'] };
     }
     case 'ping': case 'tracert':
@@ -1030,9 +1035,17 @@ function status(state, task, vars) {
   if (task.mode !== 'reparieren' || !out.length) {
     const todo = (vars.goals ?? []).find((g) => failed(w, g) !== null);
     const net = state.nodes.filter((n) => isHost(n) && state.nodes.some((i) => i.kind === 'internet' && CHECKS.ping(w, { from: n.id, to: i.id, name: PUBLIC_NAME }) === true));
+    // Free building has no goal that would say it: who has an address and no other message, but no way out.
+    const clouds = task.mode === 'frei' ? state.nodes.filter((n) => n.kind === 'internet') : [];
+    const cut = clouds.length ? state.nodes.filter((n) => n.kind === 'pc' && ifacesOf(w, n.id)[0].ip !== null && !problems(state).some((p) => p.nodes.includes(n.id))
+      && clouds.every((c) => reach(w, { from: n.id, to: c.id, name: PUBLIC_NAME }) === 'dead')) : [];
+    if (cut.length) {
+      const byIp = CHECKS.ping(w, { from: cut[0].id, to: clouds[0].id });
+      out.push({ id: 'offline', kind: 'warn', text: `Nicht ins Internet ${cut.length > 1 ? 'kommen' : 'kommt'}: ${cut.map((n) => n.name).join(', ')}.`, why: byIp === true ? CHECKS.ping(w, { from: cut[0].id, to: clouds[0].id, name: PUBLIC_NAME }) : byIp });
+    }
     if (net.length) out.push({ id: 'internet', kind: 'ok', text: `Ins Internet kommen: ${net.map((n) => n.name).join(', ')}.`, why: null });
     else if (!out.length && todo) out.push({ id: 'todo', kind: 'warn', text: 'Keine Störung zu sehen, aber der Auftrag ist noch nicht fertig.', why: failed(w, todo) });
-    else if (!out.length) out.push({ id: 'fine', kind: 'ok', text: 'Keine Störung zu sehen.', why: null });
+    else if (!out.length) out.push({ id: 'fine', kind: 'ok', text: `Keine Störung zu sehen.${task.mode === 'frei' && !clouds.length && state.nodes.some((n) => n.kind === 'pc') ? ' Ins Internet kommt hier niemand, dafür fehlt der Anschluss „Internet“ mit einem Router.' : ''}`, why: null });
   }
   return out;
 }
