@@ -139,12 +139,13 @@ export const isTapBlocked = () => blocked;
 /**
  * For views that are drawn anew after almost every tap (Werkstatt): the second tap of a double tap presses nothing if
  * the page has moved something else under the finger. On the same control it counts, so „+“ can be tapped quickly.
+ * A deliberate second tap comes later but hits the same spot: exactly there it is held back a little longer.
  * Started once for the whole app; `applies()` tells whether such a view is open. It also counts on the way in and out.
  */
 export function guardSecondTap(applies) {
   let last = null; // the last tap: { key, x, y, here, time }
   let tap = null;
-  const near = (e) => last && (last.here || applies()) && e.timeStamp - last.time < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) <= 25;
+  const near = (e) => last && (last.here || applies()) && Math.hypot(e.clientX - last.x, e.clientY - last.y) <= (e.timeStamp - last.time < 400 ? 25 : e.timeStamp - last.time < 1200 ? 8 : -1);
   const watch = (e) => {
     if (e.type === 'keydown' || (e.type === 'pointerdown' && e.pointerType === 'mouse')) { last = null; blocked = false; return; } // something else in between
     if (e.type === 'pointerdown' && e.isPrimary) {
@@ -157,7 +158,7 @@ export function guardSecondTap(applies) {
     if (e.type === 'pointercancel') { blocked = false; tap = null; } // the page scrolls instead, no click follows
     if (!blocked) return;
     if (e.type === 'pointerup') {
-      last.time = e.timeStamp; // a third tap is no better
+      if (e.timeStamp - last.time < 400) last.time = e.timeStamp; // a third tap is no better
       setTimeout(() => { blocked = false; }, 50); // after the click that may follow
     }
     e.stopImmediatePropagation();

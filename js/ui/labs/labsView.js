@@ -263,7 +263,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   const briefEl = h('div', { class: 'lab-brief' });
   const live = h('p', { class: 'visually-hidden', 'aria-live': 'polite' });
   const undoButton = h('button', { type: 'button', class: 'button secondary', id: 'lab-undo', onClick: () => inPlace(() => undoButton, undo) }, '↶ Rückgängig');
-  const restartButton = h('button', { type: 'button', class: 'button secondary', id: 'lab-restart', onClick: () => restart() }, 'Neu starten');
+  const restartButton = h('button', { type: 'button', class: 'button secondary', id: 'lab-restart', onClick: () => inPlace(() => restartButton, restart) }, 'Neu starten');
   const text = (md) => renderNoteContent(fillText(md, model.vars));
 
   // ---- drawing ----

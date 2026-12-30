@@ -654,6 +654,37 @@ test.describe('double tap', () => {
     expect(await logOf(page, 'pr-r1')).toHaveLength(1);
   });
 
+  test('a deliberate second tap on the same spot hits nothing that the page has moved there', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    const tapAt = async (target, height) => {
+      await target.evaluate((x, y) => window.scrollBy({ top: x.getBoundingClientRect().top - y, behavior: 'instant' }), height);
+      const { x, y, width, height: h } = await target.boundingBox();
+      for (let i = 0; i < 2; i += 1) {
+        await page.touchscreen.tap(x + width / 2, y + h / 2);
+        await page.waitForTimeout(900);
+      }
+    };
+    // Opening a group near the lower edge scrolls to its members.
+    await gotoApp(page, './#/werkstatt/rechte/re-r1?seed=5');
+    const groups = page.locator('#lab-bench [data-key^="group-"]');
+    await expect(groups.first()).toBeVisible();
+    for (let i = 0; i < await groups.count(); i += 1) {
+      await tapAt(groups.nth(i), 430);
+      expect(await logOf(page, 're-r1')).toEqual([]);
+      if (await groups.nth(i).getAttribute('aria-expanded') === 'true') await groups.nth(i).click();
+    }
+    // „Neu starten“ stays where it is although the lab above it changes its height.
+    await gotoApp(page, './#/werkstatt/rechte/re-f1?seed=5');
+    await groups.last().click();
+    for (let i = 0; i < 4; i += 1) await page.locator('#lab-bench [data-key^="member-"]').nth(i).click();
+    const restart = page.locator('#lab-restart');
+    await restart.evaluate((x) => window.scrollBy({ top: x.getBoundingClientRect().top - 330, behavior: 'instant' }));
+    const before = (await restart.boundingBox()).y;
+    await restart.tap();
+    expect(Math.abs((await restart.boundingBox()).y - before)).toBeLessThan(3);
+    await expect(page.locator('.toast')).toContainText('Zurück auf Anfang');
+  });
+
   test('on the way in and out: the second tap opens no task and changes no choice', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     // The tap lands on whatever is there when the next page has been drawn: put a link right under the finger.
