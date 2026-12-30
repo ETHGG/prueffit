@@ -121,7 +121,7 @@ test('Vererbung unterbrechen und wieder einschalten, nur mit der Tastatur', asyn
   await expect(page.locator('.rechte-inherited')).toHaveCount(1);
   await page.keyboard.press('Enter');
   await bench(page, 'cut-copy').press('Enter');
-  await expect(bench(page, 'heal')).toBeFocused();
+  await expect(bench(page, 'add')).toBeFocused(); // a second Enter must not switch it on again
   await expect(page.locator('.rechte-inherited')).toHaveCount(0);
   await expect(page.locator('#lab-bench [data-key^="entry-"]')).toHaveCount(3);
 });

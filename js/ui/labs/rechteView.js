@@ -113,7 +113,7 @@ export function mount(el, api) {
     const line = (e, entry) => [pictureOf(st, e.who), h('span', { class: 'rechte-node-text' }, h('strong', { text: nameOf(st, e.who) }), levels(entry))];
     const setInherit = (on, copy) => {
       ui.breaking = false;
-      if (act({ type: 'inherit', f: at, on, ...(on ? {} : { copy }) }, 'list')) focus(on ? 'break' : 'heal');
+      if (act({ type: 'inherit', f: at, on, ...(on ? {} : { copy }) }, 'list')) focus(on ? 'break' : 'add'); // not on „wieder einschalten“: a second Enter would take the step back
     };
     return h('section', { class: 'card rechte-card rechte-list', 'aria-labelledby': 'rechte-list' },
       h('h2', { class: 'small-heading', id: 'rechte-list', text: share ? `Freigaberechte an „${name}“` : `NTFS-Rechte an „${name}“` }),
@@ -135,7 +135,7 @@ export function mount(el, api) {
         share || at === rootOf(st).id ? null : inherits(st, at)
           ? button('break', ui.breaking ? 'Doch nicht unterbrechen' : '✂ Vererbung unterbrechen', () => { ui.breaking = !ui.breaking; ui.adding = false; ui.effect = null; draw(); intoSight(el.querySelector('.rechte-picker')); }, 'button secondary', { 'aria-expanded': ui.breaking ? 'true' : 'false' })
           : button('heal', '↧ Vererbung wieder einschalten', () => setInherit(true))),
-      ui.adding ? h('div', { class: 'rechte-picker' }, h('p', { class: 'rechte-sub', text: 'Für wen ist der neue Eintrag?' }), h('div', { class: 'rechte-chips' }, free.map((who) => button(`pick-${who}`, [pictureOf(st, who), nameOf(st, who)], () => {
+      ui.adding && free.length ? h('div', { class: 'rechte-picker' }, h('p', { class: 'rechte-sub', text: 'Für wen ist der neue Eintrag?' }), h('div', { class: 'rechte-chips' }, free.map((who) => button(`pick-${who}`, [pictureOf(st, who), nameOf(st, who)], () => {
         Object.assign(ui, { adding: false, edit: who, place: list.length });
         draw();
         focus(`entry-${who}`);

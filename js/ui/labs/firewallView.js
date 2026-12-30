@@ -270,7 +270,8 @@ export function mount(el, api) {
   return {
     update() {
       if (!api.state.rules.some((r) => r.id === ui.open)) ui.open = null;
-      if (ui.draft && ui.draft.id !== null && !api.state.rules.some((r) => r.id === ui.draft.id)) ui.draft = null; // else a started rule survives other steps
+      // A started rule survives other steps, unless its rule is gone or answers no longer need rules.
+      if (ui.draft && ((ui.draft.id !== null && !api.state.rules.some((r) => r.id === ui.draft.id)) || (ui.draft.side === 'rep' && !hasSide(ui.draft)))) ui.draft = null;
       settle();
       draw();
     },
