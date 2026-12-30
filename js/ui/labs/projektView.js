@@ -175,8 +175,8 @@ export function mount(el, api) {
     if (over > 0 || under < 0) window.scrollBy({ top: over > 0 ? over : under });
   }
 
-  const onFocus = ({ target }) => {
-    if (dock.contains(target) || !target.matches(':focus-visible')) return;
+  const onFocus = ({ target }) => { // the bench itself only takes the focus of what is gone: the view stays
+    if (target === el || dock.contains(target) || !target.matches(':focus-visible')) return;
     focusFrame = requestAnimationFrame(() => { if (target === document.activeElement) reveal(target); }); // after the browser's own scrolling
   };
   el.addEventListener('focusin', onFocus);

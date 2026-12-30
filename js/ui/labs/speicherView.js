@@ -196,7 +196,7 @@ export function mount(el, api) {
       h('div', { class: 'button-row' },
         button('pull', st.array ? 'Herausziehen' : 'Herausnehmen', () => { ui.back = `bay-${bay}`; ui.bay = null; onServer({ type: 'pull', bay }); }),
         !member && disk.health !== 'defekt' ? button('spare', spare ? 'Kein Hot-Spare mehr' : 'Als Hot-Spare', () => onSpare(bay, !spare)) : null,
-        st.array && disk.health !== 'defekt' ? button('fail', 'Defekt auslösen', () => onServer({ type: 'fail', bay })) : null));
+        st.array && disk.health !== 'defekt' ? button('fail', 'Defekt auslösen', () => { ui.back = `bay-${bay}`; onServer({ type: 'fail', bay }); }) : null));
   }
 
   function capacity(f) {
@@ -434,6 +434,7 @@ export function mount(el, api) {
     const hadFocus = el.contains(document.activeElement) && document.activeElement !== el;
     redraw(el, ...(st.kind === 'raid' ? drawRaid(st) : drawBackup(st)));
     if (hadFocus && !el.contains(document.activeElement)) (el.querySelector(`[data-key="${ui.back}"]:not(:disabled)`) ?? el).focus({ preventScroll: true });
+    ui.back = null; // only for the step just made
   }
 
   draw();

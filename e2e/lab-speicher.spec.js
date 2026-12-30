@@ -395,3 +395,16 @@ test('a disk that the rebuild takes at once is not announced as a spare', async 
   await expect(live).toContainText('Rebuild läuft');
   await expect(live).not.toContainText('Hot-Spare.');
 });
+
+test('after a defect the focus is on that bay, not where an earlier step was', async ({ page }) => {
+  await open(page, 'sp-frei-raid');
+  const bay = (i) => bench(page, `bay-${i}`);
+  for (const [i, disk] of ['p1', 'p2', 'p3'].entries()) await insert(page, disk, i);
+  await page.locator('label:has(#speicher-level-5)').click();
+  await bench(page, 'create').focus();
+  await page.keyboard.press('Enter');
+  await bay(2).click();
+  await page.getByRole('button', { name: 'Defekt auslösen' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(bay(2)).toBeFocused();
+});

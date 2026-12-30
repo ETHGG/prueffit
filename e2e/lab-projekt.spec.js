@@ -627,6 +627,22 @@ test('„Neu starten“ taken back in the toast with the keyboard: the focus sta
   await expect(page.locator('#lab-restart')).toBeEnabled();
 });
 
+test('typing the solution keeps the plan in sight', async ({ page }) => {
+  for (const [width, height] of [[390, 664], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await open(page, 'pr-r6', 17);
+    await box(page, 'D').click();
+    await page.locator('#projekt-faz').press('ControlOrMeta+a');
+    const before = await page.evaluate(() => window.scrollY);
+    await page.keyboard.type('7');
+    await expect(page.locator('#lab-bench')).toBeFocused();
+    await page.waitForTimeout(100); // the jump came one frame later
+    expect(Math.abs(await page.evaluate(() => window.scrollY) - before), `${width}`).toBeLessThan(5);
+    await page.evaluate(() => localStorage.removeItem('prueffit.labs'));
+    await page.goto('about:blank');
+  }
+});
+
 test('numbers of four digits: boxes and axis of the Gantt chart stay readable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, 'pr-r6', 5);
