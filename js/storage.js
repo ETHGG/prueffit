@@ -327,7 +327,8 @@ export function recordCardReview(state, cardId, known, today) {
 /**
  * Clears all learning progress (settings are kept).
  * The previous data is stored under `prueffit.backup.reset` first; without room for that backup
- * nothing is changed and null is returned.
+ * nothing is changed and null is returned. Without any progress (only the Werkstatt was used since the last reset)
+ * an earlier backup stays: it is worth more than an empty one.
  */
 export function resetProgress(backend, key = STORAGE_KEY) {
   const { state: old } = loadState(backend, { key });
@@ -336,7 +337,8 @@ export function resetProgress(backend, key = STORAGE_KEY) {
   if (backend) {
     let raw;
     try { raw = backend.getItem(key); } catch { raw = null; }
-    if (raw && !safeSet(backend, `${BACKUP_PREFIX}reset`, raw)) return null;
+    const empty = [old.answers, old.cards, old.exams, old.daily].every((x) => !Object.keys(x).length);
+    if (raw && !(empty && safeGet(backend, `${BACKUP_PREFIX}reset`)) && !safeSet(backend, `${BACKUP_PREFIX}reset`, raw)) return null;
     saveState(backend, fresh, key);
   }
   return fresh;

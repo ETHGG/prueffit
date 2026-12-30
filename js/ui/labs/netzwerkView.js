@@ -228,6 +228,7 @@ export function mount(el, api) {
     const d = draft(id, { name: '', ip: '' });
     const nameId = `netzwerk-${id}-name`;
     const save = () => {
+      if (saved.id === id && !d.values.name && !d.values.ip) return; // second tap: the first one has saved and emptied the form
       const name = d.values.name.trim().toLowerCase();
       const errors = [
         isName(name) ? null : { field: 'name', hard: true, text: 'Ein Name besteht aus Buchstaben, Ziffern, Bindestrichen und Punkten, zum Beispiel drucker.firma.internal.' },

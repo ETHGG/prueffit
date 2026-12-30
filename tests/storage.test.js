@@ -446,6 +446,16 @@ describe('resetProgress', () => {
     expect(JSON.parse(store.getItem('prueffit.backup.reset')).answers.x.attempts).toBe(1);
     expect(JSON.parse(store.getItem(STORAGE_KEY))).toEqual(createDefaultState());
   });
+  it('a second reset without new progress keeps the backup of the first one', () => {
+    const learn = (id) => JSON.stringify(recordAnswer(createDefaultState(), id, true, new Date('2026-11-17T09:00:00Z')));
+    const store = memoryStorage({ [STORAGE_KEY]: learn('x') });
+    resetProgress(store);
+    resetProgress(store); // the button is active again as soon as a task of the Werkstatt was opened
+    expect(JSON.parse(store.getItem('prueffit.backup.reset')).answers.x.attempts).toBe(1);
+    store.setItem(STORAGE_KEY, learn('y'));
+    resetProgress(store);
+    expect(Object.keys(JSON.parse(store.getItem('prueffit.backup.reset')).answers)).toEqual(['y']);
+  });
 });
 
 describe('repetition schedule in the progress (since 2.6)', () => {

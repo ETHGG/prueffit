@@ -929,3 +929,28 @@ test('screen readers hear the confirmation and the news of the same step', async
   await page.locator('.netzwerk-cell').first().click();
   await expect(live).toContainText(/steht\. Als Nächstes braucht das Gerät ein Kabel\. .*keine Netzwerkverbindung/);
 });
+
+test('double tap on „Eintrag speichern“ keeps the confirmation', async ({ page }) => {
+  await openTask(page, 'netz-f2', 5);
+  await tool(page, 'Einstellen');
+  await page.locator('.netzwerk-node', { hasText: 'Server' }).first().click();
+  await tab(page, 'DNS');
+  await page.locator('[id$="-dns-name"]').fill('neu.firma.internal');
+  await page.locator('[id$="-dns-ip"]').fill('9.9.9.9');
+  await page.locator('[id$="-dns-ip"]').press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.netzwerk-saved')).toHaveText('✓ Eintrag für neu.firma.internal gespeichert.');
+  await expect(page.locator('.netzwerk-field-note.is-error')).toHaveCount(0);
+});
+
+test('large font: the tools wrap instead of running into each other', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openTask(page, 'netz-f2', 5);
+  const measure = (size) => page.evaluate((px) => {
+    document.documentElement.style.fontSize = px;
+    const all = [...document.querySelectorAll('.netzwerk-bar .segmented')[0].querySelectorAll('label')];
+    return { rows: new Set(all.map((x) => x.offsetTop)).size, over: all.some((x) => x.querySelector('span').scrollWidth > x.clientWidth + 1) };
+  }, size);
+  expect(await measure('16px')).toEqual({ rows: 1, over: false });
+  expect((await measure('32px')).over).toBe(false);
+});

@@ -218,6 +218,18 @@ describe('labs store', () => {
     map.set(LABS_KEY, JSON.stringify(withSolved(opened, 'pr-b1', 0)));
     backupLabs(store);
     expect(parseLabs(map.get(LABS_BACKUP_KEY)).solved['pr-b1'].count).toBe(1);
+    // One step after a reset is worth less than a copy with solved tasks.
+    map.set(LABS_KEY, JSON.stringify(withRun(emptyLabs(), 'pr-b1', { ...opened.runs['pr-b1'], log: [{ type: 'check' }] })));
+    expect(backupLabs(store)).toBe(true);
+    expect(parseLabs(map.get(LABS_BACKUP_KEY)).solved['pr-b1'].count).toBe(1);
+  });
+
+  it('a time at the upper limit: the variant solved now is remembered', () => {
+    let labs = normalizeLabs({ solved: { 'pr-b1': { count: 1, help: 0, last: null, seeds: { 9: 2 ** 52 - 1 } } } });
+    for (const seed of [5, 6]) {
+      labs = normalizeLabs(withSolved(labs, 'pr-b1', 0, new Date(), seed));
+      expect(Object.keys(labs.solved['pr-b1'].seeds)).toContain(String(seed));
+    }
   });
 
   it('impossible times in a tampered file do not push out a newly solved variant', () => {

@@ -4,7 +4,7 @@
 .netzwerk-bar legend, .netzwerk-panel .lab-choice > legend:has(+ .segmented [name="netzwerk-tab"]) {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
-.netzwerk-bar .segmented { flex-wrap: nowrap; gap: .35rem; }
+.netzwerk-bar .segmented { gap: .35rem; }
 .netzwerk-bar .segmented label { min-width: 0; flex: 1 1 auto; }
 .netzwerk-bar .segmented span { font-size: .875rem; white-space: nowrap; }
 .netzwerk-panel .segmented label { flex: 1 1 auto; }

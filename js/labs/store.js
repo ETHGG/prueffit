@@ -139,13 +139,13 @@ export function replaceLabs(store, labs) {
   return writeLabs(store, labs);
 }
 
-/** False for broken text, too: that may still be worth a copy. */
-function hasNoProgress(text) {
+/** 0 = no progress, 1 = steps only (or broken text: that may still be worth a copy), 2 = something solved. */
+function worth(text) {
   try {
     const { solved, runs } = JSON.parse(text);
-    return !Object.keys(solved).length && !Object.values(runs).some((r) => r.log.length);
+    return Object.keys(solved).length ? 2 : Object.values(runs).some((r) => r.log.length) ? 1 : 0;
   } catch {
-    return false;
+    return 1;
   }
 }
 
@@ -153,8 +153,9 @@ function hasNoProgress(text) {
 export function backupLabs(store) {
   try {
     const raw = unsaved === null ? store?.getItem(LABS_KEY) : JSON.stringify(readLabs(store)); // with what another tab has stored
-    // Nothing solved, no step done: an earlier copy is worth more, e.g. the one of a reset just before.
-    if (hasNoProgress(raw) && store?.getItem(LABS_BACKUP_KEY)) return true;
+    // Nothing solved: an earlier copy with solved tasks is worth more, e.g. the one of a reset just before.
+    const copy = store?.getItem(LABS_BACKUP_KEY);
+    if (copy && (worth(raw) === 0 || worth(raw) < worth(copy))) return true;
     if (raw) store?.setItem(LABS_BACKUP_KEY, raw);
     return true;
   } catch {
