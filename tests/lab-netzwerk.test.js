@@ -93,7 +93,7 @@ describe('addresses', () => {
 
   it('accepts only DNS names', () => {
     expect(isName('drucker.firma.internal')).toBe(true);
-    for (const bad of ['', '-a', 'a..b', 'ä.de', '192.168.1.1', '__proto__', 'a b', null]) expect(isName(bad), String(bad)).toBe(false);
+    for (const bad of ['', '-a', 'a..b', 'ä.de', '192.168.1.1', '192.168.1.256', '123', '__proto__', 'a b', null]) expect(isName(bad), String(bad)).toBe(false);
   });
 });
 
@@ -1700,6 +1700,9 @@ describe('nothing breaks without a word', () => {
         expect(note, `${cmd} ${wrong}`).toMatch(/keine gültige IPv4-Adresse/);
         expect(note).not.toMatch(/ist ein Name|DNS/);
       }
+      for (const v6 of ['::1', 'fe80::1', '2001:db8::1']) expect(runCommand(end, id, `${cmd} ${v6}`).note, v6).toMatch(/^\S+ sieht aus wie eine IPv6-Adresse/);
+      for (const odd of ['http://www.beispiel.de', 'drücker', 'a..b', '-x']) expect(runCommand(end, id, `${cmd} ${odd}`).note, odd).toMatch(/weder eine IPv4-Adresse noch ein Name/);
+      expect(runCommand(end, id, `${cmd} DRUCKER.firma.internal.`).note ?? '').not.toMatch(/weder|gültige/);
       expect(runCommand(end, id, `${cmd} 1und1.de`).note).toMatch(/keinen Eintrag/);
       expect(runCommand(end, id, `${cmd} gibtsnicht.de`).note).toMatch(/keinen Eintrag/);
       expect(runCommand(end, id, `${cmd} 9.9.9.9`).note ?? '').not.toMatch(/gültige/);

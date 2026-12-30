@@ -165,7 +165,9 @@ const canon = (v) => (toNum(v) === null ? v : toIp(toNum(v)));
 const freeCell = (state, x, y) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && x < COLS && y >= 0 && y < state.rows && !state.nodes.some((n) => n.x === x && n.y === y);
 const readPool = (p) => (p && typeof p === 'object' && ['from', 'to', 'gw', 'dns'].every((k) => isShort(p[k]))
   ? { on: p.on === true, from: canon(p.from), to: canon(p.to), gw: canon(p.gw), dns: canon(p.dns) } : null);
-export const isName = (v) => typeof v === 'string' && v.length <= 60 && /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/.test(v) && toNum(v) === null;
+// A last part made of digits only is never a name, so a mistyped address is none.
+const looksLikeName = (v) => /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/.test(v) && !/(^|\.)\d+$/.test(v);
+export const isName = (v) => typeof v === 'string' && v.length <= 60 && looksLikeName(v);
 
 const ACTIONS = {
   add(state, { kind, x, y }) {
@@ -546,11 +548,16 @@ function explain(w, r) {
   return { where: `Das Paket kommt ${at(w, r.there.node)} an, aber die Antwort findet nicht zurück.`, why: `Auch der Rückweg muss stimmen. ${why}` };
 }
 
-const NO_IP = /^[\d.][\d.,:/-]*$/; // where a valid address has been sorted out before: a typing error, not a name
+/** What was typed is neither an address nor a name: say so instead of blaming the DNS server. Else ''. */
+function noTarget(text) {
+  if (toNum(text) !== null || looksLikeName(text.toLowerCase().replace(/\.$/, ''))) return '';
+  if (/^[\da-f.]*:[\da-f.]*:[\da-f:.]*$/i.test(text)) return `${text} sieht aus wie eine IPv6-Adresse. Dieses Labor rechnet nur mit IPv4.`;
+  if (/^[\d.,:/-]+$/.test(text)) return `${text} ist keine gültige IPv4-Adresse. Sie braucht vier Zahlen von 0 bis 255 mit Punkten dazwischen und sonst nichts.`;
+  return `${text} ist hier weder eine IPv4-Adresse noch ein Name. Ein Name besteht aus Buchstaben ohne Umlaute, Ziffern, Bindestrichen und Punkten.`;
+}
 
 /** `asked`: the learner named the server in the command, the device may use another one. */
 function explainName(w, id, name, r, asked = false) {
-  if (NO_IP.test(name) && toNum(name) === null) return `${name} ist keine gültige IPv4-Adresse. Sie braucht vier Zahlen von 0 bis 255 mit Punkten dazwischen und sonst nichts.`;
   const server = r.dns === null ? '' : toIp(r.dns);
   if (r.shaky && !r.error) return shakyText(w, r);
   const which = `Der ${asked ? 'gefragte' : 'eingetragene'} DNS-Server ${server}`;
@@ -684,7 +691,7 @@ function lookup(w, id, target) {
 /** `count` answers; `endless` is ping -t, which stops here by itself. */
 function ping(w, id, target, count = 4, endless = false) {
   const to = lookup(w, id, target);
-  if (to.error) return { lines: [`Ping-Anforderung konnte Host "${target}" nicht finden. Überprüfen Sie den Namen, und versuchen Sie es erneut.`], note: `${NO_IP.test(target) ? '' : `${target} ist ein Name. `}${explainName(w, id, target, to.error)}` };
+  if (to.error) return { lines: [`Ping-Anforderung konnte Host "${target}" nicht finden. Überprüfen Sie den Namen, und versuchen Sie es erneut.`], note: noTarget(target) || `${target} ist ein Name. ${explainName(w, id, target, to.error)}` };
   const r = roundtrip(w, id, to.ip);
   const ip = toIp(to.ip);
   const far = r.there.ok && w.nodes.get(r.there.node).kind === 'internet';
@@ -714,7 +721,7 @@ function ping(w, id, target, count = 4, endless = false) {
 
 function tracert(w, id, target) {
   const to = lookup(w, id, target);
-  if (to.error) return { lines: [`Der Zielname ${target} konnte nicht aufgelöst werden.`], note: `${NO_IP.test(target) ? '' : `${target} ist ein Name. `}${explainName(w, id, target, to.error)}` };
+  if (to.error) return { lines: [`Der Zielname ${target} konnte nicht aufgelöst werden.`], note: noTarget(target) || `${target} ist ein Name. ${explainName(w, id, target, to.error)}` };
   const r = roundtrip(w, id, to.ip);
   const { where, why } = explain(w, r);
   const lines = [`Routenverfolgung zu ${to.label}`, 'über maximal 30 Hops:', ''];
@@ -742,7 +749,7 @@ function nslookup(w, id, asked, server) {
   const reverse = toNum(asked) !== null;
   const name = reverse && toNum(asked) === toNum(PUBLIC_DNS) ? 'dns9.quad9.net' : asked;
   const r = resolve(w, id, name, dns);
-  const note = r.error ? explainName(w, id, asked, r, server !== undefined) : shakyText(w, r) || undefined;
+  const note = r.error ? noTarget(asked) || explainName(w, id, asked, r, server !== undefined) : shakyText(w, r) || undefined;
   if (r.error === 'nodns') return { lines: ['*** Es ist kein DNS-Server eingetragen.'], note };
   const label = r.dns === toNum(PUBLIC_DNS) && r.error !== 'timeout' ? 'dns9.quad9.net' : 'UnKnown';
   const head = [`Server:  ${label}`, `Address:  ${toIp(r.dns)}`, ''];

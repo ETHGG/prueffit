@@ -231,7 +231,7 @@ export function mount(el, api) {
       if (saved.id === id && !d.values.name && !d.values.ip) return; // second tap: the first one has saved and emptied the form
       const name = d.values.name.trim().toLowerCase();
       const errors = [
-        isName(name) ? null : { field: 'name', hard: true, text: 'Ein Name besteht aus Buchstaben, Ziffern, Bindestrichen und Punkten, zum Beispiel drucker.firma.internal.' },
+        isName(name) ? null : { field: 'name', hard: true, text: 'Ein Name besteht aus Buchstaben, Ziffern, Bindestrichen und Punkten und endet nicht auf eine reine Zahl, zum Beispiel drucker.firma.internal.' },
         toNum(d.values.ip) === null ? { field: 'ip', hard: true, text: 'Zu einem Namen gehört eine gültige IPv4-Adresse.' } : null,
         n.dns.records.length >= MAX_RECORDS && !n.dns.records.some((r) => r.name === name) ? { field: 'name', hard: true, text: `Mehr als ${MAX_RECORDS} Einträge gehen hier nicht. Lösche zuerst einen.` } : null,
       ].filter(Boolean);
