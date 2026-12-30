@@ -150,6 +150,10 @@ export function mount(el, api) {
 
   // ================================================================ people and trial
 
+  const sayTrial = () => {
+    const { text, why } = attempt(api.state, ui.person, ui.f, ui.right, ui.local, brief());
+    api.say(`${text} ${why}`);
+  };
   function trial(st, p) {
     const { f, right, local } = ui;
     const paths = pathsOf(st, p.id);
@@ -160,8 +164,7 @@ export function mount(el, api) {
       h('div', { class: 'rechte-tries' }, RIGHTS.map((x) => button(`try-${x}`, TRIES[x], () => {
         ui.right = x;
         draw();
-        const { text, why } = attempt(api.state, p.id, f, x, local, brief());
-        api.say(`${text} ${why}`);
+        sayTrial();
         intoSight(el.querySelector('.rechte-result'));
       }, 'rechte-chip', { 'aria-pressed': right === x ? 'true' : 'false' }))),
       result ? h('div', { class: `rechte-result ${result.ok ? 'is-ok' : 'is-bad'}`, 'data-ok': result.ok ? 'ja' : 'nein' },
@@ -173,7 +176,7 @@ export function mount(el, api) {
     const { f, local } = ui;
     return h('section', { class: 'card rechte-card', 'aria-labelledby': 'rechte-people' },
       h('h2', { class: 'small-heading', id: 'rechte-people', text: `Wer darf was in „${folderOf(st, f).name}“?` }),
-      choiceField({ name: 'rechte-way', label: 'Zugriff', value: local ? 'server' : 'netz', options: [{ value: 'netz', label: 'Übers Netzwerk' }, { value: 'server', label: 'Direkt am Server' }], onChange: (v) => { ui.local = v === 'server'; draw(); } }),
+      choiceField({ name: 'rechte-way', label: 'Zugriff', value: local ? 'server' : 'netz', options: [{ value: 'netz', label: 'Übers Netzwerk' }, { value: 'server', label: 'Direkt am Server' }], onChange: (v) => { ui.local = v === 'server'; draw(); if (ui.person && ui.right) sayTrial(); } }),
       h('ul', { class: 'rechte-entries' }, st.people.map((p) => {
         const open = ui.person === p.id;
         const have = rightsOf(st, p.id, f, local);

@@ -191,3 +191,13 @@ test('Rückgängig bleibt auch am Ende der Seite unter dem Finger', async ({ pag
   }
   await expect(page.locator('#lab-undo')).toBeDisabled();
 });
+
+test('Ein offenes „Ausprobieren“ wird beim Wechsel zum Server neu angesagt', async ({ page }) => {
+  await open(page, 're-r7');
+  await byText(page, 'person-', 'Ada Kern').click();
+  await bench(page, 'try-d').click();
+  const live = page.locator('#view [aria-live="polite"].visually-hidden').first();
+  await expect(live).toContainText('Zugriff verweigert');
+  await page.locator('label:has(#rechte-way-server)').click();
+  await expect(live).toContainText('Die Datei ist weg');
+});
