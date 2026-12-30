@@ -546,8 +546,11 @@ function explain(w, r) {
   return { where: `Das Paket kommt ${at(w, r.there.node)} an, aber die Antwort findet nicht zurück.`, why: `Auch der Rückweg muss stimmen. ${why}` };
 }
 
+const NO_IP = /^[\d.]+$/; // where a valid address has been sorted out before: a typing error, not a name
+
 /** `asked`: the learner named the server in the command, the device may use another one. */
 function explainName(w, id, name, r, asked = false) {
+  if (NO_IP.test(name) && toNum(name) === null) return `${name} ist keine gültige IPv4-Adresse. Sie braucht vier Zahlen von 0 bis 255 mit Punkten dazwischen.`;
   const server = r.dns === null ? '' : toIp(r.dns);
   if (r.shaky && !r.error) return shakyText(w, r);
   const which = `Der ${asked ? 'gefragte' : 'eingetragene'} DNS-Server ${server}`;
@@ -681,7 +684,7 @@ function lookup(w, id, target) {
 /** `count` answers; `endless` is ping -t, which stops here by itself. */
 function ping(w, id, target, count = 4, endless = false) {
   const to = lookup(w, id, target);
-  if (to.error) return { lines: [`Ping-Anforderung konnte Host "${target}" nicht finden. Überprüfen Sie den Namen, und versuchen Sie es erneut.`], note: `${target} ist ein Name. ${explainName(w, id, target, to.error)}` };
+  if (to.error) return { lines: [`Ping-Anforderung konnte Host "${target}" nicht finden. Überprüfen Sie den Namen, und versuchen Sie es erneut.`], note: `${NO_IP.test(target) ? '' : `${target} ist ein Name. `}${explainName(w, id, target, to.error)}` };
   const r = roundtrip(w, id, to.ip);
   const ip = toIp(to.ip);
   const far = r.there.ok && w.nodes.get(r.there.node).kind === 'internet';
@@ -711,7 +714,7 @@ function ping(w, id, target, count = 4, endless = false) {
 
 function tracert(w, id, target) {
   const to = lookup(w, id, target);
-  if (to.error) return { lines: [`Der Zielname ${target} konnte nicht aufgelöst werden.`], note: `${target} ist ein Name. ${explainName(w, id, target, to.error)}` };
+  if (to.error) return { lines: [`Der Zielname ${target} konnte nicht aufgelöst werden.`], note: `${NO_IP.test(target) ? '' : `${target} ist ein Name. `}${explainName(w, id, target, to.error)}` };
   const r = roundtrip(w, id, to.ip);
   const { where, why } = explain(w, r);
   const lines = [`Routenverfolgung zu ${to.label}`, 'über maximal 30 Hops:', ''];
