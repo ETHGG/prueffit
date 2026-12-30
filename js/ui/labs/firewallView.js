@@ -2,7 +2,7 @@
 // The way of a test packet is always computed from the current rules (connect() of the lab), never stored.
 
 import { h } from '../dom.js';
-import { s, redraw, intoSight, watchPress, selectField, choiceField } from './kit.js';
+import { s, redraw, intoSight, openedIntoSight, watchPress, selectField, choiceField } from './kit.js';
 import {
   MAX_RULES, ZONES, SERVICES, RULE_SERVICES, ACTIONS, connect, explain, idleReason, objectName, objectsOf, packetText, ruleService, serviceText,
 } from '../../labs/firewall.js';
@@ -150,7 +150,7 @@ export function mount(el, api) {
     else if (text) api.say(text, true);
     return done;
   };
-  const focusOn = (...keys) => keys.map(find).find((x) => x && !x.disabled)?.focus({ preventScroll: true });
+  const focusOn = (...keys) => (keys.map(find).find((x) => x && !x.disabled) ?? el.querySelector('#firewall-rules-title')).focus({ preventScroll: true });
 
   function move(id, by) {
     const key = by < 0 ? 'up' : 'down';
@@ -166,14 +166,16 @@ export function mount(el, api) {
     const at = api.state.rules.findIndex((r) => r.id === id);
     if (!step({ type: 'delete', id }, 'Regel gelöscht.')) return;
     const next = api.state.rules[Math.min(at, api.state.rules.length - 1)];
-    focusOn(next ? `rule-${next.id}` : 'new', 'new');
+    const key = next ? `rule-${next.id}` : 'new';
+    focusOn(key);
+    intoSight(find(key)?.closest('li') ?? find(key));
   }
   function edit(rule) {
     settle();
     ui.open = null;
     ui.draft = rule ? { id: rule.id, src: rule.src, dst: rule.dst, svc: rule.svc, side: rule.side, act: rule.act } : { id: null, src: 'any', dst: 'any', svc: 'https', side: 'req', act: 'allow' };
     draw();
-    intoSight(el.querySelector('.firewall-editor'));
+    openedIntoSight(el.querySelector('.firewall-editor'));
     el.querySelector('.firewall-editor h3').focus({ preventScroll: true });
   }
   function closeEditor() {
@@ -248,7 +250,7 @@ export function mount(el, api) {
     const trace = c && !c.local ? legs(c)[ui.phase] : null;
     const { rules: list } = api.state;
     return h('section', { class: 'card firewall-card firewall-rules', 'aria-labelledby': 'firewall-rules-title' },
-      h('h2', { id: 'firewall-rules-title', text: 'Regeln' }),
+      h('h2', { tabindex: '-1', id: 'firewall-rules-title', text: 'Regeln' }),
       result(),
       h('p', { class: 'small muted', text: `Von oben nach unten, der erste Treffer entscheidet.${list.length ? ' Tippe eine Regel an, um sie zu ändern oder zu verschieben.' : ''}` }),
       h('ol', { class: 'firewall-list' },

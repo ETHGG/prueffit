@@ -111,3 +111,12 @@ export async function finishAssessment(page) {
     await page.getByRole('button', { name: 'Bewertung abschließen und Note anzeigen' }).click();
   }
 }
+
+/** The locator lies between header and tab bar. */
+export const expectInSight = (page, target) => expect.poll(async () => {
+  const [bar, tabs, box] = [await page.locator('header').first().boundingBox(), await page.locator('.tabbar').boundingBox(), await target.boundingBox()];
+  return box.y >= bar.y + bar.height && box.y + box.height <= tabs.y;
+}).toBe(true);
+
+/** Scrolls so that the element stands right below the header. */
+export const toTop = (target) => target.evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) - 8, behavior: 'instant' }));

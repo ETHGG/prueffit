@@ -79,6 +79,12 @@ export function intoSight(node) {
   window.scrollBy({ top: above < 0 ? Math.max(above, below) : Math.min(above, below) });
 }
 
+/** A form that was just opened, and above all its beginning: it may be taller than the screen, or something above it closed. */
+export function openedIntoSight(node) {
+  intoSight(node);
+  intoSight(node?.firstElementChild);
+}
+
 const show = (v) => (v + 0).toLocaleString('de-DE', { maximumFractionDigits: 2, useGrouping: false });
 
 /**

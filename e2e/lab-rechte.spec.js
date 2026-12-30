@@ -1,5 +1,5 @@
 import { test, expect } from 'playwright/test';
-import { watchProblems, gotoApp, expectNoHorizontalOverflow, useJob } from './helpers.js';
+import { watchProblems, gotoApp, expectNoHorizontalOverflow, useJob, expectInSight, toTop } from './helpers.js';
 
 const bench = (page, key) => page.locator(`#lab-bench [data-key="${key}"]`);
 const byText = (page, prefix, text) => page.locator(`#lab-bench [data-key^="${prefix}"]`, { hasText: text }).first();
@@ -8,11 +8,6 @@ const open = async (page, task) => {
   await gotoApp(page, `./#/werkstatt/rechte/${task}?seed=5`);
   await expect(page.locator('#lab-bench > *').first()).toBeVisible();
 };
-/** The locator lies between header and tab bar. */
-const inSight = (page, target) => expect.poll(async () => {
-  const [bar, tabs, box] = [await page.locator('header').first().boundingBox(), await page.locator('.tabbar').boundingBox(), await target.boundingBox()];
-  return box.y >= bar.y + bar.height && box.y + box.height <= tabs.y;
-}).toBe(true);
 
 test('Bau-Auftrag: der Azubi darf lesen, aber nicht löschen; Neuladen mittendrin', async ({ page }) => {
   const problems = watchProblems(page);
@@ -31,7 +26,7 @@ test('Bau-Auftrag: der Azubi darf lesen, aber nicht löschen; Neuladen mittendri
   await expect(page.locator('.rechte-result')).toHaveAttribute('data-ok', 'ja');
   await bench(page, 'try-d').click();
   await expect(page.locator('.rechte-result')).toContainText('Zugriff verweigert');
-  await inSight(page, page.locator('.rechte-result'));
+  await expectInSight(page, page.locator('.rechte-result'));
   await expectNoHorizontalOverflow(page);
   expect(problems).toEqual([]);
 });
@@ -53,7 +48,7 @@ test('Störung: ausgesperrt durch Verweigern, die Ursache wird erst nach der Lö
   await expect(page.locator('#lab-debrief-title')).toContainText('Gelöst');
   await expect(page.locator('.rechte-result')).toHaveAttribute('data-ok', 'ja');
   await expect(page.locator('.rechte-result')).toContainText('Zulassen „Ändern“');
-  await inSight(page, page.locator('.rechte-effect'));
+  await expectInSight(page, page.locator('.rechte-effect'));
   await expectNoHorizontalOverflow(page);
   expect(problems).toEqual([]);
 });
@@ -109,9 +104,9 @@ test('Beim neuen Eintrag bleibt der Name im Bild', async ({ page }) => {
   const pick = page.locator('#lab-bench [data-key^="pick-"]').first();
   const key = (await pick.getAttribute('data-key')).replace('pick-', 'entry-');
   // The tapped name stands right below the header.
-  await pick.evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) - 8, behavior: 'instant' }));
+  await toTop(pick);
   await pick.click();
-  await inSight(page, bench(page, key));
+  await expectInSight(page, bench(page, key));
 });
 
 test('Von einer Gruppe zur nächsten: ihr Name bleibt sichtbar, auch wenn darüber eine zuklappt', async ({ page }) => {
@@ -121,7 +116,7 @@ test('Von einer Gruppe zur nächsten: ihr Name bleibt sichtbar, auch wenn darüb
     await heads.nth(i).evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 250));
     await heads.nth(i).click();
     await expect(heads.nth(i)).toHaveAttribute('aria-expanded', 'true');
-    await inSight(page, heads.nth(i));
+    await expectInSight(page, heads.nth(i));
   }
 });
 
@@ -150,4 +145,22 @@ test('320 px und große Schrift: nichts ragt heraus, Tippflächen mindestens 44 
       ...(document.documentElement.scrollWidth > window.innerWidth ? ['Seite zu breit'] : [])]);
     expect(bad, `${width} ${font}`).toEqual([]);
   }
+});
+
+test('Umschalter und Auswahl bleiben im Bild, auch wenn darüber etwas zuklappt', async ({ page }) => {
+  await open(page, 're-r3');
+  await bench(page, 'at-share').click();
+  await byText(page, 'entry-', 'Jeder').click();
+  await level(page, 'allow', 'aendern');
+  const way = page.locator('#lab-bench label:has(#rechte-way-server)');
+  await toTop(way);
+  const before = (await way.boundingBox()).y;
+  await way.click();
+  await expect(page.locator('#rechte-way-server')).toBeChecked();
+  expect(Math.abs((await way.boundingBox()).y - before)).toBeLessThan(3);
+  await open(page, 're-b5');
+  await byText(page, 'entry-', 'DL-Daten-Lesen').click();
+  await toTop(bench(page, 'add'));
+  await bench(page, 'add').click();
+  await expectInSight(page, page.locator('.rechte-picker > p'));
 });

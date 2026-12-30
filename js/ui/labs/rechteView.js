@@ -2,7 +2,7 @@
 // their effective rights and a trial, groups with their members. All reasons come from js/labs/rechte.js.
 
 import { h } from '../dom.js';
-import { s, redraw, intoSight, choiceField } from './kit.js';
+import { s, redraw, intoSight, openedIntoSight, choiceField } from './kit.js';
 import {
   RIGHTS, RIGHT_NAMES, LEVELS, LEVEL_NAMES, rootOf, folderOf, groupOf, inherits, nameOf, principals, access, rightsOf, attempt, wantedLevel, changes, pathsOf,
 } from '../../labs/rechte.js';
@@ -131,9 +131,9 @@ export function mount(el, api) {
       rows.length || inherited.length ? null : h('p', { class: 'rechte-empty', text: 'Die Liste ist leer. Ohne Eintrag kommt niemand hinein.' }),
       effect('list'),
       h('div', { class: 'button-row' },
-        free.length ? button('add', ui.adding ? 'Abbrechen' : '+ Eintrag hinzufügen', () => { ui.adding = !ui.adding; ui.edit = null; ui.breaking = false; ui.effect = null; draw(); intoSight(el.querySelector('.rechte-picker')); }, 'button', { 'aria-expanded': ui.adding ? 'true' : 'false' }) : null,
+        free.length ? button('add', ui.adding ? 'Abbrechen' : '+ Eintrag hinzufügen', () => { ui.adding = !ui.adding; ui.edit = null; ui.breaking = false; ui.effect = null; draw(); openedIntoSight(el.querySelector('.rechte-picker')); }, 'button', { 'aria-expanded': ui.adding ? 'true' : 'false' }) : null,
         share || at === rootOf(st).id ? null : inherits(st, at)
-          ? button('break', ui.breaking ? 'Doch nicht unterbrechen' : '✂ Vererbung unterbrechen', () => { ui.breaking = !ui.breaking; ui.adding = false; ui.effect = null; draw(); intoSight(el.querySelector('.rechte-picker')); }, 'button secondary', { 'aria-expanded': ui.breaking ? 'true' : 'false' })
+          ? button('break', ui.breaking ? 'Doch nicht unterbrechen' : '✂ Vererbung unterbrechen', () => { ui.breaking = !ui.breaking; ui.adding = false; ui.effect = null; draw(); openedIntoSight(el.querySelector('.rechte-picker')); }, 'button secondary', { 'aria-expanded': ui.breaking ? 'true' : 'false' })
           : button('heal', '↧ Vererbung wieder einschalten', () => setInherit(true))),
       ui.adding && free.length ? h('div', { class: 'rechte-picker' }, h('p', { class: 'rechte-sub', text: 'Für wen ist der neue Eintrag?' }), h('div', { class: 'rechte-chips' }, free.map((who) => button(`pick-${who}`, [pictureOf(st, who), nameOf(st, who)], () => {
         Object.assign(ui, { adding: false, edit: who, place: list.length });
@@ -172,7 +172,7 @@ export function mount(el, api) {
     const { f, local } = ui;
     return h('section', { class: 'card rechte-card', 'aria-labelledby': 'rechte-people' },
       h('h2', { class: 'small-heading', id: 'rechte-people', text: `Wer darf was in „${folderOf(st, f).name}“?` }),
-      choiceField({ name: 'rechte-way', label: 'Zugriff', value: local ? 'server' : 'netz', options: [{ value: 'netz', label: 'Übers Netzwerk' }, { value: 'server', label: 'Direkt am Server' }], onChange: (v) => { ui.local = v === 'server'; ui.effect = null; draw(); } }),
+      choiceField({ name: 'rechte-way', label: 'Zugriff', value: local ? 'server' : 'netz', options: [{ value: 'netz', label: 'Übers Netzwerk' }, { value: 'server', label: 'Direkt am Server' }], onChange: (v) => { ui.local = v === 'server'; draw(); } }),
       h('ul', { class: 'rechte-entries' }, st.people.map((p) => {
         const open = ui.person === p.id;
         const have = rightsOf(st, p.id, f, local);

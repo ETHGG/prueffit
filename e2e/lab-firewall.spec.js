@@ -1,5 +1,5 @@
 import { test, expect } from 'playwright/test';
-import { watchProblems, gotoApp, expectNoHorizontalOverflow } from './helpers.js';
+import { watchProblems, gotoApp, expectNoHorizontalOverflow, expectInSight, toTop } from './helpers.js';
 
 const bench = (page, key) => page.locator(`#lab-bench [data-key="${key}"]`);
 const open = async (page, task, seed = 5) => {
@@ -163,6 +163,8 @@ test('Löschen bis zur leeren Liste behält den Fokus, die Obergrenze sagt Besch
   await bench(page, 'save').click();
   await expect(page.locator('.toast')).toContainText('Mehr als 12 Regeln');
   await expect(page.locator('#firewall-dst')).toHaveValue('web');
+  await bench(page, 'cancel').click();
+  await expect(page.locator('#firewall-rules-title')).toBeFocused(); // there is no „+ Neue Regel“ now
 });
 
 test('Große Schrift: nichts läuft über, Tippflächen sind groß genug', async ({ page }) => {
@@ -182,13 +184,10 @@ test('Nach „Abbrechen“ steht die Regel wieder im Bild', async ({ page }) => 
   await rule.click();
   await bench(page, 'edit').click();
   // „Abbrechen“ is tapped just below the header, the rule itself is far above it.
-  await bench(page, 'cancel').evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) - 8, behavior: 'instant' }));
+  await toTop(bench(page, 'cancel'));
   await bench(page, 'cancel').click();
   await expect(rule).toBeFocused();
-  await expect.poll(async () => {
-    const [bar, tabs, box] = [await page.locator('header').first().boundingBox(), await page.locator('.tabbar').boundingBox(), await rule.boundingBox()];
-    return box.y >= bar.y + bar.height && box.y + box.height <= tabs.y;
-  }).toBe(true);
+  await expectInSight(page, rule);
 });
 
 test('Ein Entwurf für Antworten übersteht andere Schritte auch mit „alle Dienste“', async ({ page }) => {
@@ -202,4 +201,18 @@ test('Ein Entwurf für Antworten übersteht andere Schritte auch mit „alle Die
   await expect(page.locator('#firewall-src')).toHaveValue('lan');
   await page.click('#lab-undo');
   await expect(page.locator('#firewall-src')).toHaveValue('lan');
+});
+
+test('Nach „Löschen“ und „Neue Regel“ steht das Ergebnis im Bild', async ({ page }) => {
+  await open(page, 'fw-doppelt');
+  await rows(page).last().getByRole('button').first().click();
+  await toTop(bench(page, 'new'));
+  await bench(page, 'new').click();
+  await expectInSight(page, page.locator('.firewall-editor h3'));
+  await bench(page, 'cancel').click();
+  await rows(page).last().getByRole('button').first().click();
+  await toTop(bench(page, 'delete'));
+  await bench(page, 'delete').click();
+  await expect(rows(page).last().getByRole('button').first()).toBeFocused();
+  await expectInSight(page, rows(page).last());
 });
