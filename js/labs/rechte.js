@@ -512,7 +512,7 @@ const SCENES = {
     return {
       vars: {
         ordner: name, haupt: x.folder, leute: join(people.map(b.name)),
-        lage: out.length === 2 ? `Die Rechteliste von „${name}“ ist leer` : `In der Rechteliste von „${name}“ steht nur noch „${b.name(entries[out[0] === x ? 1 : 0][0])}“`,
+        lage: out.length === 2 ? `Die Rechteliste von „${name}“ war leer` : `In der Rechteliste von „${name}“ stand nur noch „${b.name(entries[out[0] === x ? 1 : 0][0])}“`,
       },
       solution: [{ type: 'inherit', f, on: true }],
     };

@@ -83,6 +83,17 @@ test('Kaputt machen, rückgängig, neu starten (auch als KDM)', async ({ page })
   expect(problems).toEqual([]);
 });
 
+test('Von einer Gruppe zur nächsten: ihr Name bleibt sichtbar, auch wenn darüber eine zuklappt', async ({ page }) => {
+  await open(page, 're-b5');
+  const heads = page.locator('#lab-bench [data-key^="group-"]');
+  for (let i = 0; i < await heads.count(); i += 1) {
+    await heads.nth(i).evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 250));
+    await heads.nth(i).click();
+    await expect(heads.nth(i)).toHaveAttribute('aria-expanded', 'true');
+    await inSight(page, heads.nth(i));
+  }
+});
+
 test('Vererbung unterbrechen und wieder einschalten, nur mit der Tastatur', async ({ page }) => {
   await open(page, 're-f2');
   await bench(page, 'at-f1').press('Enter');

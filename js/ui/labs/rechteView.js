@@ -30,6 +30,8 @@ export function mount(el, api) {
   let own = false; // the redraw belongs to a step of this view
   const brief = () => api.mode === 'reparieren' && !api.isDone;
   const find = (key) => el.querySelector(`[data-key="${key}"]`);
+  /** What was just opened, and above all its name: a panel closed further up may have pulled it behind the header. */
+  const unfolded = (key) => { intoSight(find(key).nextElementSibling); intoSight(find(key)); };
   const focus = (key) => find(key)?.focus({ preventScroll: true });
 
   const button = (key, text, onClick, cls = 'button secondary', attrs = {}) => h('button', { type: 'button', class: cls, 'data-key': key, onClick, ...attrs }, text);
@@ -120,7 +122,7 @@ export function mount(el, api) {
           const entry = list.includes(e) ? e : null;
           return h('li', {}, h('button', {
             type: 'button', class: 'rechte-node', 'data-key': `entry-${e.who}`, 'aria-expanded': open ? 'true' : 'false',
-            onClick: () => { ui.edit = open ? null : e.who; ui.adding = false; ui.effect = null; draw(); if (!open) intoSight(el.querySelector('.rechte-panel')); else focus(entry ? `entry-${e.who}` : 'add'); },
+            onClick: () => { ui.edit = open ? null : e.who; ui.adding = false; ui.effect = null; draw(); if (!open) unfolded(`entry-${e.who}`); else focus(entry ? `entry-${e.who}` : 'add'); },
           }, line(e, entry), h('span', { class: 'rechte-arrow', 'aria-hidden': 'true', text: open ? '▴' : '▾' })), open ? editor(entry) : null);
         }),
         inherited.map((e) => h('li', { class: 'rechte-inherited' }, h('div', { class: 'rechte-node' }, line(e, e), h('span', { class: 'rechte-badge', text: '↧ geerbt' }))))),
@@ -176,7 +178,7 @@ export function mount(el, api) {
         const fits = want === undefined || sameRights(have, want);
         return h('li', {}, h('button', {
           type: 'button', class: 'rechte-node rechte-person', 'data-key': `person-${p.id}`, 'aria-expanded': open ? 'true' : 'false',
-          onClick: () => { ui.person = open ? null : p.id; ui.right = null; draw(); if (!open) intoSight(el.querySelector('.rechte-person + .rechte-panel')); },
+          onClick: () => { ui.person = open ? null : p.id; ui.right = null; draw(); if (!open) unfolded(`person-${p.id}`); },
         },
         PICTURES.person(),
         h('span', { class: 'rechte-node-text' }, h('strong', { text: p.name }), h('span', { class: 'rechte-sub', text: p.team })),
@@ -201,7 +203,7 @@ export function mount(el, api) {
         }));
         return h('li', {}, h('button', {
           type: 'button', class: 'rechte-node', 'data-key': `group-${g.id}`, 'aria-expanded': open ? 'true' : 'false',
-          onClick: () => { ui.group = open ? null : g.id; ui.effect = null; draw(); if (!open) intoSight(el.querySelector('.rechte-members')); },
+          onClick: () => { ui.group = open ? null : g.id; ui.effect = null; draw(); if (!open) unfolded(`group-${g.id}`); },
         }, PICTURES[kind](), h('span', { class: 'rechte-node-text' }, h('strong', { text: g.name }), h('span', { class: 'rechte-sub', text: members.length ? members.map((m) => nameOf(st, m)).join(', ') : 'noch keine Mitglieder' })), h('span', { class: 'rechte-arrow', 'aria-hidden': 'true', text: open ? '▴' : '▾' })),
         open ? h('div', { class: 'rechte-panel rechte-members' },
           h('p', { class: 'rechte-sub', text: 'Tippe an, wer Mitglied sein soll:' }),

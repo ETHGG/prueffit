@@ -318,7 +318,8 @@ for (const [back, how] of [['lab-restart', 'restart'], ['lab-undo', 'one step ba
       localStorage.removeItem('prueffit.v1');
       dispatchEvent(new StorageEvent('storage', { key: 'prueffit.labs', newValue: labs }));
     });
-    await page.locator(`#${back}`).click();
+    // By keyboard: the notice „Auftrag gelöst!“ is just sliding in over the lower part of the page.
+    await page.locator(`#${back}`).press('Enter');
     await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
     if (back !== 'lab-undo') await page.locator('#stub-plus').click();
     await page.locator('#stub-plus').click();

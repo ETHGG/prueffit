@@ -16,7 +16,7 @@ export const SERVICES = {
   rdp: { name: 'RDP', port: 'TCP 3389' },
   smb: { name: 'SMB', port: 'TCP 445' },
   db: { name: 'Datenbank', port: 'TCP 5432' },
-  other: { name: 'anderer Dienst', port: 'z. B. TCP 8080' }, // stands for all ports without a name here; only in packets
+  other: { name: 'anderer Dienst', port: 'z.\u00a0B. TCP 8080' }, // stands for all ports without a name here; only in packets
 };
 const SERVICE_IDS = Object.keys(SERVICES);
 export const RULE_SERVICES = SERVICE_IDS.filter((x) => x !== 'other');
