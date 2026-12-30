@@ -375,6 +375,9 @@ describe('DNS and console', () => {
     expect(lines(wrong, pc, 'ping www.beispiel.de')).toBe('Ping-Anforderung konnte Host "www.beispiel.de" nicht finden. Überprüfen Sie den Namen, und versuchen Sie es erneut.');
     expect(lines(wrong, pc, 'nslookup www.beispiel.de')).toMatch(/DNS request timed out/);
     expect(lines(wrong, pc, 'tracert www.beispiel.de')).toMatch(/konnte nicht aufgelöst werden/);
+    const dead = run(state, ip(pc, '192.168.1.20', 24, '192.168.1.1', '192.168.1.222'));
+    expect(runCommand(dead, pc, 'nslookup www.beispiel.de').note).toMatch(/^Der eingetragene DNS-Server 192\.168\.1\.222 /);
+    expect(runCommand(state, pc, 'nslookup www.beispiel.de 192.168.1.222').note).toMatch(/^Der gefragte DNS-Server 192\.168\.1\.222 /);
   });
 
   it('server without a gateway only knows its own names', () => {

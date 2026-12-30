@@ -488,7 +488,7 @@ function explainWay(w, r) {
   const noWay = idle ? `${nameOf(w, router)} hat zwar ${ifText(idle)} in diesem Netz, dort leuchtet aber keine Link-Lampe. Ohne Link gilt dieser Weg nicht.` : '';
   const edge = i && i.ip !== null && ['arp', 'rarp'].includes(r.reason) ? { [netOf(i.ip, i.prefix)]: 'Netzadresse', [broadcastOf(i.ip, i.prefix)]: 'Broadcastadresse' }[r.dst] : null;
   if (edge) return [`${dst} gehört keinem einzelnen Gerät.`, `Das ist die ${edge} des Netzes ${net}. Ping am besten die Adresse eines Geräts an.`];
-  const other = r.reason === 'rarp' ? ifacesOf(w, r.at).find((x) => x !== i && x.ip !== null && sameNet(x.ip, r.dst, x.prefix)) : null;
+  const other = r.reason === 'rarp' && elsewhere ? ifacesOf(w, r.at).find((x) => x !== i && x.ip !== null && sameNet(x.ip, r.dst, x.prefix)) : null;
   if (other) return [`${me} sucht ${dst} auf der falschen Seite.`, `${ifText(i)} und ${ifText(other)} am Router liegen im selben Netz. ${me} fragt nur an ${ifText(i)} nach ${dst}. Jede Schnittstelle braucht ein eigenes Netz.`];
   switch (r.reason) {
     case 'special': return [`${dst} gehört keinem einzelnen Gerät.`, 'Adressen, die mit 0 oder mit 224 und mehr beginnen, sind für besondere Zwecke reserviert. Ping am besten die Adresse eines Geräts an.'];
@@ -520,13 +520,15 @@ function explain(w, r) {
   return { where: `Das Paket kommt ${at(w, r.there.node)} an, aber die Antwort findet nicht zurück.`, why: `Auch der Rückweg muss stimmen. ${why}` };
 }
 
-function explainName(w, id, name, r) {
+/** `asked`: the learner named the server in the command, the device may use another one. */
+function explainName(w, id, name, r, asked = false) {
   const server = r.dns === null ? '' : toIp(r.dns);
+  const which = `Der ${asked ? 'gefragte' : 'eingetragene'} DNS-Server ${server}`;
   switch (r.error) {
     case 'nodns': return `${at(w, id, 'B')} ist kein DNS-Server eingetragen. ${toNum(name) === null ? `Niemand übersetzt ${name} in eine IP-Adresse` : `Niemand sucht den Namen zu ${name}`}.`;
-    case 'timeout': return `Der eingetragene DNS-Server ${server} antwortet nicht. ${explain(w, r.trip).why}`;
+    case 'timeout': return `${which} antwortet nicht. ${explain(w, r.trip).why}`;
     case 'noservice':
-      if (r.trip.dupIp === r.dns) return `Der eingetragene DNS-Server ${server} antwortet nicht zuverlässig. ${explain(w, r.trip).why}`;
+      if (r.trip.dupIp === r.dns) return `${which} antwortet nicht zuverlässig. ${explain(w, r.trip).why}`;
       return w.nodes.get(r.node).kind === 'internet' ? `Unter ${server} läuft kein DNS-Dienst.` : `${server} gehört ${zu(w, r.node)}. Dort läuft kein DNS-Dienst.`;
     case 'servfail': return `${nameOf(w, r.node)} kennt ${name} nicht selbst und erreicht keinen DNS-Server im Internet.`;
     default: return `Der DNS-Server ${server} hat keinen Eintrag für ${name}.`;
@@ -703,7 +705,7 @@ function nslookup(w, id, asked, server) {
   const reverse = toNum(asked) !== null;
   const name = reverse && toNum(asked) === toNum(PUBLIC_DNS) ? 'dns9.quad9.net' : asked;
   const r = resolve(w, id, name, dns);
-  const note = r.error && explainName(w, id, asked, r);
+  const note = r.error && explainName(w, id, asked, r, server !== undefined);
   if (r.error === 'nodns') return { lines: ['*** Es ist kein DNS-Server eingetragen.'], note };
   const label = r.dns === toNum(PUBLIC_DNS) && r.error !== 'timeout' ? 'dns9.quad9.net' : 'UnKnown';
   const head = [`Server:  ${label}`, `Address:  ${toIp(r.dns)}`, ''];
@@ -811,7 +813,7 @@ function findProblems(w) {
     const byIp = new Map();
     for (const i of all) byIp.set(i.ip, [...(byIp.get(i.ip) ?? []), i]);
     for (const [ip, list] of byIp) {
-      if (list.length > 1) add(`dup-${toIp(ip)}`, 'bad', list.map((i) => i.node), `Adresskonflikt: ${listText(list.map((i) => nameOf(w, i.node, 'n')))} sind nur noch manchmal erreichbar.`, `${toIp(ip)} ist ${list.length > 2 ? 'mehrfach' : 'doppelt'} vergeben. Eine IP-Adresse darf es im Netz nur einmal geben, sonst wechselt der ARP-Eintrag ständig zwischen den Geräten.`);
+      if (list.length > 1) add(`dup-${toIp(ip)}`, 'bad', list.map((i) => i.node), `Adresskonflikt: ${listText(list.map((i) => nameOf(w, i.node, 'n') + (list.some((x) => x !== i && x.node === i.node) ? ` (${ifText(i)})` : '')))} sind nur noch manchmal erreichbar.`, `${toIp(ip)} ist ${list.length > 2 ? 'mehrfach' : 'doppelt'} vergeben. Eine IP-Adresse darf es im Netz nur einmal geben, sonst wechselt der ARP-Eintrag ständig zwischen den Geräten.`);
     }
     const normal = all.filter((i) => i.via !== 'apipa');
     const count = new Map();

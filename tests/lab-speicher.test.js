@@ -201,6 +201,10 @@ describe('RAID is no backup', () => {
     const st = run(build(1, ['p1', 'p2']), { type: 'backup' }, { type: 'ransom' }, { type: 'backup' });
     expect(ids(st)).toContain('copy-bad');
     expect(run(st, { type: 'restore' }).data).toBe('encrypted');
+    // The first backup may come too late as well: then there was no good one to overwrite.
+    const late = run(build(1, ['p1', 'p2']), { type: 'ransom' }, { type: 'backup' });
+    const said = lab.status(late).find((x) => x.id === 'copy-bad');
+    expect(`${said.text} ${said.why}`).not.toMatch(/überschr|die alte/);
   });
 
   it('without a backup the restore does nothing', () => {

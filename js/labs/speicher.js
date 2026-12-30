@@ -287,7 +287,7 @@ function raidStatus(st) {
     }
     if (f.unused > 0) add('unused', open.length ? 'warn' : 'ok', `${num(f.unused)} TB bleiben ungenutzt.`, `Das RAID nutzt auf jeder Platte ${num(array.k)} TB. So groß war beim Anlegen die kleinste Platte.`);
   }
-  if (st.copy && ['deleted', 'encrypted'].includes(st.copy)) add('copy-bad', 'warn', 'Deine Sicherung enthält jetzt auch den kaputten Stand.', 'Die neue Sicherung hat die alte überschrieben. Deshalb hebt man mehrere ältere Stände auf.');
+  if (st.copy && ['deleted', 'encrypted'].includes(st.copy)) add('copy-bad', 'warn', 'Deine Sicherung enthält nur den kaputten Stand.', 'Sie entstand erst nach dem Schaden, und hier gibt es immer nur die letzte. Sichere deshalb regelmäßig und hebe mehrere ältere Stände auf.');
   if (st.msg === 'platz') add('platz', 'warn', `Die Sicherung passt nicht: ${num(st.need)} TB Daten, aber nur ${num(raidFigures(st).net)} TB nutzbar.`, 'Es zählt die nutzbare Kapazität, nicht die Summe aller Platten.');
   return out;
 }
