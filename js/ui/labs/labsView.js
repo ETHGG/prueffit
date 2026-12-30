@@ -213,7 +213,7 @@ function renderTask(root, ctx, entry, taskId, params) {
   let stop = null;
   let active = true;
   const h1 = h('h1', { text: entry.title });
-  const body = h('div', {}, h('p', { class: 'loading', text: 'Labor wird geladen …' }));
+  const body = h('div', { class: 'lab-work' }, h('p', { class: 'loading', text: 'Labor wird geladen …' }));
   append(root, backLink(`#/${LAB_ROUTE}/${entry.id}`, entry.title), h1, body);
 
   loadLab(entry.id).then((loaded) => {
@@ -473,6 +473,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     knownBad = new Set();
     knownGoals = new Set();
     knownOk = new Set();
+    body.style.minHeight = ''; // left behind by inPlace()
     benchEl.replaceChildren();
     briefEl.replaceChildren(...text(task.brief));
     view = mount(benchEl, {

@@ -88,8 +88,17 @@ export function openedIntoSight(node) {
 /** Runs `step` so that the pressed button (`find()`, it may be drawn anew) stays under the finger: the next tap hits nothing else. */
 export function inPlace(find, step) {
   const before = find().getBoundingClientRect().top;
+  const page = find().closest('.lab-work');
+  page.style.minHeight = '';
   const done = step();
-  window.scrollBy({ top: (find()?.getBoundingClientRect().top ?? before) - before });
+  const off = () => (find()?.getBoundingClientRect().top ?? before) - before;
+  window.scrollBy({ top: off() });
+  // At the end of the page there may be nothing left to scroll: the page stays as tall as it was until the next such step.
+  const rest = Math.ceil(off());
+  if (rest > 0) {
+    page.style.minHeight = `${page.offsetHeight + rest}px`;
+    window.scrollBy({ top: off() });
+  }
   return done;
 }
 

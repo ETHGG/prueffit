@@ -70,5 +70,5 @@ button.firewall-rule { cursor: pointer; touch-action: manipulation; }
 @media (max-width: 359px) {
   .firewall-rule { flex-wrap: wrap; }
   .firewall-what { flex-basis: calc(100% - 2rem); }
-  .firewall-act { margin-left: 1.8rem; }
+  .firewall-act { margin-left: 28px; }
 }

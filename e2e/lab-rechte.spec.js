@@ -175,3 +175,19 @@ test('Der Ordnerbaum sagt nicht „passt“, solange neue Personen im Team nicht
   await expect(page.locator('#lab-status li')).toHaveCount(3); // two teams, and „not AGDLP“
   await expect(bench(page, 'at-f0')).toContainText('2 falsch');
 });
+
+test('Rückgängig bleibt auch am Ende der Seite unter dem Finger', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'taps need a touch screen');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, 're-f1');
+  await page.locator('#lab-bench [data-key^="group-"]').last().click();
+  const members = page.locator('#lab-bench [data-key^="member-"]');
+  for (let i = 0; i < 4; i += 1) await members.nth(i).click();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const box = await page.locator('#lab-undo').boundingBox();
+  for (let i = 0; i < 4; i += 1) {
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(500);
+  }
+  await expect(page.locator('#lab-undo')).toBeDisabled();
+});
