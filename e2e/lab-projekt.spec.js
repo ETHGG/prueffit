@@ -603,3 +603,12 @@ test('with a penalty being late is no broken limit, only the sum is', async ({ p
   await expect(page.locator('.projekt-chip', { hasText: 'Ende' })).toHaveText(/^Ende Tag \d+ \/ \d+$/);
   await expect(page.locator('.projekt-chip', { hasText: 'Kosten + Strafe' })).toContainText('✗');
 });
+
+test('„Prüfen“ at the top of the page: the answer comes into view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await open(page, 'pr-b3', 9);
+  await page.locator('#projekt-check').click({ position: { x: 20, y: 8 } });
+  const note = page.locator('.projekt-note');
+  await expect(note).toHaveText('Trag zuerst etwas ein.');
+  await expect.poll(async () => { const box = await note.boundingBox(); return box.y + box.height; }).toBeLessThanOrEqual(604);
+});

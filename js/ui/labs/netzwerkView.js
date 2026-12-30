@@ -422,6 +422,7 @@ export function mount(el, api) {
     result = null;
     selected = null;
     draw();
+    if (next === 'add') for (const x of ['.netzwerk-add', '#netzwerk-note']) intoSight(el.querySelector(x));
     api.say(hint());
   }
 

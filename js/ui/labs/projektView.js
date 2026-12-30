@@ -136,7 +136,7 @@ export function mount(el, api) {
   /** While repairing, neither the list nor the calculation may name the circle that has to be found. */
   const mayTell = () => api.mode !== 'reparieren' || api.isDone;
   const self = () => api.state.calc === 'self';
-  const tell = (text) => { note = { text, state: api.state }; };
+  const tell = (text) => { note = { text, state: api.state, fresh: true }; };
 
   // ---- selecting and connecting ----
 
@@ -578,6 +578,8 @@ export function mount(el, api) {
       detail.scrollTop = 0;
       detail.querySelector('h3')?.focus({ preventScroll: true });
     }
+    // At the top of the page the dock begins below the screen, and its message with it.
+    if (note?.fresh) { note.fresh = false; intoSight(el.querySelector('.projekt-note')); }
   }
 
   // The width is known only after the lab is in the page; it changes when the phone is turned.

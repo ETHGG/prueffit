@@ -64,9 +64,15 @@ export function mount(el, api) {
   };
   /** The buttons of what was just opened must not hide behind the tab bar. */
   const reveal = () => {
-    const panel = el.querySelector('.speicher-panel, .speicher-setpanel');
+    const panel = el.querySelector('.speicher-panel, .speicher-setpanel, .speicher-bayhint');
     intoSight(panel?.closest('.speicher-set')); // the row names the backup and says „Stand“
     intoSight(panel);
+  };
+  /** A step on the disks: the server shows what came of it, first of all its message. */
+  const onServer = (action) => {
+    if (!act(action)) return;
+    intoSight(el.querySelector('.speicher-chassis'));
+    intoSight(['.speicher-note', '.speicher-time', '.speicher-panel, .speicher-bayhint'].map((x) => el.querySelector(x)).find(Boolean));
   };
   /** The answer to a restore: its reason in the panel, the row that is the state now, or the server. For a lost file only the server says what everybody lost. */
   const restore = (action) => {
@@ -146,7 +152,7 @@ export function mount(el, api) {
         type: 'button', class: `speicher-bay is-empty${ui.disk ? ' is-target' : ''}`, 'data-key': `bay-${bay}`, 'aria-pressed': ui.bay === bay ? 'true' : 'false',
         'aria-label': `Schacht ${bay + 1}, leer${ui.disk ? ', hier einsetzen' : ''}`,
         onClick: () => {
-          if (ui.disk) { const disk = ui.disk; ui.disk = null; ui.bay = null; act({ type: 'insert', disk, bay }); } else select('bay', bay, 'Leerer Schacht gewählt. Wähle jetzt eine Platte aus dem Lager.');
+          if (ui.disk) { const disk = ui.disk; ui.disk = null; ui.bay = null; onServer({ type: 'insert', disk, bay }); } else select('bay', bay, 'Leerer Schacht gewählt. Wähle jetzt eine Platte aus dem Lager.');
         },
       }, h('span', { class: 'speicher-plus', text: ui.disk ? '↓' : '+' }), h('span', { class: 'speicher-bayno', text: bay + 1 }));
     }
@@ -162,8 +168,8 @@ export function mount(el, api) {
   function bayPanel(st) {
     const { bay } = ui;
     const id = bay === null ? null : st.bays[bay];
-    if (bay !== null && !id) return h('p', { class: 'speicher-hint' }, `Schacht ${bay + 1} ist leer. Tippe unten eine Platte an.`);
-    if (!id) return h('p', { class: 'speicher-hint' }, ui.disk ? `Platte mit ${num(diskOf(st, ui.disk).size)} TB gewählt. Tippe jetzt einen leeren Schacht an.` : st.bays.some(Boolean) ? 'Tippe eine Platte an, um sie zu prüfen.' : 'Der Server ist noch leer. Tippe unten im Lager eine Platte an.');
+    if (bay !== null && !id) return h('p', { class: 'speicher-hint speicher-bayhint' }, `Schacht ${bay + 1} ist leer. Tippe unten eine Platte an.`);
+    if (!id) return h('p', { class: 'speicher-hint speicher-bayhint' }, ui.disk ? `Platte mit ${num(diskOf(st, ui.disk).size)} TB gewählt. Tippe jetzt einen leeren Schacht an.` : st.bays.some(Boolean) ? 'Tippe eine Platte an, um sie zu prüfen.' : 'Der Server ist noch leer. Tippe unten im Lager eine Platte an.');
     const disk = diskOf(st, id);
     const { member, spare, mirror } = diskFace(st, disk, bay);
     const pair = mirror ? ` Gehört zu Spiegel ${mirror}.` : '';
@@ -171,9 +177,9 @@ export function mount(el, api) {
     return h('div', { class: 'speicher-panel' },
       h('p', {}, h('strong', { text: `Schacht ${bay + 1}, ${num(disk.size)} TB. ` }), smart, pair, spare ? ' Eingerichtet als Hot-Spare.' : ''),
       h('div', { class: 'button-row' },
-        button('pull', st.array ? 'Herausziehen' : 'Herausnehmen', () => { ui.back = `bay-${bay}`; ui.bay = null; act({ type: 'pull', bay }); }),
-        !member && disk.health !== 'defekt' ? button('spare', spare ? 'Kein Hot-Spare mehr' : 'Als Hot-Spare', () => act({ type: 'spare', bay, on: !spare })) : null,
-        st.array && disk.health !== 'defekt' ? button('fail', 'Defekt auslösen', () => act({ type: 'fail', bay })) : null));
+        button('pull', st.array ? 'Herausziehen' : 'Herausnehmen', () => { ui.back = `bay-${bay}`; ui.bay = null; onServer({ type: 'pull', bay }); }),
+        !member && disk.health !== 'defekt' ? button('spare', spare ? 'Kein Hot-Spare mehr' : 'Als Hot-Spare', () => onServer({ type: 'spare', bay, on: !spare })) : null,
+        st.array && disk.health !== 'defekt' ? button('fail', 'Defekt auslösen', () => onServer({ type: 'fail', bay })) : null));
   }
 
   function capacity(f) {
@@ -214,15 +220,15 @@ export function mount(el, api) {
         type: 'button', class: `speicher-chip${d.health === 'defekt' ? ' is-bad' : ''}`, 'data-key': `disk-${d.id}`, 'aria-pressed': ui.disk === d.id ? 'true' : 'false',
         'aria-label': `Platte mit ${num(d.size)} TB${d.health === 'defekt' ? ', defekt' : d.health === 'warn' ? ', Vorwarnung' : ''}`,
         onClick: () => {
-          if (ui.bay !== null && !st.bays[ui.bay]) { const { bay } = ui; ui.back = `bay-${bay}`; ui.bay = null; ui.disk = null; act({ type: 'insert', disk: d.id, bay }); } else { ui.bay = null; select('disk', d.id, 'Platte gewählt. Tippe jetzt einen leeren Schacht an.'); }
+          if (ui.bay !== null && !st.bays[ui.bay]) { const { bay } = ui; ui.back = `bay-${bay}`; ui.bay = null; ui.disk = null; onServer({ type: 'insert', disk: d.id, bay }); } else { ui.bay = null; select('disk', d.id, 'Platte gewählt. Tippe jetzt einen leeren Schacht an.'); }
         },
       }, h('span', { class: 'speicher-chip-disk', 'aria-hidden': 'true' }), `${num(d.size)} TB`, d.health === 'defekt' ? ' ✗' : d.health === 'warn' ? ' ⚠' : ''))) : h('p', { class: 'speicher-hint', text: 'Alle Platten stecken im Server.' }),
       array
-        ? button('destroy', 'RAID auflösen', () => act({ type: 'destroy' }), 'button secondary block spaced')
+        ? button('destroy', 'RAID auflösen', () => onServer({ type: 'destroy' }), 'button secondary block spaced')
         : h('div', { class: 'speicher-level' },
-          choiceField({ name: 'speicher-level', label: 'RAID-Level', value: st.level, options: LEVELS.map((v) => ({ value: v, label: String(v) })), onChange: (v) => { if (!act({ type: 'level', level: v })) { draw(); return; } api.say(`RAID ${v} ${LEVEL_TEXT[v]} ${lab.status(api.state).find((x) => x.id === 'plan')?.text ?? ''}`); } }),
+          choiceField({ name: 'speicher-level', label: 'RAID-Level', value: st.level, options: LEVELS.map((v) => ({ value: v, label: String(v) })), onChange: (v) => { if (!act({ type: 'level', level: v })) { draw(); return; } api.say(`RAID ${v} ${LEVEL_TEXT[v]} ${lab.status(api.state).find((x) => x.id === 'plan')?.text ?? ''}`); el.querySelectorAll('.speicher-level .speicher-hint').forEach(intoSight); } }),
           h('p', { class: 'speicher-hint speicher-leveltext' }, st.level === null ? 'Tippe ein Level an, dann steht hier, wie es arbeitet.' : `RAID ${st.level} ${LEVEL_TEXT[st.level]}`),
-          h('button', { type: 'button', class: 'button block', 'data-key': 'create', disabled: Boolean(f.error), onClick: () => { ui.bay = null; ui.back = 'bay-0'; act({ type: 'create' }); } }, 'RAID anlegen'),
+          h('button', { type: 'button', class: 'button block', 'data-key': 'create', disabled: Boolean(f.error), onClick: () => { ui.bay = null; ui.back = 'bay-0'; onServer({ type: 'create' }); } }, 'RAID anlegen'),
           f.error ? h('p', { class: 'speicher-hint', text: f.error }) : null));
 
     return [server, store, copyCard(st)];

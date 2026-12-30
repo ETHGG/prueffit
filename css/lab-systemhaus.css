@@ -40,7 +40,7 @@
 .systemhaus-rows { list-style: none; margin: 0; padding: 0; }
 .systemhaus-row { border-top: 1px solid var(--border); }
 .systemhaus-line { display: flex; align-items: center; gap: .4rem; width: 100%; min-height: 32px; padding: .2rem 0 .2rem .35rem; font: inherit; color: var(--text); text-align: left; }
-button.systemhaus-line { scroll-margin-block: 5rem 13rem; min-height: 46px; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+button.systemhaus-line { min-height: 46px; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 div.systemhaus-line { padding-right: calc(10px + .7rem + .4rem); }
 .systemhaus-row.is-total { background: var(--surface-2); }
 .systemhaus-row.is-total .systemhaus-name, .systemhaus-row.is-total .systemhaus-value { font-weight: 700; }
@@ -112,6 +112,8 @@ div.systemhaus-line { padding-right: calc(10px + .7rem + .4rem); }
 .systemhaus-caption { margin: 0; }
 
 /* Result bar: stays above the tab bar */
+/* Whatever the keyboard reaches is not behind the bar. */
+.systemhaus :is(button, input, select, summary, [tabindex]):not(.systemhaus-bar *) { scroll-margin-block: 5rem 13rem; }
 .systemhaus-bar { position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-bottom)); z-index: 5; padding: .5rem .75rem; background: var(--surface); border: 2px solid var(--primary); border-radius: var(--radius); box-shadow: 0 -4px 16px rgb(0 0 0 / 15%); }
 .systemhaus-reply { margin: 0 0 .5rem; padding: .35rem .6rem; border-radius: 8px; font-size: .92rem; font-weight: 600; line-height: 1.3; }
 .systemhaus-reply:focus { outline: none; }

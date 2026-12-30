@@ -254,3 +254,34 @@ test('whole server reset because of one file: what everybody lost is in sight', 
     return box.y >= bar.y + bar.height && box.y + box.height <= 604;
   }).toBe(true);
 });
+
+test('disks from the shelf: hint, message and rebuild button above come into view', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 340 });
+  /** Between header and tab bar. */
+  const inSight = (target) => expect.poll(async () => {
+    const [bar, tabs, box] = [await page.locator('header').first().boundingBox(), await page.locator('.tabbar, nav').last().boundingBox(), await target.boundingBox()];
+    return box.y >= bar.y + bar.height && box.y + box.height <= tabs.y;
+  }).toBe(true);
+  const tapAtTop = async (key) => {
+    await bench(page, key).evaluate((x) => window.scrollBy(0, x.getBoundingClientRect().top - 60));
+    await bench(page, key).click();
+  };
+  const small = await (async () => {
+    await gotoApp(page, './#/werkstatt/speicher/sp-fix-reserve?seed=4');
+    for (const bay of ['bay-3', 'bay-1']) { await bench(page, bay).click(); await bench(page, 'pull').click(); }
+    return page.locator('#lab-bench .speicher-chip:not(.is-bad)').first().getAttribute('data-key');
+  })();
+  await bench(page, 'bay-1').click();
+  await inSight(page.locator('#lab-bench .speicher-bayhint'));
+  await tapAtTop(small);
+  await expect(page.locator('#lab-bench .speicher-note')).toContainText('Der Rebuild startet nicht');
+  await inSight(page.locator('#lab-bench .speicher-note'));
+
+  await gotoApp(page, './#/werkstatt/speicher/sp-fix-platte?seed=3');
+  await bench(page, 'bay-0').click();
+  await bench(page, 'pull').click();
+  await tapAtTop(await page.locator('#lab-bench .speicher-chip:not(.is-bad)').first().getAttribute('data-key'));
+  await inSight(page.locator('#lab-bench .speicher-bayhint'));
+  await bench(page, 'bay-0').click();
+  await inSight(bench(page, 'tick'));
+});
