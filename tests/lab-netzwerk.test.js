@@ -1639,3 +1639,29 @@ it('a wrong gateway handed out by DHCP: the message sends the learner to the DHC
   expect(whys.length).toBeGreaterThan(0);
   for (const why of whys) expect(why).toContain('kommen vom DHCP-Server');
 });
+
+describe('nothing breaks without a word', () => {
+  const b2 = tasks.find((t) => t.id === 'netz-b2');
+
+  it('a building task tells what is missing although others get into the internet', () => {
+    const m = lab.create(b2, 4);
+    const end = run(m.state, ...m.solution);
+    expect(lab.status(end, b2, m.vars).map((x) => x.id)).toEqual(['internet']);
+    const host = end.nodes.find((n) => n.name === 'PC Empfang');
+    const broken = run(end, { type: 'ip', node: host.id, ...host.cfg, gw: '' });
+    expect(solvedIn(broken, b2, m.vars)).toBe(false);
+    const said = lab.status(broken, b2, m.vars);
+    expect(said.map((x) => x.id)).toEqual(['todo', 'internet']);
+    expect(said[0].why).toContain('PC Empfang');
+  });
+
+  it('tracert shows no hop whose answer ends at another device with the same address', () => {
+    const m = lab.create(b2, 5);
+    const end = run(m.state, ...m.solution);
+    const pc = end.nodes.find((n) => n.name === 'PC Empfang');
+    const router = end.nodes.find((n) => n.kind === 'router');
+    expect(lines(end, pc.id, 'tracert 9.9.9.9')).toMatch(/ 1 .*<1 ms/);
+    const twice = run(end, { type: 'iface', node: router.id, i: 1, ip: pc.cfg.ip, prefix: 24, pool: pool() });
+    expect(lines(twice, pc.id, 'tracert 9.9.9.9')).toMatch(/ 1 .*Zeitüberschreitung/);
+  });
+});

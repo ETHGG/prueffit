@@ -148,7 +148,7 @@ function assign(st, candidates) {
 
 /** A disk is gone (pulled or broken): the array loses a member, a hot spare steps in. */
 function dropDisk(st, id) {
-  const next = { ...st, spares: st.spares.filter((x) => x !== id) };
+  const next = { ...st, spares: st.spares.filter((x) => x !== id || st.bays.includes(id)) }; // a broken spare still sits there as the reserve
   if (!memberOf(st, id)) return next;
   next.array = { ...st.array, members: st.array.members.map((m) => (m.disk === id ? { disk: null, rows: 0 } : m)) };
   if (next.array.lost) return next;
@@ -264,6 +264,7 @@ function raidStatus(st) {
       add('rebuild', 'warn', `Rebuild läuft: ${least * 25} %, noch mindestens ${de(rebuildHours(array.k) * (1 - least / ROWS), 1)} Stunden.`,
         rebuildReason(array.level));
     }
+    const dead = !usableSpare(st) && st.spares.find((id) => diskOf(st, id).health === 'defekt');
     if (missing) { // both branches: a reserve that cannot step in is one and the same fault
       const idle = st.bays.filter((id) => id && !memberOf(st, id) && diskOf(st, id).health !== 'defekt').map((id) => diskOf(st, id));
       if (idle.length) {
@@ -271,10 +272,11 @@ function raidStatus(st) {
         add('no-rebuild', 'warn', 'Der Rebuild startet nicht, obwohl noch eine Platte im Server steckt.', small
           ? `Die Platte in Schacht ${bayNo(st, small.id)} hat nur ${num(small.size)} TB. Eine Ersatzplatte muss mindestens ${num(array.k)} TB haben, so viel nutzt das RAID auf jeder Platte.`
           : 'Die freie Platte ist nicht als Hot-Spare eingerichtet. Der Controller fasst sie deshalb nicht an.');
-      }
+      } else if (dead) add('no-rebuild', 'warn', 'Der Rebuild startet nicht.', `Die Reserveplatte in Schacht ${bayNo(st, dead)} ist selbst defekt.`);
     } else {
       const small = st.spares.map((id) => diskOf(st, id)).find((d) => d.size < array.k);
       if (small && !usableSpare(st)) add('no-rebuild', 'warn', `Die Reserveplatte in Schacht ${bayNo(st, small.id)} kann nicht einspringen.`, `Sie hat nur ${num(small.size)} TB. Das RAID nutzt auf jeder Platte ${num(array.k)} TB, so groß muss auch die Reserve sein.`);
+      else if (dead) add('no-rebuild', 'warn', `Die Reserveplatte in Schacht ${bayNo(st, dead)} ist defekt.`, 'Fällt jetzt eine Platte im RAID aus, kann sie nicht einspringen. Tausche sie, solange noch alles läuft.');
     }
     const weak = array.members.map((m) => diskOf(st, m.disk)).find((d) => d?.health === 'warn');
     if (weak) add('smart', 'warn', 'Im Protokoll steht eine Vorwarnung zu einer Platte.', `Die Platte in Schacht ${bayNo(st, weak.id)} meldet über SMART immer mehr defekte Sektoren. Sie läuft noch, sollte aber bald getauscht werden.`);

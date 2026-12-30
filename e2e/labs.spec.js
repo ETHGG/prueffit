@@ -619,6 +619,24 @@ test.describe('double tap', () => {
     expect(await logOf(page, 'pr-r1')).toHaveLength(1);
   });
 
+  test('a key in between ends the double tap', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoApp(page, './#/werkstatt/projekt/pr-r1?seed=5');
+    const chips = page.locator('.projekt-pred');
+    await expect(page.locator('.projekt-box').first()).toBeVisible();
+    for (const box of await page.locator('.projekt-box').all()) {
+      await box.evaluate((x) => x.click());
+      if (await chips.count() > 1) break;
+    }
+    const before = await chips.count();
+    const { x, y, width, height } = await chips.first().boundingBox();
+    const at = [x + width / 2, y + height / 2];
+    await page.touchscreen.tap(...at);
+    await page.keyboard.press('Shift');
+    await page.touchscreen.tap(...at);
+    await expect(chips).toHaveCount(before - 2);
+  });
+
   test('quick taps on the same button all count', async ({ page }) => {
     await gotoApp(page, './#/werkstatt/systemhaus/sys-b1?seed=5');
     await page.locator('#sys-row-gewinn').tap();

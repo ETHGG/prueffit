@@ -722,7 +722,7 @@ function tracert(w, id, target) {
   let n = 0;
   for (const router of r.there.routers) {
     n += 1;
-    lines.push(send(w, router.node, r.srcIp).ok ? hop(n, '<1 ms', toIp(router.ip)) : stars(n));
+    lines.push(send(w, router.node, r.srcIp).node === id ? hop(n, '<1 ms', toIp(router.ip)) : stars(n));
   }
   n += 1;
   if (r.kind === 'unreach' || r.kind === 'netunreach') return done([`${String(n).padStart(3)}  ${toIp(r.by)}  meldet: ${r.kind === 'unreach' ? 'Zielhost' : 'Zielnetz'} nicht erreichbar.`, '', 'Ablaufverfolgung beendet.']);
@@ -1059,6 +1059,7 @@ function status(state, task, vars) {
       const byIp = CHECKS.ping(w, { from: cut[0].id, to: clouds[0].id });
       out.push({ id: 'offline', kind: 'warn', text: `Nicht ins Internet ${cut.length > 1 ? 'kommen' : 'kommt'}: ${cut.map((n) => n.name).join(', ')}.`, why: byIp === true ? CHECKS.ping(w, { from: cut[0].id, to: clouds[0].id, name: PUBLIC_NAME }) : byIp });
     }
+    if (net.length && !out.length && todo) out.push({ id: 'todo', kind: 'warn', text: 'Der Auftrag ist noch nicht fertig.', why: failed(w, todo) });
     if (net.length) out.push({ id: 'internet', kind: 'ok', text: `Ins Internet kommen: ${net.map((n) => n.name).join(', ')}.`, why: null });
     else if (!out.length && todo) out.push({ id: 'todo', kind: 'warn', text: 'Keine Störung zu sehen, aber der Auftrag ist noch nicht fertig.', why: failed(w, todo) });
     else if (!out.length) out.push({ id: 'fine', kind: 'ok', text: `Keine Störung zu sehen.${task.mode === 'frei' && !clouds.length && state.nodes.some((n) => n.kind === 'pc') ? ' Ins Internet kommt hier niemand, dafür fehlt der Anschluss „Internet“ mit einem Router.' : ''}`, why: null });

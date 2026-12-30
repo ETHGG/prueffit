@@ -165,6 +165,15 @@ describe('RAID: failures', () => {
     expect(run(small, { type: 'fail', bay: 2 }).array.members[2].disk).toBe(null);
   });
 
+  it('a broken hot spare is named, before and after another disk fails', () => {
+    const st = run(build(5, FOUR), insert('p5', 4), { type: 'spare', bay: 4, on: true }, { type: 'fail', bay: 4 });
+    expect(entry(st, 'no-rebuild').text).toBe('Die Reserveplatte in Schacht 5 ist defekt.');
+    const worse = run(st, { type: 'fail', bay: 0 });
+    expect(worse.array.members[0].disk).toBe(null);
+    expect(entry(worse, 'no-rebuild').why).toBe('Die Reserveplatte in Schacht 5 ist selbst defekt.');
+    expect(ids(run(st, pull(4)))).not.toContain('no-rebuild');
+  });
+
   it('an extra disk that is no hot spare is not touched until it is made one', () => {
     const st = run(build(5, FOUR), insert('p5', 4), pull(0));
     expect(entry(st, 'no-rebuild').why).toContain('Hot-Spare');

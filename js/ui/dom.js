@@ -151,12 +151,14 @@ export function guardSecondTap() {
       tap = blocked ? null : { key, x: e.clientX, y: e.clientY };
     }
     if (e.type === 'pointerup' && tap) { lastTap = { ...tap, time: e.timeStamp }; tap = null; }
+    if (e.type === 'pointercancel') { blocked = false; tap = null; } // the page scrolls instead, no click follows
     if (!blocked) return;
     if (e.type === 'pointerup') setTimeout(() => { blocked = false; }, 50); // after the click that may follow
     e.stopImmediatePropagation();
-    if (e.cancelable) e.preventDefault(); // a slider follows the touch itself, not the click
+    // A slider follows the touch itself, not the click. Elsewhere the touch may still scroll the page.
+    if (e.cancelable && (e.type !== 'touchstart' || e.target.type === 'range')) e.preventDefault();
   };
-  const types = ['keydown', 'pointerdown', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'pointerup', 'click'];
+  const types = ['keydown', 'pointerdown', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'pointerup', 'pointercancel', 'click'];
   for (const type of types) window.addEventListener(type, watch, { capture: true, passive: false });
   return () => { for (const type of types) window.removeEventListener(type, watch, { capture: true }); };
 }
