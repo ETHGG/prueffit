@@ -155,7 +155,7 @@ export function guardSecondTap(applies) {
       tap = blocked ? null : { key, x: e.clientX, y: e.clientY, here: applies() };
     }
     if (e.type === 'pointerup' && tap) { last = { ...tap, time: e.timeStamp }; tap = null; }
-    if (e.type === 'pointercancel') { blocked = false; tap = null; } // the page scrolls instead, no click follows
+    if (e.type === 'pointercancel') { last = null; blocked = false; tap = null; } // the page is scrolled by hand instead, no click follows
     if (!blocked) return;
     if (e.type === 'pointerup') {
       if (e.timeStamp - last.time < 400) last.time = e.timeStamp; // a third tap is no better

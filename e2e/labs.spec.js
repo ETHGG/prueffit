@@ -726,10 +726,11 @@ test.describe('double tap', () => {
     await tapLinkTwice(page.locator('.tabbar a[href="#/quiz"]'), '#/quiz', 'div'); // Safari: beside a button counts as on it
   });
 
-  test('a key in between ends the double tap', async ({ page }) => {
+  test('a key or a swipe in between ends the double tap', async ({ page }) => {
     await gotoApp(page, './#/werkstatt/projekt/pr-r1?seed=5');
     await expect(page.locator('.projekt-box').first()).toBeVisible();
-    for (const key of [null, 'Shift']) {
+    for (const key of [null, 'Shift', 'swipe']) {
+      await page.keyboard.press('Shift'); // forgets the taps of the round before
       // Each tap replaces the button under the finger by a new one.
       await page.evaluate(() => {
         window.taps = 0;
@@ -746,7 +747,8 @@ test.describe('double tap', () => {
       });
       await page.touchscreen.tap(160, 330);
       await expect.poll(() => page.evaluate(() => window.taps)).toBe(1);
-      if (key) await page.keyboard.press(key);
+      if (key === 'swipe') await page.evaluate(() => { for (const type of ['pointerdown', 'pointercancel']) document.body.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: 160, clientY: 500 })); });
+      else if (key) await page.keyboard.press(key);
       await page.touchscreen.tap(160, 330);
       await page.waitForTimeout(450);
       expect(await page.evaluate(() => window.taps), String(key)).toBe(key ? 2 : 1);
