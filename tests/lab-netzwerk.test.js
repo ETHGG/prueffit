@@ -1629,3 +1629,13 @@ describe('review round 20', () => {
     expect(whys(true)).toContain('VLAN');
   });
 });
+
+it('a wrong gateway handed out by DHCP: the message sends the learner to the DHCP server', () => {
+  const t = tasks.find((x) => x.id === 'netz-f2');
+  const m = lab.create(t, 5);
+  const host = m.state.nodes.find((n) => n.kind === 'server' && n.pool.on);
+  const state = lab.apply(m.state, { type: 'pool', node: host.id, pool: { ...host.pool, gw: '10.9.9.1' } });
+  const whys = lab.status(state, t, m.vars).filter((x) => x.id.startsWith('gw-')).map((x) => x.why);
+  expect(whys.length).toBeGreaterThan(0);
+  for (const why of whys) expect(why).toContain('kommen vom DHCP-Server');
+});
