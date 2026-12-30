@@ -126,6 +126,16 @@ export function clearLabs(store) {
   try { store?.removeItem(LABS_KEY); } catch { /* storage blocked: nothing was stored either */ }
 }
 
+/**
+ * Import with „Ersetzen“: once the new state is safely stored, it is removed and stored again. The removal tells the
+ * other tabs, as after a reset, to forget what they could not store.
+ */
+export function replaceLabs(store, labs) {
+  if (!writeLabs(store, labs)) return false;
+  clearLabs(store);
+  return writeLabs(store, labs);
+}
+
 /** Copies the current state before it is replaced or deleted. False if there is no room for the copy. */
 export function backupLabs(store) {
   try {

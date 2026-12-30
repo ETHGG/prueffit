@@ -1,7 +1,7 @@
 // Stored state of the Werkstatt (js/labs/store.js) and the shared engine (js/labs/engine.js).
 import { describe, it, expect } from 'vitest';
 import {
-  emptyLabs, normalizeLabs, parseLabs, withRun, withSolved, mergeLabs, hasLabsData, backupLabs, readLabs, writeLabs, clearLabs, LABS_KEY, LABS_BACKUP_KEY, MAX_LOG, MAX_RUNS, MAX_SEEDS,
+  emptyLabs, normalizeLabs, parseLabs, withRun, withSolved, mergeLabs, hasLabsData, backupLabs, readLabs, writeLabs, replaceLabs, clearLabs, LABS_KEY, LABS_BACKUP_KEY, MAX_LOG, MAX_RUNS, MAX_SEEDS,
 } from '../js/labs/store.js';
 import { fillText, newRun, replay, step, appendAction, isSolved, visibleStatus, suggestTask, tasksForTopics } from '../js/labs/engine.js';
 
@@ -281,4 +281,20 @@ describe('labs engine', () => {
     expect(suggestTask(tasks, { ...emptyLabs(), solved: { t1: {}, t2: {}, t3: {} } })).toBeNull();
     expect(tasksForTopics({ tasks }, ['b', 'd']).map((t) => t.id)).toEqual(['t2', 't4']);
   });
+});
+
+it('replaceLabs: other tabs hear of a removal, but only after the new state has found room', () => {
+  const next = withRun(emptyLabs(), 'a', run({ seed: 77 }));
+  const calls = [];
+  const data = { [LABS_KEY]: 'old' };
+  const store = (full) => ({
+    getItem: (k) => data[k] ?? null,
+    setItem: (k, v) => { if (full) throw new Error('full'); calls.push('set'); data[k] = v; },
+    removeItem: (k) => { calls.push('remove'); delete data[k]; },
+  });
+  expect(replaceLabs(store(true), next)).toBe(false);
+  expect([data[LABS_KEY], calls]).toEqual(['old', []]);
+  expect(replaceLabs(store(false), next)).toBe(true);
+  expect(calls).toEqual(['set', 'remove', 'set']);
+  expect(parseLabs(data[LABS_KEY])).toEqual(next);
 });
