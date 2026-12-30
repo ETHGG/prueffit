@@ -545,7 +545,7 @@ function selfStatus(state) {
   else if (right) list.unshift({ id: 'right', kind: 'ok', text: `${right} von ${total} Feldern geprüft und richtig.` });
   else if (!wrong.length) {
     list.push(filled ? { id: 'filled', kind: 'warn', text: `${filled} von ${total} Feldern ausgefüllt, noch nicht geprüft.`, why: 'Mit „Prüfen“ siehst du, welche Werte stimmen.' }
-      : { id: 'empty', kind: 'warn', text: 'Noch ist kein Feld ausgefüllt.', why: 'Tippe einen Vorgang an und trag deine Werte ein.' });
+      : { id: 'empty', kind: 'warn', text: 'Noch ist kein Feld ausgefüllt.', why: `Tippe ${state.can.link ? 'im Werkzeug „Ansehen“ ' : ''}einen Vorgang an und trag deine Werte ein.` });
   }
   if (wrong.length > 4) list.push({ id: 'more', kind: 'warn', text: wrong.length === 5 ? 'Noch ein weiteres Feld stimmt nicht.' : `Noch ${wrong.length - 4} weitere Felder stimmen nicht.`, why: 'Rechne der Reihe nach. Oft verschwinden spätere Fehler von selbst, wenn der erste behoben ist.' });
   return list;

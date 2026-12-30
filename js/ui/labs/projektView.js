@@ -192,7 +192,7 @@ export function mount(el, api) {
     from = null;
     if (a !== id) {
       const known = api.state.edges.some(([x, y]) => x === a && y === id);
-      if (act({ type: known ? 'unlink' : 'link', from: a, to: id })) tell(known ? `Pfeil ${a} → ${id} gelöst.` : `Pfeil ${a} → ${id} gezeichnet.`);
+      setLink(known ? 'unlink' : 'link', a, id);
     }
     update();
   }
@@ -219,8 +219,21 @@ export function mount(el, api) {
       state.can.nodes ? h('div', { class: 'button-row projekt-free' },
         h('button', { type: 'button', class: 'button secondary', id: 'projekt-add', disabled: state.nodes.length >= MAX_NODES, onClick: addNode }, '＋ Vorgang'),
         h('button', { type: 'button', class: 'button secondary', id: 'projekt-panne', disabled: self(), onClick: mishap }, '⚠ Panne auslösen'),
-        h('button', { type: 'button', class: 'button secondary', id: 'projekt-calc', 'aria-pressed': String(self()), onClick: () => act({ type: 'calc', on: !self() }) }, self() ? 'Automatisch rechnen' : 'Selbst rechnen')) : null);
+        h('button', { type: 'button', class: 'button secondary', id: 'projekt-calc', 'aria-pressed': String(self()), onClick: calcMode }, self() ? 'Automatisch rechnen' : 'Selbst rechnen')) : null);
   }
+
+  /** Whoever wants to enter values has to open an activity next, not to draw an arrow. */
+  function calcMode() {
+    if (!self()) { tool = 'view'; from = null; }
+    act({ type: 'calc', on: !self() });
+    update();
+  }
+
+  const setLink = (type, a, b) => {
+    const ok = act({ type, from: a, to: b });
+    if (ok) tell(`Pfeil ${a} → ${b} ${type === 'link' ? 'gezeichnet' : 'gelöst'}.`);
+    return ok;
+  };
 
   function addNode() {
     if (act({ type: 'add' })) { tool = 'view'; select(api.state.nodes.at(-1).id); }
@@ -531,12 +544,12 @@ export function mount(el, api) {
       state.can.late ? dayField('late', (x) => x.late, { label: 'Verzögerung in Tagen', max: MAX_LATE }) : null,
       h('div', { class: 'projekt-prev' }, h('span', {}, 'Wartet auf: '), prev.length ? null : 'niemanden',
         prev.map((p) => (state.can.link
-          ? h('button', { type: 'button', class: 'projekt-pred', 'data-key': `pred-${p}`, 'aria-label': `Pfeil ${p} nach ${n.id} lösen`, onClick: () => { act({ type: 'unlink', from: p, to: n.id }); } }, `${p} ✕`)
+          ? h('button', { type: 'button', class: 'projekt-pred', 'data-key': `pred-${p}`, 'aria-label': `Pfeil ${p} nach ${n.id} lösen`, onClick: () => setLink('unlink', p, n.id) }, `${p} ✕`)
           : h('b', {}, `${p} `)))),
       state.can.link && free.length ? selectField({
         id: 'projekt-pred', label: 'Vorgänger hinzufügen', value: '',
         options: [{ value: '', label: 'Auswählen …' }, ...free.map((x) => ({ value: x.id, label: `${x.id} ${x.name}${open && reaches(state.edges, n.id, x.id) ? ' (ergibt einen Kreis)' : ''}` }))],
-        onChange: (value) => { if (value && !act({ type: 'link', from: value, to: n.id })) detail.querySelector('#projekt-pred').value = ''; },
+        onChange: (value) => { if (value && !setLink('link', value, n.id)) detail.querySelector('#projekt-pred').value = ''; },
       }) : null,
       typing ? says : null,
       fold(n, typing),

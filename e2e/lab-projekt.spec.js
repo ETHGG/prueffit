@@ -739,3 +739,16 @@ test('calculating by hand: Enter does not leave a field with a wrong entry', asy
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('4,5');
 });
+
+test('„Selbst rechnen“ while connecting: the next tap opens the fields; a removed predecessor is confirmed', async ({ page }) => {
+  await open(page, 'pr-f1', 4);
+  await page.locator('#projekt-tool-link').check();
+  await box(page, 'A').click(); // an arrow already begun
+  await page.locator('#projekt-calc').click();
+  await box(page, 'B').click();
+  await expect(page.locator('#projekt-faz')).toBeVisible();
+  const chip = page.locator('.projekt-pred').first();
+  const from = (await chip.textContent()).trim()[0];
+  await chip.click();
+  await expect(page.locator('[aria-live]', { hasText: `Pfeil ${from} → B gelöst.` })).toHaveCount(1);
+});
