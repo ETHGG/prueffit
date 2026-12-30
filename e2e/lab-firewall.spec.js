@@ -166,6 +166,7 @@ test('Löschen bis zur leeren Liste behält den Fokus, die Obergrenze sagt Besch
   await expect(page.locator('#firewall-dst')).toHaveValue('web');
   await bench(page, 'cancel').click();
   await expect(page.locator('#firewall-rules-title')).toBeFocused(); // there is no „+ Neue Regel“ now
+  await expectInSight(page, page.locator('#firewall-rules-title'));
 });
 
 test('Große Schrift: nichts läuft über, Tippflächen sind groß genug', async ({ page }) => {

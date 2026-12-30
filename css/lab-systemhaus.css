@@ -62,7 +62,6 @@ div.systemhaus-line { padding-right: calc(10px + .7rem + .4rem); }
 /* Large text: a button too narrow for its longest word moves to the next line. */
 .systemhaus .segmented label { min-width: min-content; }
 .systemhaus .segmented span { height: 100%; font-size: .92rem; line-height: 1.25; }
-.systemhaus .segmented input:not(:checked) + span { border-color: var(--muted); }
 
 /* Price composition */
 .systemhaus-mix { margin: 0 0 .75rem; }

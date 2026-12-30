@@ -27,6 +27,7 @@
 .lab-open { color: var(--muted); }
 
 .lab-bench { margin: 0 0 1rem; outline: none; }
+.lab-bench .segmented input:not(:checked) + span { border-color: var(--muted); } /* at least 3:1 */
 .lab-tools { margin-bottom: 1rem; }
 .lab-hint { outline: none; margin-bottom: 1rem; padding: .75rem; border-left: 4px solid var(--primary); background: var(--surface-2); border-radius: 8px; }
 .lab-hint > :last-child { margin-bottom: 0; }

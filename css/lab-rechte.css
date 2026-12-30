@@ -41,7 +41,6 @@ button.rechte-node { cursor: pointer; touch-action: manipulation; }
 .rechte-panel, .rechte-picker { background: var(--surface-2); border-radius: 10px; padding: .7rem; display: grid; gap: .6rem; }
 li > .rechte-panel { margin-top: .35rem; }
 .rechte-panel .lab-choice, .rechte-card > .lab-choice { margin: 0; }
-.rechte-card .segmented input:not(:checked) + span { border-color: var(--muted); } /* at least 3:1 */
 .rechte-empty { padding: .6rem; border: 2px dashed var(--muted); border-radius: 10px; }
 .rechte-effect { padding: .5rem .7rem; border-left: 4px solid var(--primary); border-radius: 6px; background: var(--surface-2); font-size: .92rem; animation: rechte-in .25s ease-out; }
 .rechte-members .rechte-effect { background: var(--surface); }

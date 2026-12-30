@@ -151,7 +151,13 @@ export function mount(el, api) {
     else if (text) api.say(text, true);
     return done;
   };
-  const focusOn = (...keys) => (keys.map(find).find((x) => x && !x.disabled) ?? el.querySelector('#firewall-rules-title')).focus({ preventScroll: true });
+  /** Focuses the first of these buttons that is there, else the title of the list, and returns it. */
+  const focusOn = (...keys) => {
+    const node = keys.map(find).find((x) => x && !x.disabled) ?? el.querySelector('#firewall-rules-title');
+    node.focus({ preventScroll: true });
+    return node;
+  };
+  const showRule = (key) => { const node = focusOn(key); intoSight(node.closest('li') ?? node); };
 
   function move(id, by) {
     const key = by < 0 ? 'up' : 'down';
@@ -167,9 +173,7 @@ export function mount(el, api) {
     const at = api.state.rules.findIndex((r) => r.id === id);
     if (!step({ type: 'delete', id }, 'Regel gelöscht.')) return;
     const next = api.state.rules[Math.min(at, api.state.rules.length - 1)];
-    const key = next ? `rule-${next.id}` : 'new';
-    focusOn(key);
-    intoSight(find(key)?.closest('li') ?? find(key));
+    showRule(next ? `rule-${next.id}` : 'new');
   }
   function edit(rule) {
     settle();
@@ -183,9 +187,7 @@ export function mount(el, api) {
     const { id } = ui.draft;
     ui.draft = null;
     draw();
-    const key = id === null ? 'new' : `rule-${id}`;
-    focusOn(key);
-    intoSight(find(key)?.closest('li') ?? find(key)); // the closed form may have been taller than the screen
+    showRule(id === null ? 'new' : `rule-${id}`); // the closed form may have been taller than the screen
   }
   /** Answers only need rules without connection tracking; an answer rule from before stays one until it is changed here. */
   const hasSide = (d) => d.svc !== 'any' && (!api.state.stateful || api.state.rules.find((r) => r.id === d.id)?.side === 'rep');
@@ -200,8 +202,7 @@ export function mount(el, api) {
     draw();
     const saved = id ?? api.state.rules.at(-1).id;
     api.say(id === null ? `Regel ${api.state.rules.length} angelegt.` : 'Regel geändert.', true);
-    focusOn(`rule-${saved}`);
-    intoSight(find(`rule-${saved}`)?.closest('li'));
+    showRule(`rule-${saved}`);
   }
   function editor() {
     const d = ui.draft;

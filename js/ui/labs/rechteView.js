@@ -113,7 +113,7 @@ export function mount(el, api) {
     const line = (e, entry) => [pictureOf(st, e.who), h('span', { class: 'rechte-node-text' }, h('strong', { text: nameOf(st, e.who) }), levels(entry))];
     const setInherit = (on, copy) => {
       ui.breaking = false;
-      if (act({ type: 'inherit', f: at, on, ...(on ? {} : { copy }) }, 'list')) focus(on ? 'break' : 'add'); // not on „wieder einschalten“: a second Enter would take the step back
+      if (act({ type: 'inherit', f: at, on, ...(on ? {} : { copy }) }, 'list')) focus(on ? 'break' : find('add') ? 'add' : `at-${at}`); // not on „wieder einschalten“: a second Enter would take the step back
     };
     return h('section', { class: 'card rechte-card rechte-list', 'aria-labelledby': 'rechte-list' },
       h('h2', { class: 'small-heading', id: 'rechte-list', text: share ? `Freigaberechte an „${name}“` : `NTFS-Rechte an „${name}“` }),
