@@ -31,7 +31,7 @@ Den Rahmen (Auftrag, Ziele, Rückgängig, Neu starten, Hilfe, Auflösung, Speich
 
 ## Oberfläche
 - `api`: `state` (immer der aktuelle), `act(aktion)` → `true`, wenn sich etwas geändert hat, `false` ohne Wirkung, `null` bei vollem Protokoll (der Rahmen sagt es selbst), `task`, `vars`, `mode`, `isDone`, `say(text)` (Screenreader), `toast(text)`. Nach jeder Änderung ruft der Rahmen `update()` auf, auch nach Rückgängig und Neu starten; danach muss alles Sichtbare zum Zustand passen, auch Rückmeldungen und zugeklappte Teile.
-- Bausteine in `js/ui/labs/kit.js`: `s()` und `svgButton()` für SVG, `redraw()` (behält Fokus über `id`/`data-key`), `numberField()`, `selectField()`, `choiceField()`.
+- Bausteine in `js/ui/labs/kit.js`: `s()` und `svgButton()` für SVG, `redraw()` (behält Fokus über `id`/`data-key`), `numberField()`, `selectField()`, `choiceField()`, `intoSight()` (holt die Antwort auf einen Tipp ins Bild), `watchPress()` (was von selbst läuft, wartet, solange gedrückt wird).
 - iPhone zuerst (390 px, auch 320 px): Tippflächen ≥ 44 px, Schrift in Eingaben ≥ 16 px, Text im SVG am Handy ≥ 11 px, kein waagerechtes Scrollen der Seite. Verbinden und Verschieben auch durch Antippen, alles auch per Tastatur. Kein Hover nötig, `touch-action` so, dass die Seite scrollbar bleibt.
 - Nur die Farbvariablen aus `css/styles.css` (hell/dunkel). Zustände nie nur über Farbe zeigen (Zeichen, Text, Strichart).
 - Kein `innerHTML`, kein `alert/confirm/prompt`, keine Hash-Links innerhalb des Labors, relative Pfade.

@@ -294,7 +294,12 @@ test('Laufen lassen: a slow press on „Rückgängig“ outside the bench is not
   await bench(page, 'play').click();
   const steps = () => page.evaluate(() => JSON.parse(localStorage.getItem('prueffit.labs')).runs['sp-frei-backup'].log.length);
   const before = await steps();
-  await page.locator('#lab-undo').click({ delay: 1300 });
+  // A finger does not wait until the button stands still, as click() does.
+  const { x, y } = await page.locator('#lab-undo').evaluate((b) => { b.scrollIntoView({ block: 'center', behavior: 'instant' }); return b.getBoundingClientRect(); });
+  await page.mouse.move(x + 20, y + 20);
+  await page.mouse.down();
+  await page.waitForTimeout(1300);
+  await page.mouse.up();
   await expect(bench(page, 'play')).toContainText('Laufen lassen');
   expect(await steps()).toBe(before - 1);
 });
@@ -323,4 +328,29 @@ test('every step after an incident: its message comes into view, also above the 
   await expect(note).toContainText('Schadsoftware wieder da');
   const bar = await page.locator('header').first().boundingBox();
   await expect.poll(async () => (await note.boundingBox()).y).toBeGreaterThanOrEqual(bar.y + bar.height);
+});
+
+test('Laufen lassen goes on after a context menu', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/speicher/sp-frei-backup?seed=5');
+  await bench(page, 'start').click();
+  await bench(page, 'play').click();
+  const steps = () => page.evaluate(() => JSON.parse(localStorage.getItem('prueffit.labs')).runs['sp-frei-backup'].log.length);
+  const before = await steps();
+  await page.evaluate(() => { // long press on a touch screen or Ctrl and click: the menu opens, the release never comes
+    dispatchEvent(new PointerEvent('pointerdown', { button: 0 }));
+    dispatchEvent(new MouseEvent('contextmenu'));
+  });
+  await expect.poll(steps).toBeGreaterThan(before);
+});
+
+test('the advice for an empty bay or a disk of the store can always be followed', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/speicher/sp-fix-spiegel?seed=5');
+  const hint = page.locator('#lab-bench .speicher-bayhint');
+  await page.locator('#lab-bench .speicher-chip').first().click();
+  await expect(hint).toContainText('Alle Schächte sind belegt. Zieh zuerst eine Platte heraus.');
+  await gotoApp(page, './#/werkstatt/speicher/sp-raid-start?seed=5');
+  const chips = page.locator('#lab-bench .speicher-chip');
+  for (let bay = 0; await chips.count(); bay += 1) { await chips.first().click(); await bench(page, `bay-${bay}`).click(); }
+  await page.locator('#lab-bench .speicher-bay.is-empty').first().click();
+  await expect(hint).toContainText('Im Lager liegt keine Platte mehr.');
 });

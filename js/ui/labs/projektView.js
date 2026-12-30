@@ -264,7 +264,7 @@ export function mount(el, api) {
         const long = String(row[f] ?? '').length; // a typing error of four digits still fits its box
         return h('span', { class: `projekt-cell${m ? ` is-${m}` : ''}${empty ? ' is-empty' : ''}`, style: long > 3 ? `font-size:${(f === 'gp' || f === 'fp' ? 2 : 3) / long}em` : null }, empty ? (state.open.includes(f) ? '?' : '') : `${m === 'wrong' && String(row[f]).length < 2 ? '✗' : ''}${show(row[f])}`);
       };
-      const line = FIELDS.some((f) => String(row[f] ?? '').length > 3) ? 'projekt-line is-long' : 'projekt-line';
+      const line = FIELDS.some((f) => String(row[f] ?? '').length > 2) ? 'projekt-line is-long' : 'projekt-line';
       const buffers = [cell('gp'), h('span', { class: 'projekt-bar' }, row.gp === null && !state.open.includes('gp') && self() ? '' : '|'), cell('fp')];
       box.replaceChildren(
         h('span', { class: line }, cell('faz'), h('span', { class: 'projekt-cell projekt-dur' }, String(duration(n))), cell('fez')),

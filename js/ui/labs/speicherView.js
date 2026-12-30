@@ -158,7 +158,7 @@ export function mount(el, api) {
         type: 'button', class: `speicher-bay is-empty${ui.disk ? ' is-target' : ''}`, 'data-key': `bay-${bay}`, 'aria-pressed': ui.bay === bay ? 'true' : 'false',
         'aria-label': `Schacht ${bay + 1}, leer${ui.disk ? ', hier einsetzen' : ''}`,
         onClick: () => {
-          if (ui.disk) { const disk = ui.disk; ui.disk = null; ui.bay = null; onServer({ type: 'insert', disk, bay }); } else select('bay', bay, 'Leerer Schacht gewählt. Wähle jetzt eine Platte aus dem Lager.');
+          if (ui.disk) { const disk = ui.disk; ui.disk = null; ui.bay = null; onServer({ type: 'insert', disk, bay }); } else select('bay', bay, `Leerer Schacht gewählt. ${pickDisk(st)}`);
         },
       }, h('span', { class: 'speicher-plus', text: ui.disk ? '↓' : '+' }), h('span', { class: 'speicher-bayno', text: bay + 1 }));
     }
@@ -171,11 +171,15 @@ export function mount(el, api) {
     }, face.el);
   }
 
+  /** What to do next with an empty bay or a disk of the store: always something that is possible now. */
+  const pickDisk = (st) => (shelfOf(st).length ? 'Tippe unten eine Platte an.' : 'Im Lager liegt keine Platte mehr.');
+  const pickBay = (st) => (st.bays.some((id) => !id) ? 'Tippe jetzt einen leeren Schacht an.' : 'Alle Schächte sind belegt. Zieh zuerst eine Platte heraus.');
+
   function bayPanel(st) {
     const { bay } = ui;
     const id = bay === null ? null : st.bays[bay];
-    if (bay !== null && !id) return h('p', { class: 'speicher-hint speicher-bayhint' }, `Schacht ${bay + 1} ist leer. Tippe unten eine Platte an.`);
-    if (!id) return h('p', { class: 'speicher-hint speicher-bayhint' }, ui.disk ? `Platte mit ${num(diskOf(st, ui.disk).size)} TB gewählt. Tippe jetzt einen leeren Schacht an.` : st.bays.some(Boolean) ? 'Tippe eine Platte an, um sie zu prüfen.' : 'Der Server ist noch leer. Tippe unten im Lager eine Platte an.');
+    if (bay !== null && !id) return h('p', { class: 'speicher-hint speicher-bayhint' }, `Schacht ${bay + 1} ist leer. ${pickDisk(st)}`);
+    if (!id) return h('p', { class: 'speicher-hint speicher-bayhint' }, ui.disk ? `Platte mit ${num(diskOf(st, ui.disk).size)} TB gewählt. ${pickBay(st)}` : st.bays.some(Boolean) ? 'Tippe eine Platte an, um sie zu prüfen.' : 'Der Server ist noch leer. Tippe unten im Lager eine Platte an.');
     const disk = diskOf(st, id);
     const { member, spare, mirror } = diskFace(st, disk, bay);
     const pair = mirror ? ` Gehört zu Spiegel ${mirror}.` : '';
@@ -226,7 +230,7 @@ export function mount(el, api) {
         type: 'button', class: `speicher-chip${d.health === 'defekt' ? ' is-bad' : ''}`, 'data-key': `disk-${d.id}`, 'aria-pressed': ui.disk === d.id ? 'true' : 'false',
         'aria-label': `Platte mit ${num(d.size)} TB${d.health === 'defekt' ? ', defekt' : d.health === 'warn' ? ', Vorwarnung' : ''}`,
         onClick: () => {
-          if (ui.bay !== null && !st.bays[ui.bay]) { const { bay } = ui; ui.back = `bay-${bay}`; ui.bay = null; ui.disk = null; onServer({ type: 'insert', disk: d.id, bay }); } else { ui.bay = null; select('disk', d.id, 'Platte gewählt. Tippe jetzt einen leeren Schacht an.'); }
+          if (ui.bay !== null && !st.bays[ui.bay]) { const { bay } = ui; ui.back = `bay-${bay}`; ui.bay = null; ui.disk = null; onServer({ type: 'insert', disk: d.id, bay }); } else { ui.bay = null; select('disk', d.id, `Platte gewählt. ${pickBay(st)}`); }
         },
       }, h('span', { class: 'speicher-chip-disk', 'aria-hidden': 'true' }), `${num(d.size)} TB`, d.health === 'defekt' ? ' ✗' : d.health === 'warn' ? ' ⚠' : ''))) : h('p', { class: 'speicher-hint', text: 'Alle Platten stecken im Server.' }),
       array

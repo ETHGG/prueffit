@@ -411,6 +411,7 @@ export function mount(el, api) {
     if (moving) return `${node(selected).name}: Tippe auf den neuen Platz.`;
     if (mode === 'look') return selected ? `${node(selected).name} gewählt. Unten einstellen.` : 'Tippe auf ein Gerät, um es einzustellen.';
     if (picked) return `${node(picked).name} gewählt. Tippe jetzt auf das zweite Gerät.`;
+    if (nodes.length < 2) return 'Dafür braucht es zwei Geräte. Stell sie zuerst mit „+ Gerät“ auf den Tisch.';
     return mode === 'cable' ? 'Tippe auf zwei Geräte. Steckt dort schon ein Kabel, wird es gezogen.' : 'Von wo nach wo? Tippe auf zwei Geräte.';
   }
 
