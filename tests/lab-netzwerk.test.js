@@ -1695,11 +1695,12 @@ describe('nothing breaks without a word', () => {
     const end = run(state, ...solution);
     const { id } = end.nodes.find((n) => n.kind === 'pc');
     for (const cmd of ['ping', 'tracert', 'nslookup']) {
-      for (const wrong of ['192.168.1.256', '9.9.9', '1.2.3.4.5']) {
+      for (const wrong of ['192.168.1.256', '9.9.9', '1.2.3.4.5', '192,168,1,1', '192.168.1.1/24', '192.168.1.1:80', '192.168.1.-1']) {
         const { note } = runCommand(end, id, `${cmd} ${wrong}`);
         expect(note, `${cmd} ${wrong}`).toMatch(/keine gültige IPv4-Adresse/);
         expect(note).not.toMatch(/ist ein Name|DNS/);
       }
+      expect(runCommand(end, id, `${cmd} 1und1.de`).note).toMatch(/keinen Eintrag/);
       expect(runCommand(end, id, `${cmd} gibtsnicht.de`).note).toMatch(/keinen Eintrag/);
       expect(runCommand(end, id, `${cmd} 9.9.9.9`).note ?? '').not.toMatch(/gültige/);
     }

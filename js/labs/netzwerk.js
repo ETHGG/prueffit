@@ -546,11 +546,11 @@ function explain(w, r) {
   return { where: `Das Paket kommt ${at(w, r.there.node)} an, aber die Antwort findet nicht zurück.`, why: `Auch der Rückweg muss stimmen. ${why}` };
 }
 
-const NO_IP = /^[\d.]+$/; // where a valid address has been sorted out before: a typing error, not a name
+const NO_IP = /^[\d.][\d.,:/-]*$/; // where a valid address has been sorted out before: a typing error, not a name
 
 /** `asked`: the learner named the server in the command, the device may use another one. */
 function explainName(w, id, name, r, asked = false) {
-  if (NO_IP.test(name) && toNum(name) === null) return `${name} ist keine gültige IPv4-Adresse. Sie braucht vier Zahlen von 0 bis 255 mit Punkten dazwischen.`;
+  if (NO_IP.test(name) && toNum(name) === null) return `${name} ist keine gültige IPv4-Adresse. Sie braucht vier Zahlen von 0 bis 255 mit Punkten dazwischen und sonst nichts.`;
   const server = r.dns === null ? '' : toIp(r.dns);
   if (r.shaky && !r.error) return shakyText(w, r);
   const which = `Der ${asked ? 'gefragte' : 'eingetragene'} DNS-Server ${server}`;
