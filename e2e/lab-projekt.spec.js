@@ -637,12 +637,14 @@ test('numbers of four digits: boxes and axis of the Gantt chart stay readable', 
 });
 
 test('numbers of three digits fit their cells', async ({ page }) => {
-  for (const width of [375, 390]) {
+  for (const width of [375, 390, 412]) {
     await page.setViewportSize({ width, height: 844 });
     await open(page, 'pr-f1', 5);
     const ids = await page.locator('.projekt-stage .projekt-box .projekt-name b').evaluateAll((list) => list.map((x) => x.textContent.replace(/[^A-Z]/g, '')));
     for (const id of ids) { await box(page, id).click(); await page.locator('#projekt-dur').fill('60'); }
     await expect(page.locator('.projekt-stage')).toContainText('120');
+    await page.locator('#lab-bench button', { hasText: 'Vorgang' }).first().click(); // a loose one has buffers of three digits, too
+    await expect(page.locator('.projekt-stage')).toContainText('119|119');
     expect(await page.locator('.projekt-stage .projekt-cell').evaluateAll((list) => list.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent)), `${width}`).toEqual([]);
   }
 });

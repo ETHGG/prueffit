@@ -883,6 +883,7 @@ describe('no message contradicts the network', () => {
   };
   const byName = (s, from, [to, name]) => {
     const r = runCommand(s, from, `ping ${name}`);
+    if (r.answered === to && /nicht zuverlässig|nur manchmal aufgelöst/.test(r.note)) return 'flaky'; // the ping itself is fine, the DNS server is not
     return r.answered === to ? 'ok' : r.lines.some((l) => l.includes('Empfangen = 2')) ? 'flaky' : 'dead';
   };
   const gone = (s, from, what) => what.every((k) => byIp(s, from, NAMES[k][0]) === 'dead' && byName(s, from, NAMES[k]) === 'dead');
@@ -1466,5 +1467,43 @@ describe('review round 17', () => {
     const st = run(state, ip(a, '192.168.1.10', 24, '192.168.1.1'));
     expect(lines(st, a, 'ping 9.9.9.9')).toMatch(/TTL=62/); // the router at home and the one of the provider
     expect(lines(st, a, 'ping 198.51.100.1')).toMatch(/TTL=63/);
+  });
+});
+
+describe('review round 18', () => {
+  it('two devices with the address of the DNS server: names are found at times, whatever port the server is on', () => {
+    const t = tasks.find((x) => x.id === 'netz-b2');
+    const { state, solution, vars } = lab.create(t, 1);
+    const done = run(state, ...solution);
+    const server = done.nodes.find((n) => n.kind === 'server');
+    const [pc, twin] = done.nodes.filter((n) => n.kind === 'pc');
+    const texts = (st) => lab.status(st, t, vars).map((x) => x.text).join(' ');
+    expect(texts(done)).toMatch(new RegExp(`Ins Internet kommen:.*${pc.name}`));
+    const taken = run(done, ip(twin.id, server.cfg.ip, server.cfg.prefix, server.cfg.gw, server.cfg.ip));
+    const swapped = { ...taken, cables: taken.cables.map((c) => {
+      const to = { [server.id]: twin.id, [twin.id]: server.id };
+      const end = (e) => (to[e.n] ? { ...e, n: to[e.n] } : e);
+      return { ...c, a: end(c.a), b: end(c.b) };
+    }) };
+    for (const st of [taken, swapped]) {
+      expect(texts(st)).not.toContain('Ins Internet kommen');
+      for (const cmd of ['nslookup www.beispiel.de', 'ping www.beispiel.de']) {
+        const res = runCommand(st, pc.id, cmd);
+        expect(res.lines.join(' '), cmd).not.toContain('timed out');
+        expect(res.note, cmd).toMatch(/antwortet nicht zuverlässig.*gibt es doppelt/);
+      }
+    }
+  });
+
+  it('too wide mask: the address of the other router interface is not called another broadcast domain', () => {
+    const t = tasks.find((x) => x.id === 'netz-b5');
+    const { state, solution } = lab.create(t, 1);
+    const done = run(state, ...solution);
+    const [one, two] = done.nodes.find((n) => n.id === 'router').ifs;
+    const pc = done.nodes.find((n) => n.kind === 'pc' && n.cfg.ip.startsWith(one.ip.split('.').slice(0, 3).join('.')));
+    const wide = run(done, ip(pc.id, pc.cfg.ip, 16, pc.cfg.gw));
+    const { note } = runCommand(wide, pc.id, `ping ${two.ip}`);
+    expect(note).toContain('zu einer anderen Schnittstelle (LAN 2)');
+    expect(note).not.toContain('Kabel, VLAN');
   });
 });

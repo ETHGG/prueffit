@@ -450,25 +450,32 @@ function measure(w, id, dst) {
   return { ...res, back, ok, kind: ok ? 'ok' : 'timeout' };
 }
 
-/** DNS lookup by a device: { ip } or { error: 'nodns' | 'timeout' | 'noservice' | 'servfail' | 'unknown' }. */
+/** The DNS server that answers at `dns`: with a double address the real one, whichever comes first in the ARP table. */
+function dnsNode(w, trip) {
+  const twins = trip.dupIp === trip.dst ? [...w.nodes.values()].filter((n) => n.kind === 'server' && n.dns.on && ifacesOf(w, n.id).some((i) => i.ip === trip.dst)) : [];
+  return twins.find((n) => send(w, n.id, trip.srcIp).node === trip.from) ?? w.nodes.get(trip.there.node);
+}
+
+/** DNS lookup by a device: { ip } (with `shaky`: a trip that works at times only) or { error: 'nodns' | 'timeout' | 'noservice' | 'servfail' | 'unknown' }. */
 function resolve(w, id, name, server = undefined) {
   const n = String(name).toLowerCase().replace(/\.$/, '');
   const dns = server ?? ifacesOf(w, id)[0]?.dns ?? null;
   if (dns === null) return { error: 'nodns', dns };
   const trip = roundtrip(w, id, dns);
   if (!trip.ok && trip.kind !== 'flaky') return { error: 'timeout', dns, trip };
-  const node = w.nodes.get(trip.there.node);
+  const node = dnsNode(w, trip);
+  const shaky = trip.ok ? null : trip;
   const known = (list) => list.find((r) => r.name === n)?.ip ?? null;
   const open = PUBLIC.some((p) => p.name === n);
-  if (node.kind === 'internet' && dns === toNum(PUBLIC_DNS)) return known(PUBLIC) ? { dns, ip: toNum(known(PUBLIC)), open } : { error: 'unknown', dns };
+  if (node.kind === 'internet' && dns === toNum(PUBLIC_DNS)) return known(PUBLIC) ? { dns, ip: toNum(known(PUBLIC)), open, shaky } : { error: 'unknown', dns };
   if (node.kind !== 'server' || !node.dns.on) return { error: 'noservice', dns, node: node.id, trip };
   const mine = known(node.dns.records);
-  if (mine) return { dns, ip: toNum(mine), open: false };
+  if (mine) return { dns, ip: toNum(mine), open: false, shaky };
   if (n.endsWith(`.${ZONE}`)) return { error: 'unknown', dns };
   // Not its own zone: the server asks the DNS server on the internet.
   const up = roundtrip(w, node.id, toNum(PUBLIC_DNS));
-  if (!up.ok && up.kind !== 'flaky') return { error: 'servfail', dns, node: node.id };
-  return open ? { dns, ip: toNum(known(PUBLIC)), open } : { error: 'unknown', dns };
+  if (!up.ok && up.kind !== 'flaky') return { error: 'servfail', dns, node: node.id, shaky };
+  return open ? { dns, ip: toNum(known(PUBLIC)), open, shaky: shaky ?? (up.ok ? null : up) } : { error: 'unknown', dns };
 }
 
 // ---------------------------------------------------------------- explanations
@@ -481,7 +488,9 @@ function explainWay(w, r) {
   const i = r.iface;
   const net = i && i.ip !== null ? netText(i.ip, i.prefix) : '';
   const elsewhere = [...w.ifaces.values()].find((x) => x.ip === r.dst);
-  const apart = elsewhere ? `${nameOf(w, elsewhere.node)} hat diese Adresse, liegt aber nicht in derselben Broadcast-Domäne (Kabel, VLAN oder ein Router dazwischen).` : '';
+  // Another interface of the same device is on this wire: ARP asks for one address, and that one belongs to its other side.
+  const side = elsewhere && i && segment(w, i).some((x) => x.iface.node === elsewhere.node);
+  const apart = side ? `${dst} gehört ${zu(w, elsewhere.node)}, aber zu einer anderen Schnittstelle (${ifText(elsewhere)}). An dieser Seite antwortet er auf die Frage nach ihr nicht.` : elsewhere ? `${nameOf(w, elsewhere.node)} hat diese Adresse, liegt aber nicht in derselben Broadcast-Domäne (Kabel, VLAN oder ein Router dazwischen).` : '';
   // The router that chose the way: an interface without a link does not count for it.
   const router = r.reason === 'private' ? r.path.at(-2) : r.at;
   const idle = ifacesOf(w, router).find((x) => x.ip !== null && !isUp(w, x) && sameNet(x.ip, r.dst, x.prefix));
@@ -523,6 +532,7 @@ function explain(w, r) {
 /** `asked`: the learner named the server in the command, the device may use another one. */
 function explainName(w, id, name, r, asked = false) {
   const server = r.dns === null ? '' : toIp(r.dns);
+  if (r.shaky) return shakyText(w, r);
   const which = `Der ${asked ? 'gefragte' : 'eingetragene'} DNS-Server ${server}`;
   switch (r.error) {
     case 'nodns': return `${at(w, id, 'B')} ist kein DNS-Server eingetragen. ${toNum(name) === null ? `Niemand übersetzt ${name} in eine IP-Adresse` : `Niemand sucht den Namen zu ${name}`}.`;
@@ -534,6 +544,9 @@ function explainName(w, id, name, r, asked = false) {
     default: return `Der DNS-Server ${server} hat keinen Eintrag für ${name}.`;
   }
 }
+
+/** Why a name is found at times only, or ''. */
+const shakyText = (w, r) => (r?.shaky ? `${r.shaky.dupIp === r.dns ? `Der DNS-Server ${toIp(r.dns)} antwortet nicht zuverlässig` : 'Namen werden nur manchmal aufgelöst'}. ${explain(w, r.shaky).why}` : '');
 
 /** Address under which device `a` would look for device `b` (router: the side that faces `a`). */
 function addressFor(w, a, b) {
@@ -641,7 +654,7 @@ function lookup(w, id, target) {
   if (n !== null) return { ip: n, label: toIp(n) };
   if (target.toLowerCase() === 'localhost') return { ip: toNum('127.0.0.1'), label: 'localhost [127.0.0.1]' };
   const r = resolve(w, id, target);
-  return r.error ? { error: r } : { ip: r.ip, label: `${target} [${toIp(r.ip)}]` };
+  return r.error ? { error: r } : { ip: r.ip, label: `${target} [${toIp(r.ip)}]`, shaky: shakyText(w, r) };
 }
 
 /** `count` answers; `endless` is ping -t, which stops here by itself. */
@@ -670,7 +683,7 @@ function ping(w, id, target, count = 4, endless = false) {
       ...(r.kind === 'ok' || r.kind === 'flaky' ? ['Ca. Zeitangaben in Millisek.:', `    Minimum = ${ms}ms, Maximum = ${ms}ms, Mittelwert = ${ms}ms`] : []),
     ],
     where: `${e.where}${r.kind === 'unreach' || r.kind === 'netunreach' ? ` Achtung: „Empfangen = ${count}“ zählt hier nur die Fehlermeldungen.` : ''}${endless ? ` In echt läuft ping -t, bis du Strg+C drückst. Hier ist nach ${count} Versuchen Schluss.` : ''}`,
-    note: e.why,
+    note: e.why || to.shaky,
     answered: r.kind === 'ok' ? r.there.node : null,
   };
 }
@@ -681,9 +694,9 @@ function tracert(w, id, target) {
   const r = roundtrip(w, id, to.ip);
   const { where, why } = explain(w, r);
   const lines = [`Routenverfolgung zu ${to.label}`, 'über maximal 30 Hops:', ''];
-  const hop = (n, time, ip) => `${String(n).padStart(3)}  ${time}  ${time}  ${time}  ${ip}`;
+  const hop = (n, time, ip) => `${String(n).padStart(3)}  ${time}  ${r.kind === 'flaky' ? '  *  ' : time}  ${time}  ${ip}`;
   const stars = (n) => `${String(n).padStart(3)}   *     *     *    Zeitüberschreitung der Anforderung.`;
-  const done = (rest) => ({ lines: [...lines, ...rest], where, note: why });
+  const done = (rest) => ({ lines: [...lines, ...rest], where, note: why || to.shaky });
   if (r.kind === 'general') return done(['Fehler bei der Übertragung: Allgemeiner Fehler.']);
   let n = 0;
   for (const router of r.there.routers) {
@@ -705,14 +718,14 @@ function nslookup(w, id, asked, server) {
   const reverse = toNum(asked) !== null;
   const name = reverse && toNum(asked) === toNum(PUBLIC_DNS) ? 'dns9.quad9.net' : asked;
   const r = resolve(w, id, name, dns);
-  const note = r.error && explainName(w, id, asked, r, server !== undefined);
+  const note = r.error ? explainName(w, id, asked, r, server !== undefined) : shakyText(w, r) || undefined;
   if (r.error === 'nodns') return { lines: ['*** Es ist kein DNS-Server eingetragen.'], note };
   const label = r.dns === toNum(PUBLIC_DNS) && r.error !== 'timeout' ? 'dns9.quad9.net' : 'UnKnown';
   const head = [`Server:  ${label}`, `Address:  ${toIp(r.dns)}`, ''];
   const slow = ['DNS request timed out.', '    timeout was 2 seconds.'];
   if (r.error === 'timeout' || r.error === 'noservice') return { lines: [...slow, ...head, ...slow, `*** Zeitüberschreitung bei Anforderung an ${label}.`], where: `Von ${toIp(r.dns)} kommt keine DNS-Antwort.`, note };
   if (r.error) return { lines: [...head, `*** ${asked} wurde von ${label} nicht gefunden: ${r.error === 'servfail' ? 'Server failed' : 'Non-existent domain'}.`], where: reverse ? 'Der DNS-Server antwortet, findet zu dieser IP-Adresse aber keinen Namen.' : 'Der DNS-Server antwortet, kann den Namen aber nicht auflösen.', note };
-  return { lines: [...head, r.open && !reverse ? 'Nicht autorisierende Antwort:' : null, `Name:    ${name}`, `Address:  ${toIp(r.ip)}`].filter((l) => l !== null) };
+  return { lines: [...head, r.open && !reverse ? 'Nicht autorisierende Antwort:' : null, `Name:    ${name}`, `Address:  ${toIp(r.ip)}`].filter((l) => l !== null), ...(note ? { where: 'Diesmal kommt eine Antwort, aber nicht jedes Mal.', note } : {}) };
 }
 
 /**
@@ -783,8 +796,8 @@ function findProblems(w) {
     }
     if (i.via === 'apipa') {
       add(`apipa-${id}`, 'bad', [id], `${name} hat nur die Notadresse ${toIp(i.ip)}.`, i.offer === 'full'
-        ? 'Der DHCP-Server ist erreichbar, aber in seinem Bereich ist keine Adresse mehr frei. Dann gibt sich Windows selbst eine Adresse aus 169.254.0.0/16 (APIPA).'
-        : 'Das Gerät hat per Broadcast nach einem DHCP-Server gefragt und keine Antwort bekommen. Dann gibt sich Windows selbst eine Adresse aus 169.254.0.0/16 (APIPA). Ins Internet kommt man damit nicht.');
+        ? 'Der DHCP-Server ist erreichbar, aber in seinem Bereich ist keine Adresse mehr frei. Dann gibt sich das Gerät selbst eine Adresse aus 169.254.0.0/16 (APIPA).'
+        : 'Das Gerät hat per Broadcast nach einem DHCP-Server gefragt und keine Antwort bekommen. Dann gibt es sich selbst eine Adresse aus 169.254.0.0/16 (APIPA). Ins Internet kommt man damit nicht.');
       continue;
     }
     if (i.ip === null) { add(`noip-${id}`, 'warn', [id], `${name} hat noch keine IP-Adresse.`, 'Bei fester Konfiguration musst du die Adresse selbst eintragen.'); continue; }
@@ -874,10 +887,11 @@ const listText = (names) => names.join(', ').replace(/, ([^,]*)$/, ' und $1');
 
 /** How a device reaches another one by address, or by `name`: 'ok', 'flaky' or 'dead'. */
 function reach(w, { from, to, name }) {
-  const dst = name ? resolve(w, from, name).ip ?? null : addressFor(w, from, to);
+  const found = name ? resolve(w, from, name) : null;
+  const dst = found ? found.ip ?? null : addressFor(w, from, to);
   if (dst === null) return 'dead';
   const r = roundtrip(w, from, dst);
-  if (r.ok) return r.there.node === to ? 'ok' : 'dead';
+  if (r.ok) return r.there.node !== to ? 'dead' : found?.shaky ? 'flaky' : 'ok';
   return r.kind === 'flaky' ? 'flaky' : 'dead';
 }
 
@@ -888,7 +902,7 @@ const CHECKS = {
     let dst;
     if (name) {
       const r = resolve(w, from, name);
-      if (r.error) return explainName(w, from, name, r);
+      if (r.error || r.shaky) return shakyText(w, r) || explainName(w, from, name, r);
       dst = r.ip;
     } else dst = addressFor(w, from, to);
     if (dst === null) return `${nameOf(w, to)} hat keine IP-Adresse.`;

@@ -123,6 +123,8 @@ export function dropUnsaved() { unsaved = null; }
 
 export function clearLabs(store) {
   dropUnsaved();
+  // Only the removal of something stored reaches the other tabs, and they may hold what found no room.
+  try { if (store?.getItem(LABS_KEY) === null) store.setItem(LABS_KEY, 'null'); } catch { /* full */ }
   try { store?.removeItem(LABS_KEY); } catch { /* storage blocked: nothing was stored either */ }
 }
 

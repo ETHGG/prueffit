@@ -58,8 +58,8 @@ export function watchPress(el) {
   let freeAt = 0; // the click may follow a moment after the finger is lifted
   const letGo = () => { held = false; freeAt = performance.now() + 50; };
   const { signal } = watching;
-  // An open context menu keeps the release for itself: opening it counts as letting go.
-  for (const type of ['pointerdown', 'keydown']) page.addEventListener(type, (e) => { held ||= !e.button; }, { capture: true, signal });
+  // Caps Lock may tell of its release only when it is switched off again. An open context menu keeps the release for itself: opening it counts as letting go.
+  for (const type of ['pointerdown', 'keydown']) page.addEventListener(type, (e) => { held ||= !e.button && e.key !== 'CapsLock'; }, { capture: true, signal });
   for (const type of ['pointerup', 'pointercancel', 'keyup', 'contextmenu']) page.addEventListener(type, letGo, { capture: true, signal });
   page.addEventListener('blur', letGo, { signal }); // without `capture`: only the window itself, not every field
   return { get down() { return held || performance.now() < freeAt; }, stop: () => watching.abort() };

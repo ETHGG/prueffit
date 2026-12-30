@@ -258,11 +258,13 @@ export function mount(el, api) {
       box.setAttribute('aria-pressed', String(selected === n.id || from === n.id));
       box.setAttribute('aria-label', boxLabel(state, n, row, crit));
       Object.assign(box.style, { width: `${plain.boxW}px`, height: `${plain.boxH}px` });
+      const len = (f) => String(row[f] ?? '').length;
+      const tight = len('saz') + len('gp') + len('fp') + len('sez') > 9; // the whole lower line gets smaller
       const cell = (f) => {
         const m = mark(state, n.id, f);
         const empty = self() && row[f] === null;
         const long = String(row[f] ?? '').length; // a typing error of four digits still fits its box
-        return h('span', { class: `projekt-cell${m ? ` is-${m}` : ''}${empty ? ' is-empty' : ''}`, style: long > 3 ? `font-size:${(f === 'gp' || f === 'fp' ? 2 : 3) / long}em` : null }, empty ? (state.open.includes(f) ? '?' : '') : `${m === 'wrong' && String(row[f]).length < 2 ? '✗' : ''}${show(row[f])}`);
+        return h('span', { class: `projekt-cell${m ? ` is-${m}` : ''}${empty ? ' is-empty' : ''}`, style: tight && long === 3 && !['faz', 'fez'].includes(f) ? 'font-size:.68em' : long > 3 ? `font-size:${(f === 'gp' || f === 'fp' ? 2 : 3) / long}em` : null }, empty ? (state.open.includes(f) ? '?' : '') : `${m === 'wrong' && String(row[f]).length < 2 ? '✗' : ''}${show(row[f])}`);
       };
       const line = FIELDS.some((f) => String(row[f] ?? '').length > 2) ? 'projekt-line is-long' : 'projekt-line';
       const buffers = [cell('gp'), h('span', { class: 'projekt-bar' }, row.gp === null && !state.open.includes('gp') && self() ? '' : '|'), cell('fp')];

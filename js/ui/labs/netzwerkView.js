@@ -409,9 +409,10 @@ export function mount(el, api) {
     if ((mode === 'add' || moving) && nodes.length >= rows * COLS) return 'Der Tisch ist voll. Entferne zuerst ein Gerät.';
     if (mode === 'add') return `${KINDS[addKind]}: Tippe auf einen freien Platz.`;
     if (moving) return `${node(selected).name}: Tippe auf den neuen Platz.`;
+    if (!nodes.length) return 'Der Tisch ist leer. Stell zuerst mit „+ Gerät“ etwas darauf.';
     if (mode === 'look') return selected ? `${node(selected).name} gewählt. Unten einstellen.` : 'Tippe auf ein Gerät, um es einzustellen.';
-    if (picked) return `${node(picked).name} gewählt. Tippe jetzt auf das zweite Gerät.`;
     if (nodes.length < 2) return 'Dafür braucht es zwei Geräte. Stell sie zuerst mit „+ Gerät“ auf den Tisch.';
+    if (picked) return `${node(picked).name} gewählt. Tippe jetzt auf das zweite Gerät.`;
     return mode === 'cable' ? 'Tippe auf zwei Geräte. Steckt dort schon ein Kabel, wird es gezogen.' : 'Von wo nach wo? Tippe auf zwei Geräte.';
   }
 
