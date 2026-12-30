@@ -327,18 +327,22 @@ export function recordCardReview(state, cardId, known, today) {
 /**
  * Clears all learning progress (settings are kept).
  * The previous data is stored under `prueffit.backup.reset` first; without room for that backup
- * nothing is changed and null is returned. Without any progress (only the Werkstatt was used since the last reset)
- * an earlier backup stays: it is worth more than an empty one.
+ * nothing is changed and null is returned. `join(old, earlier)` adds the backup of an earlier reset,
+ * which would be lost otherwise (transfer.js: mergeProgress).
  */
-export function resetProgress(backend, key = STORAGE_KEY) {
+export function resetProgress(backend, key = STORAGE_KEY, join = null) {
   const { state: old } = loadState(backend, { key });
   const fresh = createDefaultState();
   fresh.settings = { ...old.settings };
   if (backend) {
     let raw;
     try { raw = backend.getItem(key); } catch { raw = null; }
-    const empty = [old.answers, old.cards, old.exams, old.daily].every((x) => !Object.keys(x).length);
-    if (raw && !(empty && safeGet(backend, `${BACKUP_PREFIX}reset`)) && !safeSet(backend, `${BACKUP_PREFIX}reset`, raw)) return null;
+    const backupKey = `${BACKUP_PREFIX}reset`;
+    if (raw && join) {
+      const { state: earlier, status } = loadState({ getItem: () => safeGet(backend, backupKey), setItem() {} });
+      if (status === 'ok' || status === 'migrated') raw = JSON.stringify(join(old, earlier));
+    }
+    if (raw && !safeSet(backend, backupKey, raw)) return null;
     saveState(backend, fresh, key);
   }
   return fresh;

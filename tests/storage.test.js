@@ -1,3 +1,4 @@
+import { mergeProgress } from '../js/transfer.js';
 import { describe, it, expect } from 'vitest';
 import {
   createDefaultState,
@@ -446,15 +447,25 @@ describe('resetProgress', () => {
     expect(JSON.parse(store.getItem('prueffit.backup.reset')).answers.x.attempts).toBe(1);
     expect(JSON.parse(store.getItem(STORAGE_KEY))).toEqual(createDefaultState());
   });
-  it('a second reset without new progress keeps the backup of the first one', () => {
+  it('a second reset joins the backup of the first one', () => {
     const learn = (id) => JSON.stringify(recordAnswer(createDefaultState(), id, true, new Date('2026-11-17T09:00:00Z')));
+    const join = (old, earlier) => mergeProgress(old, earlier, '2026-11-17').state;
     const store = memoryStorage({ [STORAGE_KEY]: learn('x') });
-    resetProgress(store);
-    resetProgress(store); // the button is active again as soon as a task of the Werkstatt was opened
-    expect(JSON.parse(store.getItem('prueffit.backup.reset')).answers.x.attempts).toBe(1);
+    const kept = () => JSON.parse(store.getItem('prueffit.backup.reset'));
+    resetProgress(store, undefined, join);
+    resetProgress(store, undefined, join); // the button is active again as soon as a task of the Werkstatt was opened
+    expect(kept().answers.x.attempts).toBe(1);
+    // A solved task counts only in `daily`.
+    store.setItem(STORAGE_KEY, JSON.stringify({ ...createDefaultState(), daily: { '2026-11-16': 1 } }));
+    resetProgress(store, undefined, join);
+    expect(kept().daily).toEqual({ '2026-11-16': 1, '2026-11-17': 1 });
     store.setItem(STORAGE_KEY, learn('y'));
-    resetProgress(store);
-    expect(Object.keys(JSON.parse(store.getItem('prueffit.backup.reset')).answers)).toEqual(['y']);
+    resetProgress(store, undefined, join);
+    expect(Object.keys(kept().answers).sort()).toEqual(['x', 'y']);
+    store.setItem('prueffit.backup.reset', '{broken');
+    store.setItem(STORAGE_KEY, learn('y'));
+    resetProgress(store, undefined, join);
+    expect(Object.keys(kept().answers)).toEqual(['y']);
   });
 });
 

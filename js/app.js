@@ -6,7 +6,7 @@ import { dailyProgress } from './stats.js';
 import { todayInBerlin } from './leitner.js';
 import { loadCatalog } from './questions.js';
 import { catalogForJob } from './jobCatalog.js';
-import { CUSTOM_KEY, normalizeCustom } from './transfer.js';
+import { CUSTOM_KEY, normalizeCustom, mergeProgress } from './transfer.js';
 import { LABS_KEY, backupLabs, clearLabs, dropUnsaved } from './labs/store.js';
 import { applyJobLock, TRANSFER_ROUTE } from './transferLink.js';
 import * as home from './ui/home.js';
@@ -259,7 +259,7 @@ const ctx = {
   resetProgress() {
     const { settings } = progress;
     if (!backupLabs(storage)) backupFailed();
-    progress = resetProgress(storage) ?? backupFailed();
+    progress = resetProgress(storage, undefined, (old, earlier) => mergeProgress(old, earlier).state) ?? backupFailed();
     clearLabs(storage);
     if (!storage) progress = { ...progress, settings }; // nothing stored: keep the settings in memory
     lastStored = readStored();

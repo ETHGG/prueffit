@@ -542,3 +542,16 @@ test('a refused number is no longer marked once the slider sets a valid one', as
   await expect(input).not.toHaveValue('9999999');
   await expect(page.locator('#sys-hk-note')).toHaveText('');
 });
+
+test('handing in: the live region names the reached goal, the focus reads the answer', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/systemhaus/sys-b1?seed=5');
+  await page.evaluate(async () => {
+    const { lab } = await import('./js/labs/systemhaus.js');
+    const { tasks } = await (await fetch('./data/labs/systemhaus.json')).json();
+    const { solution } = lab.create(tasks.find((t) => t.id === 'sys-b1'), 5);
+    localStorage.setItem('prueffit.labs', JSON.stringify({ v: 1, solved: {}, runs: { 'sys-b1': { lab: 'systemhaus', seed: 5, log: solution.slice(0, -1), help: 0, done: false, demo: false, at: new Date().toISOString() } } }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Angebot abgeben' }).click();
+  await expect(page.locator('p[aria-live="polite"].visually-hidden')).toContainText('Ziel erreicht: Angebot abgegeben');
+});

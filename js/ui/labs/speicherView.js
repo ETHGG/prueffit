@@ -80,9 +80,16 @@ export function mount(el, api) {
   };
   /** A step on the disks: the server shows what came of it, first of all its message. */
   const onServer = (action) => {
-    if (!act(action)) return;
+    if (!act(action)) return false;
     for (const x of ['.speicher-tiles', '.speicher-chassis']) intoSight(el.querySelector(x));
     intoSight(['.speicher-note:not(.speicher-copynote)', '.speicher-time', '.speicher-panel, .speicher-bayhint'].map((x) => el.querySelector(x)).find(Boolean));
+    return true;
+  };
+  /** The rebuild may take the new spare at once: then the news of the step says it. */
+  const onSpare = (bay, on) => {
+    if (!onServer({ type: 'spare', bay, on })) return;
+    if (!on) api.say('Die Platte ist kein Hot-Spare mehr.', true);
+    else if (api.state.spares.includes(api.state.bays[bay])) api.say('Die Platte ist jetzt Hot-Spare.', true);
   };
   /** A step in the card „Daten und Sicherung“: it says itself what came of it. */
   const onCopy = (type) => {
@@ -188,7 +195,7 @@ export function mount(el, api) {
       h('p', {}, h('strong', { text: `Schacht ${bay + 1}, ${num(disk.size)} TB. ` }), smart, pair, spare ? ' Eingerichtet als Hot-Spare.' : ''),
       h('div', { class: 'button-row' },
         button('pull', st.array ? 'Herausziehen' : 'Herausnehmen', () => { ui.back = `bay-${bay}`; ui.bay = null; onServer({ type: 'pull', bay }); }),
-        !member && disk.health !== 'defekt' ? button('spare', spare ? 'Kein Hot-Spare mehr' : 'Als Hot-Spare', () => { onServer({ type: 'spare', bay, on: !spare }); api.say(spare ? 'Die Platte ist kein Hot-Spare mehr.' : 'Die Platte steht als Hot-Spare bereit.', true); }) : null,
+        !member && disk.health !== 'defekt' ? button('spare', spare ? 'Kein Hot-Spare mehr' : 'Als Hot-Spare', () => onSpare(bay, !spare)) : null,
         st.array && disk.health !== 'defekt' ? button('fail', 'Defekt auslösen', () => onServer({ type: 'fail', bay })) : null));
   }
 

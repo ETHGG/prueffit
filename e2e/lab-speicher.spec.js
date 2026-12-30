@@ -372,3 +372,26 @@ test('screen readers hear that the server is off the network', async ({ page }) 
   await page.getByRole('button', { name: 'Vom Netz trennen' }).click();
   await expect(page.locator('p[aria-live="polite"].visually-hidden')).toContainText('Vom Netz getrennt.');
 });
+
+test('a disk that the rebuild takes at once is not announced as a spare', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/speicher/sp-frei-raid?seed=5');
+  await page.evaluate(() => {
+    const put = (disk, bay) => ({ type: 'insert', disk, bay });
+    const log = [...['p1', 'p2', 'p3'].map(put), { type: 'level', level: 5 }, { type: 'create' }, put('p4', 3)];
+    localStorage.setItem('prueffit.labs', JSON.stringify({ v: 1, solved: {}, runs: { 'sp-frei-raid': { lab: 'speicher', seed: 5, log, help: 0, done: false, demo: false, at: new Date().toISOString() } } }));
+  });
+  await page.reload();
+  const live = page.locator('p[aria-live="polite"].visually-hidden');
+  const bay = (n) => page.locator('.speicher-bay').nth(n - 1).click();
+  await bay(4);
+  await page.getByRole('button', { name: 'Als Hot-Spare' }).click();
+  await expect(live).toContainText('Die Platte ist jetzt Hot-Spare.');
+  await page.getByRole('button', { name: 'Kein Hot-Spare mehr' }).click();
+  await expect(live).toContainText('Die Platte ist kein Hot-Spare mehr.');
+  await bay(1);
+  await page.getByRole('button', { name: 'Defekt auslösen' }).click();
+  await bay(4);
+  await page.getByRole('button', { name: 'Als Hot-Spare' }).click();
+  await expect(live).toContainText('Rebuild läuft');
+  await expect(live).not.toContainText('Hot-Spare.');
+});

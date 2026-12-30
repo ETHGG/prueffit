@@ -136,9 +136,8 @@ export function mount(el, api) {
     if (done) answer();
   }
   function answer() {
-    const { wer, text } = outcome(api.state);
-    api.say(`${wer}: „${text}“`);
-    // The pressed button is disabled now, without this the focus would fall back to the top of the page.
+    // The pressed button is disabled now, without this the focus would fall back to the top of the page. The focus also
+    // reads the answer out; the frame announces the goals.
     reply.focus({ preventScroll: true });
   }
 

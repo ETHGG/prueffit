@@ -206,22 +206,28 @@ describe('labs store', () => {
     expect(map.get(LABS_BACKUP_KEY)).toBe('x');
     expect(backupLabs({ ...store, setItem: () => { throw new Error('full'); } })).toBe(false);
     expect(backupLabs(null)).toBe(true);
+    writeLabs(null, withSolved(emptyLabs(), 'pr-b1', 0)); // blocked storage: only kept in memory
+    expect(backupLabs(null)).toBe(true);
+    clearLabs(null);
   });
 
   it('backupLabs: a state without any progress does not replace an earlier copy', () => {
-    const map = new Map([[LABS_BACKUP_KEY, 'copy of the reset']]);
+    const map = new Map([[LABS_BACKUP_KEY, JSON.stringify(withSolved(emptyLabs(), 'sp-raid-start', 0))]]);
     const store = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v) };
     const opened = withRun(emptyLabs(), 'pr-b1', { lab: 'projekt', seed: 1, log: [], help: 0, done: false, demo: false, at: '2027-01-01T10:00:00Z' });
     map.set(LABS_KEY, JSON.stringify(opened));
     expect(backupLabs(store)).toBe(true);
-    expect(map.get(LABS_BACKUP_KEY)).toBe('copy of the reset');
+    expect(parseLabs(map.get(LABS_BACKUP_KEY)).solved['sp-raid-start'].count).toBe(1);
     map.set(LABS_KEY, JSON.stringify(withSolved(opened, 'pr-b1', 0)));
     backupLabs(store);
     expect(parseLabs(map.get(LABS_BACKUP_KEY)).solved['pr-b1'].count).toBe(1);
-    // One step after a reset is worth less than a copy with solved tasks.
-    map.set(LABS_KEY, JSON.stringify(withRun(emptyLabs(), 'pr-b1', { ...opened.runs['pr-b1'], log: [{ type: 'check' }] })));
+    // Solved and started tasks after a reset join the earlier copy, neither pushes out the other.
+    const started = withRun(emptyLabs(), 'pr-b2', { ...opened.runs['pr-b1'], log: [{ type: 'check' }] });
+    map.set(LABS_KEY, JSON.stringify(withSolved(started, 'sp-raid-start', 1)));
     expect(backupLabs(store)).toBe(true);
-    expect(parseLabs(map.get(LABS_BACKUP_KEY)).solved['pr-b1'].count).toBe(1);
+    const copy = parseLabs(map.get(LABS_BACKUP_KEY));
+    expect(Object.keys(copy.solved).sort()).toEqual(['pr-b1', 'sp-raid-start']);
+    expect(copy.runs['pr-b2'].log).toHaveLength(1);
   });
 
   it('a time at the upper limit: the variant solved now is remembered', () => {
