@@ -53,7 +53,7 @@ test('Störung: Sperre steht oben; erst alles erlauben, neu starten, dann versch
   await own.click();
   for (let i = 0; i < 5; i += 1) await bench(page, 'up').click();
   await expect(bench(page, 'up')).toBeDisabled();
-  await expect(bench(page, 'down')).toBeFocused();
+  await expect(rows(page).first().getByRole('button').first()).toBeFocused(); // one more Enter does not move it back
   await expect(page.locator('#lab-status li.is-bad').first()).toContainText('Zu offen');
   await page.click('#lab-restart');
   await expect(rows(page)).toHaveCount(5);
@@ -88,6 +88,23 @@ test('Das Testpaket wandert Regel für Regel, danach die Antwort; Ändern hält 
   expect(problems).toEqual([]);
 });
 
+for (const [dir, from, to, offset, gap] of [['down', 0, 4, 150, 200], ['down', 0, 4, 430, 500], ['up', 4, 0, 150, 200], ['up', 4, 0, 430, 500]]) {
+  test(`Verschieben: der Knopf bleibt unter dem Finger, vier Tipps sind vier Plätze (${dir}, ${gap} ms)`, async ({ page, hasTouch }) => {
+    test.skip(!hasTouch, 'taps need a touch screen');
+    await open(page, 'fw-reihenfolge');
+    const text = await rows(page).nth(from).locator('.firewall-what').textContent();
+    await rows(page).nth(from).getByRole('button').first().click();
+    await bench(page, dir).evaluate((el, y) => window.scrollBy(0, el.getBoundingClientRect().top - y), offset);
+    const box = await bench(page, dir).boundingBox();
+    for (let i = 0; i < 4; i += 1) {
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(gap);
+    }
+    await expect(rows(page).nth(to).locator('.firewall-what')).toHaveText(text);
+    await expect(rows(page)).toHaveCount(5);
+  });
+}
+
 test('Eine angefangene neue Regel übersteht andere Schritte und ist nach dem Anlegen weg', async ({ page }) => {
   await open(page, 'fw-dmz', 1);
   await addRule(page, { src: 'any', dst: 'dmz', svc: 'https' });
@@ -96,7 +113,11 @@ test('Eine angefangene neue Regel übersteht andere Schritte und ist nach dem An
   await rows(page).first().getByRole('button').first().click();
   await bench(page, 'toggle').click();
   await expect(page.locator('#firewall-dst')).toHaveValue('web');
+  await bench(page, 'send').click();
+  await expect(page.locator('#lab-bench .firewall-result')).toContainText('zählen noch nicht', { timeout: 15000 });
+  await expect(page.locator('#firewall-dst')).toHaveValue('web');
   await bench(page, 'save').click();
+  await expect(page.locator('#lab-bench .firewall-result')).not.toContainText('zählen noch nicht');
   await expect(rows(page)).toHaveCount(3);
   await expect(page.locator('#firewall-dst')).toHaveCount(0);
   await expect(bench(page, 'new')).toBeVisible();

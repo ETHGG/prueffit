@@ -48,7 +48,6 @@ export function mount(el, api) {
     ui.test = { src: ui.from, dst: ui.to, svc: ui.svc };
     ui.phase = 0;
     ui.open = null;
-    ui.draft = null;
     if (calm() || way().local) finish();
     else {
       ui.step = 0;
@@ -138,6 +137,7 @@ export function mount(el, api) {
       running ? h('p', { text: ui.phase ? 'Jetzt ist die Antwort unterwegs …' : 'Das Paket ist unterwegs …' })
         : [h('p', { class: 'firewall-verdict', text: c.ok ? '✓ Verbindung klappt' : c.req?.allow ? '✗ Antwort kommt nicht zurück' : '✗ Paket kommt nicht an' }),
           h('p', { text: explain(api.state, c) }),
+          ui.draft ? h('p', { class: 'small', text: `Deine Eingaben unter „${ui.draft.id === null ? 'Neue Regel' : 'Regel ändern'}“ zählen noch nicht. Tippe dort auf „${ui.draft.id === null ? 'Regel anlegen' : 'Übernehmen'}“.` }) : null,
           both ? h('p', { class: 'small', text: `In der Liste siehst du den Weg der Antwort: ${objectName(api.state, ui.test.dst)} → ${objectName(api.state, ui.test.src)}.` }) : null]);
   }
 
@@ -152,11 +152,14 @@ export function mount(el, api) {
   const focusOn = (...keys) => keys.map(find).find((x) => x && !x.disabled)?.focus({ preventScroll: true });
 
   function move(id, by) {
+    const key = by < 0 ? 'up' : 'down';
+    const before = find(key).getBoundingClientRect().top;
     if (!step({ type: 'move', id, by })) return;
     const place = api.state.rules.findIndex((r) => r.id === id) + 1;
     api.say(`Die Regel steht jetzt auf Platz ${place}.`, true);
-    focusOn(by < 0 ? 'up' : 'down', by < 0 ? 'down' : 'up');
-    intoSight(el.querySelector('.firewall-row.is-open'));
+    focusOn(key, `rule-${id}`);
+    // The button stays under the finger: the next tap moves the rule again and hits nothing else.
+    window.scrollBy({ top: find(key).getBoundingClientRect().top - before });
   }
   function remove(id) {
     const at = api.state.rules.findIndex((r) => r.id === id);
@@ -265,7 +268,7 @@ export function mount(el, api) {
   return {
     update() {
       if (!api.state.rules.some((r) => r.id === ui.open)) ui.open = null;
-      if (ui.draft?.id !== null) ui.draft = null; // a new rule in the making survives other steps
+      if (ui.draft && ui.draft.id !== null && !api.state.rules.some((r) => r.id === ui.draft.id)) ui.draft = null; // else a started rule survives other steps
       settle();
       draw();
     },
