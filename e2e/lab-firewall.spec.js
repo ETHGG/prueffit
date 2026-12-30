@@ -190,3 +190,16 @@ test('Nach „Abbrechen“ steht die Regel wieder im Bild', async ({ page }) => 
     return box.y >= bar.y + bar.height && box.y + box.height <= tabs.y;
   }).toBe(true);
 });
+
+test('Ein Entwurf für Antworten übersteht andere Schritte auch mit „alle Dienste“', async ({ page }) => {
+  await open(page, 'fw-paketfilter');
+  await bench(page, 'new').click();
+  await page.selectOption('#firewall-src', 'lan');
+  await page.locator('label:has(#firewall-side-rep)').click();
+  await page.selectOption('#firewall-svc', 'any');
+  await rows(page).first().getByRole('button').first().click();
+  await bench(page, 'toggle').click();
+  await expect(page.locator('#firewall-src')).toHaveValue('lan');
+  await page.click('#lab-undo');
+  await expect(page.locator('#firewall-src')).toHaveValue('lan');
+});

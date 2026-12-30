@@ -139,7 +139,7 @@ export function changes(st, next) {
         const now = rightsOf(next, p.id, f, local);
         if (now === rightsOf(st, p.id, f, local)) continue;
         if (local && now === rightsOf(next, p.id, f) && rightsOf(st, p.id, f, true) === rightsOf(st, p.id, f)) continue; // the same as over the network
-        const key = `in „${name}“${local ? ' direkt am Server' : ''}: jetzt ${now ? join([...now].map((x) => RIGHT_NAMES[x])) : 'kein Zugriff'}.`;
+        const key = `in „${name}“${local ? ' direkt am Server' : now === rightsOf(next, p.id, f, true) ? '' : ' über das Netzwerk'}: jetzt ${now ? join([...now].map((x) => RIGHT_NAMES[x])) : 'kein Zugriff'}.`;
         found.set(key, [...(found.get(key) ?? []), p.name]);
       }
     }

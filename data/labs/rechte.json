@@ -154,7 +154,7 @@
    "hints": [
     "Es trifft alle Teams gleichzeitig. Was haben alle Ordner gemeinsam?",
     "Tippe auf „{ordnerA}“ und probiere dort mit {kollege} das Speichern, einmal übers Netzwerk und einmal direkt am Server. Der Unterschied zeigt dir, welche der beiden Listen bremst.",
-    "Die Freigabe erlaubt „Jeder“ nur Lesen. Tippe im Baum auf **Freigabe**, dann auf „Jeder“ und stelle Zulassen auf **Ändern**."
+    "Die Freigabe erlaubt „Jeder“ nur Lesen. Tippe im Baum auf **Freigabe**, dann auf „Jeder“ und stelle Zulassen auf **Ändern**. Hast du vorher NTFS-Einträge erhöht, stelle sie wieder zurück."
    ],
    "debrief": {
     "problem": "In der Freigabe stand „Jeder“ nur mit Lesen, das ist bei Windows der Standardwert für neue Freigaben. Die NTFS-Rechte waren in Ordnung.",
@@ -173,7 +173,7 @@
    "hints": [
     "Probiere mit {neugier} das Öffnen von „{ordner}“ und von „{gut}“. Was ist an den beiden Ordnern verschieden?",
     "Vergleiche die Rechtelisten von „{ordner}“ und „{gut}“. In einer davon steht ein Eintrag, der gar nicht am Ordner selbst gesetzt wurde.",
-    "„{ordner}“ erbt von „Daten“ das Leserecht für „{alle}“. Tippe auf „{ordner}“, dann auf **Vererbung unterbrechen** und **Geerbte Einträge entfernen**. Hast du die Einträge vorher übernommen, stelle „{alle}“ dort auf **Nichts**."
+    "„{ordner}“ erbt von „Daten“ das Leserecht für „{alle}“. Tippe auf „{ordner}“, dann auf **Vererbung unterbrechen** und **Geerbte Einträge entfernen**. Hast du die Einträge vorher übernommen, stelle „{alle}“ dort auf **Nichts**. Hast du vorher etwas verweigert, stelle es wieder auf **Nichts**."
    ],
    "debrief": {
     "problem": "„{ordner}“ erbte die Rechte von „Daten“. Damit kam das Lesen für „{alle}“ mit, und das sind alle Teams.",
@@ -230,7 +230,7 @@
    "hints": [
     "Beim Ausprobieren kannst du zwischen Netzwerk und Server umschalten. Welche der beiden Listen zählt direkt am Server nicht?",
     "Die Freigabe ist sauber eingestellt, sie wirkt aber nur im Netzwerk. Sieh dir an, was NTFS bei „{ordner}“ erlaubt und wem.",
-    "In der NTFS-Liste steht „Jeder“ mit {stufe}. Füge „{dlA}“ mit Zulassen **Ändern** und „{dlB}“ mit Zulassen **Lesen** hinzu und stelle bei „Jeder“ das Zulassen auf **Nichts**."
+    "In der NTFS-Liste steht „Jeder“ mit {stufe}. Füge „{dlA}“ mit Zulassen **Ändern** und „{dlB}“ mit Zulassen **Lesen** hinzu und stelle bei „Jeder“ das Zulassen auf **Nichts**. Hast du vorher etwas verweigert, stelle es wieder auf **Nichts**."
    ],
    "debrief": {
     "problem": "NTFS erlaubte „Jeder“ {stufe}. Nur die Freigabe hielt das Team {teamB} zurück, und die zählt direkt am Server nicht.",
@@ -249,7 +249,7 @@
    "hints": [
     "Wenn die Rechtelisten stimmen, liegt es am Weg dorthin. Verfolge ihn von der Person über ihre Gruppe bis zur Rechteliste.",
     "Das Team {teamB} steckt in „{g}“. Sieh nach, in welchen DL-Gruppen „{g}“ Mitglied ist.",
-    "Tippe unter **Gruppen** auf „{dlA}“ und nimm „{g}“ heraus. {schritt} Der Eintrag für „{dlA}“ bleibt, den braucht das Team {teamA}."
+    "Tippe unter **Gruppen** auf „{dlA}“ und nimm „{g}“ heraus. {schritt} Der Eintrag für „{dlA}“ bleibt, den braucht das Team {teamA}. Hast du vorher etwas verweigert, stelle es wieder auf **Nichts**."
    ],
    "debrief": {
     "problem": "„{g}“ {lage}. Damit durfte das ganze Team {teamB} dort speichern und löschen.",
