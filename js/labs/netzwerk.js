@@ -558,7 +558,8 @@ function noTarget(text) {
 }
 
 /** `asked`: the learner named the server in the command, the device may use another one. */
-function explainName(w, id, name, r, asked = false) {
+function explainName(w, id, typed, r, asked = false) {
+  const name = typed.replace(/\.$/, ''); // „a.“ would leave a full stop in the middle of the sentence
   const server = r.dns === null ? '' : toIp(r.dns);
   if (r.shaky && !r.error) return shakyText(w, r);
   const which = `Der ${asked ? 'gefragte' : 'eingetragene'} DNS-Server ${server}`;
@@ -573,7 +574,7 @@ function explainName(w, id, name, r, asked = false) {
       if (r.trip.dupIp === r.dns) return `Unter ${server} antwortet kein DNS-Dienst. Außerdem: ${explain(w, r.trip).why}`;
       return w.nodes.get(r.node).kind === 'internet' ? `Unter ${server} läuft kein DNS-Dienst.` : `${server} gehört ${zu(w, r.node)}. Dort läuft kein DNS-Dienst.`;
     case 'servfail': return `${nameOf(w, r.node)} kennt ${name} nicht selbst und erreicht keinen DNS-Server im Internet.${r.shaky ? ` Außerdem: ${r.shaky.dupIp === r.dns ? shakyText(w, r) : explain(w, r.shaky).why}` : ''}`;
-    default: return `Der DNS-Server ${server} hat keinen Eintrag für ${name.replace(/\.$/, '')}.`;
+    default: return `Der DNS-Server ${server} hat keinen Eintrag für ${name}.`;
   }
 }
 
@@ -771,7 +772,8 @@ export function runCommand(state, id, line) {
   const w = world(state);
   const n = w.nodes.get(id);
   if (n?.kind !== 'pc' && n?.kind !== 'server') return { lines: [] };
-  const [raw = '', ...rest] = String(line ?? '').trim().slice(0, 120).split(/\s+/);
+  // Windows also takes ipconfig/all, without the blank
+  const [raw = '', ...rest] = String(line ?? '').trim().slice(0, 120).replace(/^([a-z.]+)\//i, '$1 /').split(/\s+/);
   const cmd = raw.toLowerCase().replace(/\.exe$/, '');
   // Windows takes options as -t, -T and /t, also -all for /all
   const args = rest.map((a) => (cmd !== 'ipconfig' && /^[-/]/.test(a) ? a.toLowerCase().replace('/', '-') : a)).filter((a) => a !== '-d' && a !== '-4');
