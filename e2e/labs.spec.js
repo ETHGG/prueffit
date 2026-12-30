@@ -585,7 +585,7 @@ test.describe('double tap', () => {
   test.use({ hasTouch: true });
   /** Taps twice at the same place, whatever lies there by then. */
   const tapTwice = async (page, target, pause = 120) => {
-    await target.scrollIntoViewIfNeeded();
+    await target.evaluate((x) => x.scrollIntoView({ block: 'center' })); // not behind the bar at the bottom
     const { x, y, width, height } = await target.boundingBox();
     const at = [x + width / 2, y + height / 2];
     await page.touchscreen.tap(...at);
@@ -622,20 +622,20 @@ test.describe('double tap', () => {
   test('on the way in and out: the second tap opens no task and changes no choice', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     // The tap lands on whatever is there when the next page has been drawn: put a link right under the finger.
-    const tapLinkTwice = async (link, next) => {
+    const tapLinkTwice = async (link, next, tag = 'a') => {
       await link.scrollIntoViewIfNeeded();
       const { x, y, width, height } = await link.boundingBox();
       const at = [x + width / 2, y + height / 2];
-      await page.evaluate(([left, top]) => {
+      await page.evaluate(([left, top, name]) => {
         window.addEventListener('hashchange', () => {
-          const a = document.createElement('a');
+          const a = document.createElement(name);
           a.textContent = 'Nachgerückt';
-          a.href = '#/statistik';
+          a.addEventListener('click', () => { window.location.hash = '#/statistik'; });
           a.style.cssText = `position:fixed;z-index:99;left:${left - 60}px;top:${top - 25}px;width:120px;height:50px`;
           document.body.append(a);
           setTimeout(() => a.remove(), 700);
         }, { once: true });
-      }, at);
+      }, [...at, tag]);
       await page.touchscreen.tap(...at);
       await expect(page.getByText('Nachgerückt')).toBeVisible();
       await page.touchscreen.tap(...at);
@@ -647,6 +647,8 @@ test.describe('double tap', () => {
     await skipWelcome(page);
     await tapLinkTwice(page.locator('.labs-home').getByRole('link', { name: 'Werkstatt öffnen' }), '#/werkstatt');
     await tapLinkTwice(page.locator('.tabbar a[href="#/quiz"]'), '#/quiz');
+    await gotoApp(page, './#/werkstatt');
+    await tapLinkTwice(page.locator('.tabbar a[href="#/quiz"]'), '#/quiz', 'div'); // Safari: beside a button counts as on it
   });
 
   test('a key in between ends the double tap', async ({ page }) => {

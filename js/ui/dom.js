@@ -149,7 +149,8 @@ export function guardSecondTap(applies) {
     if (e.type === 'keydown' || (e.type === 'pointerdown' && e.pointerType === 'mouse')) { last = null; blocked = false; return; } // something else in between
     if (e.type === 'pointerdown' && e.isPrimary) {
       const key = controlAt(e.target);
-      blocked = Boolean(near(e)) && key !== null && key !== last.key && controlAt(document.elementFromPoint(last.x, last.y)) !== last.key;
+      // Also beside all controls (null): Safari turns a tap close to a button into a click on it.
+      blocked = Boolean(near(e)) && key !== last.key && controlAt(document.elementFromPoint(last.x, last.y)) !== last.key;
       tap = blocked ? null : { key, x: e.clientX, y: e.clientY, here: applies() };
     }
     if (e.type === 'pointerup' && tap) { last = { ...tap, time: e.timeStamp }; tap = null; }
