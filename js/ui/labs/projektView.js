@@ -233,6 +233,12 @@ export function mount(el, api) {
     update();
   }
 
+  /** In self mode and in a sheet an activity counts as critical when the buffer shown in its box says so. */
+  function criticalIn(state, plan) {
+    const shown = shownRows(state);
+    return (id) => (state.calc === 'auto' ? isCritical(plan, id) : shown[id].gp === 0);
+  }
+
   function drawNet() {
     const { state } = api;
     const width = stage.clientWidth;
@@ -240,9 +246,7 @@ export function mount(el, api) {
     const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
     const plan = schedule(state);
     const rows = shownRows(state);
-    const known = state.calc === 'auto';
-    // In self mode a box counts as critical when the learner's own buffer says so.
-    const critical = (id) => (known ? isCritical(plan, id) : rows[id].gp === 0);
+    const critical = criticalIn(state, plan);
     const plain = layout(state.nodes, state.edges, width, scale);
 
     for (const [id, box] of boxes) if (!nodeById(state, id)) { box.remove(); boxes.delete(id); }
@@ -294,7 +298,7 @@ export function mount(el, api) {
     const arrow = (id, cls) => s('marker', { id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto' }, s('path', { d: 'M0 0L10 5L0 10z', class: cls }));
     svg.replaceChildren(s('defs', {}, arrow('projekt-tip', 'projekt-tip'), arrow('projekt-tip-crit', 'projekt-tip-crit'), arrow('projekt-tip-near', 'projekt-tip-near')),
       ...paths.map(({ a, b, d }) => {
-        const crit = known && isCriticalEdge(plan, a, b);
+        const crit = state.calc === 'auto' && isCriticalEdge(plan, a, b);
         const near = selected === a || selected === b;
         return s('path', { d, 'data-edge': `${a}-${b}`, class: `projekt-arrow${crit ? ' is-critical' : ''}${near ? ' is-near' : ''}`, 'marker-end': `url(#projekt-tip${crit ? '-crit' : near ? '-near' : ''})` });
       }));
@@ -310,8 +314,7 @@ export function mount(el, api) {
   function drawGantt() {
     const { state } = api;
     const { rows, end } = schedule(state, state.calc === 'sheet' ? state.entries : {});
-    const known = state.calc === 'auto';
-    const plan = { rows, end };
+    const critical = criticalIn(state, { rows, end });
     const last = Math.max(1, state.deadline ?? 0, ...state.nodes.map((n) => Math.max(rows[n.id].faz ?? 0, rows[n.id].fez ?? 0, rows[n.id].sez ?? 0)));
     const step = [1, 10, 100, 1000, 10000].flatMap((x) => [x, 2 * x, 5 * x]).find((x) => last / x <= 8);
     const at = (v) => `${(Math.max(0, v) / last) * 100}%`;
@@ -325,7 +328,7 @@ export function mount(el, api) {
         state.deadline === null ? null : h('span', { class: 'projekt-deadline', style: `left:${at(state.deadline)}`, 'aria-hidden': 'true' }),
         state.nodes.map((n) => {
           const { faz, fez, sez } = rows[n.id];
-          const crit = known && isCritical(plan, n.id);
+          const crit = critical(n.id);
           return h('button', { type: 'button', class: `projekt-row${selected === n.id ? ' is-selected' : ''}`, 'data-key': `bar-${n.id}`, 'aria-pressed': String(selected === n.id), 'aria-label': boxLabel(state, n, rows[n.id], crit), onClick: () => press(n.id) },
             h('span', { class: 'projekt-row-name' }, h('b', {}, `${crit ? '⚑ ' : ''}${n.id}`), ` ${n.name}`, faz === null ? ' (kann nicht beginnen)' : isMilestone(n) ? ` (Tag ${show(faz)})` : ` (${show(faz)} bis ${show(fez)})`),
             h('span', { class: 'projekt-track' },

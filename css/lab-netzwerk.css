@@ -92,6 +92,7 @@
 .netzwerk-ports > li > .grow { display: grid; flex: 1 1 7rem; }
 .netzwerk-ports.is-dns .netzwerk-host { flex: 1 0 100%; }
 .netzwerk-ports.is-dns .netzwerk-ip { flex: 1; white-space: nowrap; }
+.netzwerk-acts { margin-left: auto; white-space: nowrap; }
 .netzwerk-ports select { flex: 0 1 7.5rem; width: 7.5rem; min-height: 44px; font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 2px solid var(--muted); border-radius: 10px; padding: .3rem .5rem; }
 .netzwerk-host { font-weight: 600; }
 .netzwerk-ip { color: var(--muted); font-variant-numeric: tabular-nums; }

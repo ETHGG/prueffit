@@ -241,8 +241,8 @@ export function mount(el, api) {
       h('h3', { text: 'Einträge (A)' }),
       n.dns.records.length ? h('ul', { class: 'netzwerk-ports is-dns' }, n.dns.records.map((r) => h('li', {},
         h('span', { class: 'netzwerk-host', text: r.name }), h('span', { class: 'netzwerk-ip', text: r.ip }),
-        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} ändern`, onClick: () => { Object.assign(d.values, { name: r.name, ip: r.ip }); d.errors = []; saved.id = null; draw(); el.querySelector(`#netzwerk-${id}-ip`)?.focus(); } }, 'Ändern'),
-        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} löschen`, onClick: () => { d.errors = []; act({ type: 'record', node: n.id, name: r.name, ip: '' }); } }, 'Löschen')))) : h('p', { class: 'small muted', text: 'Noch keine Einträge.' }),
+        h('span', { class: 'netzwerk-acts' }, h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} ändern`, onClick: () => { Object.assign(d.values, { name: r.name, ip: r.ip }); d.errors = []; saved.id = null; draw(); el.querySelector(`#netzwerk-${id}-ip`)?.focus(); } }, 'Ändern'),
+        h('button', { type: 'button', class: 'link-button', 'aria-label': `${r.name} löschen`, onClick: () => { d.errors = []; act({ type: 'record', node: n.id, name: r.name, ip: '' }); } }, 'Löschen'))))) : h('p', { class: 'small muted', text: 'Noch keine Einträge.' }),
       h('div', { class: 'lab-field' }, h('label', { for: nameId }, 'Name'),
         h('input', { id: nameId, type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 60, value: d.values.name, ...enter(id), 'aria-invalid': nameError ? 'true' : 'false', 'aria-describedby': nameError ? `${nameId}-text` : null, onInput: (e) => { d.values.name = e.target.value; typed(id); } }),
         nameError ? h('p', { id: `${nameId}-text`, class: 'small netzwerk-field-note is-error', text: `✗ ${nameError.text}` }) : null),
@@ -390,7 +390,7 @@ export function mount(el, api) {
     const { a, b, res } = result;
     const [x, y] = [node(a), node(b)];
     return h('section', { class: 'card netzwerk-panel', id: 'netzwerk-result', 'aria-label': 'Ergebnis' },
-      h('h2', { class: res.ok ? 'netzwerk-good' : 'netzwerk-fail' }, `${res.ok ? '✓ Antwort' : res.wrong ? '✗ Antwort vom falschen Gerät' : res.kind === 'flaky' ? '✗ Nur manchmal Antwort' : '✗ Keine Antwort'}`),
+      h('h2', { class: res.ok ? 'netzwerk-good' : 'netzwerk-fail' }, `${res.ok ? '✓' : '✗'} ${verdict(res)}`),
       h('p', { class: 'small muted', text: `Ping von ${x.name} an ${y.name}${res.ip ? ` (${res.ip})` : ''}` }),
       h('p', {}, h('strong', { text: res.where })),
       res.why && showWhy() ? h('p', { text: res.why }) : null,
@@ -642,6 +642,8 @@ export function mount(el, api) {
     layer.append(s('g', { transform: `translate(${x - 30} ${y - 20})`, class: `netzwerk-end ${sign[0]}` }, s('circle', { r: 11 }), s('path', { d: sign[1] })));
   }
 
+  const verdict = (res) => (res.ok ? 'Antwort' : res.wrong ? 'Antwort vom falschen Gerät' : res.kind === 'flaky' ? 'Nur manchmal Antwort' : 'Keine Antwort');
+
   async function startPing(a, b) {
     const res = pingNodes(api.state, a, b);
     note = `Ping von ${node(a).name} an ${node(b).name} läuft …`;
@@ -658,7 +660,7 @@ export function mount(el, api) {
     result = { a, b, res };
     draw();
     reveal(el.querySelector('#netzwerk-result'));
-    api.say(`${res.ok ? 'Antwort erhalten.' : 'Keine zuverlässige Antwort.'} ${res.where} ${showWhy() ? res.why ?? '' : ''}`);
+    api.say(`${verdict(res)}. ${res.where} ${showWhy() ? res.why ?? '' : ''}`);
   }
 
   // ---------------------------------------------------------------- drawing

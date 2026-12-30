@@ -286,6 +286,7 @@ test('Netzwerk-Labor: a refused or later change takes the old confirmation away'
   const row = panel.locator('.is-dns > li', { hasText: 'kasse.firma.internal' });
   const [change, remove] = [await row.getByText('Ändern').boundingBox(), await row.getByText('Löschen').boundingBox()];
   expect(Math.abs(change.y - remove.y)).toBeLessThan(2);
+  expect((await row.locator('.netzwerk-ip').boundingBox()).height).toBeLessThan(30); // the address stays in one line
   await row.getByText('Löschen').click();
   await expect(row).toHaveCount(0);
   await expect(saved).toHaveCount(0);

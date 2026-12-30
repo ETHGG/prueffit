@@ -688,3 +688,16 @@ test('calculating by hand: „Prüfen“ after the last right number tells that 
   await page.locator('#lab-undo').click();
   await expect(page.locator('.visually-hidden[aria-live]').filter({ hasText: 'Letzter Schritt' })).toContainText('Letzter Schritt zurückgenommen.');
 });
+
+test('bar chart and network plan mark the same activities as critical', async ({ page }) => {
+  const flagged = (selector) => page.locator(selector).evaluateAll((list) => list.filter((x) => /, kritisch(,|$)/.test(x.getAttribute('aria-label'))).map((x) => x.dataset.key.split('-')[1]).sort());
+  for (const task of ['pr-r6', 'pr-r7', 'pr-r8', 'pr-b2']) {
+    await open(page, task, 8);
+    const plan = await flagged('.projekt-box');
+    expect(plan.length, task).toBeGreaterThan(0);
+    await page.locator('#projekt-tool-gantt').check();
+    await expect(page.locator('.projekt-row').first()).toBeVisible();
+    expect(await flagged('.projekt-row'), task).toEqual(plan);
+    expect(await page.locator('.projekt-row :is(.projekt-work, .projekt-diamond).is-critical').count(), task).toBe(plan.length);
+  }
+});

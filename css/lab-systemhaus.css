@@ -149,6 +149,7 @@ div.systemhaus-line { padding-right: calc(10px + .7rem + .4rem); }
 @media (max-height: 500px) and (min-width: 560px) {
   .systemhaus-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0 .75rem; padding: .3rem .6rem; }
   .systemhaus-drawer, .systemhaus-reply { grid-column: 1 / -1; }
+  .systemhaus-drawer { max-height: 4.5rem; } /* the opened row keeps its place above */
   .systemhaus-reply { margin-bottom: .25rem; }
   .systemhaus-buttons { margin-top: 0; }
 }
