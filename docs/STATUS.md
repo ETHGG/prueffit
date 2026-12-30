@@ -4,7 +4,7 @@
 **Roadmap:** Alle Phasen 0.1 bis 2.25 sind erledigt. 2.0 (Inhalte für alle IT-Berufe, berufsspezifische App) wurde in 6 Phasen am 17.11.2026 von 19:11 bis 20:35 umgesetzt.
 
 ## Weiter bei:
-**Stand 30.12.2026:** nichts pausiert. Werkstatt (Auftrag des Nutzers) mit vier Laboren fertig, Version 2.24.0; Einzelheiten im CHANGELOG, in `docs/WERKSTATT.md` und in `docs/ABSCHLUSSBERICHT.md`. Als Nächstes: Rechte- und Firewall-Labor.
+**Stand 30.12.2026:** nichts pausiert. Werkstatt (Auftrag des Nutzers) mit allen sechs Laboren fertig, Version 2.25.0; Einzelheiten im CHANGELOG, in `docs/WERKSTATT.md` und in `docs/ABSCHLUSSBERICHT.md`.
 
 **Stand 28.12.2026:** nichts pausiert. Komplette Fehlersuche (Auftrag des Nutzers) abgeschlossen, Version 2.23.5; Einzelheiten im CHANGELOG und in `docs/ABSCHLUSSBERICHT.md`.
 

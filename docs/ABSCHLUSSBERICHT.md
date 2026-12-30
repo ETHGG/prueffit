@@ -1,3 +1,13 @@
+# Kurzbericht 2.25.0 (Werkstatt: Rechte- und Firewall-Labor, Auftrag des Nutzers, 30.12.2026)
+
+- **Gemacht:** Zwei weitere Labore, zusammen 10 Bau-, 15 Reparaturaufträge und 4 freie Szenen; die Werkstatt hat damit 103 Aufträge und 14 freie Szenen in sechs Laboren. Lernzettel „Client in eine Domäne einbinden“ um NTFS- und Freigaberechte ergänzt. Fehler in den vier älteren Laboren behoben (CHANGELOG).
+- **Annahmen:** (1) Rechte: drei Stufen (Lesen, Ändern, Vollzugriff) statt aller Windows-Einzelrechte; Gruppenwechsel wirken sofort. (2) Bauaufträge zählen als gelöst, wenn die Rechte der genannten Personen genau stimmen; „Jeder“ statt einer Gruppe ergibt nur den gelben AGDLP-Hinweis. (3) Firewall: kein NAT, kein ACK-Bit, keine gefälschten Absenderports, DNS ist schon geregelt. (4) Der Schutz vor dem zweiten Tipp gilt an genau derselben Stelle 1,2 Sekunden, sonst 0,4 Sekunden.
+- **Geprüft:** @@
+- **Nicht geprüft:** echtes iPhone (Safari vom Home-Bildschirm, VoiceOver), QR-Code mit der Kamera, kein Abgleich an einem echten Windows-Server, keine Gegenprüfung durch eine Fachperson.
+- **Bekannt, bewusst so gelassen:** Ein gewollter Tipp auf einen gerade nachgerückten Knopf zählt erst nach gut einer Sekunde. Am Seitenende bleibt nach „Rückgängig“ kurz leerer Raum. „Auftrag gelöst!“ schließt beim nächsten Schritt. Lange Namen sind in Auswahlfeldern gekürzt. Formelsammlung: Bei der Gewinnschwelle fehlt „auf ganze Stück aufrunden“, beim kritischen Pfad „Gesamtpuffer 0“.
+- **Offen:** nichts.
+- **Neue Abhängigkeiten:** keine.
+
 # Kurzbericht 2.24.0 (Werkstatt, Auftrag des Nutzers, 29.12.2026)
 
 - **Gemacht:** Neuer Bereich „Werkstatt“ mit vier Laboren (Netzwerk, Speicher und Backup, Systemhaus, Projekt): 32 Bau-, 46 Reparaturaufträge und 10 freie Szenen, jeder Auftrag in zufälligen, nachweislich lösbaren Varianten. Karte auf der Startseite, Links aus Lernzetteln und nach falschen Quizantworten, eigener Speicher `prueffit.labs` in Sicherung, Zusammenführen und Übertragungslink. Aufbau und Regeln: `docs/WERKSTATT.md`.
@@ -5,7 +15,7 @@
 - **Geprüft:** 39 Prüfrunden mit je sechs neuen Prüfern (Fachliches zweimal, Code, iPhone-Bedienung, Datensicherung, „alles kaputt machen“), zusammen rund 236 echte Fehler, jeder behoben und nach Möglichkeit mit Test abgesichert; die letzten beiden Runden ohne echten Fehler. Unit-Tests (je Auftrag 200 Varianten), ESLint, alle Browsertests in Chromium, WebKit in der CI. Allgemeines Zeitlimit der Unit-Tests von 20 auf 60 Sekunden erhöht, Browsertests der CI laufen in drei Teilen.
 - **Nicht geprüft:** echtes iPhone (Safari vom Home-Bildschirm, Bildschirmtastatur, VoiceOver), QR-Code mit der Kamera, keine Gegenprüfung durch eine Fachperson. In Runde 37 kam beim Neuladen in einem Browsertest einmal eine Programmdatei nicht an; rund 1.860 weitere Ladevorgänge gelangen, die Ursache ist nicht bewiesen. Seitdem lädt der Service Worker bei defektem Cache aus dem Netz.
 - **Bekannt, bewusst so gelassen:** Nach Lernzettel oder Quiz landet man im Auftrag wieder ganz oben. Im niedrigen Querformat verdeckt die Leiste einen Teil der Unterlagen (einklappen). Von gelösten Varianten merkt sich die App die letzten 50 je Auftrag. Sind sehr viele Aufträge gelöst, passt der Lernstand nicht mehr in einen QR-Code (Link und Datei gehen). „Panne auslösen“ wird doppelt vorgelesen. Unabhängig von der Werkstatt, schon vor 2.24: `prueffit.backup.import` wird bei jedem Import ersetzt; wer zweimal hintereinander „Ersetzen“ wählt, hat den ursprünglichen Stand nicht mehr als Kopie. In der Formelsammlung fehlt bei der Gewinnschwelle „auf ganze Stück aufrunden“.
-- **Offen:** Labore für Rechte und Firewall.
+- **Offen:** Labore für Rechte und Firewall (erledigt in 2.25.0).
 - **Neue Abhängigkeiten:** keine.
 
 # Kurzbericht 2.23.5 (Komplette Fehlersuche, Auftrag des Nutzers, 28.12.2026)

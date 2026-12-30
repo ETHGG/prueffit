@@ -13,6 +13,8 @@ Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](h
 - Kalkulation mit lauter Nullen: Der Hinweis „deckt nicht einmal die Kosten“ erscheint nur noch bei Verlust. Bleibt an einem Vertrag nichts übrig, sagt die Chefin das dazu.
 - „-0“ in Zahlenfeldern wird zu „0“. Backup-Plan bei sehr großer Schrift und falsche Werte im Netzplan werden nicht mehr zerteilt oder angeschnitten.
 - Netzwerk-Labor: `nslookup` nach der eigenen Zone selbst; das Löschen eines DNS-Eintrags wird vorgelesen.
+- Alle Labore: „Rückgängig“ und „Neu starten“ rutschen nicht mehr unter dem Finger weg. Hat die Seite etwas anderes an die Stelle geschoben, löst ein zweiter Tipp dort gut eine Sekunde lang nichts aus.
+- Alle Labore: Die Lösungsstufe sagt, dass „Neu starten“ hilft, wenn noch etwas aus einem früheren Versuch im Weg steht. Rand der Umschalter deutlicher.
 
 ## [2.24.0] – 2026-12-30
 
