@@ -1618,4 +1618,14 @@ describe('review round 20', () => {
     expect(hops.length).toBeGreaterThan(1);
     for (const l of hops) expect(l).toMatch(/ms +\* +.*ms/);
   });
+
+  it('a complaint about a new mistake: veiled while searching, the real cause once it is solved', () => {
+    const t = tasks.find((x) => x.id === 'netz-r10');
+    const m = lab.create(t, 12);
+    const state = run(run(m.state, ...m.solution), { type: 'port', node: 'sw1', port: 0, vlan: 1, trunk: false });
+    const whys = (revealed) => visibleStatus(lab, t, { ...m, start: m.state, state }, revealed).map((x) => x.why ?? '').join(' ');
+    expect(whys(false)).toContain('die du gerade suchst');
+    expect(whys(true)).not.toContain('die du gerade suchst');
+    expect(whys(true)).toContain('VLAN');
+  });
 });

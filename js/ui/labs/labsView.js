@@ -242,6 +242,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   let view = null;
   let knownBad = new Set();
   let knownGoals = new Set();
+  let knownOk = new Set();
   let saveFailed = false;
   let closeToast = null; // its button belongs to this page
 
@@ -279,16 +280,18 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     undoButton.disabled = !run.log.length;
     restartButton.disabled = !run.log.length;
 
-    // Screen readers hear only what is new.
+    // Screen readers hear only what is new: problems and goals, else the good news. An old sentence never stays.
     const bad = new Set(status.filter((x) => x.kind !== 'ok').map((x) => x.id + x.text)); // the same message may name another cause now
     const reached = new Set(goals.filter((g) => g.ok).map((g) => g.id));
     const news = [
       ...status.filter((x) => bad.has(x.id + x.text) && !knownBad.has(x.id + x.text)).map((x) => x.text),
       ...goals.filter((g) => g.ok && !knownGoals.has(g.id)).map((g) => `Ziel erreicht: ${g.text}`),
     ];
+    const fine = status.filter((x) => x.kind === 'ok').map((x) => x.text);
+    live.textContent = (news.length ? news : fine.filter((x) => !knownOk.has(x))).join(' ');
     knownBad = bad;
     knownGoals = reached;
-    if (news.length) live.textContent = news.join(' ');
+    knownOk = new Set(fine);
     return goals;
   }
 
@@ -378,6 +381,8 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
 
   /** The result with the way to the explanation; again if the learner asks the lab for a check afterwards. */
   function announce() {
+    const field = document.activeElement;
+    if (field?.matches('input:not([type="range"], [type="radio"], [type="checkbox"])')) field.blur(); // the keyboard of the phone would cover the result
     const show = () => {
       const title = debriefEl.querySelector('#lab-debrief-title');
       title?.scrollIntoView({ block: 'start' });
@@ -460,6 +465,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
     view?.destroy?.();
     knownBad = new Set();
     knownGoals = new Set();
+    knownOk = new Set();
     benchEl.replaceChildren();
     briefEl.replaceChildren(...text(task.brief));
     view = mount(benchEl, {
@@ -467,7 +473,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
       get isDone() { return run.done; },
       announce,
       act, task, vars: model.vars, mode: task.mode,
-      say: (t) => { live.textContent = t; },
+      say: (t, more = false) => { live.textContent = more ? `${t} ${live.textContent}`.trim() : t; }, // more: with the news of the last action
       toast: (t) => { closeToast?.(); closeToast = ctx.toast(t); }, // never two answers at once
     });
     drawState();

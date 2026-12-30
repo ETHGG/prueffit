@@ -1038,13 +1038,13 @@ function status(state, task, vars) {
     for (const g of vars.reports) {
       const { text, why } = report(w, g);
       // The frame hides the reasons of the first complaints; a later one must not name the built-in fault either.
-      if (why) out.push({ id: `goal-${g.id}`, kind: 'bad', text, why: g.first ? why : report(world(healed(state)), g).why ?? STILL });
+      if (why) out.push({ id: `goal-${g.id}`, kind: 'bad', text, why, ...(g.first ? {} : { veiled: report(world(healed(state)), g).why ?? STILL }) });
     }
   }
   // In a repair task the faults built in at the start show up only through the complaints.
   out.push(...ownProblems(state).map(({ id, kind, text, why }) => ({ id, kind, text, why })));
   const open = task.mode === 'reparieren' && !out.length ? vars.goals.find((g) => failed(w, g) !== null) : null;
-  if (open) out.push({ id: 'goal-open', kind: 'bad', text: 'Die Administration meldet: „Es passen noch nicht alle Einstellungen zusammen.“', why: failed(world(healed(state)), open) ?? STILL });
+  if (open) out.push({ id: 'goal-open', kind: 'bad', text: 'Die Administration meldet: „Es passen noch nicht alle Einstellungen zusammen.“', why: failed(w, open), veiled: failed(world(healed(state)), open) ?? STILL });
   if (task.mode !== 'reparieren' || !out.length) {
     const todo = (vars.goals ?? []).find((g) => failed(w, g) !== null);
     const net = state.nodes.filter((n) => isHost(n) && state.nodes.some((i) => i.kind === 'internet' && CHECKS.ping(w, { from: n.id, to: i.id, name: PUBLIC_NAME }) === true));

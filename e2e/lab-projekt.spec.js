@@ -269,6 +269,8 @@ test('sheet: a value set back leaves no step, keeps the focus and stays the same
     await box(page, fix.id).click();
     await page.locator(`#projekt-${fix.field}`).fill(String(fix.value));
     await expect(page.locator('#lab-debrief-title')).toBeVisible();
+    // On the phone the keyboard would cover „Auftrag gelöst!“.
+    await expect(page.locator(`#projekt-${fix.field}`)).not.toBeFocused();
   }
 });
 
@@ -701,4 +703,14 @@ test('bar chart and network plan mark the same activities as critical', async ({
     await expect(page.locator('.projekt-row', { has: page.locator('.projekt-diamond') }), task).toHaveCount(await page.locator('.projekt-row[aria-label*="Meilenstein"]').count());
     expect(await page.locator('.projekt-row :is(.projekt-work, .projekt-diamond).is-critical').count(), task).toBe(plan.length);
   }
+});
+
+test('screen readers hear of a drawn arrow that causes no other news', async ({ page }) => {
+  await open(page, 'pr-b1', 5);
+  const live = page.locator('p[aria-live="polite"].visually-hidden');
+  await page.locator('#projekt-tool-link').check();
+  await connect(page, 'A', 'B');
+  await connect(page, 'B', 'A');
+  await connect(page, 'B', 'D');
+  await expect(live).toContainText('Pfeil B → D gezeichnet.');
 });

@@ -73,7 +73,7 @@ export function visibleStatus(lab, task, { start, state, vars }, revealed) {
   const list = [...lab.status(state, task, vars)].sort((a, b) => rank[a.kind] - rank[b.kind]);
   if (task.mode !== 'reparieren' || revealed) return list;
   const given = new Set(lab.status(start, task, vars).filter((s) => s.kind !== 'ok').map((s) => s.id));
-  return list.map((s) => (given.has(s.id) ? { ...s, why: null } : s));
+  return list.map((s) => (given.has(s.id) ? { ...s, why: null } : s.veiled ? { ...s, why: s.veiled } : s)); // `veiled`: reason that does not name the fault
 }
 
 /** Tasks (and free scenes) of a content file that belong to the learner's topics. */

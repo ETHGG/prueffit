@@ -136,7 +136,10 @@ export function mount(el, api) {
   /** While repairing, neither the list nor the calculation may name the circle that has to be found. */
   const mayTell = () => api.mode !== 'reparieren' || api.isDone;
   const self = () => api.state.calc === 'self';
-  const tell = (text) => { note = { text, state: api.state, fresh: true }; };
+  const tell = (text) => {
+    note = { text, state: api.state, fresh: true };
+    api.say(text, true);
+  };
 
   // ---- selecting and connecting ----
 
@@ -373,12 +376,7 @@ export function mount(el, api) {
       : schedule(api.state).cycle ? 'Solange der Plan einen Kreis hat, lässt sich nicht alles prüfen.' : !all ? 'Alles richtig, was du bisher eingetragen hast.' : api.isDone ? 'Alle Felder sind richtig. Auftrag gelöst!' : 'Alle Felder sind richtig.';
     tell(text);
     update();
-    api.say(text);
-    if (all && api.isDone) {
-      const field = el.ownerDocument.activeElement;
-      if (field?.matches('input')) field.blur(); // the keyboard of the phone would cover the result
-      api.announce();
-    }
+    if (all && api.isDone) api.announce();
   }
 
   /** Large box with labelled fields: input where the learner may type, else the value. */

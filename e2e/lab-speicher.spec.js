@@ -354,3 +354,15 @@ test('the advice for an empty bay or a disk of the store can always be followed'
   await page.locator('#lab-bench .speicher-bay.is-empty').first().click();
   await expect(hint).toContainText('Im Lager liegt keine Platte mehr.');
 });
+
+test('screen readers hear every half day of the week, never an old one', async ({ page }) => {
+  await gotoApp(page, './#/werkstatt/speicher/sp-frei-backup?seed=4');
+  const live = page.locator('p[aria-live="polite"].visually-hidden');
+  await page.getByRole('button', { name: 'Woche starten' }).click();
+  for (let i = 0; i < 3; i += 1) {
+    await page.getByRole('button', { name: 'Halben Tag weiter' }).click();
+    const now = (await page.locator('#lab-status .lab-status-text').allInnerTexts()).filter((x) => /\d\d:00:/.test(x));
+    expect(now.length).toBeGreaterThan(0);
+    await expect(live).toContainText(now[0]);
+  }
+});
