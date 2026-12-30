@@ -652,21 +652,30 @@ test.describe('double tap', () => {
   });
 
   test('a key in between ends the double tap', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
     await gotoApp(page, './#/werkstatt/projekt/pr-r1?seed=5');
-    const chips = page.locator('.projekt-pred');
     await expect(page.locator('.projekt-box').first()).toBeVisible();
-    for (const box of await page.locator('.projekt-box').all()) {
-      await box.evaluate((x) => x.click());
-      if (await chips.count() > 1) break;
+    for (const key of [null, 'Shift']) {
+      // Each tap replaces the button under the finger by a new one.
+      await page.evaluate(() => {
+        window.taps = 0;
+        const put = () => {
+          document.querySelector('.under')?.remove();
+          const b = document.createElement('button');
+          b.className = 'under';
+          b.textContent = `Knopf ${window.taps}`;
+          b.style.cssText = 'position:fixed;z-index:99;left:100px;top:300px;width:120px;height:60px';
+          b.addEventListener('click', () => { window.taps += 1; put(); });
+          document.body.append(b);
+        };
+        put();
+      });
+      await page.touchscreen.tap(160, 330);
+      await expect.poll(() => page.evaluate(() => window.taps)).toBe(1);
+      if (key) await page.keyboard.press(key);
+      await page.touchscreen.tap(160, 330);
+      await page.waitForTimeout(450);
+      expect(await page.evaluate(() => window.taps), String(key)).toBe(key ? 2 : 1);
     }
-    const before = await chips.count();
-    const { x, y, width, height } = await chips.first().boundingBox();
-    const at = [x + width / 2, y + height / 2];
-    await page.touchscreen.tap(...at);
-    await page.keyboard.press('Shift');
-    await page.touchscreen.tap(...at);
-    await expect(chips).toHaveCount(before - 2);
   });
 
   test('quick taps on the same button all count', async ({ page }) => {
