@@ -486,7 +486,8 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
 
   // ---- start ----
   const fresh = (seed) => ({ ...newRun(entry.id, seed), topic: task.topic });
-  const useRun = (next) => { run = next; model = replay(lab, task, run); };
+  // Free building is never solved, whatever a damaged storage or backup says.
+  const useRun = (next) => { run = free && (next.done || next.demo) ? { ...next, done: false, demo: false } : next; model = replay(lab, task, run); };
   {
     const stored = readLabs(ctx.localStore).runs[task.id];
     const other = stored && wantedSeed !== null && stored.seed !== wantedSeed; // a link with other values

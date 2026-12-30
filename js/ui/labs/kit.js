@@ -134,11 +134,14 @@ export function numberField({ id, label, value, unit = '', min = 0, max = 1e9, s
     if (range && range !== source) range.value = String(current);
   };
   const emit = (v, source) => {
-    if (source !== input) note.textContent = '';
-    if (v === current) return;
+    const same = v === current;
     current = v;
     draw(source);
-    onChange(v);
+    if (source !== input) { // the refused text is gone, and the reason with it
+      note.textContent = '';
+      input.setAttribute('aria-invalid', 'false');
+    }
+    if (!same) onChange(v);
   };
   const button = (sign, text) => h('button', {
     type: 'button', class: 'lab-step', 'aria-label': `${label} ${text}`,

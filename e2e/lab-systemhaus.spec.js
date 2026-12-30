@@ -526,3 +526,19 @@ test('every task can be solved with the controls on screen', async ({ page }, in
   }
   expect(problems).toEqual([]);
 });
+
+test('a refused number is no longer marked once the slider sets a valid one', async ({ page }, info) => {
+  test.skip(!info.project.use.hasTouch, 'a mouse takes the focus from the field');
+  await openTask(page, 'sys-f1');
+  await openRow(page, 'hk');
+  const input = page.locator('#sys-hk');
+  const range = page.locator('#sys-hk-range');
+  await input.fill('9999999');
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await range.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const r = await range.boundingBox();
+  await page.touchscreen.tap(r.x + r.width * 0.7, r.y + r.height / 2);
+  await expect(input).toHaveAttribute('aria-invalid', 'false');
+  await expect(input).not.toHaveValue('9999999');
+  await expect(page.locator('#sys-hk-note')).toHaveText('');
+});

@@ -521,3 +521,15 @@ test('the same message with another text is announced again', async ({ page }) =
     await expect(page.locator('p[aria-live="polite"].visually-hidden')).toHaveText(`Zu viel: ${n}`);
   }
 });
+
+test('free building marked as solved in the storage still opens', async ({ page }) => {
+  const problems = watchProblems(page);
+  await page.addInitScript(() => localStorage.setItem('prueffit.labs', JSON.stringify({ runs: Object.fromEntries([['systemhaus', 'sys-f1'], ['netzwerk', 'stub-f1'], ['speicher', 'sp-frei-raid'], ['projekt', 'pr-f1']]
+    .map(([lab, id]) => [id, { lab, seed: 5, log: [], help: 0, done: true, demo: true, at: '2026-12-30T00:00:00Z' }])) })));
+  for (const route of ['systemhaus/sys-f1', 'netzwerk/stub-f1', 'speicher/sp-frei-raid', 'projekt/pr-f1']) {
+    await gotoApp(page, `./#/werkstatt/${route}`);
+    await expect(page.locator('#lab-bench')).toBeVisible();
+    await expect(page.locator('#lab-restart')).toBeVisible();
+  }
+  expect(problems.list()).toEqual([]);
+});
