@@ -636,16 +636,37 @@ test('numbers of four digits: boxes and axis of the Gantt chart stay readable', 
   expect(lefts.every(([left], i) => !i || left >= lefts[i - 1][1])).toBe(true);
 });
 
-test('numbers of three digits fit their cells', async ({ page }) => {
-  for (const width of [375, 390, 412]) {
+/** Lines of the boxes in which two numbers touch or one touches the frame, measured at the digits themselves. */
+const crowded = (page) => page.locator('.projekt-stage .projekt-line').evaluateAll((lines) => lines.flatMap((line) => {
+  const frame = line.getBoundingClientRect();
+  const texts = [...line.querySelectorAll('.projekt-cell')].filter((x) => x.textContent).map((x) => {
+    const r = document.createRange();
+    r.selectNodeContents(x);
+    return r.getBoundingClientRect();
+  });
+  const edges = [frame.left, ...texts.flatMap((r) => [r.left, r.right]), frame.right];
+  return edges.some((x, k) => k % 2 && x - edges[k - 1] < 2) ? [line.textContent] : [];
+}));
+
+test('numbers of three digits stand apart and in their box', async ({ page }) => {
+  for (const width of [320, 375, 390, 402, 412, 430, 440]) {
     await page.setViewportSize({ width, height: 844 });
     await open(page, 'pr-f1', 5);
-    const ids = await page.locator('.projekt-stage .projekt-box .projekt-name b').evaluateAll((list) => list.map((x) => x.textContent.replace(/[^A-Z]/g, '')));
-    for (const id of ids) { await box(page, id).click(); await page.locator('#projekt-dur').fill('60'); }
+    for (const id of ['A', 'B', 'C']) { await box(page, id).click(); await page.locator('#projekt-dur').fill('60'); }
     await expect(page.locator('.projekt-stage')).toContainText('120');
     await page.locator('#lab-bench button', { hasText: 'Vorgang' }).first().click(); // a loose one has buffers of three digits, too
     await expect(page.locator('.projekt-stage')).toContainText('119|119');
-    expect(await page.locator('.projekt-stage .projekt-cell').evaluateAll((list) => list.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent)), `${width}`).toEqual([]);
+    expect(await crowded(page), `${width}`).toEqual([]);
+    await box(page, 'C').click();
+    await page.locator('#projekt-dur').fill('5');
+    await expect(page.locator('.projekt-stage')).toContainText('55|55');
+    expect(await crowded(page), `${width}, C = 5`).toEqual([]);
+    // Typing errors of three digits in every field.
+    await open(page, 'pr-b4', 3);
+    await box(page, 'A').click();
+    for (const f of ['faz', 'fez', 'saz', 'sez', 'gp', 'fp']) if (await page.locator(`#projekt-${f}`).count()) await page.locator(`#projekt-${f}`).fill('100');
+    await page.locator('#projekt-check').click();
+    expect(await crowded(page), `${width}, own calculation`).toEqual([]);
   }
 });
 
