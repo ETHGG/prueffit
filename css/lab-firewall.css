@@ -5,6 +5,7 @@
 .firewall-card > :not(:first-child) { margin-top: .75rem; }
 .firewall-card .button { padding: .5rem .6rem; }
 .firewall-card .lab-field, .firewall-card .lab-choice { margin-bottom: 0; }
+.firewall-row.is-open { scroll-margin-bottom: 4rem; } /* opened at the lower edge, „Löschen“ must not come to lie under the finger */
 
 /* Network: internet on top, the wall between it and the two inner zones */
 .firewall-map { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }

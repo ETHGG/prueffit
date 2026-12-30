@@ -85,6 +85,14 @@ export function openedIntoSight(node) {
   intoSight(node?.firstElementChild);
 }
 
+/** Runs `step` so that the pressed button (`find()`, it may be drawn anew) stays under the finger: the next tap hits nothing else. */
+export function inPlace(find, step) {
+  const before = find().getBoundingClientRect().top;
+  const done = step();
+  window.scrollBy({ top: (find()?.getBoundingClientRect().top ?? before) - before });
+  return done;
+}
+
 const show = (v) => (v + 0).toLocaleString('de-DE', { maximumFractionDigits: 2, useGrouping: false });
 
 /**

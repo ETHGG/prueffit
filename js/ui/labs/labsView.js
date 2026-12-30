@@ -7,6 +7,7 @@
 import { h, append, focusHeading, plural } from '../dom.js';
 import { fold } from '../fold.js';
 import { renderNoteContent } from '../notesView.js';
+import { inPlace } from './kit.js';
 import { recordPractice } from '../../storage.js';
 import { LAB_ROUTE, labById, labText, labsForTopics, labForTopic } from '../../labs/registry.js';
 import { LABS_KEY, MAX_SEED, isOpen, readLabs, writeLabs, withRun, withSolved } from '../../labs/store.js';
@@ -261,7 +262,7 @@ function runTask(body, ctx, { entry, task, content, lab, mount }, wantedSeed) {
   const debriefEl = h('div', { id: 'lab-debrief' });
   const briefEl = h('div', { class: 'lab-brief' });
   const live = h('p', { class: 'visually-hidden', 'aria-live': 'polite' });
-  const undoButton = h('button', { type: 'button', class: 'button secondary', id: 'lab-undo', onClick: () => undo() }, '↶ Rückgängig');
+  const undoButton = h('button', { type: 'button', class: 'button secondary', id: 'lab-undo', onClick: () => inPlace(() => undoButton, undo) }, '↶ Rückgängig');
   const restartButton = h('button', { type: 'button', class: 'button secondary', id: 'lab-restart', onClick: () => restart() }, 'Neu starten');
   const text = (md) => renderNoteContent(fillText(md, model.vars));
 

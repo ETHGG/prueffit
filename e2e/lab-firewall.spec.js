@@ -218,3 +218,40 @@ test('Nach „Löschen“ und „Neue Regel“ steht das Ergebnis im Bild', asyn
   await expect(rows(page).last().getByRole('button').first()).toBeFocused();
   await expectInSight(page, rows(page).last());
 });
+
+test('Ausschalten, Rückgängig und Aufklappen: der zweite Tipp auf dieselbe Stelle trifft nichts anderes', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'taps need a touch screen');
+  const twice = async (target, times = 2) => {
+    const box = await target.boundingBox();
+    for (let i = 0; i < times; i += 1) {
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(500);
+    }
+  };
+  await open(page, 'fw-frei-dmz', 3);
+  await bench(page, 'send').click();
+  await expect(verdict(page)).toBeVisible({ timeout: 15000 });
+  const count = await rows(page).count();
+  await rows(page).first().getByRole('button').first().click();
+  await twice(bench(page, 'toggle'));
+  await expect(rows(page)).toHaveCount(count);
+  await expect(bench(page, 'toggle')).toHaveText('Ausschalten');
+  // Undo three times: the list above the button grows again.
+  await open(page, 'fw-reihenfolge', 3);
+  const all = await rows(page).count();
+  for (let i = 0; i < 3; i += 1) {
+    await rows(page).first().getByRole('button').first().click();
+    await bench(page, 'delete').click();
+  }
+  await page.locator('#lab-undo').evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().bottom - innerHeight + 100));
+  await twice(page.locator('#lab-undo'), 3);
+  await expect(rows(page)).toHaveCount(all);
+  await expect(page.locator('#lab-undo')).toBeDisabled();
+  await expect(page.locator('.firewall-editor')).toHaveCount(0);
+  // Opened right above the tab bar.
+  const head = rows(page).nth(1).getByRole('button').first();
+  const tabs = await page.locator('.tabbar').boundingBox();
+  await head.evaluate((el, y) => window.scrollBy(0, el.getBoundingClientRect().bottom - y), tabs.y - 4);
+  await twice(head);
+  await expect(rows(page)).toHaveCount(all);
+});

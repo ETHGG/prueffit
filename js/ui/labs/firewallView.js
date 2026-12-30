@@ -2,7 +2,7 @@
 // The way of a test packet is always computed from the current rules (connect() of the lab), never stored.
 
 import { h } from '../dom.js';
-import { s, redraw, intoSight, openedIntoSight, watchPress, selectField, choiceField } from './kit.js';
+import { s, redraw, intoSight, openedIntoSight, inPlace, watchPress, selectField, choiceField } from './kit.js';
 import {
   MAX_RULES, ZONES, SERVICES, RULE_SERVICES, ACTIONS, connect, explain, idleReason, objectName, objectsOf, packetText, ruleService, serviceText,
 } from '../../labs/firewall.js';
@@ -161,13 +161,10 @@ export function mount(el, api) {
 
   function move(id, by) {
     const key = by < 0 ? 'up' : 'down';
-    const before = find(key).getBoundingClientRect().top;
-    if (!step({ type: 'move', id, by })) return;
+    if (!inPlace(() => find(key), () => step({ type: 'move', id, by }))) return;
     const place = api.state.rules.findIndex((r) => r.id === id) + 1;
     api.say(`Die Regel steht jetzt auf Platz ${place}.`, true);
     focusOn(key, `rule-${id}`);
-    // The button stays under the finger: the next tap moves the rule again and hits nothing else.
-    window.scrollBy({ top: find(key).getBoundingClientRect().top - before });
   }
   function remove(id) {
     const at = api.state.rules.findIndex((r) => r.id === id);
@@ -243,7 +240,7 @@ export function mount(el, api) {
         button('up', '↑ Nach oben', () => move(rule.id, -1), undefined, { disabled: i === 0 }),
         button('down', '↓ Nach unten', () => move(rule.id, 1), undefined, { disabled: i === last }),
         button('edit', 'Ändern', () => edit(rule)),
-        button('toggle', rule.on ? 'Ausschalten' : 'Einschalten', () => step({ type: 'toggle', id: rule.id }, rule.on ? 'Regel ausgeschaltet.' : 'Regel eingeschaltet.')),
+        button('toggle', rule.on ? 'Ausschalten' : 'Einschalten', () => inPlace(() => find('toggle'), () => step({ type: 'toggle', id: rule.id }, rule.on ? 'Regel ausgeschaltet.' : 'Regel eingeschaltet.'))),
         button('delete', 'Löschen', () => remove(rule.id))) : null);
   }
 
