@@ -21,7 +21,7 @@
 
 ## Nachtbetrieb (Auftrag 23.11.2026, 22:56, ab sofort jede Nacht)
 
-**Läuft gerade:** Werkstatt (Auftrag des Nutzers, Version 2.24.0) seit 08:36 am 30.12.2026 (begonnen 29.12.2026 14:34, Sperre erneuert)
+**Läuft gerade:** Werkstatt (Auftrag des Nutzers, Version 2.24.0) seit 09:31 am 30.12.2026 (begonnen 29.12.2026 14:34, Sperre erneuert)
 
 Regeln für alle Nachtläufe:
 - Arbeitsfenster: werktags bis 08:00, Sa/So bis 09:30 fertig sein (Europe/Berlin). Zeitplan und Modelle: Tabelle „Geplante Aufgaben“ unten. Das Kontingent darf weitgehend genutzt werden, aber nie ins Limit laufen.
