@@ -1002,6 +1002,12 @@ describe('messages never contradict the state', () => {
     if (!jsdom && !process.env.VITEST) return; // scripts/offline without npm install
     const { window } = new jsdom.JSDOM('<!doctype html><body></body>');
     window.Element.prototype.scrollIntoView = () => {};
+    window.scrollBy = () => {};
+    // jsdom only prints what a listener throws, so it is collected here.
+    const thrown = [];
+    window.addEventListener('error', (e) => { e.preventDefault(); thrown.push(e.message); });
+    vi.stubGlobal('window', window);
+    vi.stubGlobal('getComputedStyle', window.getComputedStyle.bind(window));
     vi.stubGlobal('document', window.document);
     vi.stubGlobal('Node', window.Node);
     vi.stubGlobal('CSS', { escape: (x) => x });
@@ -1012,6 +1018,7 @@ describe('messages never contradict the state', () => {
       for (const t of content.tasks) {
         for (let seed = 1; seed <= (t.mode === 'frei' ? 20 : t.id === 'sp-fix-datei' ? 8 : 2) * more; seed += 1) walk(t, seed, 12, seen);
       }
+      expect([...new Set(thrown)]).toEqual([]);
       // The walks must really get to the interesting places.
       for (const id of ['degraded', 'rebuild', 'lost', 'empty', 'deleted', 'mixed', 'others', 'hopeless', 'stand', 'file-ok', 'file-old']) expect([...seen]).toContain(id);
     } finally {
