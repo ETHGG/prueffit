@@ -1,0 +1,258 @@
+{
+  "lab": "firewall",
+  "simplifications": [
+    "Eine Firewall trennt alle drei Netze (einstufige DMZ). Üblich ist auch der zweistufige Aufbau mit äußerer und innerer Firewall.",
+    "Adressumsetzung (NAT) und Portweiterleitung sind schon eingerichtet. Hier geht es nur um die Regeln.",
+    "Regeln nennen Geräte und Zonen statt IP-Adressen. Die gezeigten Geräte stehen für das ganze Netz.",
+    "Jeder Dienst hat hier genau einen Port. In echt nutzt DNS zusätzlich TCP 53 und HTTP/3 UDP 443. Der Datenbank-Port hängt vom Produkt ab, TCP 5432 ist ein Beispiel.",
+    "„Verweigern“ steht für beides: das Paket still verwerfen oder eine Ablehnung zurückschicken.",
+    "Beim zustandslosen Paketfilter prüfen Antwort-Regeln nur Adressen und Quellport. Manche echten Filter können bei TCP zusätzlich das ACK-Bit auswerten. Gefälschte Quellports kommen hier nicht vor.",
+    "Beide Firewall-Arten prüfen nur Adressen, Ports und Protokoll. Den Inhalt der Pakete prüft hier niemand."
+  ],
+  "tasks": [
+    {
+      "id": "fw-website",
+      "mode": "bauen",
+      "level": 1,
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "site",
+      "title": "Die Website geht online",
+      "brief": "Kunde: **{firma}**. Der neue Webserver steht in der DMZ. Kunden im Internet und die Leute im LAN sollen die Website per HTTPS öffnen können.\n\nSo geht es:\n\n1. Tippe auf **Testpaket senden**. Noch bleibt das Paket hängen.\n2. Lege mit **Neue Regel** eine Freigabe an: Quelle, Ziel, Dienst, erlauben.\n3. Sende das Paket noch einmal.",
+      "hints": [
+        "Eine Firewall lässt nur durch, was eine Regel ausdrücklich erlaubt. Wer soll wohin, und mit welchem Dienst?",
+        "Das Ziel ist der Webserver, der Dienst ist HTTPS (TCP 443). Die Besucher kommen aus dem Internet und aus dem LAN. Für beide zusammen passt die Quelle „beliebig“.",
+        "Lege diese Regel an:\n\n- beliebig → Webserver, HTTPS (TCP 443), erlauben\n\nZwei Regeln mit den Quellen Internet und LAN gehen auch. Die Antworten des Webservers brauchen keine eigene Regel, weil diese Firewall sich Verbindungen merkt."
+      ],
+      "debrief": {
+        "problem": "Ohne passende Regel gilt der Schluss: alles verweigern (Default Deny). Deshalb war der Webserver nicht erreichbar.",
+        "why": "Die Freigabe nennt genau ein Ziel und einen Dienst. Alles andere bleibt zu, zum Beispiel SSH aus dem Internet.",
+        "exam": "Oft bekommst du eine Regeltabelle und ein Paket. Du nennst die Regel, die entscheidet. Oder du erklärst, was Default Deny bedeutet."
+      }
+    },
+    {
+      "id": "fw-buero",
+      "mode": "bauen",
+      "level": 1,
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "office",
+      "title": "Das Büro will ins Internet",
+      "brief": "Kunde: **{firma}**. Die Website läuft schon. Jetzt soll das ganze LAN hinaus dürfen:\n\n- Webseiten im Internet per HTTPS öffnen\n- {wofuer}: {zusatz}\n\nVon außen soll weiter niemand ins LAN kommen. Mehr als bestellt wird nicht geöffnet.",
+      "hints": [
+        "Eine Regel hat eine Richtung. Wer baut hier die Verbindung auf, das LAN oder das Internet?",
+        "Quelle ist das LAN, Ziel ist das Internet. Du brauchst eine Regel je Dienst. „Alle Dienste“ wäre zu viel.",
+        "Lege diese beiden Regeln an:\n\n- LAN → Internet, HTTPS (TCP 443), erlauben\n- LAN → Internet, {zusatz}, erlauben\n\nEine Regel in Gegenrichtung ist nicht nötig. Die Firewall erkennt die Antworten und lässt sie zurück."
+      ],
+      "debrief": {
+        "problem": "Das LAN hatte noch keine Freigabe nach draußen, also griff Default Deny.",
+        "why": "Beide Regeln gelten nur für Verbindungen, die im LAN beginnen. Die zustandsbehaftete Firewall (Stateful Packet Inspection) merkt sich diese Verbindungen und lässt nur die passenden Antworten herein.",
+        "exam": "Typisch ist: „Welche Regeln braucht das Netz, damit die Mitarbeitenden surfen können?“ Gefragt sind Quelle, Ziel, Protokoll mit Port und Aktion."
+      }
+    },
+    {
+      "id": "fw-ausnahme",
+      "mode": "bauen",
+      "level": 2,
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "exception",
+      "title": "Alle dürfen, einer nicht",
+      "brief": "Kunde: **{firma}**. Alle Geräte im LAN kommen per HTTPS ins Internet. {wer} soll das ab heute nicht mehr dürfen. Die Website auf dem Webserver bleibt für alle Geräte erreichbar, auch für {wen}.",
+      "hints": [
+        "Die Firewall liest von oben nach unten und hört beim ersten Treffer auf. Was heißt das für eine Ausnahme?",
+        "Du kannst {wen} mit einer eigenen Regel sperren. Achte darauf, wo sie steht: Eine neue Regel landet unten.",
+        "Ein Weg:\n\n- Lege an: {sperre}\n- Schiebe sie nach oben, bis sie über der Freigabe steht: {freigabe}\n\nEin anderer Weg: Ersetze die Freigabe für das LAN durch einzelne Freigaben für die übrigen Geräte."
+      ],
+      "debrief": {
+        "problem": "Die Freigabe für das LAN gilt auch für {wen}. Steht eine Sperre erst darunter, kommt sie nie an die Reihe.",
+        "why": "Es gilt First Match: Die erste passende Regel entscheidet. Deshalb gehört die spezielle Regel über die allgemeine.",
+        "exam": "Häufig sollst du Regeln in die richtige Reihenfolge bringen oder begründen, warum eine Sperre ohne Wirkung bleibt."
+      }
+    },
+    {
+      "id": "fw-dmz",
+      "mode": "bauen",
+      "level": 3,
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "dmz",
+      "title": "Die DMZ richtig absichern",
+      "brief": "Kunde: **{firma}**. Webserver und Mailserver stehen in der DMZ, der Datenbankserver steht im LAN. Gebraucht werden genau diese Wege:\n\n- Website per HTTPS, aus dem Internet und aus dem LAN\n- Mails annehmen (SMTP), aus dem Internet und aus dem LAN\n- Der Mailserver verschickt Mails ins Internet (SMTP)\n- Der Webserver fragt den Datenbankserver ab (TCP 5432)\n- Der Admin-PC wartet per SSH den {wartung}\n\nEine Regel gibt es schon.",
+      "hints": [
+        "Geh die Liste Punkt für Punkt durch. Wer baut die Verbindung auf? Aus der DMZ ins LAN soll so wenig wie möglich gehen.",
+        "Nimm als Quelle und Ziel einzelne Geräte statt ganzer Zonen. Nur Website und Mailannahme haben die Quelle „beliebig“. Der Webserver braucht im LAN nur ein Gerät und einen Port.",
+        "Diese Regel war von Anfang an da:\n\n- {fertig}\n\nDazu kommen:\n\n{regeln}\n\nDie Reihenfolge ist hier egal, weil alle Regeln etwas erlauben."
+      ],
+      "debrief": {
+        "problem": "Server, die aus dem Internet erreichbar sind, werden am ehesten angegriffen. Darum stehen sie getrennt vom LAN in der DMZ.",
+        "why": "Übernimmt jemand den Webserver, erreicht er im LAN nur den einen Datenbank-Port. Der Weg ins übrige LAN bleibt zu.",
+        "exam": "Das ist eine typische Aufgabe: Formuliere ein Regelwerk mit Quelle, Ziel, Port und Aktion. Punkte gibt es für genau eine Freigabe aus der DMZ zur Datenbank, für SSH nur vom Admin und für „alles verweigern“ am Ende."
+      }
+    },
+    {
+      "id": "fw-paketfilter",
+      "mode": "bauen",
+      "level": 3,
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "filter",
+      "title": "Der alte Paketfilter",
+      "brief": "Kunde: **{firma}**. Hier arbeitet noch ein zustandsloser Paketfilter. Er merkt sich keine Verbindungen. Die Website läuft schon, mit einer Regel für die Anfragen und einer für die Antworten.\n\nJetzt sollen alle Geräte im LAN ins Internet: per HTTPS und mit {zusatz}.",
+      "hints": [
+        "Sieh dir die beiden vorhandenen Regeln an. Warum braucht die Website zwei?",
+        "Jeder Dienst braucht zwei Regeln. Bei der Antwort sind Quelle und Ziel vertauscht, und der Port des Dienstes ist jetzt der Quellport.",
+        "Lege diese vier Regeln an:\n\n{regeln}\n\nFür die Antworten wählst du bei „Welche Pakete?“ die Antworten aus."
+      ],
+      "debrief": {
+        "problem": "Ein zustandsloser Paketfilter sieht jedes Paket einzeln. Dass ein Paket die Antwort auf eine erlaubte Anfrage ist, weiß er nicht.",
+        "why": "Mit dem Regelpaar kommen Anfrage und Antwort durch. Der Nachteil: Die Antwort-Regel prüft nur Adressen und Ports. Ein Angreifer kann den Quellport selbst wählen. Eine zustandsbehaftete Firewall ist deshalb sicherer und braucht weniger Regeln.",
+        "exam": "Gefragt wird der Unterschied zwischen Paketfilter und Stateful Packet Inspection. Wichtig ist: Verbindungen merken, passende Antworten automatisch zulassen."
+      }
+    },
+    {
+      "id": "fw-port-offen",
+      "mode": "reparieren",
+      "level": 1,
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "open",
+      "title": "Der Scan schlägt Alarm",
+      "brief": "Kunde: **{firma}**. Ein Dienstleister hat das Netz von außen geprüft und einen offenen Zugang ins LAN gefunden. Im Betrieb ist niemandem etwas aufgefallen.\n\nFinde die Lücke und schließe sie. Website und Internetzugang müssen weiter laufen.",
+      "hints": [
+        "Lies die Regeln einzeln: Welche erlaubt etwas, das im Auftrag nicht vorkommt?",
+        "Die Meldung nennt Quelle, Ziel und Dienst. Schick genau dieses Paket los und schau, an welcher Regel es durchkommt.",
+        "Zu viel ist diese Regel:\n\n- {loch}\n\nLösche sie oder schalte sie aus. Danach greift für diese Pakete der feste Schluss: alles verweigern."
+      ],
+      "debrief": {
+        "problem": "Diese Regel öffnete einen Zugang ins LAN: {loch}. Solche Regeln bleiben oft nach einem Test oder einer Fernwartung stehen.",
+        "why": "Ohne die Freigabe gilt Default Deny. Fernzugriff von außen gehört über ein VPN, nicht über einen offenen Port.",
+        "exam": "Du sollst zum Beispiel ein Regelwerk beurteilen und die gefährliche Freigabe nennen. Oder du begründest, warum RDP nie direkt ins Internet freigegeben wird."
+      }
+    },
+    {
+      "id": "fw-dienst",
+      "mode": "reparieren",
+      "level": 1,
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "service",
+      "title": "Nach dem Umbau geht etwas nicht",
+      "brief": "Kunde: **{firma}**. Gestern hat jemand die Regeln neu eingetippt. Seitdem klappt eine Verbindung nicht mehr.\n\nVorgesehen sind nur: Website per HTTPS für alle, HTTPS aus dem LAN ins Internet und die Datenbank für den Webserver.",
+      "hints": [
+        "Es gibt für jeden Weg eine Regel. Passt jede davon wirklich zu ihrem Zweck?",
+        "Schick das Paket aus der Meldung los. Bei den Regeln steht, was nicht passt: Quelle, Ziel oder Dienst.",
+        "Diese Regel gilt für den falschen Dienst:\n\n- {regel}\n\nÄndere den Dienst auf {richtig}."
+      ],
+      "debrief": {
+        "problem": "In der Regel stand {falsch} statt {richtig}. Das gewünschte Paket passte auf keine Regel, dafür war ein unnötiger Dienst offen.",
+        "why": "Eine Regel greift nur, wenn Quelle, Ziel und Dienst zusammen passen. Mit dem richtigen Dienst stimmt die Freigabe wieder.",
+        "exam": "Standardports solltest du auswendig können: HTTPS 443, HTTP 80, SSH 22, SMTP 25, DNS 53, RDP 3389. Oft ordnest du sie Diensten zu."
+      }
+    },
+    {
+      "id": "fw-reihenfolge",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "order",
+      "title": "Eigentlich ist es doch erlaubt",
+      "brief": "Kunde: **{firma}**. Seit gestern ist etwas gesperrt, das vorher ging. Der Admin sagt: „Die Freigabe steht doch in der Liste!“\n\nBring alles wieder zum Laufen, ohne mehr zu öffnen als nötig.",
+      "hints": [
+        "Eine Freigabe in der Liste hilft nur, wenn das Paket bis zu ihr kommt.",
+        "Schick das Paket aus der Meldung los und schau, wo es stehen bleibt. Was steht weiter oben als die Freigabe?",
+        "Im Weg ist diese Sperre:\n\n- {sperre}\n\nSchiebe sie unter die Freigaben oder lösche sie. Der feste Schluss verweigert ohnehin alles, was nicht erlaubt ist."
+      ],
+      "debrief": {
+        "problem": "Eine allgemeine Sperre stand ganz oben: {sperre}. Die Pakete trafen sie zuerst. Die Freigabe weiter unten kam nicht mehr an die Reihe: {freigabe}.",
+        "why": "Die erste passende Regel entscheidet (First Match). Spezielle Freigaben gehören nach oben, allgemeine Sperren nach unten.",
+        "exam": "Beliebt ist die Frage: „Ein Kollege fügt ganz oben eine Regel ein. Was ist die Folge?“ Geh die Liste dann Zeile für Zeile durch."
+      }
+    },
+    {
+      "id": "fw-sperre-wirkungslos",
+      "mode": "reparieren",
+      "level": 2,
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "late",
+      "title": "Die Sperre wirkt nicht",
+      "brief": "Kunde: **{firma}**. {wer} soll nicht ins Internet. Eine Sperre ist eingetragen, trotzdem funktioniert der Zugriff noch.\n\nSorge dafür, dass die Sperre wirkt. Alle anderen Geräte im LAN sollen weiter ins Internet kommen, und die Website bleibt für alle erreichbar.",
+      "hints": [
+        "Die Sperre selbst ist richtig geschrieben. Wird sie überhaupt gelesen?",
+        "Sende ein HTTPS-Paket für {wen} ins Internet. Welche Regel entscheidet?",
+        "Diese Sperre muss höher stehen:\n\n- {sperre}\n\nSchiebe sie über die Freigabe für das LAN:\n\n- {freigabe}"
+      ],
+      "debrief": {
+        "problem": "Die Freigabe für das ganze LAN stand über der Sperre. Sie passte zuerst, und die Firewall hörte dort auf zu lesen.",
+        "why": "Steht die spezielle Regel oben, trifft sie {wen} zuerst. Alle anderen Geräte passen nicht auf sie und erreichen die Freigabe darunter.",
+        "exam": "Du sollst eine Regel finden, die nie greift, und die richtige Reihenfolge angeben. Merke: speziell vor allgemein."
+      }
+    },
+    {
+      "id": "fw-antwort",
+      "mode": "reparieren",
+      "level": 3,
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "reply",
+      "title": "Die Anfrage geht raus, nichts kommt zurück",
+      "brief": "Kunde: **{firma}**. Hier arbeitet ein zustandsloser Paketfilter. Seit einer Änderung gibt es Beschwerden, obwohl die Anfragen laut Protokoll durchgehen.\n\nVorgesehen sind nur die Website per HTTPS für alle und HTTPS aus dem LAN ins Internet.",
+      "hints": [
+        "Dieser Paketfilter merkt sich nichts. Was braucht eine Verbindung außer der Anfrage noch?",
+        "Vergleiche die beiden Wege. Zu jeder Anfrage gehört eine eingeschaltete Regel für die Antwort: Quelle und Ziel vertauscht, der Port des Dienstes als Quellport.",
+        "So muss die Regel für die Antworten aussehen:\n\n- {antwort}\n\nDas war am Anfang falsch: {was}"
+      ],
+      "debrief": {
+        "problem": "{was} Die Anfrage kam an, aber das Antwortpaket blieb am festen Schluss hängen: alles verweigern.",
+        "why": "Zu dieser Anfrage gehört jetzt wieder ein Rückweg: {anfrage}. Eine zustandsbehaftete Firewall hätte die Antwort ohne eigene Regel durchgelassen.",
+        "exam": "Du erklärst, warum ein einfacher Paketfilter Regeln für beide Richtungen braucht und eine Stateful-Firewall nicht."
+      }
+    },
+    {
+      "id": "fw-dmz-offen",
+      "mode": "reparieren",
+      "level": 3,
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "wide",
+      "title": "Die DMZ steht zu weit offen",
+      "brief": "Kunde: **{firma}**. Alles läuft, aber die Sicherheitsprüfung ist durchgefallen: Wer den Webserver übernimmt, hätte freie Bahn.\n\nMach die DMZ dicht. Diese Wege müssen bleiben: Website und Mailannahme für Internet und LAN, die Datenbank (TCP 5432) für den Webserver, SSH vom Admin-PC zum Webserver.",
+      "hints": [
+        "Aus welcher Zone darf man hier zu viel? Welcher einzelne Weg aus dieser Zone wird wirklich gebraucht?",
+        "Nur löschen reicht nicht, dann verliert der Webserver seine Datenbank. Mach die Regel eng: ein Gerät, ein Ziel, ein Dienst.",
+        "Zu weit ist diese Regel:\n\n- {weit}\n\nÄndere sie so:\n\n- {eng}"
+      ],
+      "debrief": {
+        "problem": "Diese Regel erlaubte viel zu viel: {weit}. Ein übernommener Server in der DMZ hätte damit das LAN angreifen können.",
+        "why": "Aus der DMZ ins LAN ist grundsätzlich alles gesperrt. Erlaubt ist nur der eine nötige Weg vom Webserver zum Datenbankserver.",
+        "exam": "Erkläre, welche Verbindungen zwischen Internet, DMZ und LAN erlaubt sein sollten. Punkte gibt es für „DMZ ins LAN grundsätzlich gesperrt“."
+      }
+    },
+    {
+      "id": "fw-doppelt",
+      "mode": "reparieren",
+      "level": 3,
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "both",
+      "title": "Zwei Meldungen auf einmal",
+      "brief": "Kunde: **{firma}**. Heute kommt alles zusammen: Etwas Wichtiges geht nicht, und die Sicherheitsprüfung findet eine Lücke.\n\nVorgesehen sind nur: Website per HTTPS und Mailannahme per SMTP für Internet und LAN, Mailversand vom Mailserver ins Internet, HTTPS aus dem LAN ins Internet.",
+      "hints": [
+        "Nimm dir eine Meldung nach der anderen vor. Es sind zwei verschiedene Fehler.",
+        "Schick für jede Meldung das passende Testpaket los. Eines bleibt zu früh hängen, das andere kommt an einer Regel durch, die niemand bestellt hat.",
+        "Das sind die beiden Fehler:\n\n- Zu viel erlaubt: {loch}. Lösche die Regel.\n- Zu weit oben: {sperre}. Schiebe die Regel unter die Freigaben oder lösche sie."
+      ],
+      "debrief": {
+        "problem": "Eine Freigabe öffnete einen unnötigen Dienst für das Internet: {loch}. Dazu stand eine allgemeine Sperre über einer Freigabe: {freigabe}.",
+        "why": "Ohne die überflüssige Freigabe ist die Lücke zu. Mit der Sperre unter den Freigaben, oder ganz ohne sie, kommt alles Bestellte wieder durch.",
+        "exam": "In größeren Aufgaben prüfst du ein ganzes Regelwerk: Was fehlt, was ist zu viel, was steht falsch? Geh Zeile für Zeile vor und begründe jede Änderung."
+      }
+    },
+    {
+      "id": "fw-frei-dmz",
+      "mode": "frei",
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "freeDmz",
+      "title": "Spielplatz mit DMZ",
+      "brief": "Hier darfst du alles. Ein paar Ideen:\n\n- Setze ganz oben „beliebig → beliebig, alle Dienste, erlauben“. Was kommt jetzt von außen durch?\n- Lösche alle Regeln.\n- Schalte auf „merkt sich nichts“ um. Warum geht plötzlich fast nichts mehr?\n- Schick ein Paket vom Webserver zum Mailserver. Warum fragt niemand die Firewall?"
+    },
+    {
+      "id": "fw-frei-filter",
+      "mode": "frei",
+      "topic": "sicherheit.netzsicherheit",
+      "scene": "freeFilter",
+      "title": "Spielplatz mit Paketfilter",
+      "brief": "Dieser Paketfilter merkt sich keine Verbindungen. Ein paar Ideen:\n\n- Schick ein HTTPS-Paket vom Büro-PC ins Internet und schau, wo die Antwort hängen bleibt.\n- Lege die fehlende Regel für die Antworten an.\n- Schalte auf „merkt sich Verbindungen“ um. Welche Regeln brauchst du dann nicht mehr?"
+    }
+  ]
+}

@@ -28,6 +28,11 @@ export const LABS = Object.freeze([
     text: 'Netzpläne bauen, den kritischen Pfad finden und ein verspätetes Projekt retten.',
     topics: ['projekt.planung', 'projekt.risiko'],
   },
+  {
+    id: 'firewall', short: 'Firewall', title: 'Firewall-Labor', icon: '🧱',
+    text: 'Regeln anlegen und sortieren, Testpakete durchschicken und sehen, welche Regel greift.',
+    topics: ['sicherheit.netzsicherheit'],
+  },
 ]);
 
 export const LAB_ROUTE = 'werkstatt';
