@@ -1668,7 +1668,8 @@ describe('nothing breaks without a word', () => {
         expect(solvedIn(broken, b2, m.vars)).toBe(false);
         const said = lab.status(broken, b2, m.vars);
         expect(said.map((x) => x.text).join(' ')).not.toContain('Keine Störung');
-        expect(said[0]).toMatchObject({ text: 'Der Auftrag ist noch nicht fertig.', why: expect.any(String) });
+        expect(said[0].text).toBe('Der Auftrag ist noch nicht fertig.');
+        expect(said[0].why).toBeTruthy();
       }
     }
   });
