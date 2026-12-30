@@ -350,6 +350,7 @@ test('the advice for an empty bay or a disk of the store can always be followed'
   await expect(hint).toContainText('Alle Schächte sind belegt. Zieh zuerst eine Platte heraus.');
   await gotoApp(page, './#/werkstatt/speicher/sp-raid-start?seed=5');
   const chips = page.locator('#lab-bench .speicher-chip');
+  await expect(page.locator('#lab-bench .speicher-bay.is-empty').first()).toBeVisible(); // count() does not wait for the lab
   for (let bay = 0; await chips.count(); bay += 1) { await chips.first().click(); await bench(page, `bay-${bay}`).click(); }
   await page.locator('#lab-bench .speicher-bay.is-empty').first().click();
   await expect(hint).toContainText('Im Lager liegt keine Platte mehr.');
