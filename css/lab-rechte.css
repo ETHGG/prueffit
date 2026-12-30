@@ -1,0 +1,74 @@
+/* Werkstatt: permissions lab (since 2.25), loaded with the lab */
+
+.rechte-card { padding: .85rem; }
+.rechte-card p { margin: 0; }
+.rechte-card > :not(:first-child) { margin-top: .6rem; }
+.rechte-sub { color: var(--muted); font-size: .88rem; font-weight: 400; line-height: 1.35; }
+.rechte-card h3.rechte-kind { font-size: 1rem; margin: 1rem 0 0; }
+.rechte-kind + .rechte-sub { margin-top: .1rem; }
+
+.rechte-tree, .rechte-entries { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.rechte-node {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; width: 100%; min-height: 48px; padding: .4rem .6rem; text-align: left;
+  font: inherit; color: var(--text); background: var(--surface); border: 2px solid var(--muted); border-radius: 10px;
+}
+button.rechte-node { cursor: pointer; touch-action: manipulation; }
+.rechte-node[aria-pressed="true"], .rechte-node[aria-expanded="true"] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.rechte-node-text { flex: 1 1 7rem; min-width: 0; display: grid; gap: .1rem; }
+.rechte-node-text > * { overflow-wrap: anywhere; }
+.rechte-arrow { flex: none; color: var(--muted); }
+.rechte-inherited > .rechte-node { border-style: dashed; background: var(--surface-2); }
+
+/* Lines of the tree: solid as long as rights are inherited, dashed after that. */
+.rechte-tree .is-sub { position: relative; margin-left: 1.6rem; }
+.rechte-tree .is-sub::before { content: ''; position: absolute; left: -.9rem; top: -.45rem; bottom: 50%; width: .9rem; border: solid var(--primary); border-width: 0 0 2px 2px; border-bottom-left-radius: 8px; }
+.rechte-tree .is-sub:not(:last-child)::after { content: ''; position: absolute; left: -.9rem; top: 50%; bottom: 0; border-left: 2px solid var(--muted); }
+.rechte-tree .is-cut::before { border-color: var(--muted); border-style: dashed; }
+
+.rechte-icon { flex: none; width: 32px; height: 28px; fill: var(--surface-2); stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rechte-icon.is-folder { stroke: var(--partial); fill: var(--partial-bg); }
+.rechte-icon.is-g, .rechte-icon.is-dl { stroke: var(--primary); }
+.rechte-icon .frame { fill: none; }
+.rechte-icon.is-dl > :not(.frame) { transform: scale(.82); transform-origin: 50% 50%; }
+
+.rechte-badge { flex: none; padding: .15rem .5rem; border-radius: 999px; font-size: .82rem; font-weight: 700; color: var(--muted); background: var(--surface-2); }
+.rechte-badge.is-ok { color: var(--ok); background: var(--ok-bg); }
+.rechte-badge.is-bad { color: var(--bad); background: var(--bad-bg); }
+.rechte-perm { font-size: .9rem; font-weight: 600; }
+.rechte-perm.is-allow { color: var(--ok); }
+.rechte-perm.is-deny { color: var(--bad); }
+
+.rechte-panel, .rechte-picker { background: var(--surface-2); border-radius: 10px; padding: .7rem; display: grid; gap: .6rem; }
+li > .rechte-panel { margin-top: .35rem; }
+.rechte-panel .lab-choice, .rechte-card > .lab-choice { margin: 0; }
+.rechte-card .segmented input:not(:checked) + span { border-color: var(--muted); } /* at least 3:1 */
+.rechte-empty { padding: .6rem; border: 2px dashed var(--muted); border-radius: 10px; }
+.rechte-effect { padding: .5rem .7rem; border-left: 4px solid var(--primary); border-radius: 6px; background: var(--surface-2); font-size: .92rem; animation: rechte-in .25s ease-out; }
+.rechte-members .rechte-effect { background: var(--surface); }
+
+.rechte-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rechte-tries { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.2rem, 1fr)); gap: .5rem; }
+.rechte-chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 46px; max-width: 100%; padding: .3rem .7rem; font: inherit; font-size: .95rem; font-weight: 600; overflow-wrap: anywhere;
+  color: var(--text); background: var(--surface); border: 2px solid var(--muted); border-radius: 10px; cursor: pointer; touch-action: manipulation;
+}
+.rechte-chip .rechte-icon { width: 24px; height: 21px; }
+.rechte-chip[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+
+.rechte-marks { flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: .1rem .3rem; font-size: .84rem; font-weight: 600; }
+.rechte-marks .is-yes { color: var(--ok); }
+.rechte-marks .is-no { color: var(--muted); }
+.rechte-path { font-size: .92rem; }
+.rechte-path > span { display: block; overflow-wrap: anywhere; }
+.rechte-result { display: flex; gap: .6rem; align-items: flex-start; padding: .6rem; border: 2px solid currentcolor; border-radius: 10px; animation: rechte-in .25s ease-out; }
+.rechte-result > div { flex: 1; min-width: 0; display: grid; gap: .3rem; }
+.rechte-result.is-ok { color: var(--ok); background: var(--ok-bg); }
+.rechte-result.is-bad { color: var(--bad); background: var(--bad-bg); }
+.rechte-result .small { color: var(--text); }
+
+@keyframes rechte-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .rechte-effect, .rechte-result { animation: none; } }
+@media (max-width: 350px) {
+  .rechte-panel .segmented { display: grid; grid-template-columns: 1fr 1fr; }
+  .rechte-marks { grid-template-columns: repeat(2, auto); }
+}

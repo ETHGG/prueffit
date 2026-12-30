@@ -1,0 +1,277 @@
+{
+ "lab": "rechte",
+ "simplifications": [
+  "NTFS kennt mehr Stufen und viele Einzelrechte. Hier gibt es Lesen (mit Ausführen und Ordnerinhalt anzeigen), Ändern und Vollzugriff.",
+  "Neue Gruppenmitgliedschaften wirken hier sofort. In echt erst nach dem Ab- und Anmelden, denn die Gruppen werden bei der Anmeldung ermittelt.",
+  "Jeder Eintrag gilt für den Ordner, seine Unterordner und alle Dateien darin. In Windows lässt sich das einschränken.",
+  "Alle öffnen einen Ordner direkt über seinen Pfad. Rechte am Hauptordner sind dafür nicht nötig, das ist auch in Windows die Voreinstellung.",
+  "Einträge für SYSTEM, Administratoren und den Besitzer einer Datei sind weggelassen. Ein Besitzer kann in Windows die Rechte an seiner Datei immer ändern.",
+  "Wer einen Ordner nicht lesen darf, kann hier darin auch nichts speichern oder löschen.",
+  "Globale Gruppen kann man in Windows auch ineinander verschachteln. Hier nehmen sie nur Personen auf."
+ ],
+ "tasks": [
+  {
+   "id": "re-b1",
+   "mode": "bauen",
+   "level": 1,
+   "topic": "netzwerke.verzeichnisdienst",
+   "scene": "start",
+   "title": "Der Azubi-Zugang",
+   "brief": "**{firma}** hat den Ordner „{ordner}“ freigegeben. Das Team {team} arbeitet schon darin. {azubi} ist in Ausbildung und soll **lesen, aber nichts ändern oder löschen**.\n\nDie Gruppe „{dl}“ ist vorbereitet. Sie steht nur noch nicht in der Rechteliste.\n\n1. Tippe bei „{ordner}“ auf **Eintrag hinzufügen** und wähle die Gruppe.\n2. Stelle das passende Recht ein.\n3. Tippe weiter unten {azubi} an und probiere es aus.",
+   "hints": [
+    "Ohne passenden Eintrag gibt es keinen Zugriff. Welche Stufe erlaubt genau das Ansehen und nicht mehr?",
+    "Füge in der NTFS-Liste von „{ordner}“ einen Eintrag für „{dl}“ hinzu. {azubi} ist über „G-Azubis“ schon Mitglied.",
+    "Tippe auf **Eintrag hinzufügen**, dann auf „{dl}“ und wähle bei **Zulassen** die Stufe **Lesen**. **Ändern** wäre zu viel, denn darin steckt auch das Löschen."
+   ],
+   "debrief": {
+    "problem": "{azubi} hatte über keine Gruppe einen Eintrag in der Rechteliste von „{ordner}“. Ohne Eintrag gibt es keinen Zugriff.",
+    "why": "Die Gruppe „{dl}“ bekommt nur das Recht Lesen. Über die Freigabe wäre mehr erlaubt, aber es gilt immer das strengere von beiden. So bleibt es beim Lesen.",
+    "exam": "Typisch: „Ein Auszubildender soll Dokumente lesen, aber nicht löschen können. Welche Berechtigung vergeben Sie?“ Nenne die Stufe Lesen und begründe sie: nur so viele Rechte wie nötig (Least Privilege)."
+   }
+  },
+  {
+   "id": "re-b2",
+   "mode": "bauen",
+   "level": 2,
+   "topic": "netzwerke.verzeichnisdienst",
+   "scene": "agdlp",
+   "title": "Ein Ordner nach AGDLP",
+   "brief": "Bei **{firma}** gibt es den neuen Ordner „{ordner}“. Das Team {teamA} soll darin arbeiten, das Team {teamB} nur lesen.\n\nRichte die Rechte nach **AGDLP** ein. Personen stecken schon in ihren globalen Gruppen (G). Die domänenlokalen Gruppen (DL) sind angelegt, aber noch leer.",
+   "hints": [
+    "AGDLP liest du von links nach rechts: Personen, globale Gruppe, domänenlokale Gruppe, Berechtigung. Welche zwei Verbindungen fehlen noch?",
+    "Nimm die globalen Gruppen in die passenden DL-Gruppen auf. Danach kommen nur die DL-Gruppen in die NTFS-Liste.",
+    "Unter **Gruppen**: „{gA}“ in „{dlA}“ und „{gB}“ in „{dlB}“. In der NTFS-Liste von „{ordner}“: „{dlA}“ mit Zulassen **Ändern** und „{dlB}“ mit Zulassen **Lesen**."
+   ],
+   "debrief": {
+    "problem": "Niemand kam in „{ordner}“, denn die DL-Gruppen waren leer und die Rechteliste auch.",
+    "why": "Die Rechte hängen jetzt an den DL-Gruppen und nicht an Personen. Kommt jemand neu ins Team {teamA}, genügt die Aufnahme in „{gA}“. An der Rechteliste ändert sich nichts.",
+    "exam": "Oft sollst du AGDLP an einem Beispiel erklären: **A**ccounts in **G**lobale Gruppen, diese in **D**omänen**l**okale Gruppen, und nur die bekommen die Berechtigung (**P**ermission)."
+   }
+  },
+  {
+   "id": "re-b3",
+   "mode": "bauen",
+   "level": 2,
+   "topic": "netzwerke.verzeichnisdienst",
+   "scene": "falle",
+   "title": "Die Falle mit dem Verweigern",
+   "brief": "{p} macht bei **{firma}** ein Praktikum und wurde in „{gA}“ aufgenommen. Damit geht in „{ordner}“ alles, auch löschen. {p} soll dort aber **nur lesen**.\n\nEin Kollege meint: „Dann verweigere doch einfach Ändern.“ Probiere ruhig aus, was dann passiert. Finde einen Weg, der wirklich passt.",
+   "hints": [
+    "Rechte aus allen Gruppen zählen zusammen, und Verweigern geht vor. Was steckt alles in der Stufe Ändern?",
+    "Wer nur lesen soll, gehört nicht in eine Gruppe, die ändern darf. Für „{gP}“ ist das Lesen schon vorbereitet, die Gruppe hat nur noch kein Mitglied.",
+    "Tippe unter **Gruppen** auf „{gA}“ und nimm {p} heraus. Tippe dann auf „{gP}“ und nimm {p} dort auf. Diese Gruppe steckt schon in „{dl}“ und darf damit lesen."
+   ],
+   "debrief": {
+    "problem": "{p} hatte über „{gA}“ das Recht Ändern bekommen. Darin stecken Lesen, Schreiben und Löschen.",
+    "why": "Ein Verweigern von Ändern hätte auch das Lesen gesperrt, denn Lesen gehört zu Ändern. Besser ist die richtige Gruppe: „{gP}“ darf nur lesen. So braucht es gar kein Verweigern.",
+    "exam": "Beliebt ist eine Person in zwei Gruppen: Erst alle Zulassen-Rechte zusammenzählen, dann prüfen, ob etwas verweigert ist. Auf derselben Ebene gewinnt Verweigern."
+   }
+  },
+  {
+   "id": "re-b4",
+   "mode": "bauen",
+   "level": 2,
+   "topic": "sicherheit.schutzziele",
+   "scene": "getrennt",
+   "title": "Jedem Team sein Ordner",
+   "brief": "**{firma}** legt alles in der Freigabe „Daten“ ab. Alle dürfen dort lesen. Neu sind die Ordner „{ordnerA}“ für das Team {teamA} und „{ordnerB}“ für das Team {teamB}.\n\nJedes Team soll in seinem Ordner arbeiten. Das andere Team darf dort **nicht einmal lesen**. In „Daten“ selbst bleibt alles, wie es ist.",
+   "hints": [
+    "Sieh dir die Rechteliste der beiden Unterordner an. Woher kommt der Eintrag, der dort schon steht?",
+    "Unterordner erben die Rechte von „Daten“. Unterbrich bei beiden die Vererbung und trage dann nur das passende Team ein.",
+    "Tippe auf „{ordnerA}“, dann auf **Vererbung unterbrechen** und **Geerbte Einträge entfernen**. Füge „{dlA}“ mit Zulassen **Ändern** hinzu. Mach es bei „{ordnerB}“ mit „{dlB}“ genauso."
+   ],
+   "debrief": {
+    "problem": "Beide Unterordner erbten von „Daten“ das Leserecht für „{alle}“. Damit hätte jedes Team beim anderen mitlesen können.",
+    "why": "Ohne Vererbung zählen nur noch die Einträge am Ordner selbst. Dort steht jetzt nur das eigene Team. Das schützt die **Vertraulichkeit**, also eines der drei Schutzziele.",
+    "exam": "Mögliche Frage: „Wie verhindern Sie, dass Rechte des übergeordneten Ordners wirken?“ Antwort: Vererbung unterbrechen und eigene Berechtigungen setzen. Ordne die Maßnahme einem Schutzziel zu."
+   }
+  },
+  {
+   "id": "re-b5",
+   "mode": "bauen",
+   "level": 3,
+   "topic": "netzwerke.verzeichnisdienst",
+   "scene": "matrix",
+   "title": "Der ganze Dateiserver",
+   "brief": "Bei **{firma}** geht der neue Dateiserver in Betrieb. Richte die Rechte nach **AGDLP** ein:\n\n- **{ordnerA}:** Team {teamA} arbeitet darin, die Leitung liest, sonst niemand.\n- **{ordnerB}:** Team {teamB} arbeitet darin, die Leitung liest, sonst niemand.\n- **Vorlagen:** Die Leitung pflegt sie, alle anderen lesen nur.\n- **Daten** (der Hauptordner): Alle lesen nur.\n\nDie Freigabe steht noch auf dem Standardwert.",
+   "hints": [
+    "Geh Ordner für Ordner vor: Was wird geerbt? Wer braucht was? Prüfe danach auch die Freigabe. Im Netzwerk gilt das strengere von beiden.",
+    "„{ordnerA}“ und „{ordnerB}“ dürfen nichts erben, „Vorlagen“ schon. Die Freigabe erlaubt „Jeder“ bisher nur Lesen. Damit kann niemand über das Netzwerk speichern.",
+    "**Freigabe:** „Jeder“ auf Zulassen **Ändern**.\n\n**{ordnerA}:** Vererbung unterbrechen, geerbte Einträge entfernen. „{gA}“ in „{dlA}“, „G-Leitung“ in „{leseA}“. Einträge: „{dlA}“ **Ändern**, „{leseA}“ **Lesen**.\n\n**{ordnerB}:** ebenso mit „{gB}“, „{dlB}“ und „{leseB}“.\n\n**Vorlagen:** „G-Leitung“ in „{dlV}“, Eintrag „{dlV}“ mit **Ändern**. Das Lesen für alle ist geerbt."
+   ],
+   "debrief": {
+    "problem": "Drei Teams brauchten in vier Ordnern verschiedene Rechte. Die Vererbung gab zu viel, die Freigabe zu wenig.",
+    "why": "Die Freigabe ist jetzt so weit, dass alle arbeiten können. Die genaue Verteilung macht NTFS. In „Vorlagen“ zählen das geerbte Lesen und das eigene Ändern der Leitung zusammen.",
+    "exam": "Auf Prüfungsniveau bekommst du eine Tabelle mit Gruppen, Freigabe- und NTFS-Rechten und bestimmst das effektive Recht. Rechne erst NTFS für sich, dann die Freigabe für sich, und nimm dann das strengere."
+   }
+  },
+  {
+   "id": "re-r1",
+   "mode": "reparieren",
+   "level": 1,
+   "topic": "netzwerke.verzeichnisdienst",
+   "scene": "neu",
+   "title": "Erster Tag, kein Zugriff",
+   "brief": "{p} fängt heute bei **{firma}** im Team {team} an. Die Anmeldung am PC klappt. Bei den Ordnern gibt es aber Ärger.\n\nFinde heraus, was fehlt. Nutze **Ausprobieren** und vergleiche mit den anderen im Team.",
+   "hints": [
+    "{kollege} arbeitet im selben Team und hat keine Probleme. Was ist bei {p} anders?",
+    "An den Rechtelisten liegt es nicht, sonst wäre das ganze Team betroffen. Sieh unter **Gruppen** nach, wo {kollege} Mitglied ist und {p} nicht.",
+    "{p} fehlt in der Gruppe „{g}“. Tippe unter **Gruppen** auf „{g}“ und nimm {p} auf. Alle Rechte des Teams kommen dann über diese Gruppe."
+   ],
+   "debrief": {
+    "problem": "{p} war in keiner globalen Gruppe. Für das Konto gab es damit nirgends einen passenden Eintrag.",
+    "why": "Die Rechte hängen an Gruppen. Mit der Aufnahme in „{g}“ bekommt {p} alles, was das Team darf, auch in Ordnern, an die du gerade nicht denkst.",
+    "exam": "Gefragt wird, was bei neuen Mitarbeitenden zu tun ist. Antwort nach AGDLP: nur in die globale Gruppe aufnehmen. In echt muss sich {p} danach ab- und wieder anmelden, denn die Gruppen werden bei der Anmeldung ermittelt."
+   }
+  },
+  {
+   "id": "re-r2",
+   "mode": "reparieren",
+   "level": 1,
+   "topic": "sicherheit.schutzziele",
+   "scene": "wechsel",
+   "title": "Zu viel gesehen",
+   "brief": "{p} hat bei **{firma}** vor Kurzem das Team gewechselt, von {teamAlt} zu {teamNeu}. Jetzt fällt auf: {p} öffnet noch immer Dateien, die nur das alte Team etwas angehen.\n\nStelle das ab. Die Arbeit im neuen Team darf nicht leiden.",
+   "hints": [
+    "Bei einem Wechsel kommt etwas Neues dazu. Was vergisst man dabei leicht?",
+    "Tippe {p} an und sieh dir die Gruppen der Person an. Passen alle noch zum neuen Team?",
+    "{p} steckt noch in „{g}“. Tippe unter **Gruppen** auf „{g}“ und nimm {p} heraus. „{gNeu}“ bleibt."
+   ],
+   "debrief": {
+    "problem": "{p} war noch Mitglied in „{g}“ und durfte deshalb weiter in „{alt}“ arbeiten.",
+    "why": "Rechte aus allen Gruppen zählen zusammen. Wer bei jedem Wechsel nur neue Gruppen bekommt, sammelt immer mehr Rechte an. Darum gehört das Entfernen der alten Gruppe zum Wechsel dazu.",
+    "exam": "Stichwort **Least Privilege**: Jede Person hat nur die Rechte, die sie für ihre Aufgabe braucht. Gefragt wird oft nach einer Maßnahme dazu, zum Beispiel Rechte regelmäßig prüfen und beim Wechsel entziehen."
+   }
+  },
+  {
+   "id": "re-r3",
+   "mode": "reparieren",
+   "level": 2,
+   "topic": "netzwerke.verzeichnisdienst",
+   "scene": "freigabe",
+   "title": "Öffnen ja, speichern nein",
+   "brief": "Bei **{firma}** wurde der Dateiserver ersetzt. Alle Ordner und Gruppen sind umgezogen. Seitdem kann niemand mehr etwas speichern, das Lesen geht.\n\nFinde die Ursache und behebe sie. Mehr Rechte als vorher soll niemand bekommen.",
+   "hints": [
+    "Es trifft alle Teams gleichzeitig. Was haben alle Ordner gemeinsam?",
+    "Probiere mit {kollege} das Speichern einmal über das Netzwerk und einmal direkt am Server. Der Unterschied zeigt dir, welche der beiden Listen bremst.",
+    "Die Freigabe erlaubt „Jeder“ nur Lesen. Tippe im Baum auf **Freigabe**, dann auf „Jeder“ und stelle Zulassen auf **Ändern**."
+   ],
+   "debrief": {
+    "problem": "In der Freigabe stand „Jeder“ nur mit Lesen, das ist bei Windows der Standardwert für neue Freigaben. Die NTFS-Rechte waren in Ordnung.",
+    "why": "Im Netzwerk zählt das strengere von Freigabe und NTFS. Darum half das NTFS-Recht Ändern allein nicht. Jetzt lässt die Freigabe genug durch, und NTFS regelt weiter, wer wo hinein darf.",
+    "exam": "Der Klassiker: „NTFS: Ändern, Freigabe: Lesen. Welches Recht gilt beim Zugriff über das Netzwerk?“ Antwort: Lesen. Direkt am Server angemeldet wäre es Ändern."
+   }
+  },
+  {
+   "id": "re-r4",
+   "mode": "reparieren",
+   "level": 2,
+   "topic": "sicherheit.schutzziele",
+   "scene": "geerbt",
+   "title": "Neugierige Blicke",
+   "brief": "Bei **{firma}** hat jemand aus einem anderen Team Dateien aus „{ordner}“ gelesen. Der Ordner ist nur für das Team {team} gedacht.\n\nFinde heraus, warum das geht, und schließe die Lücke.",
+   "hints": [
+    "Probiere mit {neugier} das Öffnen von „{ordner}“ und von „{gut}“. Was ist an den beiden Ordnern verschieden?",
+    "Vergleiche die Rechtelisten von „{ordner}“ und „{gut}“. In einer davon steht ein Eintrag, der gar nicht am Ordner selbst gesetzt wurde.",
+    "„{ordner}“ erbt von „Daten“ das Leserecht für „{alle}“. Tippe auf „{ordner}“, dann auf **Vererbung unterbrechen** und **Geerbte Einträge entfernen**."
+   ],
+   "debrief": {
+    "problem": "„{ordner}“ erbte die Rechte von „Daten“. Damit kam das Lesen für „{alle}“ mit, und das sind alle Teams.",
+    "why": "Ohne Vererbung gilt nur noch, was direkt am Ordner steht. Das Team {team} hat dort eigene Einträge und arbeitet weiter wie bisher.",
+    "exam": "Hier ist die **Vertraulichkeit** verletzt. Eine gute Antwort nennt das Schutzziel, die Ursache (geerbte Rechte) und die Maßnahme (Vererbung unterbrechen, eigene Rechte setzen)."
+   }
+  },
+  {
+   "id": "re-r5",
+   "mode": "reparieren",
+   "level": 2,
+   "topic": "netzwerke.verzeichnisdienst",
+   "scene": "verweigert",
+   "title": "Ausgelernt und ausgesperrt",
+   "brief": "{p} hat bei **{firma}** die Ausbildung beendet und arbeitet jetzt fest im Team {team}. In „{ordner}“ geht aber gar nichts, obwohl {p} in der Gruppe des Teams ist.\n\nFinde heraus, was dazwischenfunkt. {azubi} ist noch in Ausbildung und bleibt draußen.",
+   "hints": [
+    "Ein passendes Zulassen gibt es. Was kann stärker sein als ein Zulassen?",
+    "In der Rechteliste von „{ordner}“ steht ein Verweigern. Verfolge unter **Gruppen**, wen es trifft.",
+    "{p} steckt noch in „{g}“. Diese Gruppe gehört zu „{dl}“, und für die ist Ändern verweigert. Nimm {p} aus „{g}“ heraus."
+   ],
+   "debrief": {
+    "problem": "{p} war in „{gA}“ und noch in „{g}“. Über die zweite Gruppe traf das Verweigern für „{dl}“.",
+    "why": "Auf derselben Ebene geht Verweigern vor Zulassen, egal wie viele Gruppen etwas erlauben. Und weil in Ändern auch das Lesen steckt, ging nicht einmal der Ordner auf. Ohne die alte Gruppe trifft das Verweigern nicht mehr.",
+    "exam": "Häufig: Person in zwei Gruppen, eine erlaubt, eine verweigert. Gesucht ist das effektive Recht. Gut ist auch der Zusatz, dass man Verweigern sparsam einsetzt, weil solche Fehler schwer zu finden sind."
+   }
+  },
+  {
+   "id": "re-r6",
+   "mode": "reparieren",
+   "level": 2,
+   "topic": "netzwerke.verzeichnisdienst",
+   "scene": "archiv",
+   "title": "Ein Ordner macht nicht mit",
+   "brief": "Bei **{firma}** liegen in „{haupt}“ zwei Unterordner. Nach dem Aufräumen am Freitag kommen Beschwerden über einen davon. Im Hauptordner und im anderen Unterordner läuft alles.\n\nSorge dafür, dass wieder alle so arbeiten können wie vorher.",
+   "hints": [
+    "Vergleiche die beiden Unterordner. Woher bekommt der funktionierende seine Rechte?",
+    "Es geht um „{ordner}“. Betroffen: {leute}. Sieh dir im Baum und in der Rechteliste an, ob der Ordner noch von „{haupt}“ erbt.",
+    "Bei „{ordner}“ ist die Vererbung unterbrochen. Tippe auf den Ordner und dann auf **Vererbung wieder einschalten**. Die fehlenden Einträge einzeln nachzutragen geht auch."
+   ],
+   "debrief": {
+    "problem": "Bei „{ordner}“ war die Vererbung unterbrochen. {lage}.",
+    "why": "Kein passender Eintrag heißt kein Zugriff. Mit der Vererbung gelten wieder die Rechte von „{haupt}“, auch wenn sich dort später etwas ändert. Nachgetragene Einträge müsstest du dann jedes Mal mitpflegen.",
+    "exam": "Gefragt wird nach dem Vorteil der Vererbung: Rechte einmal oben setzen, sie gelten für alle Unterordner. Und nach ihrer Grenze: Bei vertraulichen Ordnern unterbricht man sie."
+   }
+  },
+  {
+   "id": "re-r7",
+   "mode": "reparieren",
+   "level": 3,
+   "topic": "sicherheit.schutzziele",
+   "scene": "lokal",
+   "title": "Am Server gelten andere Regeln",
+   "brief": "**{firma}** nutzt den Dateiserver auch als Terminalserver. Viele melden sich also direkt dort an. Das Team {teamA} arbeitet in „{ordner}“, das Team {teamB} soll nur lesen.\n\nÜber das Netzwerk stimmt alles. Trotzdem sind Dateien verschwunden, die {p} gelöscht hat. Schließe die Lücke.",
+   "hints": [
+    "Beim Ausprobieren kannst du zwischen Netzwerk und Server umschalten. Welche der beiden Listen zählt direkt am Server nicht?",
+    "Die Freigabe ist sauber eingestellt, sie wirkt aber nur im Netzwerk. Sieh dir an, was NTFS bei „{ordner}“ erlaubt und wem.",
+    "In der NTFS-Liste steht „Jeder“ mit {stufe}. Füge „{dlA}“ mit Zulassen **Ändern** und „{dlB}“ mit Zulassen **Lesen** hinzu und entferne den Eintrag für „Jeder“."
+   ],
+   "debrief": {
+    "problem": "NTFS erlaubte „Jeder“ {stufe}. Nur die Freigabe hielt das Team {teamB} zurück, und die zählt direkt am Server nicht.",
+    "why": "Freigaberechte wirken nur beim Zugriff über das Netzwerk, NTFS-Rechte immer. Darum gehört die genaue Verteilung in die NTFS-Liste. Das schützt hier **Integrität** und **Verfügbarkeit** der Dateien.",
+    "exam": "Prüfungsfrage auf hohem Niveau: dieselbe Person, einmal über das Netzwerk und einmal lokal angemeldet. Du sollst beide effektiven Rechte nennen und den Unterschied begründen."
+   }
+  },
+  {
+   "id": "re-r8",
+   "mode": "reparieren",
+   "level": 3,
+   "topic": "netzwerke.verzeichnisdienst",
+   "scene": "verschachtelt",
+   "title": "Lesen war ausgemacht",
+   "brief": "Bei **{firma}** beschwert sich das Team {teamA}: Jemand aus dem Team {teamB} hat in „{ordner}“ Dateien überschrieben. Ausgemacht war, dass {teamB} dort nur liest.\n\nDie Rechtelisten hat gestern schon jemand geprüft, sie stimmen. Finde den Fehler.",
+   "hints": [
+    "Wenn die Rechtelisten stimmen, liegt es am Weg dorthin. Verfolge ihn von der Person über ihre Gruppe bis zur Rechteliste.",
+    "Das Team {teamB} steckt in „{g}“. Sieh nach, in welchen DL-Gruppen „{g}“ Mitglied ist.",
+    "Tippe unter **Gruppen** auf „{dlA}“ und nimm „{g}“ heraus. {schritt} Der Eintrag für „{dlA}“ bleibt, den braucht das Team {teamA}."
+   ],
+   "debrief": {
+    "problem": "„{g}“ {lage}. Damit durfte das ganze Team {teamB} dort speichern und löschen.",
+    "why": "Bei AGDLP entscheidet die domänenlokale Gruppe über das Recht. Die Rechtelisten waren richtig, nur die Verschachtelung nicht. Weil es eine Gruppe betraf, war gleich das ganze Team falsch berechtigt.",
+    "exam": "Du bekommst eine Zeichnung mit globalen und domänenlokalen Gruppen und sollst sagen, was eine Person darf. Geh immer den ganzen Weg: Person, globale Gruppe, domänenlokale Gruppe, Recht."
+   }
+  },
+  {
+   "id": "re-f1",
+   "mode": "frei",
+   "topic": "netzwerke.verzeichnisdienst",
+   "scene": "frei1",
+   "title": "Ein Ordner zum Ausprobieren",
+   "brief": "Hier kann nichts kaputtgehen. Ein paar Ideen:\n\n- Verweigere {azubi} das Lesen und probiere das Öffnen aus.\n- Verweigere {p} die Stufe Ändern. Geht das Lesen noch?\n- Stelle die Freigabe auf Lesen. Wer kann noch speichern, und wer direkt am Server?\n- Gib {azubi} Vollzugriff. Was ist jetzt anders als bei Ändern?"
+  },
+  {
+   "id": "re-f2",
+   "mode": "frei",
+   "topic": "sicherheit.schutzziele",
+   "scene": "frei2",
+   "title": "Dateiserver mit drei Teams",
+   "brief": "Drei Teams, eine Freigabe. Baue um, was du willst. Ein paar Ideen:\n\n- Schalte bei „{ordnerA}“ die Vererbung ein. Wer kann jetzt mitlesen?\n- Verweigere in „Daten“ jemandem das Lesen und erlaube es direkt an „{ordnerB}“. Schalte dort die Vererbung ein. Was gewinnt?\n- Entferne alle Einträge an einem Ordner.\n- Unterbrich die Vererbung und übernimm die Einträge. Was ändert sich später noch mit?"
+  }
+ ]
+}
