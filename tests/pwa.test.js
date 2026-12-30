@@ -97,15 +97,15 @@ describe('manifest and index.html', () => {
 
 describe('service worker: runtime cache', () => {
   /** Runs sw.js with stubs; returns the paths put into the cache for one request answered with `status`. */
-  async function cachedAfter(status) {
+  async function cachedAfter(status, { match = async () => undefined, mode = 'no-cors', path = 'pdf/a.pdf' } = {}) {
     const handlers = {};
     const puts = [];
     const self = { location: new URL('https://x.test/prueffit/sw.js'), addEventListener: (type, fn) => { handlers[type] = fn; } };
-    const caches = { match: async () => undefined, open: async () => ({ put: async (req) => { puts.push(new URL(req.url).pathname); } }) };
+    const caches = { match, open: async () => ({ put: async (req) => { puts.push(new URL(req.url).pathname); } }) };
     const response = { ok: true, status, type: 'basic', clone: () => response };
     new Function('self', 'caches', 'fetch', read('sw.js'))(self, caches, async () => response);
     let answer;
-    handlers.fetch({ request: { method: 'GET', mode: 'no-cors', url: 'https://x.test/prueffit/pdf/a.pdf' }, respondWith: (p) => { answer = p; } });
+    handlers.fetch({ request: { method: 'GET', mode, url: `https://x.test/prueffit/${path}` }, respondWith: (p) => { answer = p; } });
     expect(await answer).toBe(response);
     await new Promise((resolve) => { setTimeout(resolve, 0); });
     return puts;
@@ -114,5 +114,11 @@ describe('service worker: runtime cache', () => {
   it('caches complete files but not partial answers to range requests (Cache.put would reject)', async () => {
     expect(await cachedAfter(200)).toEqual(['/prueffit/pdf/a.pdf']);
     expect(await cachedAfter(206)).toEqual([]);
+  });
+
+  it('a cache that cannot be read counts as a miss: the file comes from the network', async () => {
+    const match = async () => { throw new Error('broken cache'); };
+    expect(await cachedAfter(200, { match, path: 'js/app.js' })).toEqual(['/prueffit/js/app.js']);
+    expect(await cachedAfter(200, { match, mode: 'navigate', path: '' })).toEqual([]);
   });
 });

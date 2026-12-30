@@ -324,6 +324,9 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// A cache that cannot be read counts as a miss: with a network the app still loads.
+const fromCache = (request, options) => caches.match(request, { cacheName: CACHE_NAME, ...options }).catch(() => undefined);
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -335,7 +338,7 @@ self.addEventListener('fetch', (event) => {
   const isAppShell = url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
   if (request.mode === 'navigate' && isAppShell) {
     event.respondWith(
-      caches.match('./index.html', { cacheName: CACHE_NAME })
+      fromCache('./index.html')
         .then((cached) => cached ?? fetch(request)),
     );
     return;
@@ -344,7 +347,7 @@ self.addEventListener('fetch', (event) => {
   // Cache first, network as fallback (new files are added to the cache;
   // partial answers to range requests, status 206, cannot be cached).
   event.respondWith(
-    caches.match(request, { cacheName: CACHE_NAME, ignoreSearch: true }).then((cached) => {
+    fromCache(request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((response) => {
         if (response.status === 200 && response.type === 'basic') {
