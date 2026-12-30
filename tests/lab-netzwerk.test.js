@@ -1665,6 +1665,27 @@ describe('review round 20', () => {
     expect(runCommand(state, 'g1', 'nslookup www.beispiel.de').lines.join('\n')).toContain('dns9.quad9.net');
   });
 
+  it('netz-b3: a small DHCP range in another network does not reopen the goal, one in the same network does', () => {
+    const task = tasks.find((x) => x.id === 'netz-b3');
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const m = lab.create(task, seed);
+      const done = run(m.state, ...m.solution);
+      const pool = (s) => lab.goals(s, task, m.vars).find((g) => g.id === 'pool').ok;
+      const spot = Array.from({ length: 3 * done.rows }, (_, i) => ({ x: i % 3, y: Math.floor(i / 3) })).find(({ x, y }) => !done.nodes.some((n) => n.x === x && n.y === y));
+      const small = { on: true, gw: '', dns: '9.9.9.9' };
+      let s = run(done, { type: 'add', kind: 'pc', ...spot });
+      s = run(s, { type: 'connect', a: 'router', b: s.nodes.at(-1).id }, { type: 'iface', node: 'router', i: 1, ip: '172.20.0.1', prefix: 24, pool: { ...small, from: '172.20.0.10', to: '172.20.0.14' } });
+      expect(lab.goals(s, task, m.vars).every((g) => g.ok), `seed ${seed}`).toBe(true);
+
+      const lan = done.nodes.find((n) => n.id === 'router').ifs[0].ip.replace(/\d+$/, '');
+      let twice = run(done, { type: 'add', kind: 'server', ...spot });
+      const server = twice.nodes.at(-1).id;
+      twice = run(twice, { type: 'connect', a: server, b: done.nodes.find((n) => n.kind === 'switch').id }, { type: 'ip', node: server, dhcp: false, ip: `${lan}250`, prefix: 24, gw: `${lan}1`, dns: '' },
+        { type: 'pool', node: server, pool: { ...small, from: `${lan}240`, to: `${lan}244` } });
+      expect(pool(twice), `seed ${seed}`).toBe(false);
+    }
+  });
+
   it('repaired, then the cable to the internet pulled: every report says that the router has no internet', () => {
     for (const task of tasks.filter((x) => x.mode === 'reparieren')) {
       const { state, solution, vars } = lab.create(task, 1);

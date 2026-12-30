@@ -1001,9 +1001,11 @@ const CHECKS = {
   },
   /** DHCP range at LAN 1 of the router, large enough and without the fixed addresses. */
   pool(w, { min, avoid }) {
-    const pools = [...w.ifaces.values()].filter(poolWorks);
+    // Any other DHCP server counts only if it answers in the same broadcast domain.
+    const home = w.ifaces.get(key('router', 0));
+    const pools = home ? [home, ...segment(w, home).map((s) => s.iface)].filter(poolWorks) : [];
     const fixed = avoid.map((id) => ifacesOf(w, id)[0].ip);
-    return (pools.includes(w.ifaces.get(key('router', 0))) && pools.every(({ pool }) => {
+    return (pools.includes(home) && pools.every(({ pool }) => {
       const [from, to] = [toNum(pool.from), toNum(pool.to)];
       return to - from + 1 >= min && !fixed.some((ip) => ip >= from && ip <= to);
     })) || 'Der DHCP-Bereich am Router fehlt, ist zu klein oder enthält eine fest vergebene Adresse.';
