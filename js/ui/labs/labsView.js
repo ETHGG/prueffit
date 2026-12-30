@@ -78,7 +78,7 @@ export function labsHomeCard(ctx) {
   if (!labs.length) return null;
   const stored = readLabs(ctx.localStore);
   const solved = Object.keys(stored.solved).length;
-  const [runId, run] = Object.entries(stored.runs).filter(([, r]) => isOpen(r) && topics.has(r.topic) && labs.some((l) => l.id === r.lab))
+  const [runId, run] = Object.entries(stored.runs).filter(([, r]) => isOpen(r) && topics.has(r.topic) && labs.some((l) => l.id === r.lab && l.topics.includes(r.topic)))
     .sort(([, a], [, b]) => Date.parse(b.at) - Date.parse(a.at))[0] ?? [];
   return h('section', { class: 'card labs-home', 'aria-labelledby': 'home-labs' },
     h('h2', { id: 'home-labs', text: 'Werkstatt' }),

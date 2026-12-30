@@ -164,9 +164,11 @@ export function withRun(labs, taskId, run) {
 /** Records a solved task; the lowest help level so far is kept. */
 export function withSolved(labs, taskId, help, now = new Date(), seed = undefined) {
   const old = labs.solved[taskId];
+  // Later than all others, even if the clock was ahead once: the list keeps only the latest, and this one must stay.
+  const time = Math.max(now.getTime(), ...Object.values(old?.seeds ?? {}).map((t) => t + 1));
   return {
     ...labs,
-    solved: { ...labs.solved, [taskId]: { count: (old?.count ?? 0) + 1, help: Math.min(old?.help ?? 3, help), last: now.toISOString(), ...latestSeeds(old?.seeds, seed ? { [seed]: now.getTime() } : null) } },
+    solved: { ...labs.solved, [taskId]: { count: (old?.count ?? 0) + 1, help: Math.min(old?.help ?? 3, help), last: now.toISOString(), ...latestSeeds(old?.seeds, seed ? { [seed]: time } : null) } },
   };
 }
 

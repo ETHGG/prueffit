@@ -123,6 +123,7 @@ describe('labs store', () => {
     for (const [x, y] of [[open(1), later], [later, open(1)], [mergeLabs(open(1), later).labs, open(1)]]) expect(mergeLabs(x, y).labs.runs).toEqual({});
     expect(Object.keys(withSolved(later, 'demo-b1', 0, new Date(at(99)), 99).solved['demo-b1'].seeds)).toEqual([...Array(MAX_SEEDS - 1).keys()].map((s) => String(s + 8)).concat('99'));
     expect(parseLabs(JSON.stringify(later))).toEqual(normalizeLabs(later));
+    expect(withSolved(later, 'demo-b1', 0, new Date(at(0)), 99).solved['demo-b1'].seeds).toHaveProperty('99'); // the clock was ahead before
     expect(normalizeLabs({ solved: { x1: { count: 1, help: 0, seeds: { a: 1, 0: 2, 5: 'x' } } } }).solved.x1).toEqual({ count: 1, help: 0, last: null });
   });
 
