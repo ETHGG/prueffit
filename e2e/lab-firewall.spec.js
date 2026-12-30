@@ -175,3 +175,18 @@ test('Große Schrift: nichts läuft über, Tippflächen sind groß genug', async
   const small = await page.locator('#lab-bench button, #lab-bench select').evaluateAll((els) => els.filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.dataset.key ?? x.id));
   expect(small).toEqual([]);
 });
+
+test('Nach „Abbrechen“ steht die Regel wieder im Bild', async ({ page }) => {
+  await open(page, 'fw-doppelt');
+  const rule = rows(page).nth(2).getByRole('button').first();
+  await rule.click();
+  await bench(page, 'edit').click();
+  // „Abbrechen“ is tapped just below the header, the rule itself is far above it.
+  await bench(page, 'cancel').evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) - 8, behavior: 'instant' }));
+  await bench(page, 'cancel').click();
+  await expect(rule).toBeFocused();
+  await expect.poll(async () => {
+    const [bar, tabs, box] = [await page.locator('header').first().boundingBox(), await page.locator('.tabbar').boundingBox(), await rule.boundingBox()];
+    return box.y >= bar.y + bar.height && box.y + box.height <= tabs.y;
+  }).toBe(true);
+});

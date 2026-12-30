@@ -102,6 +102,18 @@ test('Ein geleerter Eintrag bleibt beim Ändern an seinem Platz', async ({ page 
   }
 });
 
+test('Beim neuen Eintrag bleibt der Name im Bild', async ({ page }) => {
+  await open(page, 're-b4');
+  await bench(page, 'at-f1').click();
+  await bench(page, 'add').click();
+  const pick = page.locator('#lab-bench [data-key^="pick-"]').first();
+  const key = (await pick.getAttribute('data-key')).replace('pick-', 'entry-');
+  // The tapped name stands right below the header.
+  await pick.evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) - 8, behavior: 'instant' }));
+  await pick.click();
+  await inSight(page, bench(page, key));
+});
+
 test('Von einer Gruppe zur nächsten: ihr Name bleibt sichtbar, auch wenn darüber eine zuklappt', async ({ page }) => {
   await open(page, 're-b5');
   const heads = page.locator('#lab-bench [data-key^="group-"]');

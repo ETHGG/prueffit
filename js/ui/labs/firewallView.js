@@ -180,7 +180,9 @@ export function mount(el, api) {
     const { id } = ui.draft;
     ui.draft = null;
     draw();
-    focusOn(id === null ? 'new' : `rule-${id}`);
+    const key = id === null ? 'new' : `rule-${id}`;
+    focusOn(key);
+    intoSight(find(key)?.closest('li') ?? find(key)); // the closed form may have been taller than the screen
   }
   /** Answers only need rules without connection tracking; an answer rule from before stays one until it is changed here. */
   const hasSide = (d) => d.svc !== 'any' && (!api.state.stateful || api.state.rules.find((r) => r.id === d.id)?.side === 'rep');

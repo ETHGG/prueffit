@@ -140,7 +140,7 @@ export function mount(el, api) {
         draw();
         focus(`entry-${who}`);
         api.say(`Neuer Eintrag für ${nameOf(st, who)}. Wähle darunter das Recht.`);
-        intoSight(el.querySelector('.rechte-panel'));
+        unfolded(`entry-${who}`);
       }, 'rechte-chip')))) : null,
       ui.breaking && inherits(st, at) ? h('div', { class: 'rechte-picker' }, h('p', { class: 'rechte-sub', text: 'Was soll mit den geerbten Einträgen passieren?' }), h('div', { class: 'button-row' },
         button('cut-copy', 'Geerbte Einträge übernehmen', () => setInherit(false, true)),
