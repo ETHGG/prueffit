@@ -487,6 +487,7 @@ Die App muss **ohne `npm install`** im Browser laufen. `node_modules/` ist in `.
 | **2.22** | Quiz „Nur Fragen mit Bild“ und „Fragen zu diesem Bild üben“, Antwortoptionen gemischt (Quiz, Simulation, Druck), Tippfläche der Abkürzungen 44 px, Rechentraining 4–20 mA, Spannungsfall, Verzugszinsen | erledigt |
 | **2.23** | Lernstand zweier Geräte zusammenführen (Import per Datei, Link oder QR-Code: „Zusammenführen“ statt nur „Ersetzen“) | erledigt |
 | **2.24** | Werkstatt: Netzwerk-, Speicher-/Backup-, Systemhaus- und Projekt-Labor mit Bauen, Reparieren und freiem Basteln | erledigt |
+| **2.25** | Werkstatt: Rechte-Labor (NTFS, Freigabe, AGDLP) und Firewall-Labor | erledigt |
 
 Der Status wird von Claude nach jeder Phase hier **und** in `docs/STATUS.md` aktualisiert.
 

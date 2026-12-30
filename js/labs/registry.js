@@ -33,6 +33,11 @@ export const LABS = Object.freeze([
     text: 'Benutzer, Gruppen, Freigabe- und NTFS-Rechte einrichten, ausprobieren und herausfinden, warum jemand nicht in den Ordner kommt oder zu viel sieht.',
     topics: ['netzwerke.verzeichnisdienst', 'sicherheit.schutzziele'],
   },
+  {
+    id: 'firewall', short: 'Firewall', title: 'Firewall-Labor', icon: '🧱',
+    text: 'Regeln anlegen und sortieren, Testpakete durchschicken und sehen, welche Regel greift.',
+    topics: ['sicherheit.netzsicherheit'],
+  },
 ]);
 
 export const LAB_ROUTE = 'werkstatt';

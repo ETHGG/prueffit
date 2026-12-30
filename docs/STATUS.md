@@ -1,7 +1,7 @@
 # Projektstatus PrüfFit
 
 **Aktuelle Version:** 2.24.0 (29.12.2026)
-**Roadmap:** Alle Phasen 0.1 bis 2.24 sind erledigt. 2.0 (Inhalte für alle IT-Berufe, berufsspezifische App) wurde in 6 Phasen am 17.11.2026 von 19:11 bis 20:35 umgesetzt.
+**Roadmap:** Alle Phasen 0.1 bis 2.25 sind erledigt. 2.0 (Inhalte für alle IT-Berufe, berufsspezifische App) wurde in 6 Phasen am 17.11.2026 von 19:11 bis 20:35 umgesetzt.
 
 ## Weiter bei:
 **Stand 30.12.2026:** nichts pausiert. Werkstatt (Auftrag des Nutzers) mit vier Laboren fertig, Version 2.24.0; Einzelheiten im CHANGELOG, in `docs/WERKSTATT.md` und in `docs/ABSCHLUSSBERICHT.md`. Als Nächstes: Rechte- und Firewall-Labor.

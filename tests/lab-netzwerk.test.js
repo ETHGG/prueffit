@@ -400,6 +400,7 @@ describe('DNS and console', () => {
     // It answers for its own domain itself, so it knows that the name does not exist.
     expect(lines(s, pc, 'nslookup gibtesnicht.firma.internal')).toMatch(/Non-existent domain/);
     expect(runCommand(s, pc, 'nslookup gibtesnicht.firma.internal').note).toBe('Der DNS-Server 192.168.1.5 hat keinen Eintrag für gibtesnicht.firma.internal.');
+    expect(lines(s, pc, 'nslookup firma.internal')).toMatch(/Non-existent domain/); // its own zone, also without internet
   });
 
   it('nslookup finds the name for 9.9.9.9 and none for other addresses', () => {

@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen an PrüfFit. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [2.25.0] – 2026-12-30
+
+### Neu: zwei Labore in der Werkstatt
+- **Rechte-Labor:** Personen, Gruppen und Ordner auf einem Windows-Dateiserver, NTFS- und Freigaberechte, Vererbung, Verweigern vor Zulassen und AGDLP. Wer was darf, steht sofort da, und „Ausprobieren“ sagt, warum. 5 Bau- und 8 Reparaturaufträge, 2 freie Szenen.
+- **Firewall-Labor:** Regeln anlegen und sortieren, Testpakete durchschicken und sehen, welche Regel greift, mit DMZ und auf Wunsch zustandslos. 5 Bau- und 7 Reparaturaufträge, 2 freie Szenen.
+- Lernzettel „Domäne und Verzeichnisdienst“ um NTFS- und Freigaberechte ergänzt.
+
+### Behoben (Werkstatt)
+- Kalkulation mit lauter Nullen: Der Hinweis „deckt nicht einmal die Kosten“ erscheint nur noch bei Verlust. Bleibt an einem Vertrag nichts übrig, sagt die Chefin das dazu.
+- „-0“ in Zahlenfeldern wird zu „0“. Backup-Plan bei sehr großer Schrift und falsche Werte im Netzplan werden nicht mehr zerteilt oder angeschnitten.
+- Netzwerk-Labor: `nslookup` nach der eigenen Zone selbst; das Löschen eines DNS-Eintrags wird vorgelesen.
+
 ## [2.24.0] – 2026-12-30
 
 ### Neu: Werkstatt (bauen, kaputt machen, reparieren)

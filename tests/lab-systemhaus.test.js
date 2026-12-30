@@ -951,6 +951,14 @@ describe('texts match the numbers', () => {
     expect(said([{ type: 'extra', nr: 1, on: true }])).toMatchObject({ kind: 'gut', text: expect.stringMatching(/, aber ein Zusatzauftrag kostet uns Geld\.$/) });
   });
 
+  it('f4: a price that leaves nothing per contract is only approved with a reservation', () => {
+    const { state } = lab.create(task('f4'), 5);
+    const items = state.items.map((x) => (x.kind === 'fix' ? { ...x, v: 0 } : x));
+    const s = { ...state, items, price: realPlan(state).variable };
+    expect(realPlan(s).db).toBe(0);
+    expect(outcome(run(s, [SEND])).text).toMatch(/, aber an den Verträgen verdienen wir nichts\.$/);
+  });
+
   it('b5: the debrief names the basis of the supplier discounts as well', () => {
     expect(task('b5').debrief.why).toMatch(/Lieferskonto und Lieferrabatt rechnest du im Hundert/);
   });

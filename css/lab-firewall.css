@@ -1,0 +1,73 @@
+/* Werkstatt: firewall lab (since 2.24), loaded with the lab */
+
+.firewall-card { padding: .85rem; }
+.firewall-card p { margin: 0; }
+.firewall-card > :not(:first-child) { margin-top: .75rem; }
+.firewall-card .button { padding: .5rem .6rem; }
+.firewall-card .lab-field, .firewall-card .lab-choice { margin-bottom: 0; }
+
+/* Network: internet on top, the wall between it and the two inner zones */
+.firewall-map { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.firewall-zone { display: grid; gap: .4rem; align-content: start; padding: .45rem; border: 2px dashed var(--muted); border-radius: 12px; min-width: 0; }
+.firewall-zone.is-wan { grid-column: 1 / -1; padding: 0; border: 0; }
+.firewall-zonename { font-weight: 700; font-size: .85rem; text-align: center; color: var(--muted); }
+.firewall-host {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .1rem .4rem; min-height: 48px; min-width: 0; padding: .3rem .35rem; font: inherit; font-size: .9rem; font-weight: 600; line-height: 1.2;
+  color: var(--text); background: var(--surface); border: 2px solid var(--muted); border-radius: 10px; cursor: pointer; touch-action: manipulation;
+}
+.firewall-hostname { min-width: 0; overflow-wrap: break-word; }
+.firewall-host.is-picked { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.firewall-role { padding: .05rem .4rem; border-radius: 6px; font-size: .75rem; font-weight: 700; background: var(--primary); color: var(--on-primary); }
+.firewall-pic { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.firewall-wall { grid-column: 1 / -1; display: flex; align-items: center; gap: .6rem; padding: .4rem .6rem; border: 2px solid var(--partial); border-radius: 8px; background: var(--partial-bg); color: var(--partial); font-size: .9rem; line-height: 1.25; }
+.firewall-bricks { flex: none; width: 52px; height: 26px; fill: var(--partial); }
+.firewall-packet { font-weight: 700; }
+
+.firewall-result { padding: .6rem .7rem; border: 2px solid var(--muted); border-radius: 10px; display: grid; gap: .25rem; font-size: .95rem; line-height: 1.4; }
+.firewall-result.is-ok { border-color: var(--ok); }
+.firewall-result.is-bad { border-color: var(--bad); }
+.firewall-verdict { font-weight: 700; }
+.is-ok > .firewall-verdict { color: var(--ok); }
+.is-bad > .firewall-verdict { color: var(--bad); }
+
+.firewall-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.firewall-row { border: 2px solid var(--muted); border-radius: 10px; background: var(--surface); min-width: 0; }
+.firewall-rule { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 52px; padding: .4rem .5rem; font: inherit; line-height: 1.25; text-align: left; color: var(--text); background: none; border: 0; border-radius: 8px; }
+button.firewall-rule { cursor: pointer; touch-action: manipulation; }
+.firewall-no { flex: none; min-width: 1.3rem; font-weight: 800; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.firewall-what { flex: 1; min-width: 0; display: grid; }
+.firewall-way { font-weight: 700; overflow-wrap: break-word; hyphens: auto; }
+.firewall-svc { font-size: .85rem; color: var(--muted); overflow-wrap: break-word; }
+.firewall-act { flex: none; padding: .2rem .45rem; border-radius: 6px; font-size: .8rem; font-weight: 700; }
+.firewall-act.is-allow { color: var(--ok); background: var(--ok-bg); }
+.firewall-act.is-deny { color: var(--bad); background: var(--bad-bg); }
+.firewall-act.is-off { color: var(--muted); border: 1px solid currentcolor; }
+.firewall-row.is-off { border-style: dashed; }
+.firewall-row.is-off .firewall-way { text-decoration: line-through; }
+.firewall-row.is-end { border-style: dotted; background: var(--surface-2); }
+.firewall-row.is-here { border-color: var(--primary); }
+.firewall-row.is-hit { box-shadow: 0 0 0 2px var(--primary); }
+.firewall-row.is-later .firewall-trace { visibility: hidden; }
+.firewall-trace, .firewall-idle { font-size: .85rem; line-height: 1.35; }
+.firewall-row > .firewall-trace, .firewall-row > .firewall-idle { padding: 0 .6rem .45rem 2.3rem; }
+.firewall-trace { color: var(--muted); }
+.firewall-row.is-hit .firewall-trace { color: var(--text); font-weight: 700; }
+.firewall-idle { color: var(--partial); font-weight: 600; }
+.firewall-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); gap: .5rem; padding: .2rem .5rem .55rem; }
+.firewall-tools > :last-child { grid-column: 1 / -1; }
+.firewall-editor { display: grid; gap: .75rem; padding: .75rem; border-radius: 10px; background: var(--surface-2); }
+.firewall-editor h3 { margin: 0; outline: none; }
+.firewall-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: .6rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .firewall-row { transition: border-color .15s, box-shadow .15s; }
+  .firewall-row.is-here .firewall-trace { animation: firewall-arrive .3s ease-out; }
+  @keyframes firewall-arrive { from { transform: translateY(-10px); opacity: .3; } }
+}
+
+/* Narrow or large font: the action moves below the rule */
+@media (max-width: 359px) {
+  .firewall-rule { flex-wrap: wrap; }
+  .firewall-what { flex-basis: calc(100% - 2rem); }
+  .firewall-act { margin-left: 1.8rem; }
+}

@@ -1,0 +1,114 @@
+import { test, expect } from 'playwright/test';
+import { watchProblems, gotoApp, expectNoHorizontalOverflow } from './helpers.js';
+
+const bench = (page, key) => page.locator(`#lab-bench [data-key="${key}"]`);
+const open = async (page, task, seed = 5) => {
+  await gotoApp(page, `./#/werkstatt/firewall/${task}?seed=${seed}`);
+  await expect(bench(page, 'send')).toBeVisible();
+};
+const addRule = async (page, { src, dst, svc, act = 'allow', side }) => {
+  await bench(page, 'new').click();
+  await page.selectOption('#firewall-src', src);
+  await page.selectOption('#firewall-dst', dst);
+  await page.selectOption('#firewall-svc', svc);
+  if (side) await page.locator(`label:has(#firewall-side-${side})`).click();
+  await page.locator(`label:has(#firewall-act-${act})`).click();
+  await bench(page, 'save').click();
+};
+const rows = (page) => page.locator('#lab-bench .firewall-row:not(.is-end)');
+const verdict = (page) => page.locator('#lab-bench .firewall-verdict');
+const solved = (page) => expect(page.locator('#lab-debrief-title')).toContainText('Gelöst');
+
+test('Bau-Auftrag: Paket bleibt hängen, zu weite Regel, dann richtig; Neuladen mittendrin', async ({ page }) => {
+  const problems = watchProblems(page);
+  await open(page, 'fw-website');
+  await bench(page, 'send').click();
+  await expect(verdict(page)).toContainText('kommt nicht an');
+  await expect(page.locator('#lab-bench .firewall-row.is-end')).toHaveClass(/is-hit/);
+  await addRule(page, { src: 'any', dst: 'web', svc: 'any' });
+  await expect(page.locator('#lab-status li[data-status="leak-wan-dmz-own"]')).toContainText('Internet → Webserver');
+  await expect(verdict(page)).toContainText('klappt'); // the shown packet follows the new rule
+  await expect(page.locator('#lab-debrief-title')).toHaveCount(0);
+  await page.reload();
+  await expect(rows(page)).toHaveCount(1);
+  await rows(page).first().getByRole('button').first().click();
+  await bench(page, 'edit').click();
+  await page.selectOption('#firewall-svc', 'https');
+  await bench(page, 'save').click();
+  await solved(page);
+  await expect(page.locator('#lab-goals li:not(.is-ok)')).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+  expect(problems).toEqual([]);
+});
+
+test('Störung: Sperre steht oben; erst alles erlauben, neu starten, dann verschieben', async ({ page }) => {
+  const problems = watchProblems(page);
+  await open(page, 'fw-reihenfolge');
+  const first = rows(page).first();
+  await expect(first).toContainText('verweigern');
+  await expect(page.locator('#lab-bench .firewall-idle')).toHaveCount(0); // would name the cause
+  await addRule(page, { src: 'any', dst: 'any', svc: 'any' });
+  const own = rows(page).last().getByRole('button').first();
+  await expect(own).toBeFocused();
+  await own.click();
+  for (let i = 0; i < 5; i += 1) await bench(page, 'up').click();
+  await expect(bench(page, 'up')).toBeDisabled();
+  await expect(bench(page, 'down')).toBeFocused();
+  await expect(page.locator('#lab-status li.is-bad').first()).toContainText('Zu offen');
+  await page.click('#lab-restart');
+  await expect(rows(page)).toHaveCount(5);
+  await rows(page).first().getByRole('button').first().click();
+  for (let i = 0; i < 4 && await page.locator('#lab-debrief-title').count() === 0; i += 1) await bench(page, 'down').click();
+  await solved(page);
+  await expectNoHorizontalOverflow(page);
+  expect(problems).toEqual([]);
+});
+
+test('Das Testpaket wandert Regel für Regel, danach die Antwort; Ändern hält es an', async ({ page }) => {
+  const problems = watchProblems(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await open(page, 'fw-frei-filter');
+  await bench(page, 'host-net').click(); // take both choices back
+  await bench(page, 'host-web').click();
+  await expect(bench(page, 'send')).toBeDisabled();
+  await bench(page, 'host-pc').click();
+  await bench(page, 'host-net').click();
+  await bench(page, 'send').click();
+  await expect(rows(page).nth(0)).toHaveClass(/is-here/);
+  await expect(rows(page).nth(2)).toHaveClass(/is-hit/, { timeout: 10000 });
+  await expect(page.locator('#lab-bench .firewall-result')).toContainText('die Antwort unterwegs', { timeout: 10000 });
+  await expect(verdict(page)).toContainText('Antwort kommt nicht zurück', { timeout: 15000 });
+  await addRule(page, { src: 'net', dst: 'lan', svc: 'https', side: 'rep' });
+  await expect(verdict(page)).toContainText('klappt');
+  await page.click('#lab-undo');
+  await expect(verdict(page)).toContainText('Antwort kommt nicht zurück');
+  await page.locator('label:has(#firewall-tracking-yes)').click();
+  await expect(verdict(page)).toContainText('klappt');
+  await expect(page.locator('#lab-bench .firewall-idle')).toContainText('von selbst zurück');
+  expect(problems).toEqual([]);
+});
+
+test('Löschen bis zur leeren Liste behält den Fokus, die Obergrenze sagt Bescheid', async ({ page }) => {
+  await open(page, 'fw-frei-filter');
+  for (let i = 0; i < 3; i += 1) {
+    await rows(page).first().getByRole('button').first().click();
+    await bench(page, 'delete').click();
+  }
+  await expect(rows(page)).toHaveCount(0);
+  await expect(bench(page, 'new')).toBeFocused();
+  for (let i = 0; i < 12; i += 1) await addRule(page, { src: 'any', dst: 'web', svc: 'https' });
+  await expect(bench(page, 'new')).toHaveCount(0);
+  await expect(page.locator('#lab-bench')).toContainText('Mehr als 12 Regeln');
+  await expect(page.locator('#lab-bench .firewall-row .firewall-idle')).toHaveCount(11);
+});
+
+test('Große Schrift: nichts läuft über, Tippflächen sind groß genug', async ({ page }) => {
+  await open(page, 'fw-dmz');
+  await page.addStyleTag({ content: 'html { font-size: 130%; } body { font-size: 1.3rem; }' });
+  await rows(page).first().getByRole('button').first().click();
+  await expectNoHorizontalOverflow(page);
+  const wide = await page.locator('#lab-bench *').evaluateAll((els) => els.filter((x) => x.scrollWidth > x.clientWidth + 1 && x.clientWidth > 0 && getComputedStyle(x).display !== 'inline' && !x.closest('.visually-hidden, select')).map((x) => `${x.className} ${x.textContent.slice(0, 30)}`));
+  expect(wide).toEqual([]);
+  const small = await page.locator('#lab-bench button, #lab-bench select').evaluateAll((els) => els.filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.dataset.key ?? x.id));
+  expect(small).toEqual([]);
+});

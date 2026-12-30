@@ -4,7 +4,7 @@ PrüfFit ist eine offline-fähige Web-App (PWA) zur Vorbereitung auf die IHK-Abs
 
 **Live:** https://ethgg.github.io/prueffit/
 
-## Funktionen (Version 2.24)
+## Funktionen (Version 2.25)
 
 - **Dein Beruf, deine Inhalte:** Beim ersten Start legst du einmal deinen Beruf fest. Danach zeigt PrüfFit überall nur, was in deiner AP1 und AP2 vorkommt – gegliedert nach AP1 (Prüfungskatalog ab 2025) und den AP2-Prüfungsbereichen deines Berufs. Der Beruf lässt sich später nicht ändern.
 
@@ -25,7 +25,7 @@ PrüfFit ist eine offline-fähige Web-App (PWA) zur Vorbereitung auf die IHK-Abs
 - **Offene Aufgaben:** Freitextaufgaben wie in der schriftlichen AP2 gezielt üben und mit Musterlösung und Bewertungsraster selbst bewerten – auch in der Prüfungssimulation.
 - **AP2 mit Handlungssituationen:** Jeder Prüfungsbereich beginnt wie in der echten Prüfung mit einer Ausgangslage und zusammenhängenden Teilaufgaben.
 - **Sicherung:** Die App erinnert daran, den Fortschritt ab und zu als Datei zu sichern.
-- **Werkstatt (seit 2.24):** vier Labore zum Bauen, Kaputtmachen und Reparieren (Netzwerk, Speicher und Backup, Systemhaus, Projekt) mit 78 Aufträgen in zufälligen Varianten, drei Hilfestufen und freiem Basteln; Aufbau in [`docs/WERKSTATT.md`](docs/WERKSTATT.md).
+- **Werkstatt (seit 2.24):** sechs Labore zum Bauen, Kaputtmachen und Reparieren (Netzwerk, Speicher und Backup, Systemhaus, Projekt, seit 2.25 auch Rechte und Firewall) mit 103 Aufträgen in zufälligen Varianten, drei Hilfestufen und freiem Basteln; Aufbau in [`docs/WERKSTATT.md`](docs/WERKSTATT.md).
 - **Lernzettel als PDF:** AP1-Lernzettel, AP2-Lernzettel deines Berufs, dein Abkürzungsverzeichnis und (seit 2.10.3) deine Formelsammlung zum Herunterladen, Ausdrucken oder für Goodnotes; auf dem iPhone über das Teilen-Menü.
 - **Abkürzungsverzeichnis:** 359 Abkürzungen aus den Lernzetteln (je Beruf die, die in deinen Lernzetteln vorkommen) ausgeschrieben und erklärt, durchsuchbar und von A bis Z; jeder Lernzettel zeigt seine Abkürzungen.
 - **Lernzettel:** Zu jedem der 86 Themen ein kompakter Lernzettel mit Tabellen, Formeln und Merksätzen. Volltextsuche (unabhängig von Groß-/Kleinschreibung und Umlauten) mit hervorgehobenen Treffern, Filter nach Prüfungsbereich, Sprung direkt ins Quiz zum Thema.
@@ -44,7 +44,7 @@ PrüfFit ist eine offline-fähige Web-App (PWA) zur Vorbereitung auf die IHK-Abs
 - **Darstellung:** hell, dunkel oder wie das System.
 - **PWA:** installierbar, funktioniert nach dem ersten Aufruf komplett offline, für das iPhone optimiert.
 
-Alle Phasen der Roadmap (0.1 bis 2.24) sind umgesetzt. Quellen und Lizenzhinweise: [`docs/QUELLEN.md`](docs/QUELLEN.md). Details stehen in [`CLAUDE.md`](CLAUDE.md) und [`docs/STATUS.md`](docs/STATUS.md).
+Alle Phasen der Roadmap (0.1 bis 2.25) sind umgesetzt. Quellen und Lizenzhinweise: [`docs/QUELLEN.md`](docs/QUELLEN.md). Details stehen in [`CLAUDE.md`](CLAUDE.md) und [`docs/STATUS.md`](docs/STATUS.md).
 
 ## Auf dem iPhone installieren
 
